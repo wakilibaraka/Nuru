@@ -4,7 +4,7 @@ Target: native macOS (Apple Silicon first) editor for Lumix S5II / S5IIX footage
 Upstream source: `The-Cate-Tech/phosphor-film` v0.2.1 (commit `d110846`), `GPL-3.0-or-later`,
 copyright Dennis Walter Godowsky. This repository is a git fork of upstream:
 `upstream` = `The-Cate-Tech/phosphor-film`, `origin` = `wakilibaraka/Nuru`.
-Name: **Nuru** (bundle ID `com.wakilibaraka.nuru`).
+Name: **Nuru** (bundle ID `baraka.nuru.id`).
 Branding, license and attribution rules: see section 5.
 
 ---
@@ -263,7 +263,7 @@ Kioo's sender lands.
 
 ## 6. Branding, license and attribution (Rule #8)
 
-- **Name:** Nuru. **Bundle ID:** `com.wakilibaraka.nuru`.
+- **Name:** Nuru. **Bundle ID:** `baraka.nuru.id`.
 - **License:** keep `GPL-3.0-or-later`. Keep every upstream copyright header
   (`SPDX-License-Identifier: GPL-3.0-or-later`, `Copyright (C) 2026 Dennis Walter Godowsky`)
   in ported Rust files, `LICENSE`, `TRADEMARKS.md` and `THIRD-PARTY.md`.

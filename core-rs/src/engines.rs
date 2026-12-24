@@ -10,8 +10,13 @@ pub fn data_home() -> PathBuf {
     dirs::data_dir().unwrap_or_else(|| PathBuf::from("/nonexistent"))
 }
 
-/// Legacy engine folder of the upstream suite this code came from. Kept so
-/// existing engine installs are still found.
+/// Nuru's own engines: ~/Library/Application Support/Nuru/engines.
+pub fn nuru_engines_dir() -> PathBuf {
+    data_home().join("Nuru").join("engines")
+}
+
+/// Legacy engine folder of the upstream suite this code came from.
+/// Fallback only, so existing engine installs are still found.
 pub fn upstream_dir() -> PathBuf {
     data_home().join("phosphor")
 }
@@ -45,9 +50,15 @@ pub fn llama_server() -> Option<PathBuf> {
             return Some(p);
         }
     }
-    llama_server_in(&upstream_dir().join("llama.cpp"))
+    llama_server_between(&nuru_engines_dir(), &upstream_dir())
         .or_else(|| which("llama-server"))
         .or_else(|| which("llama-cpp-server"))
+}
+
+/// Look in Nuru's engines folder first, then in the upstream fallback.
+pub fn llama_server_between(nuru: &Path, upstream: &Path) -> Option<PathBuf> {
+    llama_server_in(&nuru.join("llama.cpp"))
+        .or_else(|| llama_server_in(&upstream.join("llama.cpp")))
 }
 
 pub fn llama_server_in(dir: &Path) -> Option<PathBuf> {
@@ -89,28 +100,32 @@ impl Ears {
     }
 }
 
-/// Every engine + model pair found, Nuru's first.
+/// Every engine + model pair found, Nuru's own engines first.
 pub fn ears(extra_model: Option<&Path>) -> Vec<Ears> {
     let mut v = Vec::new();
+    let nuru = nuru_engines_dir();
     let ph = upstream_dir();
-    let python = ph.join("venv/bin/python");
-    if runnable(&python) {
-        if let Ok(d) = std::fs::read_dir(ph.join("whisper")) {
-            let mut models: Vec<PathBuf> = d
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.join("model.bin").is_file())
-                .collect();
-            models.sort();
-            v.extend(models.into_iter().map(|model| Ears::Nuru {
-                python: python.clone(),
-                model,
-            }));
+    for base in [&nuru, &ph] {
+        let python = base.join("venv/bin/python");
+        if runnable(&python) {
+            if let Ok(d) = std::fs::read_dir(base.join("whisper")) {
+                let mut models: Vec<PathBuf> = d
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.join("model.bin").is_file())
+                    .collect();
+                models.sort();
+                v.extend(models.into_iter().map(|model| Ears::Nuru {
+                    python: python.clone(),
+                    model,
+                }));
+            }
         }
     }
     if let Some(exe) = which("whisper-cli").or_else(|| which("whisper-cpp")) {
         let mut models: Vec<PathBuf> = extra_model.map(|p| p.to_path_buf()).into_iter().collect();
         for d in [
+            nuru.join("whisper"),
             data_home().join("Nuru/whisper"),
             ph.join("whisper"),
             data_home().join("whisper.cpp/models"),
@@ -177,5 +192,19 @@ mod tests {
         assert!(llama_server_in(d.path())
             .unwrap()
             .ends_with("current/llama-server"));
+    }
+
+    #[test]
+    fn nuru_engines_win_over_upstream_fallback() {
+        let nuru = tempfile::tempdir().unwrap();
+        let upstream = tempfile::tempdir().unwrap();
+        exe(&upstream.path().join("llama.cpp/current/llama-server"));
+        assert!(llama_server_between(nuru.path(), upstream.path())
+            .unwrap()
+            .starts_with(upstream.path()));
+        exe(&nuru.path().join("llama.cpp/b500-metal/llama-server"));
+        assert!(llama_server_between(nuru.path(), upstream.path())
+            .unwrap()
+            .starts_with(nuru.path()));
     }
 }
