@@ -1,30 +1,130 @@
-# Nuru
+<p align="center">
+  <img src="docs/media/logo.png" alt="Nuru app icon" width="180">
+</p>
 
-Native macOS video editor for **Lumix S5II / S5IIX** footage (10-bit 4:2:2 H.264/HEVC `.MOV`,
-V-Log, 4K/6K, anamorphic). Apple Silicon first.
+<h1 align="center">Nuru</h1>
 
-Built with **SwiftUI, AppKit, AVFoundation, VideoToolbox and Metal**, with the pure Rust
-engine from Phosphor Film (project model `.pfilm`, timeline edits, undo/redo, LUT parser,
-desqueeze maths, clap sync, JSON command bus) reused through UniFFI.
+<p align="center">
+  Native macOS video editor for <strong>Lumix S5II / S5IIX</strong> footage.<br>
+  SwiftUI, AVFoundation, VideoToolbox, Metal and a pure Rust editing core.
+</p>
 
-Bundle ID: `com.wakilibaraka.nuru`
+<p align="center">
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
+  <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
+  <img alt="Core tests: 102 passing" src="https://img.shields.io/badge/core%20tests-102%20passing-1f9d55">
+  <img alt="Status: Phase 1" src="https://img.shields.io/badge/status-Phase%201%20in%20progress-3b82f6">
+</p>
 
-## Status
+**Nuru** means *light* in Swahili. It is a native macOS port of
+[Phosphor Film](https://github.com/The-Cate-Tech/phosphor-film) by Dennis Walter Godowsky,
+rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple Silicon:
+10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
+shoot-to-edit handoff from the **Kioo** field monitor.
 
-Phase 0 (audit and architecture) is complete. See [`PORTING_PLAN.md`](PORTING_PLAN.md).
-The macOS app and the decoupled Rust core are in progress.
+> **Status:** the editing core is extracted and tested. The macOS app and the Metal
+> player are being built in slices (see [Roadmap](#roadmap)). There is no installable
+> app yet.
 
-## Build from source
+## Concept UI
 
-Not ready yet. The upstream Linux build files remain for provenance only and are being
-replaced by:
+<p align="center">
+  <img src="docs/media/concept-ui.png" alt="Nuru concept UI: media bin, viewer with reference wipe, grade and lens inspector, timeline" width="900">
+</p>
+
+*Concept UI — target layout for Phases 2–3. Not built yet.*
+
+## Repository layout
 
 ```
-core-rs/                  # pure Rust core (no GTK, no GStreamer)
-macos-app/                # SwiftPM / Xcode app
-benchmarks/               # live tests and performance log
-scripts/build-rust-macos.sh
+Nuru/
+├── core-rs/            # nuru-core: pure Rust engine (no GTK, no GStreamer)
+│   ├── src/            # project, edit, grade, lut, desqueeze, fx, titles,
+│   │                   # captions, autosync, commands, settings, autosave, ...
+│   └── Cargo.toml
+├── docs/media/         # logo and concept images
+├── docs/               # upstream design notes (desqueeze, export, audio sync, commands)
+├── src/, tests/        # upstream Rust and Linux sources, kept for reference
+├── PORTING_PLAN.md     # Phase 0 audit, workspace blueprint, Phase 1–7 plan
+├── LICENSE             # GPL-3.0-or-later
+├── TRADEMARKS.md       # upstream trademark notice
+└── THIRD-PARTY.md      # third-party notices
 ```
+
+Planned folders, added in later slices: `macos-app/` (SwiftPM / Xcode app),
+`benchmarks/` (live tests and metrics log), `scripts/build-rust-macos.sh`.
+
+## Requirements
+
+- macOS on Apple Silicon (arm64)
+- Xcode 16 or later (Swift 6)
+- Rust 1.92 or later (`rustup target add aarch64-apple-darwin`)
+- A Lumix S5II / S5IIX for real-media tests (`.MOV` test clips go in `test-media/`, gitignored)
+
+## Build and test
+
+Test the Rust core (works today):
+
+```bash
+git clone https://github.com/wakilibaraka/Nuru.git
+cd Nuru
+cargo test --manifest-path core-rs/Cargo.toml
+```
+
+Expected: `102 passed; 0 failed`.
+
+The macOS app is not in the repository yet; build and run instructions for it will be
+added with Phase 2. The upstream Linux sources in `src/` and the root `Cargo.toml` are
+kept for reference only and do not build on macOS.
+
+## Roadmap
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Audit, reuse check, workspace blueprint (`PORTING_PLAN.md`) | Done |
+| 1.1 | Pure Rust core extracted into `core-rs` (`nuru-core`) | Done — 102 tests pass |
+| 1.2 | UniFFI bridge + `scripts/build-rust-macos.sh` | Next |
+| 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | Planned |
+| 3 | Native timeline, non-destructive edits, autosave | Planned |
+| 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |
+| 5 | Hardware export (AVAssetWriter + VideoToolbox, ProRes; optional ffmpeg for extra formats) | Planned |
+| 6 | Local captions (`whisper.cpp`), GGUF assistant (`llama.cpp`), JSON command bus | Planned |
+| 7 | Kioo shoot-to-edit: session parser, Circle-take rough cut, proxy relink, reference wipe, Bonjour handoff | Planned |
+
+Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
+
+## Planned features
+
+- **Playback:** VideoToolbox decode straight into Metal textures (`CVPixelBuffer` →
+  `CVMetalTextureCache` → shader → `MTKView`); no 4K/6K frame copies to RAM.
+- **Color:** real-time 3D `.cube` / `.lut` LUTs (V-Log → V-709), white balance, exposure,
+  shadows, highlights, contrast, saturation.
+- **Anamorphic:** 1.01×–3.00× desqueeze, Full Frame and Super 35 presets, crop to 2.76,
+  2.40, 2.39, 2.35, 2:1, 1.85, 16:9, corner trim, "keep recorded pixels" export.
+- **Editing:** trim, split, ripple delete, paste, transitions, speed 0.1×–8× with pitch
+  preserved, 4 audio tracks + narration + overlays, undo/redo, crash-safe autosave.
+- **Export:** hardware H.264/HEVC/ProRes via AVAssetWriter, presets from the upstream
+  `docs/EXPORT.md`, batch sizes.
+- **Assistant:** local GGUF model proposes edits as JSON over the command bus; local
+  `whisper.cpp` captions.
+
+## Kioo integration (Phase 7)
+
+Nuru is the companion editor for **Kioo**
+([`wakilibaraka/kioo-lumix-monitor`](https://github.com/wakilibaraka/kioo-lumix-monitor)),
+the Android field monitor for the S5II. The link is a data contract only, so Kioo stays
+free of GPL code.
+
+- Imports Kioo take logs (current `KIOO_takes_*.json` and the planned `kioo_session_v1.json`)
+  with takes, `CIRCLE` / `NG` ratings, lens and desqueeze, LUT name, shoot context, markers,
+  backup audio offsets, and proxy ↔ camera links.
+- **Build Rough Cut (Circle Takes Only)** places `CIRCLE` takes in shoot order with their
+  Kioo LUT and desqueeze pre-applied.
+- **Relink Proxies to S5II Originals** swaps `KIOO_*` proxies for full-res 10-bit `.MOV`
+  files with no timeline drift.
+- Reference stills from `DCIM/Kioo/*.png` as a Split L/R or Diff wipe in the viewer.
+- Optional local Bonjour (`_nuru._tcp`) HTTP receiver so Kioo can push takes, stills and
+  proxies over Wi-Fi.
 
 ## Credits & License
 
