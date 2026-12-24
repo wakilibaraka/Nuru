@@ -105,6 +105,12 @@ public final class VideoPlaybackEngine: ObservableObject {
     public static let defaultPixelFormat = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
 
     public let player = AVPlayer()
+    /// Multi-track audio mixer (Slice 4.1). Used when the timeline passes
+    /// audio clips (camera + audio tracks + narration); when empty, the
+    /// AVPlayer composition audio track plays instead.
+    public let audioMixer = AudioEngineMixer()
+    private var audioMixClips: [AudioMixClip] = []
+    private var audioMixingActive = false
     public let renderer: MetalFrameRenderer?
     public let rendererError: String?
     public let requestedPixelFormat: OSType
@@ -121,9 +127,12 @@ public final class VideoPlaybackEngine: ObservableObject {
     @Published public private(set) var frameRevision = 0
     /// Preview quality (Full / 1/2 / 1/4 drawable). Export stays full quality.
     @Published public var previewQuality: PreviewQuality = .full
-    /// Master mute (M). The player plays composition audio when present.
+    /// Master mute (M). Mutes the AVPlayer audio and the AVAudioEngine mixer.
     @Published public var isMuted = false {
-        didSet { player.isMuted = isMuted }
+        didSet {
+            player.isMuted = isMuted || audioMixingActive
+            audioMixer.setMuted(isMuted)
+        }
     }
     /// When true, reaching the end pauses and moves the playhead to the start
     /// so Play restarts (the app turns this on; tests and benchmarks keep it off).
@@ -187,7 +196,9 @@ public final class VideoPlaybackEngine: ObservableObject {
     /// `shortcut: sync AVAsset probing on the main actor while building the
     /// composition; move to a background load if timelines get long or live on
     /// network volumes`.
-    public func loadTimelineSync(clips: [TimelineClip]) throws {
+    public func loadTimelineSync(
+        clips: [TimelineClip], audioClips: [AudioMixClip] = []
+    ) throws {
         let ordered = clips.sorted { $0.start < $1.start }
         guard !ordered.isEmpty else { throw TimelineError.empty }
         let composition = AVMutableComposition()
@@ -277,10 +288,17 @@ public final class VideoPlaybackEngine: ObservableObject {
         )
         loadedURL = nil
         isTimeline = true
+        audioMixer.stop()
+        audioMixClips = audioClips
+        audioMixingActive = false
     }
 
     /// Clear the player (empty timeline).
     public func unload() {
+        audioMixer.stop()
+        audioMixClips = []
+        audioMixingActive = false
+        player.isMuted = isMuted
         player.pause()
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
@@ -347,12 +365,27 @@ public final class VideoPlaybackEngine: ObservableObject {
 
     public func play() {
         guard hasMedia else { return }
+        if !audioMixClips.isEmpty {
+            do {
+                try audioMixer.play(clips: audioMixClips, at: currentTime)
+                audioMixingActive = true
+                player.isMuted = true // AVPlayer picture only; mixer owns sound
+            } catch {
+                // Fall back to the composition audio track so picture still has sound.
+                audioMixingActive = false
+                player.isMuted = isMuted
+            }
+        } else {
+            audioMixingActive = false
+            player.isMuted = isMuted
+        }
         player.play()
         isPlaying = true
     }
 
     public func pause() {
         player.pause()
+        audioMixer.stop()
         isPlaying = false
         if pausedRedrawTicks < 4 { pausedRedrawTicks = 4 }
     }
@@ -366,6 +399,14 @@ public final class VideoPlaybackEngine: ObservableObject {
         let time = CMTime(seconds: clamped, preferredTimescale: 600)
         player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
         currentTime = clamped
+        if isPlaying, audioMixingActive {
+            do {
+                try audioMixer.play(clips: audioMixClips, at: clamped)
+            } catch {
+                audioMixingActive = false
+                player.isMuted = isMuted
+            }
+        }
         lastPixelBuffer = nil
         pausedRedrawTicks = max(pausedRedrawTicks, 8)
         frameRevision &+= 1

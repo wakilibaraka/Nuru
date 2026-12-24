@@ -60,6 +60,15 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
+                    Text("Audio tracks, speed and Clap Sync").font(.headline)
+                    Text("Audio menu: add a backup recording or Kioo audio to Audio 1–4, or a voice-over to Narration, at the playhead. Blue lanes show audio tracks; the purple lane is narration. Right-click an audio lane for volume (50/100/150 %), speed and Remove. The waveform meter next to Mute shows narration level.")
+                    Text("Playback goes through AVAudioEngine and AVAudioUnitTimePitch: speed 10 %–800 % preserves pitch. Set speed from a clip's right-click Speed menu or with Slow 0.5× / Fast 2.0× on a timeline range.")
+                    Text("Clap Sync: right-click a video clip → Clap Sync with Audio… and choose the backup/Kioo file. Nuru decodes camera and backup to 8 kHz mono, finds the clap offset with nuru-core audiosync, and places the backup on Audio 1 at the aligned time. The status line shows offset in ms and confidence.")
+                }
+
+                Divider()
+
+                Group {
                     Text("Fast preview").font(.headline)
                     Text("Preview menu: Full / 1/2 / 1/4 scales the viewer drawable only. Export always renders full quality. While paused the viewer stops redrawing after the frame settles, so idle CPU stays low (about 4 % instead of 40 %).")
                 }
@@ -77,7 +86,7 @@ struct QuickGuideView: View {
                 Group {
                     Text("Status in this build").font(.headline)
                     Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 export with audio.")
-                    Text("Planned: multi-track audio and mixer, speed ramps, transitions, titles, captions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phases 3–7).")
+                    Text("Planned: transitions, titles, captions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phases 3–7).")
                 }
 
                 Divider()

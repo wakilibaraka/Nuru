@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 113, Swift 14 passing" src="https://img.shields.io/badge/tests-Rust%20113%20%C2%B7%20Swift%2014%20passing-1f9d55">
+  <img alt="Tests: Rust 115, Swift 19 passing" src="https://img.shields.io/badge/tests-Rust%20113%20%C2%B7%20Swift%2014%20passing-1f9d55">
   <img alt="Status: Phase 3 timeline + Phase 5 export" src="https://img.shields.io/badge/status-Phase%203%20timeline%20%C2%B7%20export-3b82f6">
 </p>
 

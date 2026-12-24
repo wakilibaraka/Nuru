@@ -331,3 +331,32 @@ quit removes the core copy. Verified by `EditStressTests`: 25 rapid edits and
 undo/redo during playback, 0 crashes, 0 dropped frames, 12-clip scrub average
 about 10 ms (target under 16 ms), and a simulated force-quit whose recovered
 `.pfilm` is byte-for-byte identical to the saved project.
+
+
+## Multi-track audio, pitch-preserved speed and Clap Sync (Slice 4.1)
+
+- **Mixer:** camera audio, **Audio 1–4** and **Narration** play through
+  `AVAudioEngine`. Each clip is a voice: `AVAudioPlayerNode` →
+  `AVAudioUnitTimePitch` (rate 0.1×–8.0×, pitch 0 = preserved) → main mixer.
+  When a timeline has audio clips, the AVPlayer track is muted and the mixer
+  owns all sound; the composition track remains the fallback.
+- **Adding audio:** the **Add Audio** menu adds a backup recording to Audio 1–4
+  or a voice-over to Narration at the playhead. Blue lanes show audio tracks
+  and the purple lane shows narration. Right-click a lane for volume
+  (50 / 100 / 150 %), speed and **Remove Audio Clip**. Camera clips are muted
+  from the mixer only for picture playback; clip volume 0 silences one clip.
+- **Narration meter:** a tap on narration voices feeds the waveform meter next
+  to **Mute** (RMS mapped to 0–1).
+- **Speed:** right-click a video clip → **Speed** (50 %, 100 %, 200 %, 400 %),
+  or Shift-drag a range and use **Slow 0.5×** / **Fast 2.0×**. Timeline
+  composition scales the video and timeline length; audio speed is handled by
+  the mixer with pitch lock. Offline check: 440 Hz tone at 50 % renders 441 Hz
+  in 2.03 s; at 200 % renders 441 Hz in 0.51 s.
+- **Clap Sync:** right-click a video clip → **Clap Sync with Audio…**, choose
+  the backup/Kioo file. Nuru decodes both to 8 kHz mono via `AVAssetReader`
+  (`AudioDecoder`), calls `nuru-core` `audiosync::find_offset` through
+  `clapSync8k`, and places the backup on Audio 1 at the aligned time. Status
+  line reports the offset in ms and confidence. The synthetic fixture
+  `Kioo_backup_clap_offset_350ms.wav` detects **+350.38 ms** (within ±5 ms of
+  350 ms, confidence 1.00); a real Kioo backup shifted by 2 s detects
+  **+2000.0 ms**.

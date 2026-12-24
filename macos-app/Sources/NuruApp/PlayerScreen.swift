@@ -534,6 +534,27 @@ struct PlayerScreen: View {
                 .help("Mute / unmute (M)")
                 .tint(engine.isMuted ? Color.orange : nil)
 
+                HStack(spacing: 4) {
+                    Image(systemName: "waveform")
+                        .foregroundStyle(.secondary)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.12)).frame(width: 54, height: 6)
+                        Capsule().fill(Color.purple)
+                            .frame(width: max(2, 54 * CGFloat(min(max(engine.audioMixer.narrationLevel, 0), 1))), height: 6)
+                    }
+                }
+                .help("Narration meter (AVAudioEngine tap)")
+
+                Menu("Add Audio") {
+                    ForEach(0..<4, id: \.self) { index in
+                        Button("Audio \(index + 1)…") { chooseAudio(trackIndex: index, narration: false) }
+                    }
+                    Divider()
+                    Button("Narration…") { chooseAudio(trackIndex: 0, narration: true) }
+                }
+                .fixedSize()
+                .help("Add a backup recording or voice-over to an audio track at the playhead")
+
                 Button("Guides: \(guideMode.label)") {
                     guideMode = guideMode.next
                 }
@@ -709,6 +730,14 @@ struct PlayerScreen: View {
                             .offset(x: 16 + x + (dragging ? dragOffsetX : 0), y: 8)
                             .zIndex(dragging ? 2 : 1)
                     }
+                    ForEach(audioTrackClips, id: \.clip.id) { entry in
+                        let x = CGFloat(entry.clip.start / total) * width
+                        let w = max(CGFloat(entry.clip.duration / total) * width, 2)
+                        audioLaneBar(clip: entry.clip, width: width, total: total)
+                            .frame(width: max(w - 1, 1), height: 6)
+                            .offset(x: 16 + x, y: 49 + CGFloat(entry.lane) * 7)
+                            .zIndex(1)
+                    }
                     if let range = rangeSelection {
                         let rx = 16 + CGFloat(range.lowerBound / total) * width
                         let rw = max(CGFloat((range.upperBound - range.lowerBound) / total) * width, 2)
@@ -724,19 +753,19 @@ struct PlayerScreen: View {
                         let tx = 16 + CGFloat(min(max(trim.time, 0), total) / total) * width
                         Rectangle()
                             .fill(Color.white.opacity(0.9))
-                            .frame(width: 2, height: 52)
+                            .frame(width: 2, height: 80)
                             .offset(x: tx - 1)
                             .zIndex(3)
                     }
                     Rectangle()
                         .fill(Color.white)
-                        .frame(width: 2, height: 52)
+                        .frame(width: 2, height: 80)
                         .offset(x: 15 + CGFloat(playhead) * width)
                         .zIndex(3)
                         .allowsHitTesting(false)
                 }
             }
-            .frame(height: 54)
+            .frame(height: 86)
             .padding(.horizontal, 16)
         }
         .padding(.vertical, 6)
@@ -817,6 +846,15 @@ struct PlayerScreen: View {
                 selectedClipID = clip.id
                 moveClip(id: clip.id, to: engine.currentTime)
             }
+            Menu("Speed") {
+                Button("50% — slow motion") { setClipSpeed(clip.id, speed: 0.5) }
+                Button("100% — normal") { setClipSpeed(clip.id, speed: 1.0) }
+                Button("200% — fast") { setClipSpeed(clip.id, speed: 2.0) }
+                Button("400%") { setClipSpeed(clip.id, speed: 4.0) }
+            }
+            Divider()
+            Button("Clap Sync with Audio…") { chooseBackupForClapSync(clip) }
+            Divider()
             Button("Delete Clip") {
                 selectedClipID = clip.id
                 deleteSelectedClip()
@@ -862,6 +900,205 @@ struct PlayerScreen: View {
                 trimDrag = nil
                 commitTrim(id: clip.id, edge: edge, at: drag.time)
             }
+    }
+
+    private var audioTrackClips: [(lane: Int, clip: ClipInfo)] {
+        (timeline?.clips ?? []).compactMap { clip in
+            guard clip.kind == "media", clip.hasAudio, clip.track != .video else { return nil }
+            switch clip.track {
+            case .audio(let index): return (Int(index), clip)
+            case .narration: return (4, clip)
+            default: return nil
+            }
+        }
+    }
+
+    private func audioLaneBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
+        let narration = clip.track == .narration
+        return RoundedRectangle(cornerRadius: 2)
+            .fill((narration ? Color.purple : Color.blue).opacity(clip.volume <= 0.001 ? 0.3 : 0.8))
+            .overlay(alignment: .leading) {
+                Text(clip.name)
+                    .font(.system(size: 6))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 2)
+            }
+            .contextMenu {
+                Button("Volume 50%") { setClipVolume(clip.id, volume: 0.5) }
+                Button("Volume 100%") { setClipVolume(clip.id, volume: 1.0) }
+                Button("Volume 150%") { setClipVolume(clip.id, volume: 1.5) }
+                Menu("Speed") {
+                    Button("50%") { setClipSpeed(clip.id, speed: 0.5) }
+                    Button("100%") { setClipSpeed(clip.id, speed: 1.0) }
+                    Button("200%") { setClipSpeed(clip.id, speed: 2.0) }
+                }
+                Divider()
+                Button("Remove Audio Clip") { removeClipOnly(clip.id) }
+            }
+            .help("\(clip.name) — volume \(Int(clip.volume * 100))%")
+    }
+
+    private func chooseAudio(trackIndex: Int, narration: Bool) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio, .wav, .mpeg4Audio]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        addAudioFile(url, trackIndex: trackIndex, narration: narration, at: engine.currentTime, inpoint: 0)
+    }
+
+    private func addAudioFile(
+        _ url: URL, trackIndex: Int, narration: Bool, at: Double, inpoint: Double
+    ) {
+        let project = ensureProject()
+        let asset = AVURLAsset(url: url)
+        let sourceDuration = CMTimeGetSeconds(asset.duration)
+        guard asset.tracks(withMediaType: .audio).first != nil,
+              sourceDuration.isFinite, sourceDuration > 0 else {
+            engine.setError("No audio track in \(url.lastPathComponent)")
+            return
+        }
+        let start = max(0, at)
+        let startIn = max(0, min(inpoint, sourceDuration - 0.05))
+        let duration = sourceDuration - startIn
+        guard duration >= 0.04 else {
+            engine.setError("That audio file is too short")
+            return
+        }
+        let track: TrackSlot = narration ? .narration : .audio(index: UInt32(trackIndex))
+        do {
+            _ = try project.addClip(spec: ClipSpec(
+                path: url.path, track: track, at: start, duration: duration,
+                hasVideo: false, hasAudio: true, srcWidth: 0, srcHeight: 0,
+                srcDuration: sourceDuration
+            ))
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Added \(url.lastPathComponent) to \(narration ? "Narration" : "Audio \(trackIndex + 1)")"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func setClipSpeed(_ id: UInt64, speed: Double) {
+        guard let project else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            _ = try project.setClipSpeed(id: id, speed: speed)
+            reloadTimeline(seekTo: time)
+            statusMessage = "Speed \(String(format: "%g", speed))×"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func setClipVolume(_ id: UInt64, volume: Double) {
+        guard let project else { return }
+        do {
+            _ = try project.setClipVolume(id: id, volume: volume)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Volume \(Int(volume * 100))%"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func removeClipOnly(_ id: UInt64) {
+        guard let project else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            try project.removeClipOnly(id: id)
+            reloadTimeline(seekTo: time)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func chooseBackupForClapSync(_ clip: ClipInfo) {
+        guard let cameraPath = clip.path else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio, .wav, .mpeg4Audio]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.message = "Choose the backup recorder or Kioo audio file to sync to \(clip.name)"
+        guard panel.runModal() == .OK, let backupURL = panel.url else { return }
+        let cameraURL = URL(fileURLWithPath: cameraPath)
+        let speed = max(clip.speed, 0.1)
+        let camStart = clip.inpoint
+        let camDuration = min(clip.duration * speed, 30.0)
+        let backupDuration = CMTimeGetSeconds(AVURLAsset(url: backupURL).duration)
+        statusMessage = "Clap Sync: analysing audio…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let camera = try AudioDecoder.decodeMono(url: cameraURL, start: camStart, duration: camDuration)
+                let backup = try AudioDecoder.decodeMono(
+                    url: backupURL, start: 0, duration: min(backupDuration.isFinite ? backupDuration : 30, 30)
+                )
+                let rate = NuruCore.clapSyncSampleRate()
+                let result = NuruCore.clapSync8k(
+                    reference: camera, other: backup, sampleRate: rate, maxShiftSeconds: 30.0
+                )
+                DispatchQueue.main.async {
+                    self.finishClapSync(
+                        clip: clip, backupURL: backupURL, backupDuration: backupDuration,
+                        result: result, speed: speed
+                    )
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    engine.setError("Clap Sync: \(error.localizedDescription)")
+                    statusMessage = nil
+                }
+            }
+        }
+    }
+
+    private func finishClapSync(
+        clip: ClipInfo, backupURL: URL, backupDuration: Double,
+        result: ClapSyncInfo?, speed: Double
+    ) {
+        guard let result, backupDuration.isFinite, backupDuration > 0 else {
+            engine.setError("Clap Sync could not find a matching clap")
+            statusMessage = nil
+            return
+        }
+        let offsetTimeline = result.offsetSeconds / speed
+        var placedAt = clip.start + offsetTimeline
+        var inpoint = 0.0
+        if placedAt < clip.start {
+            inpoint = clip.start - placedAt
+            placedAt = clip.start
+        }
+        let duration = backupDuration - inpoint
+        if duration < 0.04 {
+            engine.setError("Clap Sync placed the backup outside the recording")
+            statusMessage = nil
+            return
+        }
+        let project = ensureProject()
+        do {
+            _ = try project.addClip(spec: ClipSpec(
+                path: backupURL.path, track: .audio(index: 0), at: max(placedAt, 0),
+                duration: duration, hasVideo: false, hasAudio: true,
+                srcWidth: 0, srcHeight: 0, srcDuration: backupDuration
+            ))
+            reloadTimeline(seekTo: clip.start)
+            let ms = result.offsetSeconds * 1000
+            let confidence = Int((result.confidence * 100).rounded())
+            statusMessage = String(
+                format: "Clap Sync: offset %+.1f ms (confidence %d%%) → Audio 1",
+                ms, confidence
+            )
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
     }
 
     private func requestThumbnails(for clips: [ClipInfo]) {
@@ -1246,6 +1483,23 @@ struct PlayerScreen: View {
                 speed: clip.speed
             )
         }
+        let audioClips: [AudioMixClip] = info.clips.compactMap { clip in
+            guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
+            let role: AudioMixClip.Role
+            let index: Int
+            switch clip.track {
+            case .video: role = .camera; index = 0
+            case .audio(let i): role = .audio; index = Int(i)
+            case .narration: role = .narration; index = 0
+            default: return nil
+            }
+            return AudioMixClip(
+                id: clip.id, role: role, trackIndex: index,
+                url: URL(fileURLWithPath: path), start: clip.start,
+                inpoint: clip.inpoint, duration: clip.duration,
+                speed: clip.speed, volume: clip.volume
+            )
+        }
         if let id = selectedClipID, !info.clips.contains(where: { $0.id == id }) {
             selectedClipID = nil
         }
@@ -1254,7 +1508,7 @@ struct PlayerScreen: View {
                 engine.unload()
             } else {
                 engine.pause()
-                try engine.loadTimelineSync(clips: clips)
+                try engine.loadTimelineSync(clips: clips, audioClips: audioClips)
                 if let time {
                     engine.seek(to: min(max(time, 0), info.duration))
                 }

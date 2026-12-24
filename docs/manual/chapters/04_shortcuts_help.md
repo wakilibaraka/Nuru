@@ -28,7 +28,9 @@ Working today (Slices 3.2–3.5 + 5.1):
 | Drag clip body | Move clip; snaps to edges, never overlaps, reorders past a neighbour | **Available** |
 | Drag clip edge | Trim handles: trim head (left) or tail (right), ripple | **Available** |
 | `Shift` + drag timeline | Select an orange time range; buttons copy, cut, ripple-delete, Slow 0.5×, Fast 2.0× | **Available** |
-| `M` | Mute / unmute audio playback | **Available** |
+| `M` | Mute / unmute audio playback (AVPlayer + AVAudioEngine mixer) | **Available** |
+| Clip right-click → Speed | 50 / 100 / 200 / 400 %, pitch preserved by AVAudioUnitTimePitch | **Available** |
+| Clip right-click → Clap Sync with Audio… | 8 kHz decode + Rust cross-correlation, places backup on Audio 1 | **Available** |
 | `G` | Guides: Off → Thirds → Social safe | **Available** |
 | `Cmd + Z` | Undo | **Available** |
 | `Shift + Cmd + Z` | Redo | **Available** |

@@ -342,6 +342,17 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Verified: Rust 114 tests pass; Swift 17 tests pass (incl. \`EditStressTests\`: 25 rapid edits + undo/redo during playback, 0 crashes, 0 dropped frames; 12-clip scrub avg 9.7 ms < 16 ms; force-quit recovery \`.pfilm\` byte-for-byte identical, live lock excludes recovery; thumbnail cache bounded over 12 clips). Release timeline bench: 12 clips 4.80 s, 119/119 frames, 0 dropped, render avg 4.06 ms, scrub avg 9.8 ms, peak RAM 55.7 MB. Live app smoke: core session JSON+lock, \`session.pfilm\`, \`viewer.json\` written; \`kill -9\` leaves recoverable copy; installed to \`/Applications/Nuru.app\`. Manual rebuilt v0.8 (HTML 788 KB, PDF 905 KB).
 - Gaps: thumbnails only on video clips; per-clip speed changes keep pitch only once the Slice 4.1 mixer is active (AVPlayer path currently pitch-shifts); core autosave uses one copy per run.
 
+## 2026-12-24 — Slice 4.1: Multi-track AVAudioEngine mixer, pitch-preserved speed and Clap Sync
+
+- Commit: \`feat(audio): add AVAudioEngine multi-track mixing, speed, and Rust clap sync\` (this slice).
+- Built: \`AudioEngineMixer\` (per-clip AVAudioPlayerNode → AVAudioUnitTimePitch rate 0.1–8.0, pitch 0 → main mixer; camera + Audio 1–4 + Narration; narration RMS tap meter); \`AudioDecoder\` (AVAssetReader → 8 kHz mono Float32); core FFI \`clap_sync_8k\` / \`clap_sync_sample_rate\` wrapping \`audiosync::find_offset\`; core \`remove_clip_only\`; Swift UI Add Audio menu, audio/narration lanes with volume/speed/remove context menus, narration meter, clip Speed menu, Clap Sync with Audio… context action; engine routes audio through mixer when clips exist (AVPlayer mute + mixer playback/seek sync, fallback to composition audio if engine start fails).
+- Verified: Rust 115 tests pass; Swift 19 tests pass (4 new \`AudioSyncTests\`).
+  - Clap Sync fixture \`Kioo_backup_clap_offset_350ms.wav\`: decoded clap at 0.350 s; detected **+350.38 ms** (within ±5 ms, confidence 1.00).
+  - Real backup \`KIOO_S01A-T08_20261221_041923.wav\` (8 s decoded): shifted copy sync **+2000.0 ms**, confidence 1.00.
+  - Pitch lock offline (AVAudioEngine manual render, 440 Hz tone): 50% → **441.0 Hz**, 2.03 s (expected 2.00 s); 200% → **441.0 Hz**, 0.51 s (expected 0.50 s).
+  - Live mixer test: camera + Audio 1 (50%) + Audio 2 (200%) + Narration = 4 voices, rates 0.5/1.0/1.0/2.0, narration level 0.57, pause stops all voices.
+- Gaps: AVPlayer path (timelines without audio clips) still pitch-shifts at non-1× speed; export audio still comes from the composition track and is not yet routed through the offline mixer; audio lane clips cannot be dragged on the timeline yet; Clap Sync places onto Audio 1 and maps offset by 1/speed.
+
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no

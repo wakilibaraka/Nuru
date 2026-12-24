@@ -4,6 +4,7 @@
 //! Every call is synchronous and cheap; the Swift side runs it off the main
 //! thread when it touches files.
 
+use crate::audiosync;
 use crate::autosave;
 use crate::desqueeze::{self, Coverage, Desqueeze, Direction};
 use crate::edit::{self, Scope};
@@ -418,7 +419,18 @@ impl ProjectHandle {
         })
     }
 
-    /// Cut the head of a clip at timeline time `at` (ripple on the video track):
+    /// Remove one clip from its own track without rippling or touching any
+    /// other track (used for audio/narration/overlay clips). One undo step.
+    pub fn remove_clip_only(&self, id: u64) -> Result<(), NuruError> {
+        self.mutate(|p| {
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            let (start, end) = (c.start, c.end());
+            edit::delete_range(p, start, end, Scope::One(track));
+            Ok(())
+        })
+    }
+
+    /// Cut the head of a clip at timeline time `id` (ripple on the video track):
     /// the clip keeps its timeline spot and plays from `at`, later clips move left.
     pub fn trim_clip_start_to(&self, id: u64, at: f64) -> Result<ClipInfo, NuruError> {
         if !at.is_finite() {
@@ -852,6 +864,40 @@ pub fn desqueeze_geometry(
     })
 }
 
+/// Result of cross-correlating two clips' audio (Slice 4.1 Clap Sync).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct ClapSyncInfo {
+    /// Seconds to delay `other` so it lines up with `reference` (negative =
+    /// trim `other` at the head).
+    pub offset_seconds: f64,
+    /// 0.0..=1.0; under 0.35 ask before trusting it.
+    pub confidence: f64,
+}
+
+/// Cross-correlate two 8 kHz mono clips (Clap Sync). Returns None when the
+/// audio is too short or has no positive correlation.
+#[uniffi::export]
+pub fn clap_sync_8k(
+    reference: Vec<f32>,
+    other: Vec<f32>,
+    sample_rate: u32,
+    max_shift_seconds: f64,
+) -> Option<ClapSyncInfo> {
+    if sample_rate == 0 || !max_shift_seconds.is_finite() || max_shift_seconds <= 0.0 {
+        return None;
+    }
+    audiosync::find_offset(&reference, &other, sample_rate, max_shift_seconds).map(|r| ClapSyncInfo {
+        offset_seconds: r.offset_s,
+        confidence: r.confidence,
+    })
+}
+
+/// 8 kHz mono rate used by Clap Sync (matches `audiosync::ANALYSIS_RATE`).
+#[uniffi::export]
+pub fn clap_sync_sample_rate() -> u32 {
+    audiosync::ANALYSIS_RATE
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1163,6 +1209,40 @@ mod tests {
             save_to.display().to_string()
         )
         .unwrap());
+    }
+
+    #[test]
+    fn clap_sync_bridge_finds_offset() {
+        let rate = clap_sync_sample_rate();
+        assert_eq!(rate, 8000);
+        // Reference clap at 0.350 s, other clap at 0.000 s -> delay other by +0.350 s.
+        let n = rate as usize * 2;
+        let mut seed = 7u32;
+        let mut reference = vec![0f32; n];
+        let mut other = vec![0f32; n];
+        for x in reference.iter_mut() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            *x = ((seed >> 9) as f32 / (1u32 << 23) as f32 - 0.5) * 0.01;
+        }
+        for x in other.iter_mut() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            *x = ((seed >> 9) as f32 / (1u32 << 23) as f32 - 0.5) * 0.01;
+        }
+        // Camera hears the clap at 1.00 s, the backup recorder at 0.65 s:
+        // offset = camera - backup = +0.35 s (delay the backup by 350 ms).
+        for k in 0..240 {
+            let noise = ((seed >> 9) as f32 / (1u32 << 23) as f32 - 0.5) * (-(k as f32) / 40.0).exp();
+            reference[(1.00 * rate as f64) as usize + k] += noise;
+            other[(0.65 * rate as f64) as usize + k] += noise;
+        }
+        let r = clap_sync_8k(reference.clone(), other.clone(), rate, 5.0).unwrap();
+        assert!((r.offset_seconds - 0.35).abs() < 0.005, "offset {}", r.offset_seconds);
+        assert!(r.confidence > 0.0);
+        // Reversed order gives -0.350 s.
+        let back = clap_sync_8k(other, reference, rate, 5.0).unwrap();
+        assert!((back.offset_seconds + 0.35).abs() < 0.005, "offset {}", back.offset_seconds);
+        assert!(clap_sync_8k(vec![0.0; 10], vec![0.0; 10], rate, 5.0).is_none());
+        assert!(clap_sync_8k(vec![], vec![], rate, 5.0).is_none());
     }
 
     #[test]
