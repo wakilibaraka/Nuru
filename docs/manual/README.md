@@ -6,9 +6,11 @@ Nuru is a native macOS video editor for **Panasonic Lumix S5II / S5IIX** footage
 Godowsky (The-Cate-Tech), rebuilt with SwiftUI, AVFoundation, VideoToolbox and Metal
 around a pure Rust core.
 
-> **Manual status:** v0.6, built at Slices 3.2 + 5.1 (player, LUT/grade, desqueeze,
-> crop, timeline rename/cut tools, hardware HEVC 10-bit / H.264 export with audio).
-> Features that are not built are marked **Planned** with their phase.
+> **Manual status:** v0.7, built at Slices 3.3–3.5 + 5.1 (player, LUT Library/grade,
+> desqueeze, crop + aspect/social info, guides, timeline with audio, trim handles,
+> drag move, copy/paste, autosave/recovery, `.pfilm` files, preview quality,
+> hardware HEVC 10-bit / H.264 export with audio). Features that are not built are
+> marked **Planned** with their phase.
 
 ## Status legend
 
@@ -24,7 +26,7 @@ around a pure Rust core.
 2. [Editing Core](chapters/02_core_and_bridge.md) — the `.pfilm` project, edits, undo/redo and the Swift bridge.
 3. [Kioo → Nuru Workflow](chapters/03_kioo_to_nuru.md) — shoot-to-edit guide (Phase 7, planned).
 4. [Shortcuts & Help](chapters/04_shortcuts_help.md) — keyboard shortcuts and the Help menu.
-5. [Player, timeline and export](chapters/05_player.md) — 10-bit zero-copy playback, 3D LUT + grade, anamorphic desqueeze, crop, timeline playback/scrub/rename/cut, hardware export, benchmark numbers, limits.
+5. [Player, timeline and export](chapters/05_player.md) — 10-bit zero-copy playback, LUT Library + grade, desqueeze, crop + social sizes, guides, timeline audio/trim handles/drag/copy-paste, autosave/recovery and `.pfilm` files, preview quality, hardware export, benchmark numbers, limits.
 
 ## Living-doc rule
 

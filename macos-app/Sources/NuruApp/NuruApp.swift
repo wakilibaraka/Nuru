@@ -5,6 +5,13 @@
 import AppKit
 import SwiftUI
 
+extension Notification.Name {
+    static let nuruNewProject = Notification.Name("NuruNewProject")
+    static let nuruOpenProject = Notification.Name("NuruOpenProject")
+    static let nuruSaveProject = Notification.Name("NuruSaveProject")
+    static let nuruSaveProjectAs = Notification.Name("NuruSaveProjectAs")
+}
+
 @main
 struct NuruApp: App {
     var body: some Scene {
@@ -33,6 +40,26 @@ struct NuruCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Nuru") { openWindow(id: "about") }
+        }
+        CommandGroup(replacing: .newItem) {
+            Button("New Project") {
+                NotificationCenter.default.post(name: .nuruNewProject, object: nil)
+            }
+            .keyboardShortcut("n", modifiers: [.command])
+            Button("Open Project…") {
+                NotificationCenter.default.post(name: .nuruOpenProject, object: nil)
+            }
+            .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button("Save") {
+                NotificationCenter.default.post(name: .nuruSaveProject, object: nil)
+            }
+            .keyboardShortcut("s", modifiers: [.command])
+            Button("Save As…") {
+                NotificationCenter.default.post(name: .nuruSaveProjectAs, object: nil)
+            }
+            .keyboardShortcut("s", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .help) {
             Button("Nuru Quick Guide") { openWindow(id: "quick-guide") }

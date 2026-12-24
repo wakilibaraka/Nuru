@@ -71,7 +71,8 @@ func peakRAMMB() -> Double {
 public func runPlaybackBenchmark(
     url: URL,
     maxSeconds: Double = 8.0,
-    parameters: RenderParameters = RenderParameters()
+    parameters: RenderParameters = RenderParameters(),
+    previewScale: Double = 1.0
 ) throws -> PlaybackBenchmarkResult {
     let engine = VideoPlaybackEngine()
     guard let renderer = engine.renderer else {
@@ -94,7 +95,10 @@ public func runPlaybackBenchmark(
 
     let width = max(engine.stats.videoWidth, 64)
     let height = max(engine.stats.videoHeight, 64)
-    let target = try renderer.makeOffscreenTexture(width: width, height: height)
+    let scale = max(0.05, min(previewScale, 1.0))
+    let targetWidth = max(Int((Double(width) * scale).rounded()), 32)
+    let targetHeight = max(Int((Double(height) * scale).rounded()), 32)
+    let target = try renderer.makeOffscreenTexture(width: targetWidth, height: targetHeight)
 
     engine.play()
     let wallStart = Date()
@@ -144,6 +148,7 @@ public func runPlaybackBenchmark(
         isTenBit: engine.stats.isTenBit,
         gradeSummary: describeGrade(parameters),
         geometrySummary: describeGeometry(parameters)
+            + (scale < 0.999 ? " · preview \(targetWidth)x\(targetHeight)" : "")
     )
 }
 

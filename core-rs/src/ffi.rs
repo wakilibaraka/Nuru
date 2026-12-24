@@ -149,6 +149,7 @@ struct Inner {
     project: Project,
     history: History,
     path: Option<String>,
+    clipboard: Option<edit::Clipboard>,
 }
 
 /// A project with undo/redo. Holds the Rust `Project` and its history.
@@ -192,6 +193,7 @@ pub fn create_project(name: String) -> Arc<ProjectHandle> {
             project,
             history: History::default(),
             path: None,
+            clipboard: None,
         }),
     })
 }
@@ -205,6 +207,7 @@ pub fn load_pfilm(path: String) -> Result<Arc<ProjectHandle>, NuruError> {
             project,
             history: History::default(),
             path: Some(path),
+            clipboard: None,
         }),
     }))
 }
@@ -435,6 +438,54 @@ impl ProjectHandle {
             edit::set_duration(p, id, new_len).map_err(|e| err(e))?;
             let (track, c) = p.find(id).expect("clip was found above");
             Ok(clip_info(track, c))
+        })
+    }
+
+    /// Move a clip to timeline time `at` (drag move / reorder). The clip snaps to
+    /// nearby edges and never overlaps another clip; it lands in the nearest free
+    /// gap when the target is taken. One undo step.
+    pub fn move_clip_to(&self, id: u64, at: f64) -> Result<ClipInfo, NuruError> {
+        self.mutate(|p| {
+            edit::relocate_clip(p, id, at).map_err(err)?;
+            let (track, c) = p
+                .find(id)
+                .ok_or_else(|| err(format!("no clip with id {id}")))?;
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Copy a clip's picture range to the project clipboard (not an undo step).
+    pub fn copy_clip(&self, id: u64) -> Result<(), NuruError> {
+        let mut inner = self.lock();
+        let (track, start, end) = inner
+            .project
+            .find(id)
+            .map(|(t, c)| (t, c.start, c.end()))
+            .ok_or_else(|| err(format!("no clip with id {id}")))?;
+        let cb = edit::copy_range(&inner.project, start, end, Scope::One(track));
+        if cb.is_empty() {
+            return Err(err("that clip has nothing to copy"));
+        }
+        inner.clipboard = Some(cb);
+        Ok(())
+    }
+
+    /// Paste the copied clip at timeline time `at`, pushing later clips right.
+    /// Returns the new clip's id. One undo step.
+    pub fn paste_clip(&self, at: f64) -> Result<u64, NuruError> {
+        if !at.is_finite() || at < 0.0 {
+            return Err(err("that isn't a start time"));
+        }
+        let cb = self
+            .lock()
+            .clipboard
+            .clone()
+            .ok_or_else(|| err("nothing to paste — copy a clip first"))?;
+        self.mutate(|p| {
+            let ids = edit::paste(p, &cb, at);
+            ids.first()
+                .copied()
+                .ok_or_else(|| err("nothing to paste"))
         })
     }
 }
@@ -834,6 +885,57 @@ mod tests {
         assert!(h.undo());
         assert_eq!(h.timeline().clips.len(), 2);
         assert!(h.delete_clip(9999).is_err());
+    }
+
+    #[test]
+    fn move_copy_paste_clips() {
+        let h = create_project("Move".into());
+        let a = h.add_clip(spec()).unwrap(); // [0, 10)
+        let mut second = spec();
+        second.at = 10.0;
+        second.duration = 8.0;
+        let b = h.add_clip(second).unwrap(); // [10, 18)
+
+        // Free target: moves there (snapping to the edge).
+        let moved = h.move_clip_to(b, 30.0).unwrap();
+        assert!((moved.start - 30.0).abs() < 1e-6);
+        assert!(h.undo());
+        assert!((h.clip(b).unwrap().start - 10.0).abs() < 1e-6);
+
+        // Overlapping target: lands in the nearest free gap, never overlaps.
+        let moved = h.move_clip_to(a, 12.0).unwrap();
+        assert!((moved.start - 18.0).abs() < 1e-6);
+        assert!((h.clip(b).unwrap().start - 10.0).abs() < 1e-6);
+        let order: Vec<u64> = h.timeline().clips.iter().map(|c| c.id).collect();
+        assert_eq!(order, vec![b, a], "dragging past b reorders the two");
+        assert!(h.undo());
+        assert!((h.clip(a).unwrap().start - 0.0).abs() < 1e-6);
+
+        // Snap: 0.1 s from the end of b snaps to b's end at 18.
+        let moved = h.move_clip_to(a, 18.1).unwrap();
+        assert!((moved.start - 18.0).abs() < 1e-6);
+        assert!(h.undo());
+
+        // Bad input leaves the project untouched.
+        assert!(h.move_clip_to(a, -1.0).is_err());
+        assert!(h.move_clip_to(9999, 0.0).is_err());
+        assert!((h.clip(a).unwrap().start - 0.0).abs() < 1e-6);
+
+        // Copy / paste: paste at 0 pushes the originals right by the clip length.
+        assert!(h.paste_clip(0.0).is_err(), "nothing copied yet");
+        h.copy_clip(a).unwrap();
+        let pasted = h.paste_clip(0.0).unwrap();
+        assert_ne!(pasted, a);
+        let after = h.timeline();
+        assert_eq!(after.clips.len(), 3);
+        assert!((h.clip(pasted).unwrap().start - 0.0).abs() < 1e-6);
+        assert!((h.clip(a).unwrap().start - 10.0).abs() < 1e-6);
+        assert!((h.clip(b).unwrap().start - 20.0).abs() < 1e-6);
+        assert!(h.undo());
+        assert_eq!(h.timeline().clips.len(), 2);
+        assert!((h.clip(a).unwrap().start - 0.0).abs() < 1e-6);
+        assert!(h.copy_clip(9999).is_err());
+        assert!(h.paste_clip(-1.0).is_err());
     }
 
     #[test]

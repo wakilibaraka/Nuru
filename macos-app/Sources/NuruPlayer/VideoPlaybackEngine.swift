@@ -72,6 +72,28 @@ public enum TimelineError: Error, LocalizedError, Equatable {
 }
 
 @MainActor
+/// Viewer preview quality (Slice 3.5). Scales only the Metal view drawable;
+/// the decoded frame and export are always full quality.
+public enum PreviewQuality: String, CaseIterable, Sendable, Equatable {
+    case full, half, quarter
+
+    public var scale: Double {
+        switch self {
+        case .full: return 1.0
+        case .half: return 0.5
+        case .quarter: return 0.25
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .full: return "Full"
+        case .half: return "1/2"
+        case .quarter: return "1/4"
+        }
+    }
+}
+
 public final class VideoPlaybackEngine: ObservableObject {
     public static let defaultPixelFormat = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
 
@@ -88,11 +110,26 @@ public final class VideoPlaybackEngine: ObservableObject {
     @Published public private(set) var loadedURL: URL?
     @Published public private(set) var isTimeline = false
     @Published public private(set) var errorMessage: String?
+    /// Bumped when a paused viewer redraw is needed (seek, pause, load).
+    @Published public private(set) var frameRevision = 0
+    /// Preview quality (Full / 1/2 / 1/4 drawable). Export stays full quality.
+    @Published public var previewQuality: PreviewQuality = .full
+    /// Master mute (M). The player plays composition audio when present.
+    @Published public var isMuted = false {
+        didSet { player.isMuted = isMuted }
+    }
+    /// When true, reaching the end pauses and moves the playhead to the start
+    /// so Play restarts (the app turns this on; tests and benchmarks keep it off).
+    public var rewindsAtEnd = false
 
     public var hasMedia: Bool { loadedURL != nil || isTimeline }
 
     private var output: AVPlayerItemVideoOutput?
     private var lastPixelBuffer: CVPixelBuffer?
+    private var endObserver: NSObjectProtocol?
+    /// While paused, redraw a few times after a seek/pause so the settled frame
+    /// shows, then stop the view (saves CPU, GPU and heat while editing).
+    private var pausedRedrawTicks = 0
 
     public init(
         device: MTLDevice? = nil,
@@ -107,6 +144,10 @@ public final class VideoPlaybackEngine: ObservableObject {
             rendererError = "\(error)"
         }
         player.actionAtItemEnd = .pause
+    }
+
+    deinit {
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
     }
 
     /// Async convenience wrapper for the SwiftUI layer.
@@ -148,6 +189,11 @@ public final class VideoPlaybackEngine: ObservableObject {
         ) else {
             throw TimelineError.noVideoTrack
         }
+        // Audio playback (Slice 3.3): a second track carries each clip's sound so
+        // AVPlayer plays it in sync with the picture. Clips without sound are skipped.
+        let audioTrack = composition.addMutableTrack(
+            withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
+        )
         let timescale: CMTimeScale = 600
         var end = 0.0
         var firstSize = CGSize.zero
@@ -170,6 +216,23 @@ public final class VideoPlaybackEngine: ObservableObject {
                 of: source,
                 at: CMTime(seconds: start, preferredTimescale: timescale)
             )
+            if let audioSource = asset.tracks(withMediaType: .audio).first {
+                let range = audioSource.timeRange
+                let audioStart = CMTimeGetSeconds(range.start)
+                let audioDuration = CMTimeGetSeconds(range.duration)
+                let audioIn = audioStart + min(inpoint, max(audioDuration - 0.02, 0))
+                let audioLen = min(length, audioStart + audioDuration - audioIn)
+                if audioLen.isFinite, audioLen > 1.0 / 240.0 {
+                    try? audioTrack?.insertTimeRange(
+                        CMTimeRange(
+                            start: CMTime(seconds: audioIn, preferredTimescale: timescale),
+                            duration: CMTime(seconds: audioLen, preferredTimescale: timescale)
+                        ),
+                        of: audioSource,
+                        at: CMTime(seconds: start, preferredTimescale: timescale)
+                    )
+                }
+            }
             end = max(end, start + length)
             if added == 0 {
                 firstSize = source.naturalSize
@@ -194,6 +257,10 @@ public final class VideoPlaybackEngine: ObservableObject {
     /// Clear the player (empty timeline).
     public func unload() {
         player.pause()
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
         player.replaceCurrentItem(with: nil)
         output = nil
         lastPixelBuffer = nil
@@ -225,6 +292,14 @@ public final class VideoPlaybackEngine: ObservableObject {
 
         output = videoOutput
         player.replaceCurrentItem(with: item)
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+        ) { [weak self] _ in
+            guard let self, self.rewindsAtEnd else { return }
+            self.pause()
+            self.seek(to: 0)
+        }
         player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: { _ in })
         lastPixelBuffer = nil
         stats = fresh
@@ -232,6 +307,8 @@ public final class VideoPlaybackEngine: ObservableObject {
         currentTime = 0
         isPlaying = false
         errorMessage = nil
+        pausedRedrawTicks = 8
+        frameRevision &+= 1
     }
 
     public func setError(_ message: String) {
@@ -252,6 +329,7 @@ public final class VideoPlaybackEngine: ObservableObject {
     public func pause() {
         player.pause()
         isPlaying = false
+        if pausedRedrawTicks < 4 { pausedRedrawTicks = 4 }
     }
 
     public func togglePlay() {
@@ -264,6 +342,8 @@ public final class VideoPlaybackEngine: ObservableObject {
         player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
         currentTime = clamped
         lastPixelBuffer = nil
+        pausedRedrawTicks = max(pausedRedrawTicks, 8)
+        frameRevision &+= 1
     }
 
     /// New decoded frame for the current item time, if one exists.
@@ -305,8 +385,13 @@ public final class VideoPlaybackEngine: ObservableObject {
     }
 
     public func syncClock() {
-        currentTime = CMTimeGetSeconds(player.currentTime())
+        let now = CMTimeGetSeconds(player.currentTime())
+        if now.isFinite { currentTime = now }
         isPlaying = player.timeControlStatus == .playing
+        if !isPlaying, pausedRedrawTicks > 0 {
+            pausedRedrawTicks -= 1
+            frameRevision &+= 1
+        }
         if let item = player.currentItem {
             let itemDuration = CMTimeGetSeconds(item.duration)
             if itemDuration.isFinite && itemDuration > 0 {

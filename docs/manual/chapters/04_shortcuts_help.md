@@ -8,19 +8,27 @@ with the quick-start text. **Help → Nuru User Manual on GitHub** opens this ma
 
 ## Keyboard shortcuts
 
-Working today (Slices 3.2 + 5.1):
+Working today (Slices 3.2–3.5 + 5.1):
 
-| Keys | Action | Status |
+| Keys / mouse | Action | Status |
 |---|---|---|
 | `Cmd + O` | Add clip(s) to the timeline | **Available** |
-| `Space` | Play / pause | **Available** |
+| `Cmd + N` | New project | **Available** |
+| `Shift + Cmd + O` | Open project (`.pfilm`) | **Available** |
+| `Cmd + S` / `Shift + Cmd + S` | Save / Save As (`.pfilm`) | **Available** |
+| `Space` | Play / pause (at the end, pauses and rewinds to start) | **Available** |
 | `←` / `→` | Step one frame | **Available** |
 | `Home` / `End` | Jump to start / end | **Available** |
 | `S` | Split at playhead | **Available** |
 | `Q` | Trim In: cut clip head to the playhead (ripple) | **Available** |
 | `W` | Trim Out: cut clip tail to the playhead (ripple) | **Available** |
 | `Delete` / `Backspace` | Ripple delete the selected clip | **Available** |
+| `Cmd + C` / `Cmd + V` | Copy selected clip / paste at playhead | **Available** |
 | Double-click clip | Rename clip | **Available** |
+| Drag clip body | Move clip; snaps to edges, never overlaps, reorders past a neighbour | **Available** |
+| Drag clip edge | Trim handles: trim head (left) or tail (right), ripple | **Available** |
+| `M` | Mute / unmute audio playback | **Available** |
+| `G` | Guides: Off → Thirds → Social safe | **Available** |
 | `Cmd + Z` | Undo | **Available** |
 | `Shift + Cmd + Z` | Redo | **Available** |
 | `Cmd + E` | Export video (HEVC 10-bit MOV / H.264 MP4) | **Available** |
@@ -32,8 +40,6 @@ The rest are reserved and wired in later phases:
 
 | Keys | Action | Phase |
 |---|---|---|
-| `Cmd + C` / `Cmd + V` | Copy / paste range | 3 |
-| `Cmd + S` | Save `.pfilm` | 3 |
 | `F` | Fit viewer to window | 2–3 |
 | `1` / `2` | A/B: graded vs as recorded (desqueeze) | later |
 

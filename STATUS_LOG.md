@@ -260,23 +260,106 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   extra formats are not built. Grade/LUT/desqueeze/crop are viewer-wide, not saved
   per clip in `.pfilm`.
 
+## 2026-12-24 — Slices 3.3–3.5: session safety, timeline complete, LUT library, fast UI
+
+- Commit: `feat(timeline): complete edits, add audio playback, recovery and LUT library`
+- Files: `core-rs/src/{edit.rs,ffi.rs}` (`edit::relocate_clip`, FFI `move_clip_to`,
+  `copy_clip`, `paste_clip`; test `move_copy_paste_clips`), regenerated `NuruCore`
+  bindings, `macos-app/Sources/NuruPlayer/{VideoPlaybackEngine.swift,
+  PlayerRenderView.swift,Benchmark.swift,LutLibrary.swift,SessionStore.swift}`,
+  `macos-app/Sources/NuruApp/{PlayerScreen.swift,NuruApp.swift,QuickGuideView.swift}`,
+  `macos-app/Sources/NuruBench/main.swift`,
+  `macos-app/Tests/NuruPlayerTests/SessionPolishTests.swift`,
+  `scripts/fetch-luts.sh`, `docs/luts.md`, `docs/manual/`, `PORTING_PLAN.md`, `README.md`.
+- Verified:
+  - `cargo test --manifest-path core-rs/Cargo.toml`: **113 passed, 0 failed**
+    (`move_copy_paste_clips`: free move, overlap lands in nearest free gap and
+    reorders, 0.25 s snap to neighbour edge, bad input untouched, copy/paste at 0
+    pushes originals right by clip length, undo restores, paste without copy fails).
+  - `swift test --package-path macos-app`: **14 tests pass** (12 player + 2 core),
+    0 failures:
+    - `testTimelinePlaysAudioAndRewindsAtEnd`: composition carries 1 audio track,
+      mute toggles `AVPlayer.isMuted`, playback pauses at the end and moves the
+      playhead back to 0 (frames received > 3).
+    - `testViewerSnapshotRoundTrip`: grade (screenshot values), LUT path,
+      desqueeze 1.6×, crop 9:16, playhead, preview quality and mute survive JSON.
+    - `testLutLibraryScansAndGroups`: scans categories, ignores non-LUT files, sorts.
+  - `scripts/fetch-luts.sh`: **133 LUTs** installed in
+    `~/Library/Application Support/Nuru/luts` across 12 categories: LUMIX V-Log 15
+    (Panasonic official VLog→V709 + 14 LUMIX Color Lab creator V-Log looks), LUMIX
+    Photo Styles 8, Cinematic 12, Film stocks 12, Wedding & Portrait 11, Travel &
+    Nature 12, Moody 11, Black & White 10, Clean & Commercial 10, Vintage 11,
+    Bold & Stylized 8, Log conversions 13. Library sample `dramaticviolet.cube`
+    loads and renders: 47 frames, 0 dropped, avg 2.17 ms (quarter preview, LUT+grade).
+  - Preview quality (`nuru-bench P1011097.MP4 6 --lut VLog_to_V709 --grade --preview
+    full|half|quarter`, release, Apple M3, 120 frames, 0 dropped each):
+    full avg **4.45 ms** / max 8.96 ms, 4.6 % CPU, 52.6 MB; half (1920×1280) avg
+    **2.00 ms** / max 6.01 ms, 4.2 % CPU, 51.4 MB; quarter (960×640) avg **1.77 ms** /
+    max 6.68 ms, 4.7 % CPU, 52.1 MB. Decode stays 4K hardware; preview scales the
+    drawable only. Export always renders full quality.
+  - Timeline+audio stress (`scripts/timeline-benchmark.sh`, release, Apple M3):
+    12 clips pass 1: **119/120 frames, 0 dropped, 4.8 % CPU, 56.0 MB RAM, 12/12
+    seeks**; pass 2: 120/120 frames, 0 dropped, 5.0 % CPU, 56.1 MB; 24 clips / 24
+    seeks (4.80 s): **120/120 frames, 0 dropped, 5.2 % CPU, 58.7 MB RAM**.
+  - Export unchanged after engine changes: HEVC 10-bit MOV 12.7 MB, 2.85 s =
+    **1.68× realtime**; H.264 MP4 22.0 MB, 2.78 s = **1.73× realtime** (both Main 10
+    yuv420p10le / High yuv420p, AAC stereo 48 kHz).
+  - Live app smoke: launched `Nuru.app` with `P1011097.MP4`; process stayed alive,
+    autosave wrote `recovery/session.pfilm` (1 clip) and `viewer.json`; reopened with
+    no argument stayed alive; removed the test recovery afterwards. Found and fixed
+    idle redraw: paused `MTKView` now draws on demand (seek/pause/grade changes stop
+    after settling) and plays at source fps; idle CPU with clip loaded fell from
+    **40.7 %** (initial) to **3.9–4.2 %**, RSS ≈ 121 MB. Timer drops to 4 Hz while
+    paused; dropped-frame polling runs only while playing.
+- Notes: audio uses a second composition track fed from each clip's audio source
+  (clips without sound skipped); mute is `AVPlayer.isMuted`. Recovery keeps
+  `session.pfilm` + `viewer.json` in Application Support and restores on launch;
+  File menu New (⌘N), Open Project… (⇧⌘O), Save (⌘S), Save As… (⇧⌘S) writes
+  `.pfilm`; recovery is written after edits (0.7 s debounce), on pause, on close and
+  on quit. Drag move uses core `relocate_clip` (snap 0.25 s, no overlap, nearest
+  free gap). Trim handles commit once on release. Copy/paste uses core `Clipboard`
+  and `edit::paste` (pushes later clips right). LUT Library scans
+  `~/Library/Application Support/Nuru/luts/<Category>/*.cube`; catalogue and sources
+  in `docs/luts.md`. Aspect readout shows e.g. `9:16 · Reels · Shorts · TikTok ·
+  1440×2560`; guides G cycle Off → Thirds → Social safe; end of playback pauses
+  and rewinds to start (`rewindsAtEnd`, on in the app).
+- Human needed: visual/click check on screen of LUT Library, aspect readout, guides,
+  trim handles, drag move/reorder, copy/paste, Save/Open sheets and the restored
+  session; clean window-close/⌘Q cycle was not automated (autosave files verified).
+- Gaps: LUMIX Lab Top 10 is in-app only (no public list/URLs) and LUMIX Color Lab
+  photo-style originals need a LUMIX BASE TOKYO login; free verified sources + user
+  supplied `.cube` files cover the library. Timeline still video-track only (no
+  mixer/track volume, speed ramps, transitions, titles); grade/desqueeze/crop stay
+  viewer-wide, not in `.pfilm`; crop has no freehand edges; mixed frame sizes use
+  the first clip's size; export skips gaps. Side panels are planned only.
+
 ---
 
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no
   Lumix `.MOV` original is on the phone yet.
-- Timeline is Slices 3.1–3.2: video track only; play, scrub, frame step, split,
-  trim in/out, ripple delete, rename, undo/redo. Drag move, trim handles, reorder,
-  copy/paste, autosave and `.pfilm` save/open UI are next. Mixed frame sizes use
-  the first clip's natural size.
+- Timeline is Slices 3.1–3.3: video track with audio playback (mute), play, scrub,
+  frame step, split, trim in/out, trim handles, drag move/reorder, ripple delete,
+  copy/paste, rename, undo/redo, autosave/recovery and `.pfilm` New/Open/Save/Save
+  As. No multi-track audio/mixer, volume per clip, gaps in export, speed ramps,
+  transitions, titles or captions. Mixed frame sizes use the first clip's size.
 - Crop is a centred aspect crop (presets), not freehand crop edges.
 - Export skips gaps, has no ProRes/extra formats, and covers the video track + raw
-  source audio (no mixer, speed ramps, transitions or titles).
+  source audio. Hardware path is 1.68×–1.73× realtime at 4K open gate; faster
+  quality-preserving options (smart render, background export) are planned only.
+- Preview quality (Full / 1/2 / 1/4) lowers Metal drawable work and idle heat, not
+  the 4K hardware decoder; export stays full quality.
+- LUT Library has 133 free LUTs from verified sources. LUMIX Lab Top 10 and the
+  Color Lab Natural/CineLike/Standard originals need the app/login; user files drop
+  into the LUT folder.
 - Desqueeze UI currently exposes Full Frame coverage, Stretch Width, no extra
   vignette crop or delivery-aspect crop; core supports them.
-- Grade, desqueeze and crop are viewer state; not stored per clip in `.pfilm`.
-- Living User Manual is v0.6 and marks unbuilt features **Planned**.
+- Grade, desqueeze and crop are viewer state; saved in recovery `viewer.json` but
+  not per clip in `.pfilm`.
+- Side panels (left media/projects, right inspector) are planned in
+  `PORTING_PLAN.md` §9, not built.
+- Living User Manual is v0.7 and marks unbuilt features **Planned**.
 - Kioo sender side (`kioo_session_v1.json` export + Bonjour push) is not implemented in
   `kioo-lumix-monitor` yet; Slice 7.3 receiver will be tested with a local client first.
 
@@ -297,5 +380,10 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 | 2026-12-24 | 5.1 | Export 4K10 4.80 s with 33³ LUT + grade, HEVC 10-bit MOV (gate > 1.5×) | 12.7 MB, 120 frames, AAC stereo, 2.86 s = **1.68× realtime** (Main 10 yuv420p10le) |
 | 2026-12-24 | 5.1 | Export 4K10 4.80 s with 33³ LUT + grade, H.264 MP4 | 22.0 MB, 120 frames, AAC stereo, 2.80 s = **1.71× realtime** (High yuv420p) |
 | 2026-12-24 | 5.1 | Baked desqueeze 1.6× + 1:1 crop export check | H.264 1280×1280, grid 159×160 px; HEVC Main 10 (10 bits/component) |
-| — | 5.1 | 4K export speed (× realtime) | pending |
+| 2026-12-24 | 3.3 | 12-clip timeline with audio track (2 passes) | 119–120/120 frames, 0 dropped, 4.8–5.0% CPU, 56.0–56.1 MB RAM |
+| 2026-12-24 | 3.3 | 24-clip timeline with audio, 24 seeks (stress) | 120/120 frames, 0 dropped, 5.2% CPU, 58.7 MB RAM |
+| 2026-12-24 | 3.3 | Live Nuru.app launch, autosave + idle CPU | `session.pfilm` (1 clip) + `viewer.json` written; idle CPU 3.9–4.2% (was 40.7%), RSS ≈ 121 MB |
+| 2026-12-24 | 3.4 | LUT Library install + load sample | 133 LUTs in 12 categories; dramaticviolet loads, 47 frames, 0 dropped |
+| 2026-12-24 | 3.5 | Preview quality, 4K LUT + grade (120 frames, 0 dropped) | full 4.45 ms avg; 1/2 (1920×1280) 2.00 ms; 1/4 (960×640) 1.77 ms; RAM 51–53 MB |
+| 2026-12-24 | 5.1 | 4K export speed (× realtime) | 1.68× HEVC 10-bit (2.85 s) / 1.73× H.264 (2.78 s) |
 | — | 7.4 | E2E Kioo → Nuru shoot workflow | pending |

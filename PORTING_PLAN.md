@@ -450,7 +450,7 @@ These go beyond the original Phase 0 blueprint and are now part of the plan.
 ### Slice 3.5 — Fast UI wins, aspect info, preview quality
 - **Aspect ratio info**: Crop menu items name their use and the grade bar shows the
   current output shape and size, e.g. `16:9 · YouTube/TV · 3840×2160`,
-  `9:16 · Reels/Shorts/TikTok · 2160×3840`, `1:1 · square post · 2560×2560`,
+  `9:16 · Reels/Shorts/TikTok · 1440×2560`, `1:1 · square post · 2560×2560`,
   `4:5 · portrait post`, `4:3 · classic`, `2.39:1 · scope`, `2.76:1 · ultra`.
   Export sheet repeats the social hint.
 - **Guides (G)** (idea from Kioo frame guides / safe zones): cycle Off → Thirds →

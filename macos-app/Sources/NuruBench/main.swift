@@ -39,6 +39,7 @@ var timelineClips: Int?
 var seekCount = 12
 var exportCodecName: String?
 var exportPath: String?
+var previewScale = 1.0
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -64,6 +65,15 @@ while !arguments.isEmpty {
         guard let value = arguments.first, let count = Int(value), count > 0 else { usage() }
         arguments.removeFirst()
         seekCount = count
+    case "--preview":
+        guard let value = arguments.first else { usage() }
+        arguments.removeFirst()
+        switch value.lowercased() {
+        case "full": previewScale = 1.0
+        case "half": previewScale = 0.5
+        case "quarter": previewScale = 0.25
+        default: usage()
+        }
     case "--export":
         guard let codec = arguments.first, let path = arguments.dropFirst().first else { usage() }
         arguments.removeFirst()
@@ -277,7 +287,8 @@ parameters.crop = CropParameters(aspect: cropAspect)
 
 do {
     let result = try MainActor.assumeIsolated {
-        try runPlaybackBenchmark(url: url, maxSeconds: maxSeconds, parameters: parameters)
+        try runPlaybackBenchmark(
+            url: url, maxSeconds: maxSeconds, parameters: parameters, previewScale: previewScale)
     }
     print(result.report())
     if !result.isTenBit || result.framesRendered == 0 || result.droppedFrames > 0 {

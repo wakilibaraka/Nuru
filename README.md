@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 112, Swift 11 passing" src="https://img.shields.io/badge/tests-Rust%20112%20%C2%B7%20Swift%2011%20passing-1f9d55">
-  <img alt="Status: Phase 3 edits + Phase 5 export" src="https://img.shields.io/badge/status-Phase%203%20edits%20%C2%B7%20export-3b82f6">
+  <img alt="Tests: Rust 113, Swift 14 passing" src="https://img.shields.io/badge/tests-Rust%20113%20%C2%B7%20Swift%2014%20passing-1f9d55">
+  <img alt="Status: Phase 3 timeline + Phase 5 export" src="https://img.shields.io/badge/status-Phase%203%20timeline%20%C2%B7%20export-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,13 +22,15 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phase 2 is complete; Phase 3 quick edits and Phase 5 hardware export
-> are in. The macOS app plays Lumix 10-bit clips through a zero-copy VideoToolbox →
-> Metal pipeline with a 33³ `.cube` LUT, colour grade, live anamorphic desqueeze and
-> crop presets. The native timeline plays, scrubs, splits, trims in/out, ripple-deletes
-> and renames clips, and exports HEVC 10-bit MOV / H.264 MP4 with AAC sound and edits
-> baked in. Drag move, trim handles, autosave and `.pfilm` save/open are next. Local
-> app bundle: `./scripts/package-app.sh --run`. No notarised release yet.
+> **Status:** Phase 2 is complete; the native timeline (Phase 3.1–3.3) and hardware
+> export (Phase 5.1) work. The macOS app plays Lumix 10-bit clips through a zero-copy
+> VideoToolbox → Metal pipeline with a 33³ `.cube` LUT, colour grade, live anamorphic
+> desqueeze, crop presets, guides and a 133-LUT library. The timeline plays with
+> audio, scrubs, splits, trims (keys or handles), drags/reorders, copy-pastes,
+> ripple-deletes and renames clips; autosave restores the session after closing or a
+> crash, and `.pfilm` New/Open/Save/Save As work. Export writes HEVC 10-bit MOV or
+> H.264 MP4 with AAC sound and edits baked in. Local app bundle:
+> `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI
 
@@ -50,7 +52,7 @@ Nuru/
 │   ├── Sources/NuruPlayer/  # zero-copy 10-bit AVFoundation → Metal player
 │   ├── Sources/NuruApp/     # SwiftUI shell, About Nuru, Help → Nuru Quick Guide
 │   └── Tests/               # XCTest: core bridge + player pipeline
-├── scripts/            # build-rust-macos.sh, prepare-test-media.sh, playback-benchmark.sh, package-app.sh
+├── scripts/            # build-rust-macos.sh, prepare-test-media.sh, fetch-luts.sh, *-benchmark.sh, package-app.sh
 ├── docs/manual/        # Living User Manual (chapters + A4 HTML/PDF builder)
 ├── docs/media/         # logo and concept images
 ├── docs/               # upstream design notes (desqueeze, export, audio sync, commands)
@@ -79,7 +81,7 @@ cd Nuru
 cargo test --manifest-path core-rs/Cargo.toml
 ```
 
-Expected: `112 passed; 0 failed`.
+Expected: `113 passed; 0 failed`.
 
 Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindings):
 
@@ -88,26 +90,33 @@ Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindi
 swift test --package-path macos-app
 ```
 
-Expected: `Executed 11 tests, with 0 failures` (2 core bridge tests + 9 player
+Expected: `Executed 14 tests, with 0 failures` (2 core bridge tests + 12 player
 tests: zero-copy BGRA, 10-bit YUV shader, 10-bit playback, GPU-vs-core LUT/grade
 parity, anamorphic grid geometry, crop/export targets, 12-clip timeline playback +
-scrub + quick edits, export desqueeze/crop/10-bit, export grade + audio). Prepare
-real test media and run the benchmarks:
+scrub + quick edits, export desqueeze/crop/10-bit, export grade + audio, audio
+track + end-of-play rewind, viewer snapshot recovery, LUT library scan). Prepare
+real test media, install the free LUT library and run the benchmarks:
 
 ```bash
 ./scripts/prepare-test-media.sh      # 3-tier: Galaxy S22+ adb, online, synthetic
+./scripts/fetch-luts.sh              # 133 free LUTs → app LUT Library (12 categories)
 ./scripts/playback-benchmark.sh     # real Lumix 10-bit clip + 4:2:2 10-bit clip
 ./scripts/timeline-benchmark.sh     # 12-clip timeline: playback + 12 scrub seeks
 ./scripts/export-benchmark.sh       # HEVC 10-bit MOV + H.264 MP4 with LUT + grade
 ./scripts/package-app.sh --run      # build macos-app/build/Nuru.app and open it
 ```
 
+Optional preview-quality check (same 4K clip, LUT + grade): `--preview full|half|quarter`
+on `nuru-bench`. LUT sources and licences: [`docs/luts.md`](docs/luts.md).
+
 On Apple M3 the benchmark gives 0 dropped frames and 3.62 ms average per 3840×2560
 frame with the official 33³ V-Log → V-709 LUT and grade active; the 1.6×
 anamorphic fixture renders 100×160 grid cells as 160×160 squares with 0 dropped
-frames; the 12-clip timeline plays 118/118 frames with 0 dropped and 19.0 ms
-average scrub latency; export runs at 1.68× realtime for HEVC 10-bit MOV (12.7 MB)
-and 1.71× for H.264 MP4 (22.0 MB) with audio and the edits baked in (numbers in
+frames; the 12-clip timeline with audio plays 119–120 frames with 0 dropped and
+19.0 ms average scrub latency (24 clips: 0 dropped, 58.7 MB RAM); preview quality
+cuts Metal render from 4.45 ms (Full) to 2.00 ms (1/2) and 1.77 ms (1/4) with 0
+dropped frames; export runs at 1.68× realtime for HEVC 10-bit MOV (12.7 MB) and
+1.73× for H.264 MP4 (22.0 MB) with audio and the edits baked in (numbers in
 [`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources in
 `src/` and the root `Cargo.toml` are kept for reference only and do not build on macOS.
 
@@ -119,7 +128,7 @@ and 1.71× for H.264 MP4 (22.0 MB) with audio and the edits baked in (numbers in
 | 1.1 | Pure Rust core extracted into `core-rs` (`nuru-core`) | Done — 102 tests pass |
 | 1.2 | Undo/redo in core, UniFFI bridge (`NuruCore`), `scripts/build-rust-macos.sh`, Swift test | Done — awaiting your test |
 | 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | Done — 2.1, 2.2, 2.3 (0 dropped frames, 3.62 ms/frame with LUT+grade) |
-| 3 | Native timeline, non-destructive edits, autosave | In progress — 3.1 playback/scrub, 3.2 rename/trim/delete/crop done; drag move, trim handles, autosave next |
+| 3 | Native timeline, non-destructive edits, autosave | In progress — 3.1 playback/scrub, 3.2 quick edits/crop, 3.3 audio, autosave/recovery, `.pfilm` files, trim handles, drag move, copy/paste done; multi-track audio/mixer, speed, transitions next |
 | 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |
 | 5 | Hardware export (AVAssetWriter + VideoToolbox, ProRes; optional ffmpeg for extra formats) | In progress — 5.1 HEVC 10-bit MOV + H.264 MP4 with AAC audio done; ProRes/extra formats next |
 | 6 | Local captions (`whisper.cpp`), GGUF assistant (`llama.cpp`), JSON command bus | Planned |
@@ -139,9 +148,24 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
   Sirui presets from `nuru-core`, Metal vertex/viewport transform, no re-encode.
   Full Frame / Super 35 coverage, crop to 2.76–16:9, corner trim and "keep recorded
   pixels" export come with clip lens settings and export (Planned).
-- **Timeline (built, Slice 3.1):** native multi-clip video track in SwiftUI, playback
-  through an `AVMutableComposition`, click/drag playhead scrub, Split (`S`), Undo / Redo
-  from the `nuru-core` stack; 12-clip scrub benchmark, 0 dropped frames.
+- **Timeline (built, Slices 3.1–3.3):** native multi-clip video track in SwiftUI,
+  playback through an `AVMutableComposition` with audio, click/drag playhead scrub,
+  trim handles, drag move/reorder (no overlap, snaps to edges), Copy/Paste (⌘C/⌘V),
+  Split (`S`), Undo / Redo from the `nuru-core` stack; 12/24-clip benchmarks, 0
+  dropped frames, 0.25 s snap.
+- **Session safety (built, Slice 3.3):** autosave copy of the project + viewer state
+  (grade, LUT, desqueeze, crop, playhead) every 0.7 s after edits and on quit,
+  restored on launch; File → New (⌘N), Open Project… (⇧⌘O), Save (⌘S), Save As… (⇧⌘S)
+  for `.pfilm`. Audio plays in sync, Mute (M).
+- **LUT Library (built, Slice 3.4):** grouped LUT menu with 133 free LUTs from
+  verified sources (Panasonic official V-Log→V709, 22 LUMIX Color Lab looks via the
+  MIT collection, 110 EditClips LUTs incl. V-Log→Rec.709); `scripts/fetch-luts.sh`;
+  own `.cube` files drop into the LUT folder.
+- **Aspect info, guides, fast preview (built, Slice 3.5):** crop readout shows
+  aspect, social use and output size (e.g. `9:16 · Reels · Shorts · TikTok ·
+  1440×2560`); Guides (G) Off/Thirds/Social safe; Preview Full/1/2/1/4 (2.00 ms vs
+  4.45 ms Metal render at 4K, export always full quality); playback rewinds to start
+  at the end; paused viewer draws on demand (idle CPU 40.7 % → 3.9–4.2 %).
 - **Quick edits (built, Slice 3.2):** select a clip, rename it (double-click), split
   (`S`), Trim In (`Q`), Trim Out (`W`), ripple Delete (⌫), frame step (`←`/`→`),
   Home/End, fps-aware timecode, centred Crop presets (16:9, 9:16, 1:1, 4:5, 4:3,
@@ -150,9 +174,10 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
   grade, LUT, desqueeze and crop baked in: MOV · HEVC 10-bit (Main 10) or MP4 ·
   H.264 High 8-bit, plus AAC stereo 48 kHz source audio; hardware speed 1.68×–1.71×
   realtime on 4K open gate on Apple M3.
-- **Editing (planned, Phase 3+):** drag clips, trim handles, reorder, copy/paste,
-  transitions, speed 0.1×–8× with pitch preserved, 4 audio tracks + narration +
-  overlays, crash-safe autosave, `.pfilm` save/open UI.
+- **Editing (planned, Phase 3+):** transitions, speed 0.1×–8× with pitch preserved,
+  4 audio tracks + mixer + narration + overlays, titles, captions, side panels
+  (left media/projects, right inspector; see `PORTING_PLAN.md` §9), freehand crop
+  edges, smart-render/background export.
 - **Export:** hardware H.264/HEVC/ProRes via AVAssetWriter, presets from the upstream
   `docs/EXPORT.md`, batch sizes.
 - **Assistant:** local GGUF model proposes edits as JSON over the command bus; local

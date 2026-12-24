@@ -1,4 +1,4 @@
-# 5. Player, timeline and export (Slices 2.1–5.1)
+# 5. Player, timeline and export (Slices 2.1–3.5 + 5.1)
 
 The Nuru window is a 10-bit, zero-copy player and native timeline with a real-time
 3D LUT, colour grade, anamorphic desqueeze, crop, quick cut tools and hardware
@@ -66,18 +66,30 @@ desqueeze **1.60×**, the rendered 3072 × 1280 frame has cells **160 × 160 px*
 (ratio **1.000**); measured on the real pipeline: 43 frames, 0 dropped. This is
 the Slice 2.3 gate.
 
-## Timeline (Slices 3.1–3.2)
+## Timeline (Slices 3.1–3.3)
 
 The bottom **Timeline** bar shows the video track of the open project:
 
 - **Add Clip…** (⌘O, or drag files onto the window): adds each clip to the end of
   the timeline. The project model lives in `nuru-core` (`.pfilm`).
 - **Clips** are drawn as bars scaled to their length. Click a clip to select it (white
-  outline). Click or drag on the strip to move the playhead. The white line is the
-  playhead.
+  outline). Click or drag on the empty strip area to move the playhead. The white
+  line is the playhead.
 - **Play** (Space) plays the whole timeline in real time. Nuru builds an
-  `AVMutableComposition` from the clips; gaps show black. The same zero-copy 10-bit
-  Metal path renders the frames.
+  `AVMutableComposition` from the clips (video + audio tracks); gaps show black.
+  At the end playback pauses and the playhead moves back to the start, so **Play**
+  restarts.
+- **Audio playback** — each clip's sound plays in sync with the picture. **M**
+  (speaker button) mutes / unmutes the player.
+- **Trim handles** — select a clip and drag the small white handle at its left or
+  right edge. The head handle trims the in-point (the clip keeps its timeline spot
+  and later clips move left); the tail handle trims the end. One undo step per drag.
+- **Drag move / reorder** — drag a clip bar sideways. It snaps to nearby clip edges
+  (0.25 s), never overlaps another clip, and lands in the nearest free gap; dragging
+  it past a neighbour reorders the two. Also in the right-click menu: **Move to
+  Playhead**. One undo step per drop.
+- **Copy / Paste** — **Copy** (⌘C) copies the selected clip; **Paste** (⌘V) places it
+  at the playhead and pushes later clips right. Both are in the right-click menu too.
 - **Rename** — double-click a clip bar, press **Rename…**, or use the clip's right-click
   menu. A sheet asks for the new name; an empty name is not saved. The name is stored
   in the project and shows on the clip bar.
@@ -88,15 +100,16 @@ The bottom **Timeline** bar shows the video track of the open project:
 - **Trim Out (W)** — cuts the tail of that clip at the playhead; later clips move left.
 - **Delete** (⌫) — ripple-deletes the selected clip and closes the gap.
 - **Undo** (⌘Z) and **Redo** (⇧⌘Z) — core undo/redo stack; the timeline and viewer
-  rebuild after each edit. Every split, trim, delete and rename is one undo step.
+  rebuild after each edit. Every split, trim, move, paste, delete and rename is one
+  undo step.
 
-Timeline scrub benchmark (`scripts/timeline-benchmark.sh 12 12`, release build,
-Apple M3): **12 clips** of `P1011097.MP4` (0.4 s each, 4.80 s timeline):
-118 / 118 frames rendered, output **x420 10-bit**, **0 dropped frames**, **7.4 %
-CPU**, **48.6 MB RAM**, scrub seek-to-first-frame latency **avg 19.0 ms**, **p95 /
-max 42.3 ms** across 12 seeks. The automated test
-(`testTimelinePlaysTwelveClipsAndScrubs`) also checks split, trim in/out, ripple
-delete, rename and undo through the core.
+Timeline benchmark with audio (`scripts/timeline-benchmark.sh`, release build,
+Apple M3): 12 clips of `P1011097.MP4` (4.80 s) two passes: **119–120 frames, 0
+ dropped, 4.8–5.0 % CPU, 56 MB RAM, 12/12 seeks** (scrub avg 19.0 ms, p95 / max
+42.3 ms); 24 clips / 24 seeks: **120/120 frames, 0 dropped, 5.2 % CPU, 58.7 MB
+RAM**. The automated test (`testTimelinePlaysTwelveClipsAndScrubs`) checks split,
+trim in/out, ripple delete, rename and undo; `testTimelinePlaysAudioAndRewindsAtEnd`
+checks the audio track, mute and end rewind.
 
 ## Crop (Slice 3.2)
 
@@ -105,6 +118,101 @@ picture: Off, 16:9, 9:16, 1:1, 4:5, 4:3, 2.39:1 and 2.76:1. The viewer shows the
 cropped picture at the chosen shape; desqueeze is applied first, then the crop.
 Export writes the cropped size. Crop, like grade and desqueeze, is viewer state for
 now, not yet stored per clip in `.pfilm`.
+
+## Aspect ratio info and guides (Slice 3.5)
+
+The Crop menu names the use of each shape and the grade bar shows the current
+output shape and size for the first clip (source × desqueeze → crop):
+
+| Crop | Use | Example readout (3840×2560 open gate) |
+|---|---|---|
+| 16:9 | YouTube · TV | `16:9 · YouTube · TV · 3840×2160` |
+| 9:16 | Reels · Shorts · TikTok | `9:16 · Reels · Shorts · TikTok · 1440×2560` |
+| 1:1 | Square post | `1:1 · Square post · 2560×2560` |
+| 4:5 | Portrait post | `4:5 · Portrait post · 2048×2560` |
+| 4:3 | Classic | `4:3 · Classic · 3412×2560` (even-rounded) |
+| 2.39:1 | Cinema scope | `2.39:1 · Cinema scope · 3840×1606` |
+| 2.76:1 | Ultra Panavision | `2.76:1 · Ultra Panavision · 3840×1390` |
+
+Sizes are even-rounded for video encoders. The export sheet repeats the crop use.
+
+**Guides (G)** cycle Off → **Thirds** → **Social safe**. Guides are drawn on the
+fitted picture area, so they follow crop, desqueeze and window size. Thirds shows
+the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines (idea
+from Kioo frame guides / safe zones).
+
+## Audio playback (Slice 3.3)
+
+The composition has a second, audio track fed from each clip's sound; clips
+without audio are skipped. **M** or the speaker button mutes / unmutes. Audio is
+mixed at unity gain for now (per-clip volume and the 4-track mixer come later).
+
+## Autosave, recovery and `.pfilm` files (Slice 3.3)
+
+Nuru keeps a recovery copy of your work so closing, a crash or a power cut does
+not lose it:
+
+- `~/Library/Application Support/Nuru/recovery/session.pfilm` — the project
+  (clips, cuts, names, order).
+- `~/Library/Application Support/Nuru/recovery/viewer.json` — grade values, LUT
+  path, desqueeze factor, crop, playhead, preview quality and mute.
+
+Both are written 0.7 s after an edit or viewer change, when playback pauses, when
+the window closes and when Nuru quits. On the next launch Nuru restores them
+automatically and shows **Restored last session**.
+
+File menu (`Nuru` window): **New Project** (⌘N, clears timeline and recovery),
+**Open Project…** (⇧⌘O, `.pfilm`), **Save** (⌘S), **Save As…** (⇧⌘S). `Save` asks
+for a path the first time. The timeline header shows the project name.
+
+## LUT Library (Slice 3.4)
+
+The grade bar has **LUT Library** next to **Load LUT…**. It lists every `.cube` /
+`.lut` in `~/Library/Application Support/Nuru/luts/<Category>/`, grouped by
+category. Select a look to load it; the viewer and export use it at once. **No LUT**
+clears it; **Reload Library** rescans the folder.
+
+Run `./scripts/fetch-luts.sh` once to install **133 free LUTs** in 12 categories:
+
+| Category | LUTs | What it is |
+|---|---|---|
+| LUMIX V-Log | 15 | Panasonic official V-Log → V709 + 14 LUMIX Color Lab creator V-Log looks |
+| LUMIX Photo Styles | 8 | Color Lab Standard-base looks (Deep Forest, Golden Hour, Night Time, Teal Orange) |
+| Cinematic, Film stocks, Wedding & Portrait, Travel & Nature, Moody, Black & White, Clean & Commercial, Vintage, Bold & Stylized | 97 | EditClips free LUT library (Rec.709 in/out) |
+| Log conversions | 13 | Camera log → Rec.709, including V-Log → Rec.709 |
+
+Sources and licences are in [`docs/luts.md`](../luts.md) and in `_licences/` in
+the LUT folder. **LUMIX Lab Top 10** is shown only inside the LUMIX Lab app
+(Panasonic publishes no list or file links), and the original LUMIX Color Lab
+photo-style LUTs (Natural / CineLike / Standard) need a free LUMIX BASE TOKYO
+login. Export those `.cube` files from the app or download them, drop them into
+`~/Library/Application Support/Nuru/luts/LUMIX V-Log/` (or your own category) and
+click **Reload Library**. **Load LUT…** still opens any single file.
+
+## Preview quality, speed and thermals (Slice 3.5)
+
+**Preview: Full / 1/2 / 1/4** scales the viewer drawable size only. The 4K
+hardware decoder and export always stay full quality; smaller preview reduces Metal
+fragment work and display scanout, not decoder load:
+
+| Preview | Drawable | Avg / max Metal render (4K + LUT + grade) | Frames / dropped | CPU / RAM |
+|---|---|---|---|---|
+| Full | 3840×2560 | **4.45 / 8.96 ms** | 120 / 0 | 4.6 % / 52.6 MB |
+| 1/2 | 1920×1280 | **2.00 / 6.01 ms** | 120 / 0 | 4.2 % / 51.4 MB |
+| 1/4 | 960×640 | **1.77 / 6.68 ms** | 120 / 0 | 4.7 % / 52.1 MB |
+
+Advice: on an M3 the full-quality preview already runs well above real time, so
+1/2 is enough on battery or a warm laptop; 1/4 gives the lowest GPU work and heat.
+It does not change export quality or time.
+
+While paused, the viewer draws only when the picture changes (seek, pause, grade,
+crop, desqueeze) and stops after the frame settles; while playing it draws at the
+source frame rate (25 fps here, not 60). With a 4K clip loaded and paused, Nuru's
+idle CPU fell from **40.7 %** to **3.9–4.2 %** (RSS ≈ 121 MB).
+
+Export stays hardware VideoToolbox HEVC Main 10 / H.264 High with no quality cut.
+Further speed without quality loss is planned: smart render for untouched clips,
+background/queue export and ProRes masters.
 
 ## Export (Slice 5.1)
 
@@ -132,8 +240,8 @@ Export benchmark (`scripts/export-benchmark.sh`, release build, Apple M3,
 
 | Format | File | Frames | Audio | Time | Speed |
 |---|---|---|---|---|---|
-| HEVC 10-bit MOV (Main 10, yuv420p10le) | 12.7 MB | 120 | AAC stereo 48 kHz | 2.86 s | **1.68× realtime** |
-| H.264 MP4 (High, yuv420p) | 22.0 MB | 120 | AAC stereo 48 kHz | 2.80 s | **1.71× realtime** |
+| HEVC 10-bit MOV (Main 10, yuv420p10le) | 12.7 MB | 120 | AAC stereo 48 kHz | 2.85 s | **1.68× realtime** |
+| H.264 MP4 (High, yuv420p) | 22.0 MB | 120 | AAC stereo 48 kHz | 2.78 s | **1.73× realtime** |
 
 The export test `testExportBakesDesqueezeCropAndKeepsTenBit` exports the
 anamorphic fixture at 1.6× with a 1:1 crop. The H.264 file decodes to 1280×1280
@@ -166,19 +274,24 @@ with 0 dropped frames; passed.
 
 ## Limits in this slice
 
-- Timeline playback and export cover the video track only. Audio tracks, mixer,
-  clip volume/mute, drag to move, trim handles, reorder, copy/paste, autosave and
-  the `.pfilm` save/open window come in later Phase 3 slices. Source clip audio is
+- Timeline playback and export cover the video track plus source audio played at
+  unity gain. Multi-track audio, the mixer, per-clip volume, speed ramps,
+  transitions, titles and captions come in later phases. Source clip audio is
   exported as AAC stereo.
 - Clips of different frame sizes play (and export) at the first clip's natural
   size; mixed sizes are not fitted to the canvas yet.
-- The grade, desqueeze and crop controls are still viewer-wide; they are not saved
-  per clip in `.pfilm` yet.
+- The grade, desqueeze and crop controls are viewer-wide; they are saved in the
+  recovery `viewer.json` but not per clip in `.pfilm` yet.
 - Crop is a centred aspect crop (presets). Freehand crop edges and move/zoom inside
-  the crop come later.
+  the crop come later. Size examples use even rounding for encoders.
 - Export skips empty timeline gaps rather than padding them with black (cut tools
-  keep the video track gapless today). Speed ramps, transitions and titles are not
-  in export yet.
+  and drag move can leave gaps). Previews run at the source frame rate; preview
+  quality reduces GPU/display work only, not 4K decoding.
+- Side panels (left media/projects, right inspector) are planned only; the grade,
+  LUT, desqueeze, crop and timeline controls stay where they are for now.
+- Closing/opening recovery is automatic; the window-close and ⌘Q save path is
+  wired to `willTerminate`/`onDisappear` but was not automated in the checks (the
+  autosave files were verified from a live launch).
 - Desqueeze uses Full Frame coverage, Stretch Width and no extra vignette crop or
   delivery-aspect crop in the viewer. The core supports all of them; the UI
   exposes them when clips get their lens settings.

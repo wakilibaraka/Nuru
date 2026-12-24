@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
-// Player screen: zero-copy 10-bit viewer, grade + desqueeze + crop, native
-// timeline (play, scrub, split, trim, delete, rename, undo/redo) and export.
+// Player screen: zero-copy 10-bit viewer, grade + desqueeze + crop, LUT library,
+// native timeline (play, scrub, trim handles, drag move, copy/paste, rename,
+// undo/redo), audio playback, autosave/recovery, .pfilm file commands, export.
 
 import AppKit
 import AVFoundation
@@ -13,7 +14,38 @@ import UniformTypeIdentifiers
 private struct CropPreset: Identifiable {
     let label: String
     let aspect: Double?
+    let social: String
     var id: String { label }
+}
+
+private enum TrimEdge {
+    case start, end
+}
+
+private struct TrimDrag: Equatable {
+    let id: UInt64
+    let edge: TrimEdge
+    let time: Double
+}
+
+private enum GuideMode: String, CaseIterable {
+    case off, thirds, social
+
+    var next: GuideMode {
+        switch self {
+        case .off: return .thirds
+        case .thirds: return .social
+        case .social: return .off
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .off: return "Off"
+        case .thirds: return "Thirds"
+        case .social: return "Social safe"
+        }
+    }
 }
 
 struct PlayerScreen: View {
@@ -21,28 +53,38 @@ struct PlayerScreen: View {
     @StateObject private var exporter = ExportController()
     @State private var dropTargeted = false
     @State private var project: ProjectHandle?
+    @State private var projectURL: URL?
     @State private var timeline: TimelineInfo?
     @State private var desqueezeFactor: Double = 1.0
     @State private var cropAspect: Double?
     @State private var selectedClipID: UInt64?
     @State private var loadedLutPath: URL?
+    @State private var lutEntries: [LutEntry] = []
+    @State private var hasCopiedClip = false
+    @State private var guideMode: GuideMode = .off
+    @State private var previewQuality: PreviewQuality = .full
     @State private var showRenameSheet = false
     @State private var renameText = ""
     @State private var showExportSheet = false
     @State private var exportCodec: ExportCodec = .hevc10MOV
+    @State private var dragClipID: UInt64?
+    @State private var dragOffsetX: CGFloat = 0
+    @State private var trimDrag: TrimDrag?
+    @State private var autosaveTask: Task<Void, Never>?
+    @State private var statusMessage: String?
 
     private let quickFactors: [Double] =
         (try? NuruCore.desqueezePresetFactors(lensCoverage: "full_frame"))
         ?? [1.25, 1.33, 1.5, 1.6, 1.65, 1.8, 2.0]
     private let lensPresets: [NuruCore.LensInfo] = NuruCore.desqueezePresets()
     private let cropPresets: [CropPreset] = [
-        CropPreset(label: "16:9", aspect: 16.0 / 9.0),
-        CropPreset(label: "9:16", aspect: 9.0 / 16.0),
-        CropPreset(label: "1:1", aspect: 1.0),
-        CropPreset(label: "4:5", aspect: 4.0 / 5.0),
-        CropPreset(label: "4:3", aspect: 4.0 / 3.0),
-        CropPreset(label: "2.39:1", aspect: 2.39),
-        CropPreset(label: "2.76:1", aspect: 2.76),
+        CropPreset(label: "16:9", aspect: 16.0 / 9.0, social: "YouTube · TV"),
+        CropPreset(label: "9:16", aspect: 9.0 / 16.0, social: "Reels · Shorts · TikTok"),
+        CropPreset(label: "1:1", aspect: 1.0, social: "Square post"),
+        CropPreset(label: "4:5", aspect: 4.0 / 5.0, social: "Portrait post"),
+        CropPreset(label: "4:3", aspect: 4.0 / 3.0, social: "Classic"),
+        CropPreset(label: "2.39:1", aspect: 2.39, social: "Cinema scope"),
+        CropPreset(label: "2.76:1", aspect: 2.76, social: "Ultra Panavision"),
     ]
 
     var body: some View {
@@ -50,7 +92,12 @@ struct PlayerScreen: View {
             ZStack {
                 Color.black
                 if engine.hasMedia, engine.renderer != nil {
-                    PlayerSurface(engine: engine)
+                    ZStack {
+                        PlayerSurface(engine: engine)
+                        if guideMode != .off {
+                            GuideOverlay(aspect: pictureAspect, mode: guideMode)
+                        }
+                    }
                 } else {
                     emptyState
                 }
@@ -66,6 +113,7 @@ struct PlayerScreen: View {
             timelineBar
         }
         .background(Color.black)
+        .navigationTitle(windowTitle)
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { _ in false }
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty else { return false }
@@ -73,7 +121,9 @@ struct PlayerScreen: View {
             return true
         }
         .task {
-            if project == nil { project = NuruCore.createProject(name: "Untitled film") }
+            engine.rewindsAtEnd = true
+            lutEntries = LutLibrary.scan()
+            restoreSession()
             if let argument = CommandLine.arguments.dropFirst().first {
                 let url = URL(fileURLWithPath: argument)
                 if FileManager.default.fileExists(atPath: url.path) {
@@ -83,14 +133,31 @@ struct PlayerScreen: View {
         }
         .task {
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 100_000_000)
+                let playing = engine.isPlaying
+                try? await Task.sleep(nanoseconds: playing ? 100_000_000 : 250_000_000)
                 engine.syncClock()
-                engine.refreshDroppedFrames()
+                if engine.isPlaying { engine.refreshDroppedFrames() }
             }
         }
+        .onChange(of: engine.isPlaying) { _, playing in
+            if !playing {
+                engine.refreshDroppedFrames()
+                scheduleAutosave()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            saveRecoveryNow()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruNewProject)) { _ in newProject() }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruOpenProject)) { _ in openProject() }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProject)) { _ in saveProject() }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProjectAs)) { _ in saveProjectAs() }
+        .onDisappear { saveRecoveryNow() }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
         .sheet(isPresented: $showExportSheet) { exportSheet }
     }
+
+    // MARK: - Viewer
 
     private var emptyState: some View {
         VStack(spacing: 14) {
@@ -117,16 +184,48 @@ struct PlayerScreen: View {
         .padding(40)
     }
 
+    private var pictureAspect: Double {
+        if let cropAspect, cropAspect > 0 { return cropAspect }
+        let d = engine.renderParameters.desqueeze
+        if d.isActive, let out = d.outputAspect, out > 0 { return out }
+        let width = Double(engine.stats.videoWidth)
+        let height = Double(engine.stats.videoHeight)
+        return width > 0 && height > 0 ? width / height : 16.0 / 9.0
+    }
+
+    // MARK: - Grade bar
+
     private var gradeBar: some View {
         VStack(spacing: 5) {
             HStack(spacing: 12) {
                 Button("Load LUT…", action: chooseLUT)
-                Text(engine.renderParameters.lut?.title ?? "No LUT")
+                Menu("LUT Library") {
+                    if engine.renderParameters.lut != nil {
+                        Button("No LUT") { clearLUT() }
+                        Divider()
+                    }
+                    if lutEntries.isEmpty {
+                        Text("No LUTs installed — run scripts/fetch-luts.sh")
+                    } else {
+                        ForEach(LutLibrary.grouped(lutEntries)) { group in
+                            Section(group.category) {
+                                ForEach(group.entries) { entry in
+                                    Button(entry.name) { loadLUTFile(entry.url) }
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Button("Reload Library") { lutEntries = LutLibrary.scan() }
+                }
+                .fixedSize()
+                Text(lutDisplayName)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Button(engine.renderParameters.grade.bypass ? "Bypass ON" : "A/B Bypass") {
                     engine.renderParameters.grade.bypass.toggle()
+                    scheduleAutosave()
                 }
                 .keyboardShortcut("b", modifiers: [])
                 .tint(engine.renderParameters.grade.bypass ? Color.orange : nil)
@@ -174,13 +273,19 @@ struct PlayerScreen: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Menu(cropLabel) {
-                    Button("Off (full frame)") { setCrop(nil) }
+                    Button("Off — full frame") { setCrop(nil) }
                     Divider()
                     ForEach(cropPresets) { preset in
-                        Button(preset.label) { setCrop(preset.aspect) }
+                        Button("\(preset.label) — \(preset.social)") { setCrop(preset.aspect) }
                     }
                 }
                 .fixedSize()
+                if engine.hasMedia {
+                    Text(cropReadout)
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 Spacer()
             }
             .padding(.horizontal, 16)
@@ -228,8 +333,18 @@ struct PlayerScreen: View {
     ) -> Binding<Double> {
         Binding(
             get: { Double(engine.renderParameters.grade[keyPath: keyPath]) },
-            set: { engine.renderParameters.grade[keyPath: keyPath] = Float($0) }
+            set: {
+                engine.renderParameters.grade[keyPath: keyPath] = Float($0)
+                scheduleAutosave()
+            }
         )
+    }
+
+    private var lutDisplayName: String {
+        if let loadedLutPath {
+            return loadedLutPath.deletingPathExtension().lastPathComponent
+        }
+        return engine.renderParameters.lut?.title ?? "No LUT"
     }
 
     private func chooseLUT() {
@@ -244,7 +359,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func loadLUTFile(_ url: URL) {
+    private func loadLUTFile(_ url: URL, schedule: Bool = true) {
         guard let renderer = engine.renderer else { return }
         do {
             let info = try NuruCore.loadLut(path: url.path)
@@ -258,15 +373,25 @@ struct PlayerScreen: View {
             engine.renderParameters.lut = lut
             engine.renderParameters.grade.bypass = false
             loadedLutPath = url
+            statusMessage = "LUT: \(url.deletingPathExtension().lastPathComponent)"
+            if schedule { scheduleAutosave() }
         } catch {
             engine.setError(error.localizedDescription)
         }
+    }
+
+    private func clearLUT() {
+        engine.renderParameters.lut = nil
+        loadedLutPath = nil
+        statusMessage = "LUT removed"
+        scheduleAutosave()
     }
 
     private func resetGrade() {
         let lut = engine.renderParameters.lut
         engine.renderParameters.grade = NuruPlayer.GradeSettings()
         engine.renderParameters.lut = lut
+        scheduleAutosave()
     }
 
     private func setDesqueeze(_ factor: Double) {
@@ -275,19 +400,34 @@ struct PlayerScreen: View {
             : min(max(factor, NuruCore.desqueezeMinFactor()), NuruCore.desqueezeMaxFactor())
         desqueezeFactor = clean
         applyDesqueeze(factor: clean)
+        scheduleAutosave()
+    }
+
+    private var currentCropPreset: CropPreset? {
+        guard let cropAspect else { return nil }
+        return cropPresets.first { preset in
+            guard let aspect = preset.aspect else { return false }
+            return abs(aspect - cropAspect) < 0.01
+        }
     }
 
     private var cropLabel: String {
         guard let cropAspect else { return "Off" }
-        return cropPresets.first { preset in
-            guard let aspect = preset.aspect else { return false }
-            return abs(aspect - cropAspect) < 0.01
-        }?.label ?? String(format: "%.2f:1", cropAspect)
+        return currentCropPreset?.label ?? String(format: "%.2f:1", cropAspect)
+    }
+
+    private var cropReadout: String {
+        let size = exportOutputSize.map { "\($0.width)×\($0.height)" } ?? "—"
+        if let preset = currentCropPreset {
+            return "\(preset.label) · \(preset.social) · \(size)"
+        }
+        return "Full frame · \(size)"
     }
 
     private func setCrop(_ aspect: Double?) {
         cropAspect = aspect
         engine.renderParameters.crop = CropParameters(aspect: aspect)
+        scheduleAutosave()
     }
 
     /// Ask nuru-core for the kept source rect and output shape, then hand it to
@@ -322,6 +462,8 @@ struct PlayerScreen: View {
             engine.setError(error.localizedDescription)
         }
     }
+
+    // MARK: - Playback controls
 
     private var controls: some View {
         VStack(spacing: 6) {
@@ -367,13 +509,38 @@ struct PlayerScreen: View {
                     ),
                     in: 0...max(engine.duration, 0.01)
                 )
-                .frame(maxWidth: 300)
+                .frame(maxWidth: 260)
                 .disabled(!engine.hasMedia)
 
                 Text("\(VideoPlaybackEngine.format(seconds: engine.currentTime, fps: timelineFPS)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: timelineFPS))")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
 
+                Button {
+                    engine.isMuted.toggle()
+                    scheduleAutosave()
+                } label: {
+                    Image(systemName: engine.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                }
+                .keyboardShortcut("m", modifiers: [])
+                .help("Mute / unmute (M)")
+                .tint(engine.isMuted ? Color.orange : nil)
+
+                Button("Guides: \(guideMode.label)") {
+                    guideMode = guideMode.next
+                }
+                .keyboardShortcut("g", modifiers: [])
+                .help("Picture guides: Off → Thirds → Social safe (G)")
+
+                Menu("Preview: \(previewQuality.displayName)") {
+                    ForEach(PreviewQuality.allCases, id: \.rawValue) { quality in
+                        Button(quality == .full ? "Full quality" : "\(quality.displayName) — faster preview") {
+                            setPreviewQuality(quality)
+                        }
+                    }
+                }
+                .fixedSize()
+                .help("Viewer preview quality. Export always renders full quality.")
                 Spacer()
             }
             HStack(spacing: 12) {
@@ -382,6 +549,12 @@ struct PlayerScreen: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer()
+                if let statusMessage {
+                    Text(statusMessage)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 if let message = engine.errorMessage {
                     Text(message)
                         .font(.caption)
@@ -407,22 +580,36 @@ struct PlayerScreen: View {
         engine.seek(to: min(max(engine.currentTime + Double(delta) * frame, 0), engine.duration))
     }
 
+    private func setPreviewQuality(_ quality: PreviewQuality) {
+        previewQuality = quality
+        engine.previewQuality = quality
+        scheduleAutosave()
+    }
+
     private var statsLine: String {
         let s = engine.stats
         guard engine.hasMedia else { return "No clip loaded" }
         let tenBit = s.isTenBit ? "10-bit" : "8-bit"
         let clipText = videoClips.isEmpty ? "" : "\(videoClips.count) clip\(videoClips.count == 1 ? "" : "s") · "
+        let previewText = previewQuality == .full ? "" : " · preview \(previewQuality.displayName)"
         return clipText + "\(s.videoWidth)×\(s.videoHeight) · \(s.pixelFormatName) (\(tenBit)) · "
             + "\(String(format: "%.1f", s.averageRenderMs)) ms/frame · "
-            + "frames \(s.framesRendered) · dropped \(s.droppedFrames)"
+            + "frames \(s.framesRendered) · dropped \(s.droppedFrames)\(previewText)"
     }
+
+    // MARK: - Timeline
 
     private var timelineBar: some View {
         VStack(spacing: 4) {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Text("Timeline")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Text(projectTitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: 110, alignment: .leading)
                 Button("Add Clip…", action: chooseFile)
                     .keyboardShortcut("o", modifiers: [.command])
                 Button("Split (S)", action: splitAtPlayhead)
@@ -439,13 +626,19 @@ struct PlayerScreen: View {
                     .disabled(selectedVideoClip == nil)
                 Button("Rename…", action: beginRenameSelected)
                     .disabled(selectedVideoClip == nil)
+                Button("Copy", action: copySelectedClip)
+                    .keyboardShortcut("c", modifiers: [.command])
+                    .disabled(selectedVideoClip == nil)
+                Button("Paste", action: pasteAtPlayhead)
+                    .keyboardShortcut("v", modifiers: [.command])
+                    .disabled(!hasCopiedClip)
                 Button("Undo", action: undoEdit)
                     .keyboardShortcut("z", modifiers: [.command])
                     .disabled(!(timeline?.canUndo ?? false))
                 Button("Redo", action: redoEdit)
                     .keyboardShortcut("z", modifiers: [.command, .shift])
                     .disabled(!(timeline?.canRedo ?? false))
-                Spacer()
+                Spacer(minLength: 4)
                 Button("Export…") {
                     exporter.clear()
                     showExportSheet = true
@@ -463,62 +656,150 @@ struct PlayerScreen: View {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6)
                         .fill(Color(white: 0.13))
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 1)
+                                .onChanged { value in
+                                    let t = Double((value.location.x - 16) / width) * total
+                                    engine.seek(to: min(max(t, 0), total))
+                                }
+                        )
                     ForEach(videoClips, id: \.id) { clip in
                         let x = CGFloat(clip.start / total) * width
                         let w = max(CGFloat(clip.duration / total) * width, 2)
-                        let selected = clip.id == selectedClipID
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(selected ? 1.0 : 0.8))
-                            .overlay(alignment: .leading) {
-                                Text(clip.name)
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.black)
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 3)
-                            }
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .strokeBorder(Color.white, lineWidth: selected ? 2 : 0)
-                            )
+                        let dragging = clip.id == dragClipID
+                        clipBar(clip: clip, width: width, total: total)
                             .frame(width: max(w - 1, 1), height: 36)
-                            .offset(x: 16 + x, y: 8)
-                            .onTapGesture(count: 2) {
-                                selectedClipID = clip.id
-                                beginRenameSelected()
-                            }
-                            .onTapGesture {
-                                selectedClipID = clip.id
-                            }
-                            .contextMenu {
-                                Button("Rename Clip…") {
-                                    selectedClipID = clip.id
-                                    beginRenameSelected()
-                                }
-                                Button("Delete Clip") {
-                                    selectedClipID = clip.id
-                                    deleteSelectedClip()
-                                }
-                            }
+                            .offset(x: 16 + x + (dragging ? dragOffsetX : 0), y: 8)
+                            .zIndex(dragging ? 2 : 1)
+                    }
+                    if let trim = trimDrag {
+                        let tx = 16 + CGFloat(min(max(trim.time, 0), total) / total) * width
+                        Rectangle()
+                            .fill(Color.white.opacity(0.9))
+                            .frame(width: 2, height: 52)
+                            .offset(x: tx - 1)
+                            .zIndex(3)
                     }
                     Rectangle()
                         .fill(Color.white)
                         .frame(width: 2, height: 52)
                         .offset(x: 15 + CGFloat(playhead) * width)
+                        .zIndex(3)
+                        .allowsHitTesting(false)
                 }
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 3)
-                        .onChanged { value in
-                            let t = Double((value.location.x - 16) / width) * total
-                            engine.seek(to: min(max(t, 0), total))
-                        }
-                )
             }
             .frame(height: 54)
             .padding(.horizontal, 16)
         }
         .padding(.vertical, 6)
         .background(Color(white: 0.05))
+    }
+
+    private func clipBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
+        let selected = clip.id == selectedClipID
+        return ZStack {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(selected ? 1.0 : 0.8))
+                .overlay(alignment: .leading) {
+                    Text(clip.name)
+                        .font(.system(size: 9))
+                        .foregroundStyle(.black)
+                        .lineLimit(1)
+                        .padding(.horizontal, 4)
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(Color.white, lineWidth: selected ? 2 : 0)
+                )
+            if selected {
+                HStack(spacing: 0) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color.white.opacity(0.45))
+                        .frame(width: 5, height: 22)
+                        .padding(.leading, 2)
+                        .contentShape(Rectangle())
+                        .highPriorityGesture(trimGesture(for: clip, edge: .start, width: width, total: total))
+                        .help("Drag to trim the head (ripple)")
+                    Spacer(minLength: 0)
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color.white.opacity(0.45))
+                        .frame(width: 5, height: 22)
+                        .padding(.trailing, 2)
+                        .contentShape(Rectangle())
+                        .highPriorityGesture(trimGesture(for: clip, edge: .end, width: width, total: total))
+                        .help("Drag to trim the tail (ripple)")
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) {
+            selectedClipID = clip.id
+            beginRenameSelected()
+        }
+        .onTapGesture {
+            selectedClipID = clip.id
+        }
+        .contextMenu {
+            Button("Rename Clip…") {
+                selectedClipID = clip.id
+                beginRenameSelected()
+            }
+            Button("Copy Clip") {
+                selectedClipID = clip.id
+                copySelectedClip()
+            }
+            Button("Paste at Playhead") { pasteAtPlayhead() }
+            Divider()
+            Button("Move to Playhead") {
+                selectedClipID = clip.id
+                moveClip(id: clip.id, to: engine.currentTime)
+            }
+            Button("Delete Clip") {
+                selectedClipID = clip.id
+                deleteSelectedClip()
+            }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { value in
+                    if dragClipID == nil {
+                        engine.pause()
+                        selectedClipID = clip.id
+                        dragClipID = clip.id
+                    }
+                    dragOffsetX = value.translation.width
+                }
+                .onEnded { value in
+                    let id = dragClipID ?? clip.id
+                    let seconds = Double(value.translation.width / width) * total
+                    dragClipID = nil
+                    dragOffsetX = 0
+                    let target = max(clip.start + seconds, 0)
+                    moveClip(id: id, to: target)
+                }
+        )
+    }
+
+    private func trimGesture(for clip: ClipInfo, edge: TrimEdge, width: CGFloat, total: Double) -> some Gesture {
+        DragGesture(minimumDistance: 2)
+            .onChanged { value in
+                let delta = Double(value.translation.width / width) * total
+                let minLen = max(1.0 / max(timelineFPS, 1.0), 0.04)
+                let raw = edge == .start ? clip.start + delta : clip.start + clip.duration + delta
+                let lo = clip.start + minLen
+                let hi = clip.start + clip.duration - minLen
+                let time = min(max(raw, lo), max(hi, lo))
+                trimDrag = TrimDrag(id: clip.id, edge: edge, time: time)
+            }
+            .onEnded { _ in
+                guard let drag = trimDrag, drag.id == clip.id else {
+                    trimDrag = nil
+                    return
+                }
+                trimDrag = nil
+                commitTrim(id: clip.id, edge: edge, at: drag.time)
+            }
     }
 
     private var videoClips: [ClipInfo] {
@@ -545,6 +826,8 @@ struct PlayerScreen: View {
         }
         return videoClips.first { t > $0.start + 0.03 && t < $0.start + $0.duration - 0.03 }
     }
+
+    // MARK: - Sheets
 
     private var renameSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -595,6 +878,11 @@ struct PlayerScreen: View {
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
+            if let preset = currentCropPreset {
+                Text("Crop: \(preset.label) — \(preset.social)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if exporter.isExporting {
                 ProgressView(value: exporter.progress)
                     .frame(width: 320)
@@ -627,6 +915,162 @@ struct PlayerScreen: View {
         .padding(20)
         .frame(width: 450)
     }
+
+    // MARK: - Session: recovery, open, save
+
+    private var projectTitle: String {
+        projectURL?.deletingPathExtension().lastPathComponent ?? "Untitled film"
+    }
+
+    private var windowTitle: String {
+        "\(projectTitle) — Nuru"
+    }
+
+    private func recoverySnapshot() -> ViewerSnapshot {
+        ViewerSnapshot(
+            grade: engine.renderParameters.grade,
+            lutPath: loadedLutPath?.path,
+            desqueezeFactor: desqueezeFactor,
+            cropAspect: cropAspect,
+            playhead: engine.currentTime,
+            previewQuality: previewQuality.rawValue,
+            isMuted: engine.isMuted
+        )
+    }
+
+    private func saveRecoveryNow() {
+        guard let project else { return }
+        SessionStore.ensureDirectory(SessionStore.recoveryDirectory)
+        do {
+            try project.savePfilm(path: SessionStore.recoveryProjectURL.path)
+        } catch {
+            return
+        }
+        SessionStore.saveViewer(recoverySnapshot())
+    }
+
+    private func scheduleAutosave() {
+        autosaveTask?.cancel()
+        autosaveTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
+            saveRecoveryNow()
+        }
+    }
+
+    private func restoreSession() {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: SessionStore.recoveryProjectURL.path),
+           let loaded = try? NuruCore.loadPfilm(path: SessionStore.recoveryProjectURL.path) {
+            project = loaded
+            if let savedPath = UserDefaults.standard.string(forKey: "nuru.lastProjectPath"),
+               fm.fileExists(atPath: savedPath) {
+                projectURL = URL(fileURLWithPath: savedPath)
+            }
+            if let snapshot = SessionStore.loadViewer() {
+                engine.renderParameters.grade = snapshot.gradeSettings()
+                desqueezeFactor = snapshot.desqueezeFactor
+                cropAspect = snapshot.cropAspect
+                engine.renderParameters.crop = CropParameters(aspect: snapshot.cropAspect)
+                if let quality = snapshot.previewQuality.flatMap(PreviewQuality.init(rawValue:)) {
+                    previewQuality = quality
+                    engine.previewQuality = quality
+                }
+                engine.isMuted = snapshot.isMuted
+                if let lutPath = snapshot.lutPath, fm.fileExists(atPath: lutPath) {
+                    loadLUTFile(URL(fileURLWithPath: lutPath), schedule: false)
+                }
+                reloadTimeline(seekTo: snapshot.playhead)
+                applyDesqueeze(factor: desqueezeFactor)
+                statusMessage = "Restored last session"
+            } else {
+                reloadTimeline()
+                statusMessage = "Restored last session"
+            }
+            return
+        }
+        if project == nil {
+            project = NuruCore.createProject(name: "Untitled film")
+        }
+    }
+
+    private func newProject() {
+        engine.pause()
+        project = NuruCore.createProject(name: "Untitled film")
+        projectURL = nil
+        timeline = nil
+        selectedClipID = nil
+        hasCopiedClip = false
+        loadedLutPath = nil
+        engine.renderParameters.lut = nil
+        engine.renderParameters.grade = NuruPlayer.GradeSettings()
+        engine.renderParameters.crop = CropParameters(aspect: nil)
+        cropAspect = nil
+        desqueezeFactor = 1.0
+        engine.renderParameters.desqueeze = DesqueezeParameters()
+        engine.unload()
+        SessionStore.clearRecovery()
+        UserDefaults.standard.removeObject(forKey: "nuru.lastProjectPath")
+        statusMessage = "New project"
+    }
+
+    private func openProject() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "pfilm") ?? .json]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        engine.pause()
+        do {
+            let loaded = try NuruCore.loadPfilm(path: url.path)
+            project = loaded
+            projectURL = url
+            UserDefaults.standard.set(url.path, forKey: "nuru.lastProjectPath")
+            selectedClipID = nil
+            hasCopiedClip = false
+            reloadTimeline(seekTo: 0)
+            applyDesqueeze(factor: desqueezeFactor)
+            statusMessage = "Opened \(url.lastPathComponent)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func saveProject() {
+        guard let project else { return }
+        if let projectURL {
+            save(project: project, to: projectURL)
+        } else {
+            saveProjectAs()
+        }
+    }
+
+    private func saveProjectAs() {
+        guard let project else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "pfilm") ?? .json]
+        panel.nameFieldStringValue = "\(project.name()).pfilm"
+        guard panel.runModal() == .OK, var url = panel.url else { return }
+        if url.pathExtension.lowercased() != "pfilm" {
+            url = url.appendingPathExtension("pfilm")
+        }
+        save(project: project, to: url)
+    }
+
+    private func save(project: ProjectHandle, to url: URL) {
+        do {
+            try project.savePfilm(path: url.path)
+            projectURL = url
+            UserDefaults.standard.set(url.path, forKey: "nuru.lastProjectPath")
+            statusMessage = "Saved \(url.lastPathComponent)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    // MARK: - Timeline edits
 
     private func reloadTimeline(seekTo time: Double? = nil) {
         guard let project else { return }
@@ -699,6 +1143,8 @@ struct PlayerScreen: View {
         selectedClipID = nil
         reloadTimeline(seekTo: firstStart ?? 0)
         applyDesqueeze(factor: desqueezeFactor)
+        statusMessage = "Added \(added) clip\(added == 1 ? "" : "s")"
+        scheduleAutosave()
     }
 
     private func splitAtPlayhead() {
@@ -709,6 +1155,7 @@ struct PlayerScreen: View {
             let right = try project.splitClip(id: clip.id, at: time)
             reloadTimeline(seekTo: time)
             selectedClipID = right
+            scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -721,6 +1168,7 @@ struct PlayerScreen: View {
         do {
             _ = try project.trimClipStartTo(id: clip.id, at: time)
             reloadTimeline(seekTo: time)
+            scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -733,6 +1181,67 @@ struct PlayerScreen: View {
         do {
             _ = try project.trimClipEndTo(id: clip.id, at: time)
             reloadTimeline(seekTo: min(time, timeline?.duration ?? time))
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func commitTrim(id: UInt64, edge: TrimEdge, at time: Double) {
+        guard let project else { return }
+        engine.pause()
+        do {
+            switch edge {
+            case .start:
+                _ = try project.trimClipStartTo(id: id, at: time)
+                let clipStart = videoClips.first { $0.id == id }?.start ?? time
+                reloadTimeline(seekTo: clipStart)
+            case .end:
+                _ = try project.trimClipEndTo(id: id, at: time)
+                reloadTimeline(seekTo: min(time, timeline?.duration ?? time))
+            }
+            statusMessage = "Trimmed clip"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func moveClip(id: UInt64, to target: Double) {
+        guard let project else { return }
+        engine.pause()
+        do {
+            let moved = try project.moveClipTo(id: id, at: target)
+            selectedClipID = id
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = String(format: "Moved clip to %.2f s", moved.start)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func copySelectedClip() {
+        guard let project, let clip = selectedVideoClip else { return }
+        do {
+            try project.copyClip(id: clip.id)
+            hasCopiedClip = true
+            statusMessage = "Copied \(clip.name)"
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func pasteAtPlayhead() {
+        guard let project, hasCopiedClip else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            let id = try project.pasteClip(at: time)
+            selectedClipID = id
+            reloadTimeline(seekTo: time)
+            statusMessage = "Pasted clip at playhead"
+            scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -746,6 +1255,7 @@ struct PlayerScreen: View {
             try project.deleteClip(id: clip.id)
             selectedClipID = nil
             reloadTimeline(seekTo: time)
+            scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -767,6 +1277,7 @@ struct PlayerScreen: View {
             _ = try project.renameClip(id: clip.id, name: name)
             showRenameSheet = false
             reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -776,13 +1287,17 @@ struct PlayerScreen: View {
         guard let project, project.undo() else { return }
         let time = engine.currentTime
         reloadTimeline(seekTo: time)
+        scheduleAutosave()
     }
 
     private func redoEdit() {
         guard let project, project.redo() else { return }
         let time = engine.currentTime
         reloadTimeline(seekTo: time)
+        scheduleAutosave()
     }
+
+    // MARK: - Export
 
     private func beginExport() {
         guard let first = videoClips.first, !exporter.isExporting else { return }
@@ -816,6 +1331,7 @@ struct PlayerScreen: View {
                 )
             } catch {
                 exporter.clear()
+                engine.setError(error.localizedDescription)
                 return
             }
         }
@@ -835,6 +1351,8 @@ struct PlayerScreen: View {
     }
 }
 
+// MARK: - Viewer surface + guides
+
 struct PlayerSurface: NSViewRepresentable {
     let engine: VideoPlaybackEngine
 
@@ -842,11 +1360,75 @@ struct PlayerSurface: NSViewRepresentable {
         let view = PlayerRenderView(frame: .zero, device: engine.renderer?.device)
         view.engine = engine
         view.renderer = engine.renderer
+        view.previewScale = engine.previewQuality.scale
         return view
     }
 
     func updateNSView(_ nsView: PlayerRenderView, context: Context) {
         nsView.engine = engine
         nsView.renderer = engine.renderer
+        nsView.previewScale = engine.previewQuality.scale
+        nsView.syncPlayback()
+    }
+}
+
+/// Thirds grid / social safe-area guides drawn on the fitted picture area
+/// (idea from Kioo frame guides; works with crop and desqueeze).
+private struct GuideOverlay: View {
+    let aspect: Double
+    let mode: GuideMode
+
+    var body: some View {
+        GeometryReader { geometry in
+            let rect = fittedRect(in: geometry.size)
+            Canvas { context, _ in
+                guard rect.width > 1, rect.height > 1 else { return }
+                switch mode {
+                case .off:
+                    break
+                case .thirds:
+                    var path = Path()
+                    for index in 1...2 {
+                        let fraction = CGFloat(index) / 3.0
+                        let x = rect.minX + rect.width * fraction
+                        path.move(to: CGPoint(x: x, y: rect.minY))
+                        path.addLine(to: CGPoint(x: x, y: rect.maxY))
+                        let y = rect.minY + rect.height * fraction
+                        path.move(to: CGPoint(x: rect.minX, y: y))
+                        path.addLine(to: CGPoint(x: rect.maxX, y: y))
+                    }
+                    context.stroke(path, with: .color(.white.opacity(0.35)), lineWidth: 1)
+                case .social:
+                    let inset = rect.insetBy(dx: rect.width * 0.05, dy: rect.height * 0.05)
+                    context.stroke(
+                        Path(inset),
+                        with: .color(.white.opacity(0.55)),
+                        style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                    )
+                    var center = Path()
+                    center.move(to: CGPoint(x: inset.midX, y: inset.minY))
+                    center.addLine(to: CGPoint(x: inset.midX, y: inset.maxY))
+                    center.move(to: CGPoint(x: inset.minX, y: inset.midY))
+                    center.addLine(to: CGPoint(x: inset.maxX, y: inset.midY))
+                    context.stroke(center, with: .color(.white.opacity(0.25)), lineWidth: 1)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func fittedRect(in size: CGSize) -> CGRect {
+        guard aspect > 0, size.width > 0, size.height > 0 else { return .zero }
+        let containerAspect = size.width / size.height
+        let width: CGFloat
+        let height: CGFloat
+        if containerAspect > CGFloat(aspect) {
+            height = size.height
+            width = height * CGFloat(aspect)
+        } else {
+            width = size.width
+            height = width / CGFloat(aspect)
+        }
+        return CGRect(x: (size.width - width) / 2, y: (size.height - height) / 2, width: width, height: height)
     }
 }

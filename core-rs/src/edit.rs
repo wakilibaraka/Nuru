@@ -225,6 +225,106 @@ pub fn paste(p: &mut Project, cb: &Clipboard, at: f64) -> Vec<u64> {
     ids
 }
 
+/// Move a clip to timeline time `to`. The start or end snaps to a nearby edge
+/// (0.25 s) when that spot is free. A clip never overlaps another: if the spot
+/// is taken it lands in the nearest free gap that fits it (so dragging past a
+/// neighbour reorders the two). Returns the clip's new start.
+pub fn relocate_clip(p: &mut Project, id: u64, to: f64) -> Result<f64, String> {
+    if !to.is_finite() || to < 0.0 {
+        return Err("that isn't a start time".into());
+    }
+    let (track, duration) = p
+        .find(id)
+        .map(|(t, c)| (t, c.duration))
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if !duration.is_finite() || duration <= 0.0 {
+        return Err("that clip has no length".into());
+    }
+    let others: Vec<(f64, f64)> = p
+        .track(track)
+        .clips
+        .iter()
+        .filter(|c| c.id != id)
+        .map(|c| (c.start, c.end()))
+        .collect();
+    let overlaps = |a: f64| {
+        others
+            .iter()
+            .any(|(s, e)| a < *e - EPS && a + duration > *s + EPS)
+    };
+    let mut target = to.max(0.0);
+    // Snap the clip's start or end to a nearby edge when the snapped spot is free.
+    let mut snap: Option<(f64, f64)> = None;
+    let edges = std::iter::once(0.0).chain(others.iter().flat_map(|(s, e)| [*s, *e]));
+    for edge in edges {
+        for cand in [edge, edge - duration] {
+            if cand >= 0.0 && !overlaps(cand) {
+                let d = (cand - target).abs();
+                if d <= 0.25 && snap.map_or(true, |(bd, _)| d < bd) {
+                    snap = Some((d, cand));
+                }
+            }
+        }
+    }
+    if let Some((_, pos)) = snap {
+        target = pos;
+    }
+    if !overlaps(target) {
+        if let Some((_, c)) = p.find_mut(id) {
+            c.start = target;
+        }
+        p.track_mut(track).sort();
+        return Ok(target);
+    }
+    // Target overlaps: pick the nearest free slot that fits the clip.
+    let mut occupied = others;
+    occupied.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    let mut merged: Vec<(f64, f64)> = Vec::new();
+    for (s, e) in occupied {
+        if let Some(last) = merged.last_mut() {
+            if s <= last.1 + EPS {
+                last.1 = last.1.max(e);
+                continue;
+            }
+        }
+        merged.push((s, e));
+    }
+    let mut gaps: Vec<(f64, f64)> = Vec::new();
+    let mut cursor = 0.0;
+    for (s, e) in merged {
+        if s - cursor >= duration - EPS {
+            gaps.push((cursor, s));
+        }
+        cursor = cursor.max(e);
+    }
+    gaps.push((cursor, f64::INFINITY));
+    let (pos, _) = gaps
+        .iter()
+        .map(|(a, b)| {
+            let lo = *a;
+            let hi = if b.is_infinite() {
+                f64::INFINITY
+            } else {
+                (*b - duration).max(lo)
+            };
+            let pos = if target < lo {
+                lo
+            } else if target > hi {
+                hi
+            } else {
+                target
+            };
+            (pos, (pos - target).abs())
+        })
+        .min_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal))
+        .expect("there is always a free gap after the last clip");
+    if let Some((_, c)) = p.find_mut(id) {
+        c.start = pos;
+    }
+    p.track_mut(track).sort();
+    Ok(pos)
+}
+
 /// If `at` falls inside a clip on `track`, move it to that clip's nearer edge
 /// (new material never splits a clip by accident).
 pub fn snap_to_edge(p: &Project, track: TrackRef, at: f64) -> f64 {
