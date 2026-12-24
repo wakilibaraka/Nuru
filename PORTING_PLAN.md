@@ -5,7 +5,34 @@ Upstream source: `The-Cate-Tech/phosphor-film` v0.2.1 (commit `d110846`), `GPL-3
 copyright Dennis Walter Godowsky. This repository is a git fork of upstream:
 `upstream` = `The-Cate-Tech/phosphor-film`, `origin` = `wakilibaraka/Nuru`.
 Name: **Nuru** (bundle ID `baraka.nuru.id`).
-Branding, license and attribution rules: see section 5.
+Branding, license and attribution rules: see section 6.
+
+---
+
+## Operating rules (effective from Slice 1.2)
+
+1. **Run everything; do not ask the user to run terminal commands.** Run all builds,
+   `cargo test`, `swift test`, CLI harnesses and automated benchmarks directly, and
+   report the measured result.
+2. **Pause only when human action is truly needed:** visual UI review on the user's
+   screen, physical hardware (Lumix S5II, SD card, Android phone with Kioo, Wi-Fi),
+   or a major design tradeoff that needs approval. Everything else proceeds without
+   asking.
+3. **Every slice ships at once.** When a slice builds and its automated checks pass,
+   create a Conventional Commit and run `git push origin main` immediately. Never leave
+   verified work uncommitted or unpushed, and never wait for permission to commit/push.
+4. **Maintain `STATUS_LOG.md`** (same pattern as Kioo): one entry per completed slice
+   with date, commit, what was verified, benchmark numbers (frame time, scrub latency,
+   RAM, export speed), and known gaps.
+5. **Living User Manual:** `docs/manual/` holds Markdown chapters and a printable A4
+   HTML + PDF built by `docs/manual/scripts/build_manual.py` into
+   `docs/manual/build/Nuru-User-Manual-v1.{html,pdf}`. Every user-facing slice updates
+   the affected chapter (feature, keyboard shortcuts, workflow notes) and rebuilds the
+   book before its commit. The macOS app has **Help → Nuru Quick Guide** showing the
+   quick-start text.
+6. **Test like a filmmaker/editor.** Automated checks are not enough. Phase 7 gates run
+   the End-to-End Creative Workflow Benchmark below, and any friction, latency spike or
+   memory growth is logged in `STATUS_LOG.md` and fixed.
 
 ---
 
@@ -107,7 +134,9 @@ Portable dependencies worth keeping: `serde`, `serde_json`, `rustfft`, `rayon`, 
 ```
 Nuru/                      # git fork: origin wakilibaraka/Nuru, upstream The-Cate-Tech/phosphor-film
 ├── PORTING_PLAN.md            # this file
+├── STATUS_LOG.md              # slice log, metrics, known gaps (Kioo pattern)
 ├── README.md                  # Nuru readme + Credits & License block
+├── docs/manual/               # Living User Manual (chapters + A4 PDF builder)
 ├── LICENSE                    # GPL-3.0-or-later (upstream license kept)
 ├── TRADEMARKS.md              # upstream notice (kept)
 ├── THIRD-PARTY.md             # regenerated for Rust + Swift deps
@@ -135,9 +164,11 @@ Nuru/                      # git fork: origin wakilibaraka/Nuru, upstream The-Ca
 │   │   ├── Kioo/              # Slice 7.2: session ingest, Circle rough cut, proxy relink
 │   │   ├── Reference/         # Slice 7.3: Metal Split L/R + Diff reference wipe
 │   │   ├── Handoff/           # Slice 7.3: Bonjour _nuru._tcp HTTP receiver
-│   │   └── Bridge/            # generated UniFFI Swift module (core_rs.swift)
+│   │   └── Bridge/            # generated UniFFI Swift bindings (NuruCore)
+│   ├── Sources/NuruPlayer/    # Slice 2.1: AVPlayer + VideoOutput + CVMetalTextureCache + Metal
+│   ├── Sources/NuruApp/       # SwiftUI app, menus, Help → Nuru Quick Guide
 │   └── Tests/                 # XCTest (bridge, player, export)
-├── benchmarks/                # live test scripts + metrics log (metrics.md)
+├── benchmarks/                # live scripts + fixtures (Kioo shoot bundle, E2E workflow)
 ├── scripts/
 │   └── build-rust-macos.sh    # cargo build aarch64-apple-darwin + uniffi swift bindings
 └── test-media/                # user drops S5II .MOV clips here (gitignored)
@@ -259,6 +290,32 @@ Bonjour/HTTP) is a separate small slice in `wakilibaraka/kioo-lumix-monitor`. 7.
 today with current Kioo exports; 7.3 receiver can be tested with a local test client until
 Kioo's sender lands.
 
+### End-to-End Creative Workflow Benchmark (think like a filmmaker)
+
+Core test standard for Phase 7 (and the Phase 5 export gate). Scripts live in
+`benchmarks/`; numbers and friction notes go into `STATUS_LOG.md`.
+
+1. **On-set (Kioo):** `benchmarks/fixtures/make_kioo_shoot.sh` generates a realistic
+   Kioo shoot bundle: `KIOO_takes_*.json` + `kioo_session_v1.json`, H.264 proxy MP4s,
+   clean-feed `.png` reference stills, V-Log `.cube` LUT, anamorphic lens (Sirui 1.6×),
+   backup WAV audio, and matching S5II-like camera `.MOV` files (10-bit 4:2:2) for
+   relinking.
+2. **Ingest & assembly:** `benchmarks/e2e_kioo_workflow.sh` drops the session into Nuru:
+   check Circle/NG badges, lens metadata, and 1-click **Build Rough Cut (Circle Takes
+   Only)**.
+3. **Edit & grade:** check instant V-Log → V-709 Metal LUT, live anamorphic desqueeze,
+   Split L/R reference wipe against the Kioo still, clap sync with the backup WAV,
+   trims/splits/speed ramps, and **0 dropped frames**.
+4. **Relink & export:** **Relink Proxies to S5II Originals** (`.MOV`) with zero timeline
+   drift → hardware VideoToolbox export (4K 10-bit) → check color accuracy, desqueeze
+   pixel preservation, and export speed **> 1.5× realtime**.
+5. **Optimize friction:** log every slower-than-expected step, latency spike, memory
+   growth or extra click in `STATUS_LOG.md`, then fix it before the gate closes.
+
+The benchmark must also pass with a real Kioo export from the user's phone and real
+S5II `.MOV` files when hardware is available; until then the synthetic fixture is the
+repeatable baseline.
+
 ---
 
 ## 6. Branding, license and attribution (Rule #8)
@@ -316,3 +373,13 @@ Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
 - [x] Kioo audit and interop contract
 - [x] Rule #8 branding, license and attribution applied to plan and README (Nuru)
 - [x] Your approval → start Phase 1, Slice 1.1
+
+## Progress snapshot
+
+| Slice | What | Commit |
+|---|---|---|
+| Phase 0 | Audit, reuse check, blueprint | `39f8cf7` |
+| 1.1 | Pure Rust core extracted into `core-rs` (102 tests) | `5dd00ba` |
+| 1.2 | Undo/redo, UniFFI bridge (`NuruCore`), macOS build script (109 Rust + 2 Swift tests) | `bdd74ac` |
+| 2.1 | Zero-copy VideoToolbox → Metal player | in progress |
+| Docs | Autonomous rules, living manual v0.1, Kioo workflow benchmark | this commit |

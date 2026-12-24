@@ -1,0 +1,44 @@
+# Nuru — Living User Manual (v0.1)
+
+Nuru is a native macOS video editor for **Panasonic Lumix S5II / S5IIX** footage
+(10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K, anamorphic). It is a port of
+[Phosphor Film](https://github.com/The-Cate-Tech/phosphor-film) by Dennis Walter
+Godowsky (The-Cate-Tech), rebuilt with SwiftUI, AVFoundation, VideoToolbox and Metal
+around a pure Rust core.
+
+> **Manual status:** v0.1, built at Slice 1.2 (Phase 1 complete). The app UI does not
+> exist yet. Features that are not built are marked **Planned** with their phase.
+
+## Status legend
+
+| Mark | Meaning |
+|---|---|
+| **Available** | Works today in the repository (Rust core or Swift bridge). |
+| **Planned** | Designed in `PORTING_PLAN.md`, not built yet. |
+| **Needs your Mac** | Must be checked on real hardware or by eye. |
+
+## Chapters
+
+1. [Quick-Start](chapters/01_quickstart.md) — what Nuru is, how to build and test the core today.
+2. [Editing Core](chapters/02_core_and_bridge.md) — the `.pfilm` project, edits, undo/redo and the Swift bridge.
+3. [Kioo → Nuru Workflow](chapters/03_kioo_to_nuru.md) — shoot-to-edit guide (Phase 7, planned).
+4. [Shortcuts & Help](chapters/04_shortcuts_help.md) — planned keyboard shortcuts and the Help → Quick Guide sheet.
+
+## Living-doc rule
+
+Every user-facing slice updates the affected chapter (feature, shortcuts, workflow)
+and rebuilds the book before its commit. The in-app **Help → Nuru Quick Guide** sheet
+shows the same quick-start text.
+
+## Build the manual
+
+Needs Python 3 and Google Chrome (for the PDF step).
+
+```bash
+python3 docs/manual/scripts/build_manual.py
+```
+
+Output:
+
+- `docs/manual/build/Nuru-User-Manual-v1.html` — single-file HTML edition.
+- `docs/manual/build/Nuru-User-Manual-v1.pdf` — printable A4 PDF.
