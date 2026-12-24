@@ -1,4 +1,4 @@
-# 5. Player, timeline and export (Slices 2.1–3.5 + 5.1)
+# 5. Player, timeline and export (Slices 2.1–4.2 + 5.1)
 
 The Nuru window is a 10-bit, zero-copy player and native timeline with a real-time
 3D LUT, colour grade, anamorphic desqueeze, crop, quick cut tools and hardware
@@ -300,3 +300,34 @@ with 0 dropped frames; passed.
   the safe 10-bit request; 4:2:2 chroma is resampled by VideoToolbox, not
   crushed to 8 bits.
 - The app is ad-hoc signed for local use, not notarised.
+
+
+## Range editing, thumbnails and crash-safe autosave (Slice 3.2)
+
+- **Range selection:** hold `Shift` and drag on the timeline strip. The selected
+  span turns orange and a range row appears with **Copy Range**, **Cut Range**,
+  **Delete Range**, **Slow 0.5×**, **Fast 2.0×** and **Clear**. Cut and delete
+  ripple later clips left (one undo step); slow stretch keeps pitch in the audio
+  mixer and lengthens the timeline.
+- **Thumbnails:** clip bars show cached frame thumbnails from a bounded
+  background cache (24 entries, 160 px, LRU + byte budget). A 12-clip timeline
+  stays inside the cache budget instead of growing RAM.
+- **Speed badge:** clips at non-1× speed show e.g. `0.5×` next to the name.
+
+### Crash-safe autosave and exact recovery
+
+Nuru keeps two copies while you edit:
+
+1. The **core session** (`nuru-core` `autosave`): a locked JSON copy in
+   `~/Library/Application Support/Nuru/recovery/`. A live run holds an OS file
+   lock, so only a dead run's copy can be recovered. The lock disappears with
+   the process on a crash or force-quit.
+2. `session.pfilm` + `viewer.json`: fallback project copy and viewer settings
+   (grade, LUT, desqueeze, crop, playhead, preview quality, mute).
+
+On launch Nuru asks the core to recover the newest dead-session copy into
+`session.pfilm` (byte-for-byte the last edited state), then loads it. A normal
+quit removes the core copy. Verified by `EditStressTests`: 25 rapid edits and
+undo/redo during playback, 0 crashes, 0 dropped frames, 12-clip scrub average
+about 10 ms (target under 16 ms), and a simulated force-quit whose recovered
+`.pfilm` is byte-for-byte identical to the saved project.

@@ -38,18 +38,25 @@ Branding, license and attribution rules: see section 6.
 
 ## 0. Machine and toolchain audit
 
-| Item | Found |
+| Item | Status (refreshed at Slice 3.2, 2026-12-24) |
 |---|---|
-| OS / CPU | macOS 27.3, arm64 (Apple Silicon) |
-| Xcode / Swift | Xcode 27.3, Swift 6.4.4 (`arm64-apple-macosx27.3.0`) |
-| Rust | **Not installed** (`cargo`, `rustc`, `rustup` missing) — Phase 1 prerequisite |
-| Other tools | Homebrew, Flutter, ffmpeg/ffprobe, python3 |
-| Test media | None yet in workspace (only `tests/data/phone.mp4` from upstream) |
+| OS / CPU | macOS arm64 (Apple Silicon, Apple M3) |
+| Xcode / Swift | Swift 6.4.4 (`arm64-apple-macosx`) |
+| Rust | **Installed**: rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (installed in `~/.cargo`, loaded with `. "$HOME/.cargo/env"`) |
+| Other tools | Homebrew, ffmpeg/ffprobe (`/opt/homebrew/bin`), python3, headless Google Chrome (manual PDF) |
+| Test media | **Populated, 3 tiers** under `test-media/` (git-ignored, prepared by `scripts/prepare-test-media.sh`) |
 
-Rust install before Slice 1.1:
+`test-media/` tiers:
+
+1. **Real Kioo/Lumix media** — `kioo-live/Movies/Kioo/Camera/P1011097.MP4` (3840×2560 HEVC Main 10 open gate, 4.8 s, AAC 48 kHz stereo), `kioo-live/Music/Kioo/Audio/KIOO_S01A-T*.wav/.m4a` backup recordings, `kioo-live/s5ii-mov/` Lumix `.MOV` clips, `kioo-live/DCIM` + `Download` phone/Kioo handoff files, indexed in `kioo-live/SOURCE.txt`.
+2. **Synthetic fixtures** — `synthetic/S5II_4K_10bit_422.MOV`, `S5II_1080p_10bit_422.MOV`, `anamorphic_1.6x_squeezed_1920x1280.MOV`, `Kioo_backup_clap_offset_350ms.wav` (48 kHz mono PCM, 2.0 s, clap at 0.350 s), recipes in `synthetic/RECIPES.txt`.
+3. **LUTs** — `luts/VLog_to_V709_forV35_ver100.cube` (official 33³ V-Log reference LUT) plus the editable `luts/` library installed to `~/Library/Application Support/Nuru/luts` (133 `.cube` files in 12 categories by `scripts/fetch-luts.sh`); export benchmark outputs land in `export-bench/`.
+
+Rust setup on a new machine (already done here):
 ```
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
 rustup target add aarch64-apple-darwin
+. "$HOME/.cargo/env"
 ```
 
 ---

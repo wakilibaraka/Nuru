@@ -47,13 +47,20 @@ public struct TimelineClip: Equatable, Sendable {
     public var start: Double
     public var inpoint: Double
     public var duration: Double
+    /// Speed multiplier (1.0 normal). `duration` is timeline seconds; the
+    /// source range consumed is `duration * speed`.
+    public var speed: Double
 
-    public init(id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double) {
+    public init(
+        id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double,
+        speed: Double = 1.0
+    ) {
         self.id = id
         self.url = url
         self.start = start
         self.inpoint = inpoint
         self.duration = duration
+        self.speed = max(speed, 0.01)
     }
 }
 
@@ -204,18 +211,28 @@ public final class VideoPlaybackEngine: ObservableObject {
             guard let source = asset.tracks(withMediaType: .video).first else { continue }
             let sourceSeconds = CMTimeGetSeconds(asset.duration)
             guard sourceSeconds.isFinite, sourceSeconds > 0 else { continue }
+            let speed = max(clip.speed, 0.01)
             let inpoint = max(0, min(clip.inpoint, sourceSeconds))
-            let length = min(clip.duration, sourceSeconds - inpoint)
+            // Timeline length is clip.duration; source frames consumed = duration * speed.
+            let length = min(clip.duration * speed, sourceSeconds - inpoint)
             guard length > 1.0 / 240.0 else { continue }
             let start = max(0, clip.start)
+            let insertedAt = CMTime(seconds: start, preferredTimescale: timescale)
+            let sourceLen = CMTime(seconds: length, preferredTimescale: timescale)
+            let timelineLen = CMTime(seconds: length / speed, preferredTimescale: timescale)
             try videoTrack.insertTimeRange(
                 CMTimeRange(
                     start: CMTime(seconds: inpoint, preferredTimescale: timescale),
-                    duration: CMTime(seconds: length, preferredTimescale: timescale)
+                    duration: sourceLen
                 ),
                 of: source,
-                at: CMTime(seconds: start, preferredTimescale: timescale)
+                at: insertedAt
             )
+            if abs(speed - 1.0) > 0.0001 {
+                videoTrack.scaleTimeRange(
+                    CMTimeRange(start: insertedAt, duration: sourceLen), toDuration: timelineLen
+                )
+            }
             if let audioSource = asset.tracks(withMediaType: .audio).first {
                 let range = audioSource.timeRange
                 let audioStart = CMTimeGetSeconds(range.start)
@@ -223,17 +240,25 @@ public final class VideoPlaybackEngine: ObservableObject {
                 let audioIn = audioStart + min(inpoint, max(audioDuration - 0.02, 0))
                 let audioLen = min(length, audioStart + audioDuration - audioIn)
                 if audioLen.isFinite, audioLen > 1.0 / 240.0 {
+                    let audioInserted = CMTime(seconds: start, preferredTimescale: timescale)
+                    let audioSourceLen = CMTime(seconds: audioLen, preferredTimescale: timescale)
                     try? audioTrack?.insertTimeRange(
                         CMTimeRange(
                             start: CMTime(seconds: audioIn, preferredTimescale: timescale),
-                            duration: CMTime(seconds: audioLen, preferredTimescale: timescale)
+                            duration: audioSourceLen
                         ),
                         of: audioSource,
-                        at: CMTime(seconds: start, preferredTimescale: timescale)
+                        at: audioInserted
                     )
+                    if abs(speed - 1.0) > 0.0001 {
+                        audioTrack?.scaleTimeRange(
+                            CMTimeRange(start: audioInserted, duration: audioSourceLen),
+                            toDuration: CMTime(seconds: audioLen / speed, preferredTimescale: timescale)
+                        )
+                    }
                 }
             }
-            end = max(end, start + length)
+            end = max(end, start + length / speed)
             if added == 0 {
                 firstSize = source.naturalSize
                 firstFPS = Double(source.nominalFrameRate)

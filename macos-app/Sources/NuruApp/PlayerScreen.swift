@@ -8,6 +8,7 @@ import AppKit
 import AVFoundation
 import NuruCore
 import NuruPlayer
+import CoreGraphics
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -72,6 +73,12 @@ struct PlayerScreen: View {
     @State private var trimDrag: TrimDrag?
     @State private var autosaveTask: Task<Void, Never>?
     @State private var statusMessage: String?
+    @State private var rangeSelection: ClosedRange<Double>?
+    @State private var rangeAnchor: Double?
+    @State private var thumbnails: [UInt64: CGImage] = [:]
+    @State private var thumbnailOrder: [UInt64] = []
+
+    private static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
 
     private let quickFactors: [Double] =
         (try? NuruCore.desqueezePresetFactors(lensCoverage: "full_frame"))
@@ -147,6 +154,7 @@ struct PlayerScreen: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             saveRecoveryNow()
+            project?.autosaveEnd()
         }
         .onReceive(NotificationCenter.default.publisher(for: .nuruNewProject)) { _ in newProject() }
         .onReceive(NotificationCenter.default.publisher(for: .nuruOpenProject)) { _ in openProject() }
@@ -649,6 +657,22 @@ struct PlayerScreen: View {
             }
             .controlSize(.small)
             .padding(.horizontal, 16)
+            if let range = rangeSelection {
+                HStack(spacing: 8) {
+                    Text(String(format: "Range %.2fs – %.2fs (%.2fs)", range.lowerBound, range.upperBound, range.upperBound - range.lowerBound))
+                        .font(.caption)
+                        .foregroundStyle(Color.orange)
+                    Button("Copy Range", action: applyRangeCopy)
+                    Button("Cut Range", action: applyRangeCut)
+                    Button("Delete Range", action: applyRangeDelete)
+                    Button("Slow 0.5×", action: { applyRangeSpeed(0.5) })
+                    Button("Fast 2.0×", action: { applyRangeSpeed(2.0) })
+                    Spacer()
+                    Button("Clear") { rangeSelection = nil }
+                }
+                .controlSize(.small)
+                .padding(.horizontal, 16)
+            }
             GeometryReader { geometry in
                 let width = max(geometry.size.width - 32, 1)
                 let total = max(timeline?.duration ?? 0, 0.01)
@@ -660,8 +684,20 @@ struct PlayerScreen: View {
                         .gesture(
                             DragGesture(minimumDistance: 1)
                                 .onChanged { value in
-                                    let t = Double((value.location.x - 16) / width) * total
-                                    engine.seek(to: min(max(t, 0), total))
+                                    let t = min(max(Double((value.location.x - 16) / width) * total, 0), total)
+                                    if NSEvent.modifierFlags.contains(.shift) {
+                                        let anchor = rangeAnchor ?? engine.currentTime
+                                        rangeAnchor = anchor
+                                        rangeSelection = min(anchor, t)...max(anchor, t)
+                                    } else {
+                                        engine.seek(to: t)
+                                    }
+                                }
+                                .onEnded { _ in
+                                    rangeAnchor = nil
+                                    if let r = rangeSelection, r.upperBound - r.lowerBound < 0.05 {
+                                        rangeSelection = nil
+                                    }
                                 }
                         )
                     ForEach(videoClips, id: \.id) { clip in
@@ -672,6 +708,17 @@ struct PlayerScreen: View {
                             .frame(width: max(w - 1, 1), height: 36)
                             .offset(x: 16 + x + (dragging ? dragOffsetX : 0), y: 8)
                             .zIndex(dragging ? 2 : 1)
+                    }
+                    if let range = rangeSelection {
+                        let rx = 16 + CGFloat(range.lowerBound / total) * width
+                        let rw = max(CGFloat((range.upperBound - range.lowerBound) / total) * width, 2)
+                        Rectangle()
+                            .fill(Color.orange.opacity(0.28))
+                            .overlay(Rectangle().strokeBorder(Color.orange, lineWidth: 1))
+                            .frame(width: rw, height: 52)
+                            .offset(x: rx, y: 0)
+                            .allowsHitTesting(false)
+                            .zIndex(1)
                     }
                     if let trim = trimDrag {
                         let tx = 16 + CGFloat(min(max(trim.time, 0), total) / total) * width
@@ -701,13 +748,28 @@ struct PlayerScreen: View {
         return ZStack {
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(selected ? 1.0 : 0.8))
-                .overlay(alignment: .leading) {
-                    Text(clip.name)
-                        .font(.system(size: 9))
-                        .foregroundStyle(.black)
-                        .lineLimit(1)
-                        .padding(.horizontal, 4)
-                }
+            if let thumb = thumbnails[clip.id] {
+                Image(decorative: thumb, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .clipped()
+                    .opacity(selected ? 0.95 : 0.85)
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color.black.opacity(0.35))
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 0)
+                Text(clip.speed == 1.0 ? clip.name : "\(clip.name)  \(String(format: "%g", clip.speed))×")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(Color.black.opacity(0.45))
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(
                     RoundedRectangle(cornerRadius: 4)
                         .strokeBorder(Color.white, lineWidth: selected ? 2 : 0)
@@ -800,6 +862,69 @@ struct PlayerScreen: View {
                 trimDrag = nil
                 commitTrim(id: clip.id, edge: edge, at: drag.time)
             }
+    }
+
+    private func requestThumbnails(for clips: [ClipInfo]) {
+        let videoIDs = Set(clips.filter { $0.track == .video && $0.kind == "media" }.map(\.id))
+        thumbnails = thumbnails.filter { videoIDs.contains($0.key) }
+        thumbnailOrder.removeAll { !videoIDs.contains($0) }
+        for clip in clips where clip.track == .video && clip.kind == "media" {
+            guard thumbnails[clip.id] == nil, let path = clip.path else { continue }
+            let url = URL(fileURLWithPath: path)
+            let t = clip.inpoint + min(0.5, max(clip.duration * 0.25, 0))
+            Self.thumbnailCache.thumbnail(url: url, at: t) { image in
+                guard let image else { return }
+                thumbnails[clip.id] = image
+                thumbnailOrder.removeAll { $0 == clip.id }
+                thumbnailOrder.append(clip.id)
+                while thumbnailOrder.count > 24 {
+                    let old = thumbnailOrder.removeFirst()
+                    thumbnails.removeValue(forKey: old)
+                }
+            }
+        }
+    }
+
+    private func applyRangeEdit(_ edit: (ProjectHandle, Double, Double) throws -> Void) {
+        guard let project, let range = rangeSelection else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            try edit(project, range.lowerBound, range.upperBound)
+            rangeSelection = nil
+            selectedClipID = nil
+            reloadTimeline(seekTo: time)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func applyRangeCopy() {
+        guard let project, let range = rangeSelection else { return }
+        do {
+            try project.rangeCopy(start: range.lowerBound, end: range.upperBound)
+            hasCopiedClip = true
+            rangeSelection = nil
+            statusMessage = "Copied range"
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func applyRangeCut() {
+        applyRangeEdit { project, a, b in
+            _ = try project.rangeCut(start: a, end: b)
+            hasCopiedClip = true
+        }
+    }
+
+    private func applyRangeDelete() {
+        applyRangeEdit { project, a, b in _ = try project.rangeDelete(start: a, end: b) }
+    }
+
+    private func applyRangeSpeed(_ speed: Double) {
+        applyRangeEdit { project, a, b in _ = try project.setRangeSpeed(start: a, end: b, speed: speed) }
     }
 
     private var videoClips: [ClipInfo] {
@@ -938,9 +1063,25 @@ struct PlayerScreen: View {
         )
     }
 
+    private func startCoreAutosave(_ project: ProjectHandle) {
+        SessionStore.ensureDirectory(SessionStore.recoveryDirectory)
+        do {
+            try project.autosaveStart(dir: SessionStore.recoveryDirectory.path)
+        } catch {
+            // Fallback below still saves session.pfilm; core autosave is best effort.
+        }
+    }
+
     private func saveRecoveryNow() {
         guard let project else { return }
         SessionStore.ensureDirectory(SessionStore.recoveryDirectory)
+        do {
+            try project.autosaveWrite()
+        } catch {
+            // Autosave may not have started yet (e.g. project replaced); start then write.
+            startCoreAutosave(project)
+            try? project.autosaveWrite()
+        }
         do {
             try project.savePfilm(path: SessionStore.recoveryProjectURL.path)
         } catch {
@@ -960,9 +1101,18 @@ struct PlayerScreen: View {
 
     private func restoreSession() {
         let fm = FileManager.default
+        // Core autosave first: a force-quit leaves a locked copy from a dead
+        // run, which recoverAutosave writes into session.pfilm byte-for-byte.
+        if fm.fileExists(atPath: SessionStore.recoveryDirectory.path) {
+            _ = try? NuruCore.recoverAutosave(
+                dir: SessionStore.recoveryDirectory.path,
+                saveTo: SessionStore.recoveryProjectURL.path
+            )
+        }
         if fm.fileExists(atPath: SessionStore.recoveryProjectURL.path),
            let loaded = try? NuruCore.loadPfilm(path: SessionStore.recoveryProjectURL.path) {
             project = loaded
+            startCoreAutosave(loaded)
             if let savedPath = UserDefaults.standard.string(forKey: "nuru.lastProjectPath"),
                fm.fileExists(atPath: savedPath) {
                 projectURL = URL(fileURLWithPath: savedPath)
@@ -990,13 +1140,21 @@ struct PlayerScreen: View {
             return
         }
         if project == nil {
-            project = NuruCore.createProject(name: "Untitled film")
+            let created = NuruCore.createProject(name: "Untitled film")
+            project = created
+            startCoreAutosave(created)
         }
     }
 
     private func newProject() {
         engine.pause()
-        project = NuruCore.createProject(name: "Untitled film")
+        project?.autosaveEnd()
+        let created = NuruCore.createProject(name: "Untitled film")
+        project = created
+        startCoreAutosave(created)
+        rangeSelection = nil
+        thumbnails = [:]
+        thumbnailOrder = []
         projectURL = nil
         timeline = nil
         selectedClipID = nil
@@ -1022,8 +1180,11 @@ struct PlayerScreen: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         engine.pause()
         do {
+            project?.autosaveEnd()
             let loaded = try NuruCore.loadPfilm(path: url.path)
             project = loaded
+            startCoreAutosave(loaded)
+            rangeSelection = nil
             projectURL = url
             UserDefaults.standard.set(url.path, forKey: "nuru.lastProjectPath")
             selectedClipID = nil
@@ -1076,11 +1237,13 @@ struct PlayerScreen: View {
         guard let project else { return }
         let info = project.timeline()
         timeline = info
+        requestThumbnails(for: info.clips)
         let clips: [TimelineClip] = info.clips.compactMap { clip in
             guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
             return TimelineClip(
                 id: clip.id, url: URL(fileURLWithPath: path),
-                start: clip.start, inpoint: clip.inpoint, duration: clip.duration
+                start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
+                speed: clip.speed
             )
         }
         if let id = selectedClipID, !info.clips.contains(where: { $0.id == id }) {
@@ -1103,8 +1266,10 @@ struct PlayerScreen: View {
 
     private func ensureProject() -> ProjectHandle {
         if let project { return project }
+        project?.autosaveEnd()
         let created = NuruCore.createProject(name: "Untitled film")
         project = created
+        startCoreAutosave(created)
         return created
     }
 
@@ -1305,7 +1470,8 @@ struct PlayerScreen: View {
             guard let path = clip.path else { return nil }
             return TimelineClip(
                 id: clip.id, url: URL(fileURLWithPath: path),
-                start: clip.start, inpoint: clip.inpoint, duration: clip.duration
+                start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
+                speed: clip.speed
             )
         }
         guard !clips.isEmpty else { return }

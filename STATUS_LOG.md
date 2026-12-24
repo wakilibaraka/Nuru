@@ -335,6 +335,13 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-24 — Slice 3.2: Edit polish, range selection, bounded thumbnails, crash-safe autosave
+
+- Commit: \`feat(edit): add trim handles, reorder, range selection, bounded thumbnails, and autosave\` (this slice).
+- Built: core FFI range copy/cut/delete/speed, per-clip speed and volume, core autosave session start/write/end and recover; Swift range selection UI (Shift-drag + orange range row), speed badges, bounded background \`ThumbnailCache\` (24 entries, 160 px, LRU + byte budget) with thumbnails on clip bars; core autosave wired into session save/recovery next to \`session.pfilm\` and \`viewer.json\`; speed-aware timeline composition + export scaling; \`PORTING_PLAN.md\` Section 0 refreshed (Rust 1.100.1, 3-tier \`test-media/\`).
+- Verified: Rust 114 tests pass; Swift 17 tests pass (incl. \`EditStressTests\`: 25 rapid edits + undo/redo during playback, 0 crashes, 0 dropped frames; 12-clip scrub avg 9.7 ms < 16 ms; force-quit recovery \`.pfilm\` byte-for-byte identical, live lock excludes recovery; thumbnail cache bounded over 12 clips). Release timeline bench: 12 clips 4.80 s, 119/119 frames, 0 dropped, render avg 4.06 ms, scrub avg 9.8 ms, peak RAM 55.7 MB. Live app smoke: core session JSON+lock, \`session.pfilm\`, \`viewer.json\` written; \`kill -9\` leaves recoverable copy; installed to \`/Applications/Nuru.app\`. Manual rebuilt v0.8 (HTML 788 KB, PDF 905 KB).
+- Gaps: thumbnails only on video clips; per-clip speed changes keep pitch only once the Slice 4.1 mixer is active (AVPlayer path currently pitch-shifts); core autosave uses one copy per run.
+
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no

@@ -213,25 +213,46 @@ public func runExport(
         let asset = AVURLAsset(url: clip.url)
         guard let sourceVideo = asset.tracks(withMediaType: .video).first else { continue }
         let seconds = CMTimeGetSeconds(asset.duration)
+        let speed = max(clip.speed, 0.01)
         let inpoint = max(0, min(clip.inpoint, seconds))
-        let length = min(clip.duration, seconds - inpoint)
+        let length = min(clip.duration * speed, seconds - inpoint)
         guard length > 1.0 / 240.0 else { continue }
         let start = max(0, clip.start)
+        let at = CMTime(seconds: start, preferredTimescale: timescale)
         let range = CMTimeRange(
             start: CMTime(seconds: inpoint, preferredTimescale: timescale),
             duration: CMTime(seconds: length, preferredTimescale: timescale)
         )
-        try videoTrack.insertTimeRange(
-            range, of: sourceVideo, at: CMTime(seconds: start, preferredTimescale: timescale)
-        )
+        try videoTrack.insertTimeRange(range, of: sourceVideo, at: at)
+        if abs(speed - 1.0) > 0.0001 {
+            videoTrack.scaleTimeRange(
+                CMTimeRange(start: at, duration: range.duration),
+                toDuration: CMTime(seconds: length / speed, preferredTimescale: timescale)
+            )
+        }
         if let audioTrack, let sourceAudio = asset.tracks(withMediaType: .audio).first {
-            do {
-                try audioTrack.insertTimeRange(
-                    range, of: sourceAudio, at: CMTime(seconds: start, preferredTimescale: timescale)
-                )
-                hasAudio = true
-            } catch {
-                // Sound is optional: keep exporting picture if audio cannot be placed.
+            let audioRange = sourceAudio.timeRange
+            let audioStartSec = CMTimeGetSeconds(audioRange.start)
+            let audioDurSec = CMTimeGetSeconds(audioRange.duration)
+            let audioIn = audioStartSec + min(inpoint, max(audioDurSec - 0.02, 0))
+            let audioLen = min(length, audioStartSec + audioDurSec - audioIn)
+            if audioLen.isFinite, audioLen > 1.0 / 240.0 {
+                do {
+                    let aRange = CMTimeRange(
+                        start: CMTime(seconds: audioIn, preferredTimescale: timescale),
+                        duration: CMTime(seconds: audioLen, preferredTimescale: timescale)
+                    )
+                    try audioTrack.insertTimeRange(aRange, of: sourceAudio, at: at)
+                    if abs(speed - 1.0) > 0.0001 {
+                        audioTrack.scaleTimeRange(
+                            CMTimeRange(start: at, duration: aRange.duration),
+                            toDuration: CMTime(seconds: audioLen / speed, preferredTimescale: timescale)
+                        )
+                    }
+                    hasAudio = true
+                } catch {
+                    // Sound is optional: keep exporting picture if audio cannot be placed.
+                }
             }
         }
         if sourceWidth == 0 {
@@ -240,7 +261,7 @@ public func runExport(
             sourceHeight = Int(size.height.rounded())
             sourceFPS = Double(sourceVideo.nominalFrameRate)
         }
-        end = max(end, start + length)
+        end = max(end, start + length / speed)
     }
     guard sourceWidth > 0 else { throw ExportError.noVideo }
 

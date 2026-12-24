@@ -21,7 +21,8 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 | Native timeline playback: multi-clip video track with audio, playhead scrub, frame step, Split, Undo / Redo | **Available** | Timeline bar |
 | Quick edits: select clip, rename (double-click), Trim In (`Q`), Trim Out (`W`), drag trim handles, drag move/reorder, Copy/Paste (⌘C/⌘V), ripple Delete (⌫) | **Available** | Timeline bar + `nuru-core` |
 | Audio playback with mute (`M`); playback pauses and rewinds to start at the end | **Available** | Player controls |
-| Autosave + crash/power-cut recovery; New (`⌘N`), Open Project… (`⇧⌘O`), Save (`⌘S`), Save As… (`⇧⌘S`) for `.pfilm` | **Available** | File menu + recovery copy |
+| Autosave + crash/power-cut recovery (core crash-safe session in `~/Library/Application Support/Nuru/recovery/`); New (`⌘N`), Open Project… (`⇧⌘O`), Save (`⌘S`), Save As… (`⇧⌘S`) for `.pfilm` | **Available** | File menu + recovery copy |
+| Range selection (Shift-drag): copy, cut, ripple delete, slow 0.5× / fast 2.0× stretch; bounded thumbnail cache (24 thumbnails, 160 px) | **Available** | Timeline bar |
 | Crop presets with aspect + social + output-size readout: 16:9, 9:16, 1:1, 4:5, 4:3, 2.39:1, 2.76:1 | **Available** | grade bar → Crop |
 | Guides (`G`): Off / Thirds / Social safe (90 %); Preview quality: Full / 1/2 / 1/4 (viewer only) | **Available** | Player controls |
 | LUT Library: 133 free LUTs in 12 categories (LUMIX V-Log, photo styles, cinematic, film stocks, …) | **Available** | grade bar → LUT Library + `scripts/fetch-luts.sh` |

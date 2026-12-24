@@ -10,7 +10,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nuru Quick Guide")
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.5 (Slices 3.3–3.5 + 5.1: 10-bit playback with audio, LUT Library and grade, desqueeze, crop with social sizes, guides, full timeline edits, autosave/recovery, .pfilm files, fast preview and hardware export).")
+                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.8 (Slices 3.2–4.2 + 5.1: range edits with slow/fast stretch, bounded thumbnails, crash-safe autosave, multi-track audio mixer with pitch-preserved speed and Clap Sync, titles/PiP/FX/aspect presets, LUT Library, guides, fast preview and hardware export).")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -23,13 +23,14 @@ struct QuickGuideView: View {
                     Text("4. Cut: Split (S), Trim In (Q), Trim Out (W), Delete (⌫). Drag the white handles at a selected clip's edges to trim the head or tail. Drag a clip bar sideways to move it; it snaps to edges, never overlaps and reorders past a neighbour.")
                     Text("5. Copy (⌘C) copies the selected clip; Paste (⌘V) places it at the playhead and pushes later clips right. Undo (⌘Z) and Redo (⇧⌘Z) restore edits.")
                     Text("6. ← / → step one frame; Home / End jump to start / end.")
+                    Text("7. Shift-drag on the timeline selects an orange range. Range buttons copy, cut, ripple-delete, slow (0.5×) or fast (2.0×) the selection. Clip bars show cached thumbnails and speed badges.")
                 }
 
                 Divider()
 
                 Group {
                     Text("Session safety and files").font(.headline)
-                    Text("Nuru autosaves a recovery copy of the project and viewer settings (grade, LUT, desqueeze, crop, playhead) 0.7 s after changes and on quit. On the next launch it restores them and shows “Restored last session”.")
+                    Text("Nuru autosaves with the core crash-safe session (locked copy in ~/Library/Application Support/Nuru/recovery) plus a viewer snapshot (grade, LUT, desqueeze, crop, playhead) 0.7 s after changes and on quit. After a force-quit the next launch recovers the exact .pfilm state and shows “Restored last session”. A normal quit removes the core copy.")
                     Text("File menu: New Project (⌘N), Open Project… (⇧⌘O), Save (⌘S), Save As… (⇧⌘S) for .pfilm files.")
                 }
 

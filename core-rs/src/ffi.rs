@@ -4,6 +4,7 @@
 //! Every call is synchronous and cheap; the Swift side runs it off the main
 //! thread when it touches files.
 
+use crate::autosave;
 use crate::desqueeze::{self, Coverage, Desqueeze, Direction};
 use crate::edit::{self, Scope};
 use crate::grade::{self, GradeParams};
@@ -102,6 +103,10 @@ pub struct ClipInfo {
     pub duration: f64,
     pub source_width: u32,
     pub source_height: u32,
+    /// Timeline speed multiplier (1.0 = normal, 0.1..=8.0).
+    pub speed: f64,
+    pub volume: f64,
+    pub has_audio: bool,
 }
 
 /// A read-only view of the timeline.
@@ -121,15 +126,16 @@ pub struct TimelineInfo {
 }
 
 fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
-    let (kind, path, source_width, source_height) = match &c.kind {
+    let (kind, path, source_width, source_height, has_audio) = match &c.kind {
         ClipKind::Media {
             path,
             src_w,
             src_h,
+            has_audio,
             ..
-        } => ("media", Some(path.clone()), *src_w, *src_h),
-        ClipKind::Image { path, src_w, src_h } => ("image", Some(path.clone()), *src_w, *src_h),
-        ClipKind::Title(_) => ("title", None, 0, 0),
+        } => ("media", Some(path.clone()), *src_w, *src_h, *has_audio),
+        ClipKind::Image { path, src_w, src_h } => ("image", Some(path.clone()), *src_w, *src_h, false),
+        ClipKind::Title(_) => ("title", None, 0, 0, false),
     };
     ClipInfo {
         id: c.id,
@@ -142,6 +148,9 @@ fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         duration: c.duration,
         source_width,
         source_height,
+        speed: c.speed(),
+        volume: c.volume,
+        has_audio,
     }
 }
 
@@ -150,6 +159,7 @@ struct Inner {
     history: History,
     path: Option<String>,
     clipboard: Option<edit::Clipboard>,
+    autosave: Option<autosave::Session>,
 }
 
 /// A project with undo/redo. Holds the Rust `Project` and its history.
@@ -194,6 +204,7 @@ pub fn create_project(name: String) -> Arc<ProjectHandle> {
             history: History::default(),
             path: None,
             clipboard: None,
+            autosave: None,
         }),
     })
 }
@@ -208,6 +219,7 @@ pub fn load_pfilm(path: String) -> Result<Arc<ProjectHandle>, NuruError> {
             history: History::default(),
             path: Some(path),
             clipboard: None,
+            autosave: None,
         }),
     }))
 }
@@ -488,7 +500,151 @@ impl ProjectHandle {
                 .ok_or_else(|| err("nothing to paste"))
         })
     }
+
+    /// Copy every clip piece in [start, end) from all tracks to the clipboard.
+    pub fn range_copy(&self, start: f64, end: f64) -> Result<(), NuruError> {
+        if !start.is_finite() || !end.is_finite() {
+            return Err(err("that isn't a time range"));
+        }
+        let (a, b) = (start.min(end), start.max(end));
+        let mut inner = self.lock();
+        let cb = edit::copy_range(&inner.project, a, b, Scope::All);
+        if cb.is_empty() {
+            return Err(err("there's nothing in that range"));
+        }
+        inner.clipboard = Some(cb);
+        Ok(())
+    }
+
+    /// Cut [start, end) from all tracks and ripple later clips left. One undo step.
+    pub fn range_cut(&self, start: f64, end: f64) -> Result<u32, NuruError> {
+        if !start.is_finite() || !end.is_finite() {
+            return Err(err("that isn't a time range"));
+        }
+        let (a, b) = (start.min(end), start.max(end));
+        if b - a < MIN_LEN {
+            return Err(err("that range is too short"));
+        }
+        let cb = self.mutate(|p| {
+            let cb = edit::delete_range(p, a, b, Scope::All);
+            if cb.is_empty() {
+                return Err(err("there's nothing in that range"));
+            }
+            Ok(cb)
+        })?;
+        let n = cb.items.len() as u32;
+        self.lock().clipboard = Some(cb);
+        Ok(n)
+    }
+
+    /// Delete [start, end) from all tracks and ripple later clips left. One undo step.
+    pub fn range_delete(&self, start: f64, end: f64) -> Result<u32, NuruError> {
+        if !start.is_finite() || !end.is_finite() {
+            return Err(err("that isn't a time range"));
+        }
+        let (a, b) = (start.min(end), start.max(end));
+        if b - a < MIN_LEN {
+            return Err(err("that range is too short"));
+        }
+        self.mutate(|p| {
+            let cb = edit::delete_range(p, a, b, Scope::All);
+            if cb.is_empty() {
+                return Err(err("there's nothing in that range"));
+            }
+            Ok(cb.items.len() as u32)
+        })
+    }
+
+    /// Change speed of all footage in [start, end) (0.1..=8.0, pitch handled by the mixer).
+    pub fn set_range_speed(&self, start: f64, end: f64, speed: f64) -> Result<u32, NuruError> {
+        if !start.is_finite() || !end.is_finite() {
+            return Err(err("that isn't a time range"));
+        }
+        let (a, b) = (start.min(end), start.max(end));
+        self.mutate(|p| {
+            edit::set_speed_range(p, a, b, speed)
+                .map(|n| n as u32)
+                .map_err(err)
+        })
+    }
+
+    /// Change one clip's speed. Keeps the clip's source range and adjusts its
+    /// timeline length (video ripples later clips).
+    pub fn set_clip_speed(&self, id: u64, speed: f64) -> Result<ClipInfo, NuruError> {
+        self.mutate(|p| {
+            edit::set_speed(p, id, speed).map_err(err)?;
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Set a clip's volume (0.0..=2.0, 1.0 = unity).
+    pub fn set_clip_volume(&self, id: u64, volume: f64) -> Result<ClipInfo, NuruError> {
+        if !volume.is_finite() {
+            return Err(err("that isn't a volume"));
+        }
+        self.mutate(|p| {
+            let (track, c) = p
+                .find_mut(id)
+                .ok_or_else(|| err(format!("no clip with id {id}")))?;
+            c.volume = volume.clamp(0.0, 2.0);
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Start crash-safe autosave in `dir` (one locked JSON copy per run).
+    pub fn autosave_start(&self, dir: String) -> Result<(), NuruError> {
+        let mut inner = self.lock();
+        if inner.autosave.is_some() {
+            return Ok(());
+        }
+        let session = autosave::Session::start(std::path::Path::new(&dir))
+            .map_err(|e| err(format!("could not start autosave: {e}")))?;
+        let path = inner.path.as_deref().map(std::path::Path::new);
+        session
+            .write(&inner.project, path)
+            .map_err(|e| err(format!("could not write autosave: {e}")))?;
+        inner.autosave = Some(session);
+        Ok(())
+    }
+
+    /// Write the current project to this run's autosave copy (atomic rename).
+    pub fn autosave_write(&self) -> Result<(), NuruError> {
+        let inner = self.lock();
+        let session = inner
+            .autosave
+            .as_ref()
+            .ok_or_else(|| err("autosave was not started"))?;
+        let path = inner.path.as_deref().map(std::path::Path::new);
+        session
+            .write(&inner.project, path)
+            .map_err(|e| err(format!("could not write autosave: {e}")))
+    }
+
+    /// Normal close: remove this run's autosave copy and lock.
+    pub fn autosave_end(&self) {
+        let mut inner = self.lock();
+        if let Some(session) = inner.autosave.take() {
+            session.end();
+        }
+    }
 }
+
+/// Save the newest autosave copy from a dead run to `save_to` (`.pfilm`).
+/// Returns true when a copy was recovered; it is forgotten afterwards.
+#[uniffi::export]
+pub fn recover_autosave(dir: String, save_to: String) -> Result<bool, NuruError> {
+    let Some(found) = autosave::find(std::path::Path::new(&dir)) else {
+        return Ok(false);
+    };
+    found
+        .project
+        .save(std::path::Path::new(&save_to))
+        .map_err(|e| err(format!("could not save recovered film: {e}")))?;
+    found.forget();
+    Ok(true)
+}
+
 
 /// A loaded 3D LUT for the Metal renderer.
 #[derive(Clone, Debug, uniffi::Record)]
@@ -936,6 +1092,77 @@ mod tests {
         assert!((h.clip(a).unwrap().start - 0.0).abs() < 1e-6);
         assert!(h.copy_clip(9999).is_err());
         assert!(h.paste_clip(-1.0).is_err());
+    }
+
+    #[test]
+    fn range_ops_speed_volume_and_autosave_recovery() {
+        let h = create_project("Range".into());
+        let a = h.add_clip(spec()).unwrap();
+        let mut second = spec();
+        second.at = 10.0;
+        second.duration = 8.0;
+        let b = h.add_clip(second).unwrap();
+        // Slow stretch a range [2, 6) to half speed: 4 s becomes 8 s, later clip ripples right.
+        let n = h.set_range_speed(2.0, 6.0, 0.5).unwrap();
+        assert!(n >= 1);
+        assert!(h.timeline().duration > 21.9, "{}", h.timeline().duration);
+        assert!(h.undo());
+        assert!((h.timeline().duration - 18.0).abs() < 0.05, "{}", h.timeline().duration);
+
+        h.range_copy(1.0, 3.0).unwrap();
+        let pasted = h.paste_clip(0.0).unwrap();
+        assert!(h.clip(pasted).is_some());
+        assert!(h.undo());
+
+        let cut = h.range_cut(1.0, 3.0).unwrap();
+        assert!(cut >= 1);
+        assert!(h.timeline().duration < 18.0);
+        assert!(h.undo());
+        assert!((h.timeline().duration - 18.0).abs() < 0.05);
+
+        let deleted = h.range_delete(10.5, 12.5).unwrap();
+        assert!(deleted >= 1);
+        assert!(h.undo());
+
+        let slowed = h.set_clip_speed(b, 2.0).unwrap();
+        assert!((slowed.speed - 2.0).abs() < 1e-6);
+        assert!((slowed.duration - 4.0).abs() < 0.05, "{}", slowed.duration);
+        let loud = h.set_clip_volume(a, 0.5).unwrap();
+        assert!((loud.volume - 0.5).abs() < 1e-6);
+        assert!(h.set_range_speed(0.0, 2.0, 99.0).is_ok());
+
+        // Autosave: force-quit leaves a locked copy; dropping the handle frees it.
+        let dir = tempfile::tempdir().unwrap();
+        let save_to = dir.path().join("recovered.pfilm");
+        h.autosave_start(dir.path().join("recovery").display().to_string()).unwrap();
+        h.autosave_write().unwrap();
+        let before = h.timeline();
+        let reference = dir.path().join("reference.pfilm");
+        h.save_pfilm(reference.display().to_string()).unwrap();
+        drop(h);
+        assert!(recover_autosave(
+            dir.path().join("recovery").display().to_string(),
+            save_to.display().to_string()
+        )
+        .unwrap());
+        let rec = load_pfilm(save_to.display().to_string()).unwrap();
+        let after = rec.timeline();
+        // The recovered .pfilm is byte-for-byte the saved project (exact state).
+        assert_eq!(
+            std::fs::read(&reference).unwrap(),
+            std::fs::read(&save_to).unwrap(),
+            "recovered .pfilm must match the saved project exactly"
+        );
+        assert_eq!(after.clips.len(), before.clips.len());
+        assert!((after.duration - before.duration).abs() < 0.2,
+            "after={} before={}", after.duration, before.duration);
+        assert_eq!(after.clips.len(), before.clips.len());
+        // Second call finds nothing: recovered copy was forgotten.
+        assert!(!recover_autosave(
+            dir.path().join("recovery").display().to_string(),
+            save_to.display().to_string()
+        )
+        .unwrap());
     }
 
     #[test]
