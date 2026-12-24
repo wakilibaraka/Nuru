@@ -2086,6 +2086,27 @@ struct PlayerScreen: View {
         settings.crop = engine.renderParameters.crop
         settings.fx = engine.renderParameters.fx
         settings.overlays = overlayItems
+        // Export the same multi-track audio the live mixer plays: camera,
+        // Audio 1–4 and narration, with clip volume and pitch-preserved speed.
+        if let info = project?.timeline() {
+            settings.audioMix = info.clips.compactMap { clip in
+                guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
+                let role: AudioMixClip.Role
+                let index: Int
+                switch clip.track {
+                case .video: role = .camera; index = 0
+                case .audio(let i): role = .audio; index = Int(i)
+                case .narration: role = .narration; index = 0
+                default: return nil
+                }
+                return AudioMixClip(
+                    id: clip.id, role: role, trackIndex: index,
+                    url: URL(fileURLWithPath: path), start: clip.start,
+                    inpoint: clip.inpoint, duration: clip.duration,
+                    speed: clip.speed, volume: clip.volume
+                )
+            }
+        }
         let batch = exportCodec.isFFmpeg ? [] : Array(exportBatchSizes).sorted()
         exporter.export(
             ExportRequest(clips: clips, codec: exportCodec, settings: settings, outputURL: url),

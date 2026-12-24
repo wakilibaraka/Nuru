@@ -389,6 +389,13 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Fixed: `Window("Nuru", id: "main")` single window; `.onOpenURL` + `openURLs` loads `.pfilm` projects and adds movies; removed the false `.onDrop`, keeping `.dropDestination`; Info.plist declares `public.movie` and `baraka.nuru.pfilm` document types and `NSQuitAlwaysKeepsWindows = false`; thumbnail image gets an exact `barWidth × 36` frame before `.clipped()`.
 - Verified: Rust 117, Swift 25 tests pass. Live app: `open -a /Applications/Nuru.app P1011097.MP4` adds 1 clip, Play advances time, timeline strip shows one bounded thumbnail, one window only. Viewer frame rendering was checked by engine/FX tests (120/120 frames, 0 dropped); the off-screen automation Space did not show the live Metal drawable, so inspect the viewer by eye on the active desktop.
 
+## 2026-12-24 — Export carries the live multi-track audio mix
+
+- Files: `AudioEngineMixer.swift` (`renderMixToFile`), `VideoExporter.swift` (`ExportRenderSettings.audioMix`, offline CAF audio reader, temp cleanup), `PlayerScreen.swift` (export builds camera + Audio 1–4 + narration voices), `NuruBench/main.swift` (`--audio-mix`), `ExportAudioMixTests.swift`, manual.
+- Behavior: every `AudioMixClip` runs through the same `AVAudioPlayerNode → AVAudioUnitTimePitch(rate=speed, pitch=0) → mainMixer` chain in AVAudioEngine manual-rendering mode as live playback, with its own start, inpoint, duration, volume (0–2) and pitch-preserved speed (10%–800%). Voices are summed into a 48 kHz stereo float CAF, then encoded by the native writer (AAC for HEVC/H.264, PCM for ProRes) or ffmpeg path. A non-empty `audioMix` is authoritative, so muting all clips exports silence, not raw camera audio. Empty `audioMix` keeps the old source-audio path.
+- Test: `testExportMixHasAllTracksVolumeAndPitchLockedSpeed` builds camera + Audio 1–4 + narration (6 voices, mixed speeds 0.5×/1.5×/2× and gains), checks 6/6 voices mixed, non-silent offline mix, H.264 export with audio track and RMS, 330 Hz narration at 50% speed measured 331.0 Hz in the exported file, and volume 0 exports RMS 0.0000. Pass.
+- Benchmark: 6 voices / 0.8 s rendered in 0.120 s (6.7× realtime). 1080p H.264 with 6 audio voices: 0.80 s in 0.37 s (2.17× realtime), audio RMS 0.390. `nuru-bench P1011097.MP4 --export h264 --audio-mix`: 4.80 s 3840×2560, 120 frames, AAC stereo 48 kHz, 2.85 s (1.68× realtime).
+
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no
@@ -399,9 +406,9 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   As. No multi-track audio/mixer, volume per clip, gaps in export, speed ramps,
   transitions, titles or captions. Mixed frame sizes use the first clip's size.
 - Crop is a centred aspect crop (presets), not freehand crop edges.
-- Export skips gaps, has no ProRes/extra formats, and covers the video track + raw
-  source audio. Hardware path is 1.68×–1.73× realtime at 4K open gate; faster
-  quality-preserving options (smart render, background export) are planned only.
+- Export skips gaps and covers the video track + the full multi-track audio mix.
+  Hardware path is 1.68×–1.73× realtime at 4K open gate; faster quality-preserving
+  options (smart render, background export) are planned only.
 - Preview quality (Full / 1/2 / 1/4) lowers Metal drawable work and idle heat, not
   the 4K hardware decoder; export stays full quality.
 - LUT Library has 133 free LUTs from verified sources. LUMIX Lab Top 10 and the

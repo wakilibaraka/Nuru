@@ -11,7 +11,7 @@ import NuruPlayer
 
 func usage() -> Never {
     FileHandle.standardError.write(Data(
-        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]\n       nuru-bench <video-file> --timeline <clips> [--seeks <n>]\n       nuru-bench <video-file> --export <hevc|h264> <out-path> [--timeline <clips>] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]\n".utf8
+        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]\n       nuru-bench <video-file> --timeline <clips> [--seeks <n>]\n       nuru-bench <video-file> --export <hevc|h264|prores> <out-path> [--audio-mix] [--timeline <clips>] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]\n".utf8
     ))
     exit(2)
 }
@@ -43,6 +43,7 @@ var exportSize: String?
 var exportBW = false
 var previewScale = 1.0
 var addOverlays = false
+var addAudioMix = false
 var pipPath: String?
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
@@ -61,6 +62,8 @@ while !arguments.isEmpty {
         exportSize = value
     case "--overlays":
         addOverlays = true
+    case "--audio-mix":
+        addAudioMix = true
     case "--pip":
         guard let value = arguments.first else { usage() }
         arguments.removeFirst()
@@ -159,6 +162,17 @@ if let exportPath, let exportCodecName {
             clips = [TimelineClip(id: 1, url: url, start: 0, inpoint: 0, duration: duration)]
         }
         var settings = ExportRenderSettings()
+        if addAudioMix {
+            settings.audioMix = clips.compactMap { clip in
+                let asset = AVURLAsset(url: clip.url)
+                guard !asset.tracks(withMediaType: .audio).isEmpty else { return nil }
+                return AudioMixClip(
+                    id: clip.id, role: .camera, url: clip.url,
+                    start: clip.start, inpoint: clip.inpoint,
+                    duration: clip.duration, speed: clip.speed
+                )
+            }
+        }
         if applyGrade {
             settings.grade.temperature = 15
             settings.grade.tint = -5

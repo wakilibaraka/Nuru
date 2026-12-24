@@ -310,10 +310,12 @@ with 0 dropped frames; passed.
 
 ## Limits in this slice
 
-- Export covers the video track plus source camera audio. The live AVAudioEngine
-  multi-track mix (Audio 1–4, narration, per-clip volume, pitch-preserved speed)
-  is not yet mixed into the exported file: ProRes carries source-audio PCM, other
-  formats AAC/MP3. Titles, PiP and GPU effects are included in export.
+- Export carries the live AVAudioEngine multi-track mix: camera, Audio 1–4 and
+  narration, each with its clip volume and pitch-preserved speed. The mix is
+  rendered offline at 48 kHz stereo and written as AAC in HEVC/H.264 MP4/MOV or
+  PCM in ProRes; ffmpeg formats get the same mix. If every voice is muted the
+  export is silent instead of falling back to camera audio. Titles, PiP and GPU
+  effects are included in export.
 - Clips of different frame sizes play (and export) at the first clip's natural
   size; mixed sizes are not fitted to the canvas yet.
 - The grade, desqueeze and crop controls are viewer-wide; they are saved in the

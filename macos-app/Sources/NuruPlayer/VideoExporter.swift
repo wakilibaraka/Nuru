@@ -138,6 +138,9 @@ public struct ExportRenderSettings: Sendable {
     public var crop = CropParameters()
     public var fx = FXSettings()
     public var overlays: [OverlayItem] = []
+    /// Camera + audio tracks + narration from the live mixer. Empty keeps
+    /// the older source-camera-only path.
+    public var audioMix: [AudioMixClip] = []
 
     public init() {}
 
@@ -146,7 +149,8 @@ public struct ExportRenderSettings: Sendable {
         desqueeze: DesqueezeParameters = DesqueezeParameters(),
         crop: CropParameters = CropParameters(),
         fx: FXSettings = FXSettings(),
-        overlays: [OverlayItem] = []
+        overlays: [OverlayItem] = [],
+        audioMix: [AudioMixClip] = []
     ) {
         self.grade = grade
         self.lut = lut
@@ -154,6 +158,7 @@ public struct ExportRenderSettings: Sendable {
         self.crop = crop
         self.fx = fx
         self.overlays = overlays
+        self.audioMix = audioMix
     }
 }
 
@@ -373,6 +378,22 @@ private func runNativeWrite(
     let outputHeight = request.targetHeight ?? outSize.height
     let fps = sourceFPS > 0 ? sourceFPS : 25.0
 
+    // Offline render of the live audio graph (camera + Audio 1–4 + narration,
+    // per-clip volume and pitch-preserved speed) when a mix was supplied.
+    var mixedAudioURL: URL?
+    defer { if let mixedAudioURL { try? FileManager.default.removeItem(at: mixedAudioURL) } }
+    if !request.settings.audioMix.isEmpty {
+        let mixURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Nuru-mix-\(UUID().uuidString).caf")
+        // The mix is authoritative: if every voice is muted or unreadable,
+        // export silence instead of falling back to the camera source track.
+        _ = try AudioEngineMixer.renderMixToFile(
+            clips: request.settings.audioMix, duration: end, outputURL: mixURL
+        )
+        mixedAudioURL = mixURL
+        hasAudio = true
+    }
+
     // Reader: 10-bit frames in, audio as LPCM.
     let reader = try AVAssetReader(asset: composition)
     let videoOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: [
@@ -388,15 +409,28 @@ private func runNativeWrite(
     // one is pulled to the end first.
     var audioReader: AVAssetReader?
     var audioOutput: AVAssetReaderTrackOutput?
-    if let audioTrack, hasAudio {
-        let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: [
-            AVFormatIDKey: kAudioFormatLinearPCM,
-            AVSampleRateKey: 48000.0,
-            AVNumberOfChannelsKey: 2,
-            AVLinearPCMBitDepthKey: 32,
-            AVLinearPCMIsFloatKey: true,
-            AVLinearPCMIsNonInterleaved: false,
-        ])
+    let audioSettings: [String: Any] = [
+        AVFormatIDKey: kAudioFormatLinearPCM,
+        AVSampleRateKey: 48000.0,
+        AVNumberOfChannelsKey: 2,
+        AVLinearPCMBitDepthKey: 32,
+        AVLinearPCMIsFloatKey: true,
+        AVLinearPCMIsNonInterleaved: false,
+    ]
+    if let mixedAudioURL {
+        let mixAsset = AVURLAsset(url: mixedAudioURL)
+        if let mixTrack = mixAsset.tracks(withMediaType: .audio).first {
+            let output = AVAssetReaderTrackOutput(track: mixTrack, outputSettings: audioSettings)
+            output.alwaysCopiesSampleData = false
+            let soundReader = try AVAssetReader(asset: mixAsset)
+            if soundReader.canAdd(output) {
+                soundReader.add(output)
+                audioOutput = output
+                audioReader = soundReader
+            }
+        }
+    } else if let audioTrack, hasAudio {
+        let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: audioSettings)
         output.alwaysCopiesSampleData = false
         let soundReader = try AVAssetReader(asset: composition)
         if soundReader.canAdd(output) {

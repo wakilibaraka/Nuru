@@ -328,4 +328,148 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             rate: timePitch.rate
         )
     }
+
+    // MARK: - Offline export mix
+
+    public struct ExportAudioMix: Sendable {
+        public let mixedClips: Int
+        public let skippedClips: Int
+        public let timelineSeconds: Double
+        public let frames: Int
+        public let sampleRate: Double
+    }
+
+    /// Render the same per-clip voices as live playback (camera, Audio 1–4,
+    /// narration; each with its own volume and pitch-preserved speed) into a
+    /// 48 kHz stereo float CAF for the exporter.
+    /// shortcut: the whole mix sits in RAM, switch to block mixing if films pass ~30 min.
+    public static func renderMixToFile(
+        clips: [AudioMixClip], duration: Double, outputURL: URL
+    ) throws -> ExportAudioMix {
+        let sampleRate = 48000.0
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2) else {
+            throw NSError(domain: "NuruMix", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "could not create the mix format"])
+        }
+        let timeline = max(duration, 0.01)
+        let totalFrames = Int((timeline * sampleRate).rounded(.up))
+        var left = [Float](repeating: 0, count: totalFrames)
+        var right = [Float](repeating: 0, count: totalFrames)
+        var mixed = 0
+        var skipped = 0
+
+        let outChunk = AVAudioFrameCount(4096)
+        for clip in clips.sorted(by: { $0.start < $1.start }) {
+            let volume = max(0.0, min(clip.volume, 2.0))
+            let speed = max(Float(minSpeed), min(Float(maxSpeed), Float(clip.speed)))
+            guard clip.duration > 0.001, volume > 0.0001,
+                  let file = try? AVAudioFile(forReading: clip.url) else {
+                skipped += 1
+                continue
+            }
+            let fileRate = file.processingFormat.sampleRate
+            let sourceStart = clip.inpoint * fileRate
+            let want = clip.duration * Double(speed) * fileRate
+            let available = Double(file.length) - sourceStart
+            let frames = min(available, want)
+            guard frames > 16, sourceStart >= 0 else {
+                skipped += 1
+                continue
+            }
+            let engine = AVAudioEngine()
+            let player = AVAudioPlayerNode()
+            let timePitch = AVAudioUnitTimePitch()
+            timePitch.rate = speed
+            timePitch.pitch = 0
+            timePitch.overlap = 8
+            engine.attach(player)
+            engine.attach(timePitch)
+            engine.connect(player, to: timePitch, format: file.processingFormat)
+            engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+            do {
+                try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: outChunk)
+                engine.prepare()
+                try engine.start()
+            } catch {
+                skipped += 1
+                continue
+            }
+            player.scheduleSegment(
+                file, startingFrame: AVAudioFramePosition(sourceStart.rounded()),
+                frameCount: AVAudioFrameCount(min(frames, Double(UInt32.max - 1))),
+                at: nil, completionHandler: nil
+            )
+            player.play()
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: outChunk),
+                  let channels = buffer.floatChannelData else {
+                engine.stop()
+                skipped += 1
+                continue
+            }
+            let startFrame = Int((clip.start * sampleRate).rounded())
+            let clipFrames = Int((clip.duration * sampleRate).rounded())
+            var produced = 0
+            var idle = 0
+            while produced < clipFrames && idle < 12 {
+                let status = try? engine.renderOffline(outChunk, to: buffer)
+                guard let status else { break }
+                if status == .success {
+                    idle = 0
+                    let n = Int(buffer.frameLength)
+                    if n == 0 { break }
+                    let l = channels[0]
+                    let r = channels[1]
+                    let count = min(n, clipFrames - produced)
+                    let dest = startFrame + produced
+                    if dest < totalFrames && count > 0 {
+                        let end = min(totalFrames, dest + count)
+                        var i = 0
+                        while dest + i < end {
+                            left[dest + i] += l[i] * Float(volume)
+                            right[dest + i] += r[i] * Float(volume)
+                            i += 1
+                        }
+                    }
+                    produced += n
+                } else if status == .insufficientDataFromInputNode {
+                    idle += 1
+                } else {
+                    break
+                }
+            }
+            player.stop()
+            engine.stop()
+            if produced > 0 { mixed += 1 } else { skipped += 1 }
+        }
+
+        // Write 32-bit float stereo CAF in chunks.
+        try? FileManager.default.removeItem(at: outputURL)
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: 2,
+            AVLinearPCMBitDepthKey: 32,
+            AVLinearPCMIsFloatKey: true,
+            AVLinearPCMIsBigEndianKey: false,
+            AVLinearPCMIsNonInterleaved: false,
+        ]
+        let outFile = try AVAudioFile(forWriting: outputURL, settings: settings)
+        var offset = 0
+        while offset < totalFrames {
+            let n = min(Int(outChunk), totalFrames - offset)
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n)),
+                  let channels = buffer.floatChannelData else { break }
+            buffer.frameLength = AVAudioFrameCount(n)
+            for i in 0..<n {
+                channels[0][i] = left[offset + i]
+                channels[1][i] = right[offset + i]
+            }
+            try outFile.write(from: buffer)
+            offset += n
+        }
+        return ExportAudioMix(
+            mixedClips: mixed, skippedClips: skipped, timelineSeconds: timeline,
+            frames: totalFrames, sampleRate: sampleRate
+        )
+    }
 }
