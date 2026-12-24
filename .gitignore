@@ -7,3 +7,9 @@
 /repo
 /dist
 *.flatpak
+
+# Nuru local files
+/test-media/
+/.DS_Store
+*.xcuserstate
+/macos-app/build/

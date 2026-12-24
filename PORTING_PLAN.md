@@ -1,0 +1,318 @@
+# Nuru — Phase 0: Porting Plan (audit and architecture)
+
+Target: native macOS (Apple Silicon first) editor for Lumix S5II / S5IIX footage.
+Upstream source: `The-Cate-Tech/phosphor-film` v0.2.1 (commit `d110846`), `GPL-3.0-or-later`,
+copyright Dennis Walter Godowsky. This repository is a git fork of upstream:
+`upstream` = `The-Cate-Tech/phosphor-film`, `origin` = `wakilibaraka/Nuru`.
+Name: **Nuru** (bundle ID `com.wakilibaraka.nuru`).
+Branding, license and attribution rules: see section 5.
+
+---
+
+## 0. Machine and toolchain audit
+
+| Item | Found |
+|---|---|
+| OS / CPU | macOS 27.3, arm64 (Apple Silicon) |
+| Xcode / Swift | Xcode 27.3, Swift 6.4.4 (`arm64-apple-macosx27.3.0`) |
+| Rust | **Not installed** (`cargo`, `rustc`, `rustup` missing) — Phase 1 prerequisite |
+| Other tools | Homebrew, Flutter, ffmpeg/ffprobe, python3 |
+| Test media | None yet in workspace (only `tests/data/phone.mp4` from upstream) |
+
+Rust install before Slice 1.1:
+```
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+rustup target add aarch64-apple-darwin
+```
+
+---
+
+## 1. Dependency audit (`Cargo.toml`, `src/`, 22,446 lines)
+
+Upstream crate is a single bin+lib (`src/lib.rs` re-exports everything, including `ui`).
+Linux dependencies: `gtk4 0.11`, `libadwaita 0.9`, `gstreamer* 0.25` (base, video, audio, app,
+pbutils, gl, controller, editing-services `ges`), `gst-plugin-gtk4` (patched in `third_party/`),
+`gl 0.14`, `gif`, `libc`.
+Portable dependencies worth keeping: `serde`, `serde_json`, `rustfft`, `rayon`, `dirs`, `once_cell`.
+
+### 1a. Pure Rust — KEEP (move to `core-rs` as-is, small edits only)
+
+| Module | Lines | Role | Notes |
+|---|---|---|---|
+| `project.rs` | 396 | `.pfilm` data model (`Project`, `Clip`, `TrackRef`, `Canvas`, `ClipKind`), JSON save/load | `FILE_VERSION = 1`; 4 audio tracks + Narration + 2 overlay tracks |
+| `edit.rs` | 1300 | All non-destructive edits: cut/copy/paste/split/trim/reorder/speed/transitions/fx setters | 20 unit tests incl. 3,600 random edits |
+| `desqueeze.rs` | 475 | Desqueeze maths, presets, `Lens`, 1.01–3.00×, S35 vs FF, even rounding | 11 tests |
+| `anamorphic.rs` | 305 | Auto canvas from first clip, one-click apply to all clips, lens comment tag | 6 tests |
+| `grade.rs` | 536 | `GradeParams`, `ChromaKey::detect`, `bake` to 3D table, CPU `apply` | GLSL `FRAGMENT` string must be ported to Metal MSL; maths stays |
+| `fx.rs` | 483 | `ClipFx`, transitions, motion keyframes, layout, fade envelopes | pure |
+| `titles.rs` | 343 | Title templates, credits, animation keyframes | `font_desc()` emits Pango syntax → map to CoreText in Swift |
+| `captions.rs` | 253 | `Caption`, `CaptionStyle`, SRT read/write | 4 tests |
+| `lut.rs` | 487 | `.cube` (1D/3D, domains) + `.lut` parser → `Lut3d { size, data, domain }`, max 65³ | 8 tests |
+| `settings.rs` | 93 | JSON settings (`lenses`, dirs, flags) | `dirs` path → macOS Application Support; file name changes to Nuru |
+| `autosave.rs` | 141 | Crash-recovery copy + file lock | 1 test; recovery dir changes to Nuru |
+| `engines.rs` | 179 | Path search for llama/whisper binaries | adapt paths to macOS |
+| `brain.rs` | 771 | Assistant: words → JSON command proposal, apply only edits | pure; 6 tests |
+| `library.rs` | 345 | Built-in synthesized sounds/backgrounds | pure |
+| `stills.rs` | 161 | RAW embedded JPEG extraction (RW2/DNG/ARW/CR2/CR3/NEF/RAF…) | pure bytes |
+| `commands.rs` (part) | 1106 | `Command` enum, JSON `parse`, `catalogue`, `apply`, Unix socket `serve` | depends on `export::Options` and `media::MediaInfo` types → decouple those two types |
+| `export.rs` (part) | 952 | Export planning: `Preset`, `Size`, `Options`, `Plan`, `plan()`, disc capacity/fill kbps, `keep_recorded_pixels`, `part_path`, `check_target` | the encoder factory lists (`nvh264enc`, `x264enc`, …) and `plan_with` are GStreamer-specific → drop/replace |
+| `audiosync.rs` (part) | 310 | Onset curve, FFT cross-correlation ±120 s, polarity-safe refine, confidence | only `decode_to_8k_mono` (lines ~191–238) uses GStreamer → replace with AVFoundation decode in Swift, keep DSP in Rust; 5 tests |
+
+### 1b. Linux-coupled — REPLACE
+
+| Module | Lines | Upstream role | macOS replacement |
+|---|---|---|---|
+| `timeline.rs` | 1511 | GES/GStreamer `Engine`: rebuild timeline from `Project`, play/seek/position, `encoding_profile`, `render`, `frame_jpeg`, `render_blocking` | Swift: AVFoundation composition for audio/video timing + custom Metal frame compositor driven by `Project`; no GES |
+| `media.rs` | 393 | GStreamer `Discoverer` probe (duration, size, fps, tags) | AVFoundation `AVURLAsset` probe; keep `MediaInfo` struct shape |
+| `codecs.rs` | 388 | GStreamer factory/codec detection | VideoToolbox / AVFoundation capability check (S5II: H.264 4:2:2 10-bit, HEVC 4:2:0 10-bit, ProRes) |
+| `capture.rs` | 594 | V4L2/GStreamer capture-card recording | AVFoundation `AVCaptureDevice` (not in current slices; later) |
+| `fxelement.rs`, `speedelement.rs`, `gstplugin.rs` | 1211 | GStreamer elements (GstGL grade plugin, speed, FX) | Metal shader + `AVAudioUnitTimePitch` |
+| `lookbin.rs`, `narration.rs` | 312 | GStreamer bins for live looks / narration | drop; logic lives in Metal/audio engine |
+| `ui/*` (`mod.rs`, `timeline_view.rs`, `inspector.rs`, `dialogs.rs`, `tools.rs`, `capture_window.rs`) | 8,379 | GTK4 + libadwaita UI | SwiftUI + AppKit + `MTKView` |
+| `theme.rs`, `icons.rs`, `main.rs` | 444 | GTK theme, icon lookup, CLI main | SwiftUI / AppKit; CLI re-implemented in Swift or Rust bin |
+| `third_party/gst-plugin-gtk4` | — | patched GStreamer GTK4 sink | drop |
+
+### 1c. Important findings
+
+- **Undo/redo is not in the pure core.** `ui/mod.rs` keeps `undo`/`redo` stacks of
+  `Project` snapshots (lines ~825–831) and `commands.rs` only forwards `Undo`. Slice 1.2 must
+  add an `EditHistory` (snapshot stack + limit) to `core-rs`.
+- **`export.rs` is mostly a pure planner.** Only encoder-factory selection and GStreamer
+  pipeline building are tied to GStreamer. The preset/size/disc maths ports unchanged.
+- **`grade.rs` holds one GLSL shader string** (`FRAGMENT`, line 343). The shader must be
+  rewritten in MSL for Slice 2.2; the baked 3D-table maths is reusable as reference.
+- **Test suites tied to GStreamer/GES:** `tests/engine.rs`, `look.rs`, `exports.rs`,
+  `capture.rs`, `ears.rs`, `raw.rs` (need real GStreamer plugins). In `core-rs`, only the
+  in-module unit tests of kept modules run with `cargo test` on macOS. The live tests for
+  media output move to Swift tests + `benchmarks/` on real S5II clips.
+- Upstream `tests/look.rs` and `tests/exports.rs` stay in the repo as a behaviour oracle
+  (expected pixel/timing results) — not compiled on macOS.
+
+---
+
+## 2. Reuse check against upstream docs
+
+| Doc | Reuse on macOS | Maps to |
+|---|---|---|
+| `DESQUEEZE.md` | **Full maths reused** (`desqueeze.rs`): S35 crop, vignette trim, desqueeze, crop-to-aspect, even rounding; FF presets 1.25/1.33/1.5/1.6/1.65/1.8/2.0; S35 presets 1.33/1.35/1.5/1.55/1.6/1.8/2.0; 1.01–3.00× exact | Slice 2.3: Metal vertex/viewport scale (Wider: w·f, Shorter: h/f); Slice 5.1: "Keep recorded pixels" → AVAssetWriter track `preferredTransform` / sample-aspect (no resample) or native desqueezed encode |
+| `EXPORT.md` | **Planner reused** (presets, sizes 480p–6K, "Also make it in" multi-size, `.name.part` atomic write, disc fit 0.96 factor, Blu-ray 40 Mbit/s / archive 150 Mbit/s, keep recorded pixels) | Slice 5.1: `AVAssetWriter` + hardware H.264/HEVC (VideoToolbox) + ProRes; AAC/PCM native. **Gap:** AVI, GIF, MP3, FLAC, Opus, AC-3, MKV, Blu-ray player `.m2ts` have no native AVFoundation encoder → options: (a) ship MP4/MOV/M4A/WAV natively and call installed `ffmpeg` for the rest (already on this Mac via Homebrew), or (b) defer those presets. Decide in Phase 5. |
+| `AUDIO-SYNC.md` | **Full algorithm reused** in Rust (`audiosync.rs` DSP + tests): 8 kHz mono, 2.5 ms onset curve, FFT ±120 s, sample refine, confidence ratio, ask under 35%, head-trim if before 0:00 | Slice 4.1: decode audio with `AVAssetReader` → pass PCM to Rust; importable audio from S5II `.MOV` LPCM and Kioo backup WAV |
+| `COMMANDS.md` | **Full command bus reused** (`commands.rs`): JSON line per command, `{"ok":true,"data":…}` / `{"ok":false,"error":…}`, `list_commands` catalogue for model prompt, every command undoable | Slice 6.1: keep Unix socket (0600) in `~/Library/Application Support/Nuru/`; CLI `--cmd`; GGUF via `llama.cpp` `llama-server` |
+| `LOCAL-AI.md` | Captions `.srt` + assistant propose/apply model | Slice 6.1: local `whisper.cpp` (Metal/CoreML) and `llama.cpp` GGUF; `captions.rs` SRT logic reused |
+
+---
+
+## 3. Workspace blueprint
+
+```
+Nuru/                      # git fork: origin wakilibaraka/Nuru, upstream The-Cate-Tech/phosphor-film
+├── PORTING_PLAN.md            # this file
+├── README.md                  # Nuru readme + Credits & License block
+├── LICENSE                    # GPL-3.0-or-later (upstream license kept)
+├── TRADEMARKS.md              # upstream notice (kept)
+├── THIRD-PARTY.md             # regenerated for Rust + Swift deps
+├── .gitignore                 # test-media/, target/, build output, .DS_Store, *.xcuserstate
+├── (upstream Rust source)     # Cargo.toml, src/, tests/, docs/, data/, scripts/, build-aux/, third_party/
+│                              # → extracted into core-rs/, Linux parts removed; history kept in git
+├── core-rs/                   # Cargo crate (lib, no GTK/GStreamer)
+│   ├── Cargo.toml             # serde, serde_json, rustfft, rayon, dirs, once_cell, uniffi
+│   ├── src/
+│   │   ├── lib.rs             # pub mod project/edit/desqueeze/... + ffi
+│   │   ├── project.rs, edit.rs, history.rs, ...   # ported pure modules
+│   │   ├── kioo_import.rs     # Slice 7.1: Kioo session/take-log parser + .pfilm mapper
+│   │   └── ffi.rs             # UniFFI exported functions / records
+│   └── tests/                 # pure-Rust tests only
+├── macos-app/                 # SwiftPM package + Xcode app target
+│   ├── Package.swift
+│   ├── Sources/Nuru/
+│   │   ├── App/               # SwiftUI app shell, About Nuru panel
+│   │   ├── Player/            # AVPlayer + AVPlayerItemVideoOutput + CVMetalTextureCache + MTKView
+│   │   ├── Metal/             # shaders (.metal): LUT 3D, grade, desqueeze, FX
+│   │   ├── Timeline/          # NSView/Canvas timeline, thumbnails, waveforms
+│   │   ├── Audio/             # AVAudioEngine, AVAudioUnitTimePitch, clap sync bridge
+│   │   ├── Export/            # AVAssetWriter pipeline
+│   │   ├── AI/                # whisper.cpp, llama.cpp wrappers
+│   │   ├── Kioo/              # Slice 7.2: session ingest, Circle rough cut, proxy relink
+│   │   ├── Reference/         # Slice 7.3: Metal Split L/R + Diff reference wipe
+│   │   ├── Handoff/           # Slice 7.3: Bonjour _nuru._tcp HTTP receiver
+│   │   └── Bridge/            # generated UniFFI Swift module (core_rs.swift)
+│   └── Tests/                 # XCTest (bridge, player, export)
+├── benchmarks/                # live test scripts + metrics log (metrics.md)
+├── scripts/
+│   └── build-rust-macos.sh    # cargo build aarch64-apple-darwin + uniffi swift bindings
+└── test-media/                # user drops S5II .MOV clips here (gitignored)
+```
+
+Git: one Conventional Commit per slice. UniFFI: `core-rs` exposes `create_project`,
+`load_pfilm`, `add_clip`, `trim_clip`, `undo`, `redo` in Slice 1.2, then grade/LUT/desqueeze/
+clap-sync/command APIs in later slices.
+
+---
+
+## 4. Kioo ↔ Nuru interoperability
+
+Kioo is the Flutter field monitor in `~/Desktop/Lumix/lumix_monitor/` (Android-first,
+package `com.lumix.lumix_monitor`). Its `PLAN.md` Phase 8 keeps a full desktop editor in a
+**separate companion repo** so Kioo stays free of GPL-3.0 code. Nuru is that companion.
+Therefore the tie is a **data-file contract only**: no Kioo code is copied into Nuru
+and no GPL code goes into Kioo. This keeps Kioo's clean-room status intact.
+
+### What Kioo already writes (verified in source)
+
+| Artifact | Location on phone | Format |
+|---|---|---|
+| Take log | `Downloads/Kioo/KIOO_takes_<stamp>.json` and `.csv` | JSON: `{app:"Kioo", exportedAt, takeCount, takes:[{id, scene, shot, take, slate, startedAt, endedAt, durationSeconds, lensLabel, aperture, shutter, iso, wb, shootContext, rating, notes, autoLogged, proxyFile, audioFile, audioOffsetMs, cameraFile, slateMarkersMs, takeMarkers:[{type,ms,slate}], settingMarkers:[{offsetMs,category,field,previousValue,nextValue,isBaseline}]}]}` |
+| Resolve markers | `Downloads/Kioo/KIOO_resolve_markers_<stamp>.csv` | `Marker Name,Description,Timecode In,Timecode Out,Duration,Color,Notes`; timecode built from wall-clock `startedAt` at 24 fps default |
+| Proxy clip | `Movies/Kioo/KIOO_<slate>_<stamp>[_lens].mp4` | H.264 proxy recorded by phone, auto-synced to S5II REC |
+| Proxy sidecar | JSON | `{app:"Kioo", kind:"proxy_markers_sidecar", slate, proxyFile, fps, baseline:{lens,iris,shutter,iso,wb,context}, settingMarkers:[]}` |
+| Backup audio | `Music/Kioo/Audio/` | WAV 48 kHz or AAC, linked via `audioFile` + `audioOffsetMs` |
+| Camera stills / offloaded files | `DCIM/Kioo/Camera/` (stills, RAW), `Movies/Kioo/Camera/` (video) | Original S5II file names kept (`cameraFile` in take log) |
+| Lens registry | app prefs `kioo_manual_lenses_v1` | `ManualLens {id, name, focalLengthMm, maxAperture, currentAperture, desqueezeFactor (clamp 1.0–2.5), mount, notes, minFocusM, maxMagnification}`; starter 40 mm 1.5×; quick factors `[1.0, 1.33, 1.5, 1.6, 1.8, 2.0]` |
+| Full config backup | `Downloads/Kioo/KIOO_config_<stamp>.json` | `{app:"Kioo", kind:"config_backup", version:1, settings, overlays, tools, presets}` — contains custom `.cube` LUT paths (`customLutPath`, `conversionLutPath`) but **not** the lens list |
+| Custom LUTs | picked from `Downloads/Kioo/*.cube` | Adobe `.cube` |
+
+### Current Kioo export format vs the planned `kioo_session_v1.json`
+
+Kioo today (verified in source) exports `KIOO_takes_<stamp>.json` with `app:"Kioo"` and
+`takes[]` in camelCase: `slate`, `rating` (`none`/`circle`/`ng`), `lensLabel`, `shootContext`,
+`proxyFile`, `cameraFile`, `audioFile`, `audioOffsetMs`, `slateMarkersMs`, `takeMarkers`,
+`settingMarkers` (includes `lutName`), `notes`. Proxy names are
+`KIOO_<slate>_<stamp>[_lens].mp4` (not `*_PXY.mp4` yet). Stills are
+`DCIM/Kioo/KIOO_<stamp>[_lens].png`. The Kioo repo remote is
+`wakilibaraka/kioo-lumix-monitor`.
+
+Phase 7 adds a `kioo_session_v1.json` contract (`lens.desqueeze`, `lut_name`, `framing`,
+`proxy_file` ↔ `camera_file`, rating flags, shoot context, stills). That file and the
+Bonjour/HTTP sender do **not** exist in Kioo yet, so they need a small Kioo-side slice
+(separate repo). Until then, the Nuru parser must accept **both** formats:
+`kioo_session_v1` (snake_case) and the current `KIOO_takes_*.json` (camelCase). The relink
+matcher must accept both proxy name patterns (`*_PXY.mp4` and current `KIOO_*.mp4`).
+
+Integration work is in Phase 7 below (replaces the earlier "Slice 1.3" idea).
+
+---
+
+## 5. Phase 7 — Kioo ecosystem integration (shoot-to-edit)
+
+Goal: shoot on the S5II with Kioo → hand off to Nuru → rough cut and grade with no
+manual re-entry. All Kioo interop stays a data-file contract (no Kioo code in Nuru,
+no GPL code in Kioo).
+
+### Slice 7.1 — Kioo session parser in Rust core (`core-rs`)
+- Files: `core-rs/src/kioo_import.rs` (new), `core-rs/src/lib.rs`, `core-rs/src/ffi.rs`,
+  `core-rs/tests/kioo.rs` (new), `core-rs/src/project.rs` (metadata field if needed).
+- Parse `kioo_session_v1.json` and current `KIOO_takes_*.json` into a `KiooSession` model:
+  takes (`slate`, scene/shot/take, startedAt, duration), `rating` (`CIRCLE`/`NG`/none),
+  `lens` (`name`, `focal_mm`, `desqueeze`), `lut_name`/custom `.cube` path, `framing`,
+  `shoot_context` (`Gimbal`/`Tripod`/`Handheld`/…), `proxy_file` ↔ `camera_file`,
+  `audio_file` + `audio_offset_ms`, `slate_markers_ms`, `take_markers`, `setting_markers`,
+  `notes`, `reference_stills`.
+- Map to `.pfilm`: `KiooTake` → `Clip` (video), lens desqueeze → `Desqueeze` (coverage
+  default FullFrame, factor clamped 1.0–2.5 to match Kioo), `lut_name`/path → clip LUT,
+  framing → canvas suggestion for the rough cut, ratings/context/markers → clip metadata
+  and timeline markers. Expose `parse_kioo_session(path) -> KiooSession` and
+  `kioo_build_rough_cut(project, session, circle_only) -> project` via UniFFI.
+- Live test: `cargo test` on a real Kioo export from `Downloads/Kioo/` (add one sample to
+  `core-rs/tests/data/`). Check every take, rating, desqueeze value and proxy↔camera link
+  deserializes; add a synthetic `kioo_session_v1.json` fixture for the snake_case schema.
+- Commit: `feat(kioo): add Kioo Take Log JSON parser and project mapper in Rust core`
+
+### Slice 7.2 — 1-click Kioo ingest, Circle-take assembly, proxy relink
+- Files: `macos-app/Sources/Nuru/Kioo/KiooIngest.swift`, `KiooMediaBinModel.swift`,
+  `KiooRoughCut.swift`, `KiooRelink.swift`, SwiftUI `MediaBinView.swift` (new or existing),
+  `macos-app/Tests/KiooIngestTests.swift`.
+- **Import Kioo Session…** (folder or JSON drop) in the Media Bin. Show Circle/NG badges,
+  lens tags, shoot contexts.
+- **Build Rough Cut (Circle Takes Only):** place `CIRCLE` takes on the Video track in
+  shoot order, with their Kioo `.cube` LUT and Metal anamorphic desqueeze pre-applied;
+  `NG` takes stay in the bin, not the timeline.
+- **Relink Proxies to S5II Originals:** swap `KIOO_*_PXY.mp4` (and current
+  `KIOO_<slate>_<stamp>[_lens].mp4`) for the full-res 10-bit `.MOV` by take-log
+  `camera_file`/`cameraFile` + filename + timecode, with a duration/fps guard. Keep the
+  clip's timeline position, in/out points, LUT, desqueeze and markers, so there is zero
+  timeline drift. If no exact match, show a picker; never guess silently.
+- Live test: import a real Kioo shoot folder (proxies + take log), build the Circle rough
+  cut, relink to S5II SD-card `.MOV` originals. Check frame-accurate swap and intact
+  LUT/desqueeze; log in `benchmarks/metrics.md`.
+- Commit: `feat(kioo): add Kioo session ingest, Circle-take rough cut, and proxy relinking`
+
+### Slice 7.3 — Kioo reference wipe and wireless/USB drop
+- Files: `macos-app/Sources/Nuru/Reference/ReferenceWipe.metal`,
+  `ReferenceOverlay.swift`, `macos-app/Sources/Nuru/Handoff/BonjourReceiver.swift`,
+  `HandoffServer.swift`, `macos-app/Tests/HandoffTests.swift`;
+  `core-rs/src/kioo_import.rs` (receive-side parse hook).
+- Load Kioo stills (`DCIM/Kioo/*.png`) into the Metal viewer as a **Split L/R** or **Diff**
+  reference (also Split T/B, opacity 0–1, split position 0.05–0.95, flip H/V — same
+  controls as Kioo's Reference drawer).
+- Lightweight local **Bonjour `_nuru._tcp` HTTP receiver** in Nuru, local network
+  only, listening on 127.0.0.1/LAN, no cloud. Kioo pushes takes, stills and proxies into
+  the active project (multipart or file POST with session JSON). Security: bind only when
+  the user enables "Kioo Handoff", require a per-session token shown as a QR/6-digit code,
+  accept only JSON/PNG/MP4/MOV, size cap, reject path traversal.
+- Live test: send a Kioo Take Log + still from Android over local Wi-Fi to Nuru on
+  macOS; check it appears in the Media Bin and the reference wipe loads. Log transfer
+  time and rate in `benchmarks/metrics.md`.
+- Commit: `feat(kioo): add Split L/R reference wipe and local Bonjour handoff receiver`
+
+Dependency: the sender side (Kioo exporting `kioo_session_v1.json` and pushing over
+Bonjour/HTTP) is a separate small slice in `wakilibaraka/kioo-lumix-monitor`. 7.1–7.2 work
+today with current Kioo exports; 7.3 receiver can be tested with a local test client until
+Kioo's sender lands.
+
+---
+
+## 6. Branding, license and attribution (Rule #8)
+
+- **Name:** Nuru. **Bundle ID:** `com.wakilibaraka.nuru`.
+- **License:** keep `GPL-3.0-or-later`. Keep every upstream copyright header
+  (`SPDX-License-Identifier: GPL-3.0-or-later`, `Copyright (C) 2026 Dennis Walter Godowsky`)
+  in ported Rust files, `LICENSE`, `TRADEMARKS.md` and `THIRD-PARTY.md`.
+- **Credits:** Phosphor Film by Dennis Walter Godowsky (The-Cate-Tech) is credited in
+  `README.md`, `NOTICE` and the macOS "About Nuru" panel (text below).
+- **Trademark sweep (do before first Phase 2 build, finish before any release):**
+  - remove "Phosphor" / "Phosphor Film" from UI strings, window titles, app display name,
+    `CFBundleName`, menu items, Help/About text;
+  - replace the app icon (`data/icons/**` is Phosphor's icon — do not reuse);
+  - rename runtime identifiers: command socket `phosphor-film.sock` → `nuru.sock`,
+    config dir `~/.config/phosphor-film` → Nuru Application Support, recovery dir
+    `phosphor-film/recovery`, env var `PHOSPHOR_LLAMA_SERVER` → `NURU_LLAMA_SERVER`,
+    crate name `phosphor-film` → `nuru-core`;
+  - drop `data/io.github.the_cate_tech.PhosphorFilm.*` (metainfo, mime) and upstream
+    `build-aux/` packaging. Upstream `docs/` and `THIRD-PARTY.md` stay for provenance.
+  - The About panel must say Nuru is an independent port and is not affiliated with or
+    endorsed by Cate-Tech.
+
+macOS "About Nuru" credits text:
+```
+Nuru — Native macOS Video Editor for Lumix S5II / S5IIX
+Built with SwiftUI, Metal, VideoToolbox, and Rust.
+
+Based on Phosphor Film by Dennis Walter Godowsky (The-Cate-Tech).
+Original Copyright © 2026 Dennis Walter Godowsky.
+Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
+```
+
+---
+
+## 7. Decisions (approved before Phase 1)
+
+1. **Project root:** `~/Desktop/Lumix/Nuru/` (fork of upstream, remotes set) — approved.
+2. **Rust install:** rustup install in Slice 1.1 — approved.
+3. **Kioo interop:** Phase 7 (Slices 7.1–7.3), parser accepts both current
+   `KIOO_takes_*.json` and planned `kioo_session_v1.json`. The Kioo-side sender
+   (`kioo_session_v1` export + Bonjour push) is a separate slice in `kioo-lumix-monitor` —
+   approved.
+4. **Export:** native AVFoundation/VideoToolbox first (MP4/MOV/M4A/WAV) + optional `ffmpeg`
+   fallback for AVI/GIF/FLAC/Opus/MKV (and AC-3 / `.m2ts` if kept) — approved.
+
+---
+
+## Phase 0 checklist
+
+- [x] Upstream cloned and audited (fork of `The-Cate-Tech/phosphor-film`, commit `d110846`)
+- [x] Every `src/` module classified (keep / replace)
+- [x] Reuse check for DESQUEEZE, EXPORT, AUDIO-SYNC, COMMANDS
+- [x] Workspace blueprint
+- [x] Kioo audit and interop contract
+- [x] Rule #8 branding, license and attribution applied to plan and README (Nuru)
+- [x] Your approval → start Phase 1, Slice 1.1
