@@ -399,6 +399,88 @@ These go beyond the original Phase 0 blueprint and are now part of the plan.
 - Planned next: ProRes and extra formats (via ffmpeg fallback), resolution presets,
   export range / selection only, black-fill for gaps, per-clip grades and audio mix.
 
+## 9. Phase 3.3–3.5 + LUT library + side-panel plan (started 2026-12-24)
+
+### Slice 3.3 — Complete timeline + session safety
+- **Audio playback**: the timeline `AVMutableComposition` also gets an audio track
+  from each clip that has sound, so `AVPlayer` plays audio in sync with video. Mute
+  key `M`. Export already writes AAC stereo.
+- **Autosave + recovery**: after each edit and viewer change a debounced copy of the
+  project (`session.pfilm`) and viewer state (`viewer.json`: grade, LUT path,
+  desqueeze, crop, playhead) is written to
+  `~/Library/Application Support/Nuru/recovery/`. It is also written on quit. On the
+  next launch Nuru restores it automatically (progress survives close / crash / power
+  cut). **New Project, Open Project…, Save, Save As…** work with `.pfilm` files via
+  the File menu.
+- **Trim handles**: drag the left / right edge of the selected clip; committed once on
+  release as one undo step (ripple trim like Q/W).
+- **Drag move + reorder**: drag a clip bar; snaps to clip edges (0.25 s), never
+  overlaps, lands in the nearest free gap (moving past another clip reorders it).
+  One undo step per drop.
+- **Copy / paste clip**: ⌘C / ⌘V; paste at the playhead pushes later clips right
+  (core `Clipboard` + `edit::paste`).
+- **Stress test**: long timeline bench + repeated seek/load/export loop, RAM, CPU,
+  dropped frames, audio track present, end-of-play rewind.
+
+### Slice 3.4 — LUT Library
+- Built-in **LUT Library** menu in the grade bar, grouped by use/style. Reads
+  `~/Library/Application Support/Nuru/luts/<Category>/*.cube` (and still supports
+  Load LUT… for any `.cube`).
+- `scripts/fetch-luts.sh` downloads free, licence-checked LUTs into
+  `test-media/luts/` and installs them in the app LUT folder:
+  - **LUMIX V-Log** — Panasonic official `VLog_to_V709_forV35_ver100` (verified
+    official download) + LUMIX Color Lab creator V-Log LUTs (MIT LUMIX V-Log LUT
+    collection mirror: dramaticviolet, cinebasemodeA, desert, sengo, HollywoodBlue
+    Day/Night, Dramatic BlockBuster, Majestic Noir, Nostalgic BleachByPass,
+    Realistic Cinetone, Realistic Filmtone).
+  - **Natural / CineLike / Standard** — photo-style LUTs from the same free
+    collection where available (Natural LUMIX, Filmlike-V2, Teal & Orange-D2,
+    Old Cinema-S, Teal Flat-S, Dark Night-S); Panasonic's Color Lab site requires a
+    LUMIX BASE TOKYO login for the original files, so the fetched copies come from
+    the credited MIT collection; the app also loads files the user downloads.
+  - **Cinematic, Film stocks, Portrait/Wedding, Travel & Nature, Moody, Black &
+    White, Commercial, Vintage, Stylized, Log conversions** from the EditClips free
+    pack (110 LUTs, free for commercial use, no credit needed) — at least 20 LUTs
+    installed, 20+ categories.
+- **LUMIX Lab Top 10**: Panasonic shows this ranking only inside the LUMIX Lab app
+  (no public list/URLs). Plan: user exports/saves those `.cube` files from LUMIX Lab
+  into the LUT folder; Nuru lists them automatically. Catalog file (`docs/luts.md` +
+  `scripts/fetch-luts.sh`) records source and licence for every LUT.
+
+### Slice 3.5 — Fast UI wins, aspect info, preview quality
+- **Aspect ratio info**: Crop menu items name their use and the grade bar shows the
+  current output shape and size, e.g. `16:9 · YouTube/TV · 3840×2160`,
+  `9:16 · Reels/Shorts/TikTok · 2160×3840`, `1:1 · square post · 2560×2560`,
+  `4:5 · portrait post`, `4:3 · classic`, `2.39:1 · scope`, `2.76:1 · ultra`.
+  Export sheet repeats the social hint.
+- **Guides (G)** (idea from Kioo frame guides / safe zones): cycle Off → Thirds →
+  Social safe (90 %); drawn on the fitted picture area (works with crop/desqueeze).
+- **Playback easy wins**: when playback reaches the end Nuru pauses and moves the
+  playhead back to the start so Play restarts; mute `M`; Home / End, frame step
+  already in. Current timecode fps-aware.
+- **Preview quality** (Full / 1/2 / 1/4): scales the `MTKView` drawable size. Advice:
+  hardware 4K decode and LUT shader cost stay the same; smaller drawable cuts GPU
+  fragment + scanout/display work and battery/heat, not decoder load. Export always
+  renders at full quality, so preview quality never affects output. Expect a modest
+  GPU / thermal gain, not a large speed gain.
+- **Export speed**: keep hardware VideoToolbox HEVC Main 10 / H.264 High; no bitrate
+  or resolution cuts. Advise future quality-preserving wins: skip re-encode for
+  untouched clips (smart render), background/queue export, ProRes hardware for
+  masters. Do not lower quality for speed.
+
+### Side-panel layout plan (empty left/right space)
+Keep LUT, grade sliders, desqueeze + crop, timeline and export where they are for now.
+- **Left rail (media + projects)**: recent `.pfilm` projects, Media bin (imported
+  clips with thumbnails, double-click to add, drag to timeline), LUT Library browser
+  with previews, recovery notice. Collapsible; hidden when window is narrow.
+- **Right rail (inspector)**: selected-clip properties (name, trim, source), Crop /
+  aspect + social output size with safe-zone preview, View options (preview quality,
+  guides, mute), then Export presets (format, size, estimated time) and later audio
+  mixer. Desqueeze can move here once the rail exists; LUT and grade stay in the
+  grade bar.
+- **Preferences**: remember rail visibility / width, preview quality, last LUT
+  folder and default export codec (HEVC 10-bit).
+
 ## Phase 0 checklist
 
 - [x] Upstream cloned and audited (fork of `The-Cate-Tech/phosphor-film`, commit `d110846`)
@@ -421,5 +503,8 @@ These go beyond the original Phase 0 blueprint and are now part of the plan.
 | 2.3 | Anamorphic desqueeze, vertex/viewport, 160×160 grid check | `eeb885a` |
 | 3.1 | Native timeline: multi-clip playback, scrub, split, undo/redo | `668c0be` |
 | 3.2 | Quick edits: rename, trim in/out, ripple delete, crop presets, frame step | this commit |
-| 5.1 | Hardware export: HEVC 10-bit MOV / H.264 MP4, AAC audio, edits baked | this commit |
+| 5.1 | Hardware export: HEVC 10-bit MOV / H.264 MP4, AAC audio, edits baked | `203269b` |
+| 3.3 | Audio playback, autosave/recovery, `.pfilm` New/Open/Save, trim handles, drag move, copy/paste | this work |
+| 3.4 | LUT Library (grouped free LUTs, Panasonic official + LUMIX creator looks + free packs) | this work |
+| 3.5 | Aspect/social info, guides, end-of-play rewind, preview quality (Full/1/2/1/4) | this work |
 
