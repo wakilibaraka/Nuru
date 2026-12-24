@@ -9,6 +9,7 @@ import AVFoundation
 import NuruCore
 import NuruPlayer
 import CoreGraphics
+import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -66,6 +67,14 @@ struct PlayerScreen: View {
     @State private var previewQuality: PreviewQuality = .full
     @State private var showRenameSheet = false
     @State private var renameText = ""
+    @State private var showTitleSheet = false
+    @State private var titleText = "Nuru"
+    @State private var titleOverlayIndex = 0
+    @State private var titleSize = 0.09
+    @State private var titleBold = true
+    @State private var titleBoxed = false
+    @State private var titleCard = false
+    @State private var titleTemplateName = ""
     @State private var showExportSheet = false
     @State private var exportCodec: ExportCodec = .hevc10MOV
     @State private var dragClipID: UInt64?
@@ -162,6 +171,7 @@ struct PlayerScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProjectAs)) { _ in saveProjectAs() }
         .onDisappear { saveRecoveryNow() }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
+        .sheet(isPresented: $showTitleSheet) { titleSheet }
         .sheet(isPresented: $showExportSheet) { exportSheet }
     }
 
@@ -311,6 +321,7 @@ struct PlayerScreen: View {
                 .padding(.horizontal, 16)
             }
             .disabled(engine.renderParameters.grade.bypass)
+            effectRow
         }
         .padding(.vertical, 8)
         .background(Color(white: 0.06))
@@ -435,6 +446,7 @@ struct PlayerScreen: View {
     private func setCrop(_ aspect: Double?) {
         cropAspect = aspect
         engine.renderParameters.crop = CropParameters(aspect: aspect)
+        engine.refreshOverlays()
         scheduleAutosave()
     }
 
@@ -466,6 +478,7 @@ struct PlayerScreen: View {
             desqueeze.keepH = Float(geometry.keepH / Double(height))
             desqueeze.outputAspect = Double(geometry.outW) / Double(geometry.outH)
             engine.renderParameters.desqueeze = desqueeze
+            engine.refreshOverlays()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -738,6 +751,14 @@ struct PlayerScreen: View {
                             .offset(x: 16 + x, y: 49 + CGFloat(entry.lane) * 7)
                             .zIndex(1)
                     }
+                    ForEach(overlayTrackClips, id: \.clip.id) { entry in
+                        let x = CGFloat(entry.clip.start / total) * width
+                        let w = max(CGFloat(entry.clip.duration / total) * width, 2)
+                        overlayLaneBar(clip: entry.clip)
+                            .frame(width: max(w - 1, 1), height: 7)
+                            .offset(x: 16 + x, y: 84 + CGFloat(entry.lane) * 0)
+                            .zIndex(1)
+                    }
                     if let range = rangeSelection {
                         let rx = 16 + CGFloat(range.lowerBound / total) * width
                         let rw = max(CGFloat((range.upperBound - range.lowerBound) / total) * width, 2)
@@ -753,19 +774,19 @@ struct PlayerScreen: View {
                         let tx = 16 + CGFloat(min(max(trim.time, 0), total) / total) * width
                         Rectangle()
                             .fill(Color.white.opacity(0.9))
-                            .frame(width: 2, height: 80)
+                            .frame(width: 2, height: 93)
                             .offset(x: tx - 1)
                             .zIndex(3)
                     }
                     Rectangle()
                         .fill(Color.white)
-                        .frame(width: 2, height: 80)
+                        .frame(width: 2, height: 93)
                         .offset(x: 15 + CGFloat(playhead) * width)
                         .zIndex(3)
                         .allowsHitTesting(false)
                 }
             }
-            .frame(height: 86)
+            .frame(height: 100)
             .padding(.horizontal, 16)
         }
         .padding(.vertical, 6)
@@ -900,6 +921,218 @@ struct PlayerScreen: View {
                 trimDrag = nil
                 commitTrim(id: clip.id, edge: edge, at: drag.time)
             }
+    }
+
+    private var overlayTrackClips: [(lane: Int, clip: ClipInfo)] {
+        (timeline?.clips ?? []).compactMap { clip in
+            guard clip.kind == "title" || clip.kind == "image" else { return nil }
+            switch clip.track {
+            case .overlay(let index): return (Int(index), clip)
+            default: return nil
+            }
+        }
+    }
+
+    private func overlayLaneBar(clip: ClipInfo) -> some View {
+        let color = clip.kind == "title" ? Color.yellow : Color.teal
+        return RoundedRectangle(cornerRadius: 2)
+            .fill(color.opacity(0.85))
+            .overlay(alignment: .leading) {
+                Text("\(clip.kind == "title" ? "T" : "PiP") \(clip.name)")
+                    .font(.system(size: 6))
+                    .foregroundStyle(.black)
+                    .lineLimit(1)
+                    .padding(.horizontal, 2)
+            }
+            .contextMenu {
+                Button("Remove Overlay Clip") { removeClipOnly(clip.id) }
+                Button("Rename…") { selectedClipID = clip.id; beginRenameSelected() }
+            }
+    }
+
+    private var effectRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                Text("Aspect")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                ForEach(aspectPresets, id: \.label) { preset in
+                    Button(preset.label) { setCrop(preset.aspect) }
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                        .foregroundStyle(cropMatches(preset.aspect) ? Color.orange : Color.primary)
+                        .help(preset.help)
+                }
+                Divider().frame(height: 14)
+                Text("FX")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                Toggle("B&W", isOn: Binding(
+                    get: { engine.renderParameters.fx.blackAndWhite },
+                    set: { engine.renderParameters.fx.blackAndWhite = $0; scheduleAutosave() }
+                ))
+                .toggleStyle(.button)
+                .controlSize(.mini)
+                Toggle("Chroma key", isOn: Binding(
+                    get: { engine.renderParameters.fx.chromaKey },
+                    set: { engine.renderParameters.fx.chromaKey = $0; scheduleAutosave() }
+                ))
+                .toggleStyle(.button)
+                .controlSize(.mini)
+                fxSlider("Grain", \.grain)
+                fxSlider("Vignette", \.vignette)
+                fxSlider("Blur", \.blur)
+                Divider().frame(height: 14)
+                Button("Add Title…") {
+                    titleOverlayIndex = 0
+                    titleTemplateName = ""
+                    showTitleSheet = true
+                }
+                .controlSize(.small)
+                Menu("Add PiP Image") {
+                    Button("on Overlay 1 (bottom-right)") { choosePiPImage(overlayIndex: 0) }
+                    Button("on Overlay 2 (top-right)") { choosePiPImage(overlayIndex: 1) }
+                }
+                .fixedSize()
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var aspectPresets: [(label: String, aspect: Double, help: String)] {
+        [
+            ("16:9", 16.0 / 9.0, "Landscape YouTube / TV"),
+            ("9:16 Short", 9.0 / 16.0, "Vertical Reels / Shorts / TikTok"),
+            ("4:5", 4.0 / 5.0, "Portrait social post"),
+            ("1:1", 1.0, "Square post"),
+            ("Scope 2.39", 2.39, "Cinema scope"),
+        ]
+    }
+
+    private func cropMatches(_ aspect: Double) -> Bool {
+        guard let cropAspect else { return false }
+        return abs(cropAspect - aspect) < 0.01
+    }
+
+    private func fxSlider(
+        _ name: String, _ keyPath: WritableKeyPath<NuruPlayer.FXSettings, Float>
+    ) -> some View {
+        HStack(spacing: 4) {
+            Text(name)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+            Slider(value: Binding(
+                get: { Double(engine.renderParameters.fx[keyPath: keyPath]) },
+                set: { engine.renderParameters.fx[keyPath: keyPath] = Float($0); scheduleAutosave() }
+            ), in: 0...1)
+            .frame(width: 70)
+            Text(String(format: "%.1f", engine.renderParameters.fx[keyPath: keyPath]))
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var titleSheet: some View {
+        let templates = project?.titleTemplates() ?? []
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Add Title — CoreText overlay")
+                .font(.headline)
+            if !templates.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(templates, id: \.name) { template in
+                            Button(template.name) {
+                                titleText = template.text
+                                titleSize = template.size
+                                titleCard = !template.overPicture
+                                titleBold = true
+                                titleTemplateName = template.name
+                            }
+                            .controlSize(.small)
+                            .help(template.purpose)
+                        }
+                    }
+                }
+            }
+            TextField("Title text", text: $titleText)
+                .textFieldStyle(.roundedBorder)
+            HStack {
+                Text("Size")
+                Slider(value: $titleSize, in: 0.02...0.3)
+                Text(String(format: "%.2f", titleSize)).monospacedDigit()
+            }
+            Picker("Track", selection: $titleOverlayIndex) {
+                Text("Overlay 1").tag(0)
+                Text("Overlay 2").tag(1)
+            }
+            .pickerStyle(.segmented)
+            Toggle("Bold", isOn: $titleBold)
+            Toggle("Box behind text", isOn: $titleBoxed)
+            Toggle("Opaque title card (covers picture)", isOn: $titleCard)
+            Text("Titles are placed at the playhead for 2.5 s. Text alignment and colors map from nuru-core titles.rs.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel") { showTitleSheet = false }
+                    .keyboardShortcut(.cancelAction)
+                Button("Add Title") { addTitleFromSheet() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(titleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 430)
+    }
+
+    private func addTitleFromSheet() {
+        let project = ensureProject()
+        let text = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        let at = max(0, engine.currentTime)
+        let duration = 2.5
+        do {
+            _ = try project.addTitle(
+                text: text, overlayIndex: UInt32(titleOverlayIndex), at: at, duration: duration,
+                size: titleSize, color: 0xFFFF_FFFF, background: titleCard ? 0xFF00_0000 : 0x0000_0000,
+                bold: titleBold, italic: false, boxed: titleBoxed,
+                halign: "center", valign: "center", fontFamily: "Helvetica Neue"
+            )
+            showTitleSheet = false
+            reloadTimeline(seekTo: at)
+            statusMessage = "Added title on Overlay \(titleOverlayIndex + 1)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func choosePiPImage(overlayIndex: Int) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let project = ensureProject()
+        let at = max(0, engine.currentTime)
+        var width = 640, height = 360
+        if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+            width = (props[kCGImagePropertyPixelWidth] as? Int) ?? width
+            height = (props[kCGImagePropertyPixelHeight] as? Int) ?? height
+        }
+        do {
+            _ = try project.addOverlayImage(
+                path: url.path, overlayIndex: UInt32(overlayIndex), at: at, duration: 2.5,
+                srcWidth: UInt32(width), srcHeight: UInt32(height)
+            )
+            reloadTimeline(seekTo: at)
+            statusMessage = "Added PiP \(url.lastPathComponent) on Overlay \(overlayIndex + 1)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
     }
 
     private var audioTrackClips: [(lane: Int, clip: ClipInfo)] {
@@ -1500,6 +1733,27 @@ struct PlayerScreen: View {
                 speed: clip.speed, volume: clip.volume
             )
         }
+        let overlayItems: [OverlayItem] = info.clips.compactMap { clip in
+            guard case .overlay(let index) = clip.track else { return nil }
+            if clip.kind == "title", let t = clip.title {
+                return OverlayItem(
+                    id: clip.id, trackIndex: Int(index), start: clip.start, duration: clip.duration,
+                    content: .title(TitleRenderSpec(
+                        text: t.text, fontFamily: t.fontFamily, sizeFraction: t.size,
+                        bold: t.bold, italic: t.italic, colorARGB: t.color,
+                        backgroundARGB: t.background, halign: t.halign, valign: t.valign,
+                        boxed: t.boxed, animation: t.animation
+                    ))
+                )
+            }
+            if clip.kind == "image", let path = clip.path {
+                return OverlayItem(
+                    id: clip.id, trackIndex: Int(index), start: clip.start, duration: clip.duration,
+                    content: .image(URL(fileURLWithPath: path))
+                )
+            }
+            return nil
+        }
         if let id = selectedClipID, !info.clips.contains(where: { $0.id == id }) {
             selectedClipID = nil
         }
@@ -1509,6 +1763,7 @@ struct PlayerScreen: View {
             } else {
                 engine.pause()
                 try engine.loadTimelineSync(clips: clips, audioClips: audioClips)
+                engine.setOverlays(overlayItems)
                 if let time {
                     engine.seek(to: min(max(time, 0), info.duration))
                 }

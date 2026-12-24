@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Dennis Walter Godowsky
 // Slice 2.2: grade controls + uploaded 3D LUT handed to the Metal renderer.
 
+import CoreGraphics
 import Metal
 
 /// Mirrors `nuru-core`'s `GradeParams` (core-rs/src/grade.rs). `exposure` is in
@@ -79,12 +80,51 @@ public struct CropParameters: Equatable, Sendable {
     public var isActive: Bool { aspect != nil }
 }
 
+/// GPU effects applied in the Metal fragment shader (Slice 4.2).
+public struct FXSettings: Equatable, Sendable {
+    /// 100 % desaturated picture.
+    public var blackAndWhite: Bool = false
+    /// 0...1 film grain.
+    public var grain: Float = 0
+    /// 0...1 darkened corners.
+    public var vignette: Float = 0
+    /// 0...1 5-tap blur.
+    public var blur: Float = 0
+    /// Replaces green-screen pixels with black.
+    public var chromaKey: Bool = false
+
+    public init() {}
+
+    public var isNeutral: Bool {
+        !blackAndWhite && grain == 0 && vignette == 0 && blur == 0 && !chromaKey
+    }
+}
+
+/// One texture drawn over the graded picture. `rect` is normalised in picture
+/// coordinates (origin top-left, 1 × 1 = full picture).
+public struct OverlayLayer {
+    public var texture: MTLTexture
+    public var rect: CGRect
+    public var opacity: Float
+
+    public init(texture: MTLTexture, rect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), opacity: Float = 1) {
+        self.texture = texture
+        self.rect = rect
+        self.opacity = opacity
+    }
+}
+
 /// Per-frame render inputs. Defaults show the raw decoded picture.
 public struct RenderParameters {
     public var grade = GradeSettings()
     public var lut: Lut3DTexture?
     public var desqueeze = DesqueezeParameters()
     public var crop = CropParameters()
+    public var fx = FXSettings()
+    /// Title / PiP textures, drawn in order after the picture.
+    public var overlays: [OverlayLayer] = []
+    /// Timeline time in seconds, used for grain animation.
+    public var time: Double = 0
 
     public init() {}
 

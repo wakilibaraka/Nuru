@@ -40,6 +40,8 @@ var seekCount = 12
 var exportCodecName: String?
 var exportPath: String?
 var previewScale = 1.0
+var addOverlays = false
+var pipPath: String?
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -49,6 +51,12 @@ while !arguments.isEmpty {
         lutPath = path
     case "--grade":
         applyGrade = true
+    case "--overlays":
+        addOverlays = true
+    case "--pip":
+        guard let value = arguments.first else { usage() }
+        arguments.removeFirst()
+        pipPath = value
     case "--desqueeze":
         guard let value = arguments.first, let factor = Double(value) else { usage() }
         arguments.removeFirst()
@@ -284,6 +292,43 @@ if let desqueezeFactor, desqueezeFactor > 1.0 {
     }
 }
 parameters.crop = CropParameters(aspect: cropAspect)
+
+if addOverlays {
+    do {
+        let renderer = try MetalFrameRenderer()
+        let aspect = cropAspect ?? parameters.desqueeze.outputAspect ?? (16.0 / 9.0)
+        var titleH = Int((1280.0 / aspect).rounded())
+        titleH -= titleH % 2
+        let spec = TitleRenderSpec(
+            text: "Nuru — V-Log", fontFamily: "Helvetica Neue", sizeFraction: 0.085,
+            bold: true, italic: false, colorARGB: 0xFFFF_FFFF, backgroundARGB: 0x0000_0000,
+            halign: "center", valign: "bottom", boxed: true, animation: "none"
+        )
+        var layers: [OverlayLayer] = []
+        if let title = try TitleRenderer.makeTitleTexture(
+            spec: spec, pixelWidth: 1280, pixelHeight: max(64, titleH), device: renderer.device
+        ) {
+            layers.append(OverlayLayer(texture: title, rect: CGRect(x: 0, y: 0, width: 1, height: 1), opacity: 1))
+        }
+        if let pipPath, let pip = try TitleRenderer.makeImageTexture(
+            url: URL(fileURLWithPath: pipPath), device: renderer.device
+        ) {
+            let imageAspect = CGFloat(pip.width) / CGFloat(max(pip.height, 1))
+            let w: CGFloat = 0.27
+            let h = min(max(w * imageAspect / CGFloat(aspect), 0.05), 0.75)
+            layers.append(OverlayLayer(
+                texture: pip,
+                rect: CGRect(x: 1 - 0.035 - w, y: 1 - 0.035 - h, width: w, height: h),
+                opacity: 1
+            ))
+        }
+        parameters.overlays = layers
+        print("Overlays: \(layers.count) layers (title CoreText + PiP \(pipPath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "none"))")
+    } catch {
+        print("overlay setup failed: \(error.localizedDescription)")
+        exit(2)
+    }
+}
 
 do {
     let result = try MainActor.assumeIsolated {

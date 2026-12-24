@@ -151,6 +151,15 @@ struct VertexUniforms {
     var keepH: Float = 1
 }
 
+/// Normalised target rect (top-left origin) + opacity for one overlay quad.
+struct OverlayUniforms {
+    var x0: Float = 0
+    var y0: Float = 0
+    var x1: Float = 1
+    var y1: Float = 1
+    var opacity: Float = 1
+}
+
 /// Source keep rect and display aspect after desqueeze and crop. The vertex
 /// shader maps the frame through `keep*`; the viewer and export use `aspect`.
 public struct FrameGeometry: Equatable, Sendable {
@@ -168,6 +177,7 @@ public final class MetalFrameRenderer {
     public let commandQueue: MTLCommandQueue
     private let textureCache: CVMetalTextureCache
     private let pipelines: [String: MTLRenderPipelineState]
+    private let overlayPipelines: [MTLPixelFormat: MTLRenderPipelineState]
     private let fallbackLUT: MTLTexture
 
     public init(device: MTLDevice? = nil) throws {
@@ -204,6 +214,13 @@ public final class MetalFrameRenderer {
             }
         }
         pipelines = built
+        var overlays: [MTLPixelFormat: MTLRenderPipelineState] = [:]
+        for format in [MTLPixelFormat.bgra8Unorm, .rgba16Float] {
+            overlays[format] = try Self.makeOverlayPipeline(
+                device: dev, library: library, pixelFormat: format
+            )
+        }
+        overlayPipelines = overlays
 
         let lutDescriptor = MTLTextureDescriptor()
         lutDescriptor.textureType = .type3D
@@ -239,6 +256,28 @@ public final class MetalFrameRenderer {
             return try device.makeRenderPipelineState(descriptor: descriptor)
         } catch {
             throw MetalFrameError.pipelineFailed("\(fragment) @\(pixelFormat.rawValue): \(error)")
+        }
+    }
+
+    private static func makeOverlayPipeline(
+        device: MTLDevice, library: MTLLibrary, pixelFormat: MTLPixelFormat
+    ) throws -> MTLRenderPipelineState {
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.vertexFunction = library.makeFunction(name: "overlay_vertex")
+        descriptor.fragmentFunction = library.makeFunction(name: "overlay_fragment")
+        let attachment = descriptor.colorAttachments[0]!
+        attachment.pixelFormat = pixelFormat
+        attachment.isBlendingEnabled = true
+        attachment.rgbBlendOperation = .add
+        attachment.alphaBlendOperation = .add
+        attachment.sourceRGBBlendFactor = .one
+        attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        attachment.sourceAlphaBlendFactor = .one
+        attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        do {
+            return try device.makeRenderPipelineState(descriptor: descriptor)
+        } catch {
+            throw MetalFrameError.pipelineFailed("overlay @\(pixelFormat.rawValue): \(error)")
         }
     }
 
@@ -402,6 +441,13 @@ public final class MetalFrameRenderer {
         uniforms.saturation = grade.saturation
         uniforms.bypass = grade.bypass ? 1 : 0
         uniforms.fullRange = bound.isFullRange ? 1 : 0
+        let fx = parameters.fx
+        uniforms.pad0 = fx.blackAndWhite ? 1 : 0
+        uniforms.pad1 = max(0, min(fx.grain, 1))
+        uniforms.pad2 = max(0, min(fx.vignette, 1))
+        uniforms.pad3 = max(0, min(fx.blur, 1))
+        uniforms.pad4 = fx.chromaKey ? 1 : 0
+        uniforms.pad5 = Float(parameters.time)
         if let lut = parameters.lut {
             uniforms.lutEnabled = 1
             uniforms.lutSize = Float(lut.size)
@@ -420,7 +466,9 @@ public final class MetalFrameRenderer {
         into encoder: MTLRenderCommandEncoder,
         viewport: MTLViewport,
         parameters: RenderParameters,
-        geometry: FrameGeometry
+        geometry: FrameGeometry,
+        targetSize: CGSize,
+        targetFormat: MTLPixelFormat
     ) {
         var vertexUniforms = VertexUniforms(
             keepX: geometry.keepX,
@@ -439,6 +487,51 @@ public final class MetalFrameRenderer {
         encoder.setFragmentTexture(parameters.lut?.texture ?? fallbackLUT, index: 2)
         encoder.setViewport(viewport)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        if !parameters.overlays.isEmpty {
+            encodeOverlays(
+                parameters.overlays, into: encoder,
+                pictureViewport: viewport,
+                targetSize: targetSize,
+                pixelFormat: targetFormat
+            )
+        }
+    }
+
+    /// Draw overlay/PiP textures on top of the picture. `layer.rect` is in
+    /// picture coordinates; `pictureViewport` maps the picture into the target.
+    private func encodeOverlays(
+        _ overlays: [OverlayLayer],
+        into encoder: MTLRenderCommandEncoder,
+        pictureViewport: MTLViewport,
+        targetSize: CGSize,
+        pixelFormat: MTLPixelFormat
+    ) {
+        guard targetSize.width > 0, targetSize.height > 0 else { return }
+        for layer in overlays {
+            guard layer.opacity > 0.001, let state = overlayPipelines[pixelFormat] else { continue }
+            let r = layer.rect
+            let px0 = pictureViewport.originX + Double(r.minX) * pictureViewport.width
+            let py0 = pictureViewport.originY + Double(r.minY) * pictureViewport.height
+            let px1 = pictureViewport.originX + Double(r.maxX) * pictureViewport.width
+            let py1 = pictureViewport.originY + Double(r.maxY) * pictureViewport.height
+            var uniforms = OverlayUniforms(
+                x0: Float(px0 / Double(targetSize.width)),
+                y0: Float(py0 / Double(targetSize.height)),
+                x1: Float(px1 / Double(targetSize.width)),
+                y1: Float(py1 / Double(targetSize.height)),
+                opacity: max(0, min(layer.opacity, 1))
+            )
+            encoder.setViewport(MTLViewport(
+                originX: 0, originY: 0,
+                width: Double(targetSize.width), height: Double(targetSize.height),
+                znear: 0, zfar: 1
+            ))
+            encoder.setRenderPipelineState(state)
+            encoder.setVertexBytes(&uniforms, length: MemoryLayout<OverlayUniforms>.stride, index: 0)
+            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<OverlayUniforms>.stride, index: 0)
+            encoder.setFragmentTexture(layer.texture, index: 0)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
     }
 
     // MARK: Rendering
@@ -471,7 +564,9 @@ public final class MetalFrameRenderer {
                 bound, into: encoder,
                 viewport: Self.aspectFit(source: source, target: target),
                 parameters: parameters,
-                geometry: geometry
+                geometry: geometry,
+                targetSize: target,
+                targetFormat: view.colorPixelFormat
             )
             encoder.endEncoding()
             commandBuffer.present(drawable)
@@ -510,7 +605,9 @@ public final class MetalFrameRenderer {
                 znear: 0, zfar: 1
             ),
             parameters: parameters,
-            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters),
+            targetSize: CGSize(width: target.width, height: target.height),
+            targetFormat: target.pixelFormat
         )
         encoder.endEncoding()
         commandBuffer.commit()
@@ -565,7 +662,9 @@ public final class MetalFrameRenderer {
                 znear: 0, zfar: 1
             ),
             parameters: parameters,
-            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters),
+            targetSize: CGSize(width: width, height: height),
+            targetFormat: metalFormat
         )
         encoder.endEncoding()
         commandBuffer.commit()
@@ -749,13 +848,87 @@ public final class MetalFrameRenderer {
         return c;
     }
 
+    struct OverlayUniforms {
+        float x0;
+        float y0;
+        float x1;
+        float y1;
+        float opacity;
+    };
+
+    struct OverlayOut {
+        float4 position [[position]];
+        float2 uv;
+    };
+
+    vertex OverlayOut overlay_vertex(uint vid [[vertex_id]],
+                                     constant OverlayUniforms &o [[buffer(0)]]) {
+        float2 c = float2((vid & 1) == 0 ? 0.0 : 1.0, (vid & 2) == 0 ? 0.0 : 1.0);
+        float2 p = float2(mix(o.x0, o.x1, c.x), mix(o.y0, o.y1, c.y));
+        OverlayOut out;
+        out.position = float4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
+        out.uv = c;
+        return out;
+    }
+
+    fragment float4 overlay_fragment(OverlayOut in [[stage_in]],
+                                     texture2d<float> tex [[texture(0)]],
+                                     constant OverlayUniforms &o [[buffer(0)]]) {
+        constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        return tex.sample(s, in.uv) * o.opacity;
+    }
+
+    // Slice 4.2 GPU effects: chroma key -> B&W -> vignette -> grain.
+    // pad0 = B&W, pad1 = grain, pad2 = vignette, pad3 = blur, pad4 = key, pad5 = time.
+    static inline float4 apply_fx(float3 rgb, float2 uv, constant GradeUniforms &u) {
+        if (u.pad4 > 0.5) {
+            float key = rgb.g - max(rgb.r, rgb.b);
+            float m = smoothstep(0.06, 0.22, key);
+            rgb = mix(rgb, float3(0.0), m);
+        }
+        if (u.pad0 > 0.5) {
+            float y = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+            rgb = float3(y);
+        }
+        if (u.pad2 > 0.001) {
+            float2 d = (uv - 0.5) * float2(1.15, 1.0);
+            float v = smoothstep(0.28, 0.78, length(d));
+            rgb *= 1.0 - clamp(u.pad2, 0.0, 1.0) * 0.85 * v;
+        }
+        if (u.pad1 > 0.001) {
+            float2 px = floor(uv * float2(1920.0, 1080.0));
+            float n = fract(sin(dot(px + floor(u.pad5 * 24.0), float2(12.9898, 78.233))) * 43758.5453);
+            rgb += (n - 0.5) * clamp(u.pad1, 0.0, 1.0) * 0.22;
+        }
+        return float4(clamp(rgb, 0.0, 1.0), 1.0);
+    }
+
+    static inline float3 sample_yuv8(texture2d<float> yTex, texture2d<float> cbcTex,
+                                     float2 uv, float full, sampler s) {
+        return yuv_709_to_rgb(yTex.sample(s, uv).r, cbcTex.sample(s, uv).rg, full);
+    }
+
+    static inline float3 sample_yuv10(texture2d<float> yTex, texture2d<float> cbcTex,
+                                       float2 uv, float full, sampler s) {
+        return yuv_709_to_rgb(yTex.sample(s, uv).r, cbcTex.sample(s, uv).rg, full);
+    }
+
     fragment float4 bgra_fragment(VertexOut in [[stage_in]],
                                   texture2d<float> tex [[texture(0)]],
                                   texture3d<float> lutTex [[texture(2)]],
                                   constant GradeUniforms &u [[buffer(0)]]) {
         constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
-        float3 rgb = tex.sample(s, in.uv).rgb;
-        return float4(grade_color(rgb, u, lutTex), 1.0);
+        float blur = clamp(u.pad3, 0.0, 1.0);
+        float3 rgb;
+        if (blur > 0.001) {
+            float r = 0.0035 * blur;
+            rgb = tex.sample(s, in.uv).rgb * 0.36
+                + (tex.sample(s, in.uv + float2(r, 0.0)).rgb + tex.sample(s, in.uv - float2(r, 0.0)).rgb
+                   + tex.sample(s, in.uv + float2(0.0, r)).rgb + tex.sample(s, in.uv - float2(0.0, r)).rgb) * 0.16;
+        } else {
+            rgb = tex.sample(s, in.uv).rgb;
+        }
+        return apply_fx(grade_color(rgb, u, lutTex), in.uv, u);
     }
 
     fragment float4 yuv8_fragment(VertexOut in [[stage_in]],
@@ -764,8 +937,19 @@ public final class MetalFrameRenderer {
                                   texture3d<float> lutTex [[texture(2)]],
                                   constant GradeUniforms &u [[buffer(0)]]) {
         constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
-        float3 rgb = yuv_709_to_rgb(yTex.sample(s, in.uv).r, cbcTex.sample(s, in.uv).rg, u.fullRange);
-        return float4(grade_color(rgb, u, lutTex), 1.0);
+        float blur = clamp(u.pad3, 0.0, 1.0);
+        float3 rgb;
+        if (blur > 0.001) {
+            float r = 0.0035 * blur;
+            rgb = sample_yuv8(yTex, cbcTex, in.uv, u.fullRange, s) * 0.36
+                + (sample_yuv8(yTex, cbcTex, in.uv + float2(r, 0.0), u.fullRange, s)
+                   + sample_yuv8(yTex, cbcTex, in.uv - float2(r, 0.0), u.fullRange, s)
+                   + sample_yuv8(yTex, cbcTex, in.uv + float2(0.0, r), u.fullRange, s)
+                   + sample_yuv8(yTex, cbcTex, in.uv - float2(0.0, r), u.fullRange, s)) * 0.16;
+        } else {
+            rgb = sample_yuv8(yTex, cbcTex, in.uv, u.fullRange, s);
+        }
+        return apply_fx(grade_color(rgb, u, lutTex), in.uv, u);
     }
 
     fragment float4 yuv10_fragment(VertexOut in [[stage_in]],
@@ -774,8 +958,19 @@ public final class MetalFrameRenderer {
                                    texture3d<float> lutTex [[texture(2)]],
                                    constant GradeUniforms &u [[buffer(0)]]) {
         constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
-        float3 rgb = yuv_709_to_rgb(yTex.sample(s, in.uv).r, cbcTex.sample(s, in.uv).rg, u.fullRange);
-        return float4(grade_color(rgb, u, lutTex), 1.0);
+        float blur = clamp(u.pad3, 0.0, 1.0);
+        float3 rgb;
+        if (blur > 0.001) {
+            float r = 0.0035 * blur;
+            rgb = sample_yuv10(yTex, cbcTex, in.uv, u.fullRange, s) * 0.36
+                + (sample_yuv10(yTex, cbcTex, in.uv + float2(r, 0.0), u.fullRange, s)
+                   + sample_yuv10(yTex, cbcTex, in.uv - float2(r, 0.0), u.fullRange, s)
+                   + sample_yuv10(yTex, cbcTex, in.uv + float2(0.0, r), u.fullRange, s)
+                   + sample_yuv10(yTex, cbcTex, in.uv - float2(0.0, r), u.fullRange, s)) * 0.16;
+        } else {
+            rgb = sample_yuv10(yTex, cbcTex, in.uv, u.fullRange, s);
+        }
+        return apply_fx(grade_color(rgb, u, lutTex), in.uv, u);
     }
     """
 }

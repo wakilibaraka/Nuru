@@ -69,6 +69,14 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
+                    Text("Titles, PiP, aspect presets and GPU affects").font(.headline)
+                    Text("Add Title… opens a CoreText title builder (templates from nuru-core titles.rs, size, bold, box, title card) and places the title on Overlay 1 or 2 at the playhead. Add PiP Image puts a picture on Overlay 1 (bottom-right) or Overlay 2 (top-right). Yellow T and teal PiP bars show overlay clips; right-click one to remove or rename.")
+                    Text("Aspect row: one-click 16:9, 9:16 Short, 4:5, 1:1 and Scope 2.39 framing. FX row: B&W, Chroma key, Grain, Vignette and Blur run in the Metal shader. All overlays and effects are visible live and in export.")
+                }
+
+                Divider()
+
+                Group {
                     Text("Fast preview").font(.headline)
                     Text("Preview menu: Full / 1/2 / 1/4 scales the viewer drawable only. Export always renders full quality. While paused the viewer stops redrawing after the frame settles, so idle CPU stays low (about 4 % instead of 40 %).")
                 }
@@ -86,7 +94,7 @@ struct QuickGuideView: View {
                 Group {
                     Text("Status in this build").font(.headline)
                     Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 export with audio.")
-                    Text("Planned: transitions, titles, captions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phases 3–7).")
+                    Text("Planned: transitions, captions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phases 3–7).")
                 }
 
                 Divider()

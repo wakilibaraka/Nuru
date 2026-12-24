@@ -60,7 +60,7 @@ public final class PlayerRenderView: MTKView, MTKViewDelegate {
         }
         if !isPaused { isPaused = true }
         let g = engine.renderParameters.grade
-        let key = "\(engine.frameRevision)|\(engine.currentTime)|\(g.temperature)|\(g.tint)|\(g.exposure)|\(g.shadows)|\(g.highlights)|\(g.contrast)|\(g.saturation)|\(g.lutStrength)|\(g.bypass)|\(engine.renderParameters.lut?.title ?? "" )|\(engine.renderParameters.desqueeze.factor)|\(engine.renderParameters.crop.aspect ?? -1)|\(engine.stats.videoWidth)x\(engine.stats.videoHeight)|\(previewScale)"
+        let key = "\(engine.frameRevision)|\(engine.currentTime)|\(g.temperature)|\(g.tint)|\(g.exposure)|\(g.shadows)|\(g.highlights)|\(g.contrast)|\(g.saturation)|\(g.lutStrength)|\(g.bypass)|\(engine.renderParameters.lut?.title ?? "" )|\(engine.renderParameters.desqueeze.factor)|\(engine.renderParameters.crop.aspect ?? -1)|\(engine.stats.videoWidth)x\(engine.stats.videoHeight)|\(previewScale)|\(engine.renderParameters.fx.blackAndWhite)|\(engine.renderParameters.fx.grain)|\(engine.renderParameters.fx.vignette)|\(engine.renderParameters.fx.blur)|\(engine.renderParameters.fx.chromaKey)|\(engine.renderParameters.overlays.count)|\(engine.renderParameters.time)"
         if key != lastRedrawKey {
             lastRedrawKey = key
             needsDisplay = true

@@ -111,6 +111,8 @@ public final class VideoPlaybackEngine: ObservableObject {
     public let audioMixer = AudioEngineMixer()
     private var audioMixClips: [AudioMixClip] = []
     private var audioMixingActive = false
+    private var overlayItems: [OverlayItem] = []
+    private lazy var overlayCompositor: OverlayCompositor? = renderer.map { OverlayCompositor(device: $0.device) }
     public let renderer: MetalFrameRenderer?
     public let rendererError: String?
     public let requestedPixelFormat: OSType
@@ -296,6 +298,8 @@ public final class VideoPlaybackEngine: ObservableObject {
     /// Clear the player (empty timeline).
     public func unload() {
         audioMixer.stop()
+        overlayItems = []
+        renderParameters.overlays = []
         audioMixClips = []
         audioMixingActive = false
         player.isMuted = isMuted
@@ -314,6 +318,37 @@ public final class VideoPlaybackEngine: ObservableObject {
         loadedURL = nil
         isTimeline = false
         errorMessage = nil
+    }
+
+    /// Title/PiP clips active during playback (Slice 4.2).
+    public func setOverlays(_ items: [OverlayItem]) {
+        overlayItems = items
+        updateOverlays(at: currentTime)
+    }
+
+    /// Recompute overlay layers for the current time (after crop/aspect changes).
+    public func refreshOverlays() {
+        updateOverlays(at: currentTime)
+    }
+
+    private func updateOverlays(at time: Double) {
+        guard let compositor = overlayCompositor else { return }
+        let aspect = pictureAspect
+        var params = renderParameters
+        params.time = time
+        compositor.compose(items: overlayItems, at: time, pictureAspect: aspect, into: &params)
+        renderParameters.overlays = params.overlays
+        renderParameters.time = time
+    }
+
+    private var pictureAspect: Double {
+        if let crop = renderParameters.crop.aspect, crop > 0 { return crop }
+        let w = Double(stats.videoWidth), h = Double(stats.videoHeight)
+        guard w > 0, h > 0 else { return 16.0 / 9.0 }
+        let d = renderParameters.desqueeze
+        let factor = max(d.factor, 1.0)
+        let displayed = (w * Double(max(d.keepW, 1e-6)) * factor) / (h * Double(max(d.keepH, 1e-6)))
+        return d.outputAspect ?? (displayed.isFinite && displayed > 0.05 ? displayed : 16.0 / 9.0)
     }
 
     private func install(
@@ -351,6 +386,7 @@ public final class VideoPlaybackEngine: ObservableObject {
         isPlaying = false
         errorMessage = nil
         pausedRedrawTicks = 8
+        updateOverlays(at: 0)
         frameRevision &+= 1
     }
 
@@ -399,6 +435,7 @@ public final class VideoPlaybackEngine: ObservableObject {
         let time = CMTime(seconds: clamped, preferredTimescale: 600)
         player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
         currentTime = clamped
+        updateOverlays(at: clamped)
         if isPlaying, audioMixingActive {
             do {
                 try audioMixer.play(clips: audioMixClips, at: clamped)
@@ -453,6 +490,7 @@ public final class VideoPlaybackEngine: ObservableObject {
     public func syncClock() {
         let now = CMTimeGetSeconds(player.currentTime())
         if now.isFinite { currentTime = now }
+        updateOverlays(at: currentTime)
         isPlaying = player.timeControlStatus == .playing
         if !isPlaying, pausedRedrawTicks > 0 {
             pausedRedrawTicks -= 1

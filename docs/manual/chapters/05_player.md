@@ -360,3 +360,34 @@ about 10 ms (target under 16 ms), and a simulated force-quit whose recovered
   `Kioo_backup_clap_offset_350ms.wav` detects **+350.38 ms** (within ±5 ms of
   350 ms, confidence 1.00); a real Kioo backup shifted by 2 s detects
   **+2000.0 ms**.
+
+
+## Titles, PiP overlays, aspect presets and GPU effects (Slice 4.2)
+
+- **Aspect presets:** the Effect row under the grade sliders has one-click
+  framing buttons: **16:9**, **9:16 Short**, **4:5**, **1:1**, **Scope 2.39**.
+  They set the same crop used by the Crop menu and guides.
+- **GPU effects (Metal fragment shader):** toggles **B&W** and **Chroma key**,
+  sliders **Grain**, **Vignette** and **Blur**. Chroma key replaces green-screen
+  pixels with black; vignette darkens corners; grain animates with timeline
+  time; blur is a 5-tap shader sample of the decoded plane (works on YUV and
+  BGRA). Verified on a synthetic frame: B&W equal channels, keyed green under
+  30, vignette corner darker by 40+, grain changes pixels, blur softens a sharp
+  edge.
+- **Titles (CoreText):** **Add Title…** opens a sheet with templates mapped
+  from `nuru-core` `titles.rs`, text, size (0.02–0.30 of picture height), bold,
+  box behind text and opaque title card. Titles go on **Overlay 1 or 2** at the
+  playhead for 2.5 s. Text family, ARGB color/background, alignment and
+  animation (fade/rise/drift/drop envelope) follow `TitleInfo` from the core.
+  A 320×180 alignment check shows top-aligned text in rows 20–37 and
+  bottom-aligned text in rows 144–161, so texture orientation is upright.
+- **PiP / 2 overlay tracks:** **Add PiP Image** places a still on Overlay 1
+  (bottom-right, 27 % width, 3.5 % margin) or Overlay 2 (top-right), preserving
+  the image aspect inside the visible picture aspect. Overlay lanes show yellow
+  **T** (title) and teal **PiP** bars; right-click to remove or rename.
+  `OverlayCompositor` caches up to 8 title and 8 image textures and includes an
+  overlay only while the playhead is inside its time range.
+- **Live benchmark:** P1011097.MP4 with the official 33³ V-Log LUT + grade,
+  1.6× desqueeze (output aspect 2.400), CoreText title and logo PiP on
+  Overlay 2: **120/120 frames, 0 dropped, 7.17–7.29 ms average GPU frame time**
+  (max 13.4 ms), 5.2 % CPU, 72.2 MB RAM, 10-bit x420 path preserved.

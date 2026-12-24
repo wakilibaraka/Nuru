@@ -12,6 +12,7 @@ use crate::grade::{self, GradeParams};
 use crate::history::History;
 use crate::lut;
 use crate::project::{Clip, ClipKind, Project, TrackRef, MAX_AUDIO_TRACKS, MAX_OVERLAYS, MIN_LEN};
+use crate::titles::{self, Animation, HAlign, TitleKind, TitleSpec, VAlign};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 #[derive(Debug, uniffi::Error)]
@@ -91,6 +92,28 @@ pub struct ClipSpec {
     pub src_duration: f64,
 }
 
+/// Title styling exposed to the Swift CoreText renderer (maps `titles.rs`).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct TitleInfo {
+    pub text: String,
+    pub font_family: String,
+    /// Text height as a share of picture height (0.02..=0.3).
+    pub size: f64,
+    pub bold: bool,
+    pub italic: bool,
+    /// 0xAARRGGBB
+    pub color: u32,
+    /// 0xAARRGGBB; alpha 0 = see-through over video.
+    pub background: u32,
+    /// "left" | "center" | "right"
+    pub halign: String,
+    /// "top" | "center" | "bottom"
+    pub valign: String,
+    /// "none" | "fade" | "rise" | "drift" | "drop"
+    pub animation: String,
+    pub boxed: bool,
+}
+
 /// One clip for inspection.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ClipInfo {
@@ -108,6 +131,8 @@ pub struct ClipInfo {
     pub speed: f64,
     pub volume: f64,
     pub has_audio: bool,
+    /// Present for Title clips; nil for media/images.
+    pub title: Option<TitleInfo>,
 }
 
 /// A read-only view of the timeline.
@@ -127,16 +152,54 @@ pub struct TimelineInfo {
 }
 
 fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
-    let (kind, path, source_width, source_height, has_audio) = match &c.kind {
+    let (kind, path, source_width, source_height, has_audio, title) = match &c.kind {
         ClipKind::Media {
             path,
             src_w,
             src_h,
             has_audio,
             ..
-        } => ("media", Some(path.clone()), *src_w, *src_h, *has_audio),
-        ClipKind::Image { path, src_w, src_h } => ("image", Some(path.clone()), *src_w, *src_h, false),
-        ClipKind::Title(_) => ("title", None, 0, 0, false),
+        } => ("media", Some(path.clone()), *src_w, *src_h, *has_audio, None),
+        ClipKind::Image { path, src_w, src_h } => ("image", Some(path.clone()), *src_w, *src_h, false, None),
+        ClipKind::Title(spec) => {
+            let halign = match spec.halign {
+                HAlign::Left => "left",
+                HAlign::Center => "center",
+                HAlign::Right => "right",
+            };
+            let valign = match spec.valign {
+                VAlign::Top => "top",
+                VAlign::Center => "center",
+                VAlign::Bottom => "bottom",
+            };
+            let animation = match spec.animation {
+                Animation::None => "none",
+                Animation::Fade => "fade",
+                Animation::Rise => "rise",
+                Animation::Drift => "drift",
+                Animation::Drop => "drop",
+            };
+            (
+                "title",
+                None,
+                0,
+                0,
+                false,
+                Some(TitleInfo {
+                    text: spec.text.clone(),
+                    font_family: spec.font_family.clone(),
+                    size: spec.size,
+                    bold: spec.bold,
+                    italic: spec.italic,
+                    color: spec.color,
+                    background: spec.background,
+                    halign: halign.into(),
+                    valign: valign.into(),
+                    animation: animation.into(),
+                    boxed: spec.boxed,
+                }),
+            )
+        }
     };
     ClipInfo {
         id: c.id,
@@ -152,7 +215,19 @@ fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         speed: c.speed(),
         volume: c.volume,
         has_audio,
+        title,
     }
+}
+
+/// One built-in title template from `titles.rs`.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct TitleTemplate {
+    pub name: String,
+    pub purpose: String,
+    pub text: String,
+    pub size: f64,
+    pub seconds: f64,
+    pub over_picture: bool,
 }
 
 struct Inner {
@@ -430,7 +505,113 @@ impl ProjectHandle {
         })
     }
 
-    /// Cut the head of a clip at timeline time `id` (ripple on the video track):
+    /// Add a text title to Overlay 1 or 2 (index 0 or 1). Maps `titles.rs`.
+    /// Colors are 0xAARRGGBB; background alpha 0 leaves the picture visible.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_title(
+        &self,
+        text: String,
+        overlay_index: u32,
+        at: f64,
+        duration: f64,
+        size: f64,
+        color: u32,
+        background: u32,
+        bold: bool,
+        italic: bool,
+        boxed: bool,
+        halign: String,
+        valign: String,
+        font_family: String,
+    ) -> Result<u64, NuruError> {
+        if text.trim().is_empty() {
+            return Err(err("a title needs words"));
+        }
+        if !at.is_finite() || at < 0.0 {
+            return Err(err("that isn't a start time"));
+        }
+        if !duration.is_finite() || duration < MIN_LEN {
+            return Err(err("that isn't a title length"));
+        }
+        let track = TrackSlot::Overlay { index: overlay_index }.to_ref()?;
+        let halign = match halign.as_str() {
+            "left" => HAlign::Left,
+            "center" => HAlign::Center,
+            "right" => HAlign::Right,
+            other => return Err(err(format!("unknown title alignment \"{other}\""))),
+        };
+        let valign = match valign.as_str() {
+            "top" => VAlign::Top,
+            "center" => VAlign::Center,
+            "bottom" => VAlign::Bottom,
+            other => return Err(err(format!("unknown title alignment \"{other}\""))),
+        };
+        let spec = TitleSpec {
+            kind: TitleKind::Card,
+            text: text.trim().to_string(),
+            font_family,
+            size: size.clamp(0.02, 0.3),
+            bold,
+            italic,
+            color,
+            background,
+            halign,
+            valign,
+            animation: Animation::Fade,
+            boxed,
+        };
+        let clip = Clip::new(ClipKind::Title(spec), at, duration);
+        self.mutate(|p| Ok(edit::add_clip(p, track, clip, at)))
+    }
+
+    /// Add a still image (PiP overlay) to Overlay 1 or 2 (index 0 or 1).
+    pub fn add_overlay_image(
+        &self,
+        path: String,
+        overlay_index: u32,
+        at: f64,
+        duration: f64,
+        src_width: u32,
+        src_height: u32,
+    ) -> Result<u64, NuruError> {
+        if path.trim().is_empty() {
+            return Err(err("a picture needs a file path"));
+        }
+        if !at.is_finite() || at < 0.0 {
+            return Err(err("that isn't a start time"));
+        }
+        if !duration.is_finite() || duration < MIN_LEN {
+            return Err(err("that isn't a picture length"));
+        }
+        let track = TrackSlot::Overlay { index: overlay_index }.to_ref()?;
+        let clip = Clip::new(
+            ClipKind::Image {
+                path: path.clone(),
+                src_w: src_width,
+                src_h: src_height,
+            },
+            at,
+            duration,
+        );
+        self.mutate(|p| Ok(edit::add_clip(p, track, clip, at)))
+    }
+
+    /// Built-in title templates from `titles.rs`: (name, purpose, text, size, over picture, seconds).
+    pub fn title_templates(&self) -> Vec<TitleTemplate> {
+        titles::templates()
+            .into_iter()
+            .map(|(name, purpose, spec, over, secs)| TitleTemplate {
+                name: name.into(),
+                purpose: purpose.into(),
+                text: spec.text,
+                size: spec.size,
+                seconds: secs,
+                over_picture: over,
+            })
+            .collect()
+    }
+
+    /// Cut the head of a clip at timeline time `at` (ripple on the video track):
     /// the clip keeps its timeline spot and plays from `at`, later clips move left.
     pub fn trim_clip_start_to(&self, id: u64, at: f64) -> Result<ClipInfo, NuruError> {
         if !at.is_finite() {
@@ -1243,6 +1424,40 @@ mod tests {
         assert!((back.offset_seconds + 0.35).abs() < 0.005, "offset {}", back.offset_seconds);
         assert!(clap_sync_8k(vec![0.0; 10], vec![0.0; 10], rate, 5.0).is_none());
         assert!(clap_sync_8k(vec![], vec![], rate, 5.0).is_none());
+    }
+
+    #[test]
+    fn titles_and_overlay_images_on_two_tracks() {
+        let h = create_project("Titles".into());
+        let t1 = h
+            .add_title(
+                "Opening card".into(), 0, 0.0, 2.0, 0.1, 0xFFFF_FFFF, 0x0000_0000,
+                true, false, false, "center".into(), "center".into(), "Helvetica Neue".into(),
+            )
+            .unwrap();
+        let img = h.add_overlay_image("/media/logo.png".into(), 1, 0.0, 2.0, 512, 512).unwrap();
+        let info = h.timeline();
+        assert_eq!(info.clips.len(), 2);
+        let title = info.clips.iter().find(|c| c.id == t1).unwrap();
+        assert_eq!(title.kind, "title");
+        assert_eq!(title.track, TrackSlot::Overlay { index: 0 });
+        let spec = title.title.as_ref().unwrap();
+        assert_eq!(spec.text, "Opening card");
+        assert_eq!(spec.animation, "fade");
+        assert!(spec.bold);
+        let picture = info.clips.iter().find(|c| c.id == img).unwrap();
+        assert_eq!(picture.kind, "image");
+        assert_eq!(picture.track, TrackSlot::Overlay { index: 1 });
+        assert!(picture.title.is_none());
+        let templates = h.title_templates();
+        assert!(templates.len() >= 5);
+        assert!(templates.iter().any(|t| t.name == "Opening title"));
+        h.remove_clip_only(t1).unwrap();
+        assert_eq!(h.timeline().clips.len(), 1);
+        assert!(h.undo());
+        assert_eq!(h.timeline().clips.len(), 2);
+        assert!(h.add_title("X".into(), 5, 0.0, 1.0, 0.1, 0xFFFFFFFF, 0, true, false, false, "center".into(), "center".into(), "Sans".into()).is_err());
+        assert!(h.add_title("X".into(), 0, 3.0, 1.0, 0.1, 0xFFFFFFFF, 0, true, false, false, "sideways".into(), "center".into(), "Sans".into()).is_err());
     }
 
     #[test]

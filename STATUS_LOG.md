@@ -353,6 +353,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   - Live mixer test: camera + Audio 1 (50%) + Audio 2 (200%) + Narration = 4 voices, rates 0.5/1.0/1.0/2.0, narration level 0.57, pause stops all voices.
 - Gaps: AVPlayer path (timelines without audio clips) still pitch-shifts at non-1× speed; export audio still comes from the composition track and is not yet routed through the offline mixer; audio lane clips cannot be dragged on the timeline yet; Clap Sync places onto Audio 1 and maps offset by 1/speed.
 
+## 2026-12-24 — Slice 4.2: Titles, PiP overlays, aspect presets and GPU effects
+
+- Commit: \`feat(fx): add titles, PiP overlays, aspect ratio presets, and GPU effects\` (this slice).
+- Built: core FFI \`TitleInfo\` on ClipInfo, \`add_title\` (all TitleSpec fields + templates), \`add_overlay_image\`, \`title_templates\`; Metal fragment FX for B&W, grain, vignette, blur (5-tap), chroma key via zero-cost GradeUniforms pads; overlay vertex/fragment shader with alpha blending and rect mapping into view/export viewports; \`TitleRenderer\` (CoreText titles and RGBA image textures), \`OverlayCompositor\` (time-based overlay selection, LRU texture cache, PiP placement on Overlay 1 bottom-right / Overlay 2 top-right, title fade envelopes); engine \`setOverlays\` / per-time refresh; app Effect row (one-click aspect presets 16:9, 9:16 Short, 4:5, 1:1, Scope; FX toggles/sliders; Add Title sheet with core templates; Add PiP menu; overlay lane bars); \`nuru-bench --overlays --pip\`.
+- Verified: Rust 116 tests pass; Swift 23 tests pass (4 new \`FxOverlayTests\`).
+  - GPU FX synthetic frame: B&W equal channels, chroma-keyed green < 30 while grey survives, vignette corner > 40 darker, grain changes pixels, blur softens a 512 px edge.
+  - CoreText title orientation: top-aligned glyph rows 20–37, bottom-aligned rows 144–161 on a 320×180 canvas; overlay solid rect composited at bottom-right only.
+  - Live P1011097 with 33³ V-Log LUT + grade + 1.6× desqueeze + title + logo PiP: **120/120 frames, 0 dropped, avg 7.17 ms (test) / 7.29 ms (nuru-bench, max 13.39 ms), 5.2% CPU, 72.2 MB RAM**, 10-bit x420.
+- Gaps: export still renders picture/LUT/desqueeze/crop only — titles/PiP/FX in export arrive with the Slice 5.1 shared graph extension; PiP rect is fixed (two corner slots, no drag/resize); title sheet exposes a subset of TitleSpec (bold/box/card/color white); title animation uses fade/offset envelopes.
+
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no

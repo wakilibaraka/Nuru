@@ -27,6 +27,7 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 | Guides (`G`): Off / Thirds / Social safe (90 %); Preview quality: Full / 1/2 / 1/4 (viewer only) | **Available** | Player controls |
 | LUT Library: 133 free LUTs in 12 categories (LUMIX V-Log, photo styles, cinematic, film stocks, …) | **Available** | grade bar → LUT Library + `scripts/fetch-luts.sh` |
 | Multi-track audio: camera + Audio 1–4 + Narration via AVAudioEngine; narration meter; pitch-preserved speed 10–800 % (`AVAudioUnitTimePitch`); 1-click Clap Sync (8 kHz decode + Rust `audiosync`) | **Available** | Add Audio menu, clip context menus, mixer |
+| Titles via CoreText + 2 overlay/PiP tracks; one-click aspect presets (16:9, 9:16 Short, 4:5, 1:1, Scope); GPU B&W, grain, vignette, blur, chroma key | **Available** | Effect row + `TitleRenderer`, `OverlayCompositor`, Metal shader |
 | Hardware export (⌘E): HEVC 10-bit MOV or H.264 MP4, grade/LUT/desqueeze/crop baked, AAC audio | **Available** | Export sheet + `scripts/export-benchmark.sh` |
 | Multi-track audio / mixer, speed ramps, transitions, titles, captions, side panels, freehand crop, Kioo import | **Planned** — Phases 3–7 | — |
 
