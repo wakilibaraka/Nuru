@@ -12,6 +12,7 @@ MAX_SECONDS="${1:-10}"
 REAL="$ROOT/test-media/kioo-live/Movies/Kioo/Camera/P1011097.MP4"
 CLIP422="$ROOT/test-media/synthetic/S5II_4K_10bit_422.MOV"
 LUT="$ROOT/test-media/luts/VLog_to_V709_forV35_ver100.cube"
+ANAM="$ROOT/test-media/synthetic/anamorphic_1.6x_squeezed_1920x1280.MOV"
 
 [ -s "$REAL" ] || { echo "Missing $REAL — run scripts/prepare-test-media.sh"; exit 2; }
 [ -s "$CLIP422" ] || { echo "Missing $CLIP422 — run scripts/prepare-test-media.sh"; exit 2; }
@@ -28,4 +29,10 @@ if [ -s "$LUT" ]; then
     "$BIN" "$REAL" "$MAX_SECONDS" --lut "$LUT" --grade
 else
     echo "No V-Log LUT at $LUT — run scripts/prepare-test-media.sh"
+fi
+if [ -s "$ANAM" ]; then
+    echo
+    "$BIN" "$ANAM" "$MAX_SECONDS" --desqueeze 1.6
+else
+    echo "No anamorphic fixture at $ANAM — run scripts/prepare-test-media.sh"
 fi

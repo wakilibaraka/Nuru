@@ -1,8 +1,8 @@
-# 5. Player (Slices 2.1–2.2)
+# 5. Player (Slices 2.1–2.3)
 
-The Nuru window is a 10-bit, zero-copy player with a real-time 3D LUT and colour
-grade. It puts VideoToolbox decoded frames straight into Metal with no CPU pixel
-copies.
+The Nuru window is a 10-bit, zero-copy player with a real-time 3D LUT, colour grade
+and anamorphic desqueeze. It puts VideoToolbox decoded frames straight into Metal
+with no CPU pixel copies.
 
 ## Open and play
 
@@ -38,6 +38,31 @@ CPU bridge function `grade_reference` is the test oracle: the Swift test
 33³ V-Log LUT and every control active, then compares GPU output to CPU output.
 Measured max error: **0.0031** (8-bit steps are 0.0039), tolerance 0.025.
 
+## Anamorphic desqueeze (Slice 2.3)
+
+The **Desqueeze** row under the grade bar stretches squeezed anamorphic footage
+live in the viewer (no re-encode, no new file):
+
+- **Presets** menu — Off (1.00×), quick factors from `nuru-core` (1.25×, 1.33×,
+  1.50×, 1.60×, 1.65×, 1.80×, 2.00× for Full Frame), and named Sirui presets
+  (Venus 1.6×, Venus 135mm 1.8×, Saturn, IronStar 1.5×, Astra 1.33×, adapters at
+  2.0× and 2.25×).
+- **Slider** — 1.00×–3.00×. 1.00× is off; anamorphic factors use the core range
+  1.01×–3.00×. Values are clamped to that range.
+- **D** — toggles 1.6× (Sirui Venus) on and off.
+
+How it works: Nuru calls `nuru-core` (`desqueeze_geometry`) to get the kept source
+rectangle and output shape. The Metal vertex shader applies the keep crop to the
+texture coordinates, and the viewer's viewport aspect-fit uses `out_w / out_h`
+(source aspect × factor). The pixels are the same decoded 10-bit frames; nothing
+is resampled to a file, so quality is kept.
+
+Geometry check (`testAnamorphicDesqueezeGridBecomesSquare`): the fixture
+`anamorphic_1.6x_squeezed_1920x1280.MOV` stores grid cells **100 × 160 px**. With
+desqueeze **1.60×**, the rendered 3072 × 1280 frame has cells **160 × 160 px**
+(ratio **1.000**); measured on the real pipeline: 43 frames, 0 dropped. This is
+the Slice 2.3 gate.
+
 ## Tested media and numbers
 
 Measured on Apple M3 with `scripts/playback-benchmark.sh 10`:
@@ -46,11 +71,12 @@ Measured on Apple M3 with `scripts/playback-benchmark.sh 10`:
 |---|---|---|---|---|---|---|---|
 | `P1011097.MP4` (Lumix open gate 3840×2560 HEVC Main 10, 25 fps) | none | x420 10-bit | 120 / 120 | 2.97 / 10.27 ms | 0 | 9.2 % | 54.5 MB |
 | `S5II_4K_10bit_422.MOV` (3840×2160 H.264 High 4:2:2 10-bit, 23.976 fps) | none | x420 10-bit | 95 / 95 | 2.90 / 6.97 ms | 0 | 10.2 % | 53.9 MB |
-| `P1011097.MP4` | 33³ V-Log LUT + grade | x420 10-bit | 120 / 120 | **3.61 / 12.73 ms** | **0** | 10.2 % | 57.1 MB |
+| `P1011097.MP4` | 33³ V-Log LUT + grade | x420 10-bit | 120 / 120 | **3.62 / 7.24 ms** | **0** | 8.9 % | 56.5 MB |
+| `anamorphic_1.6x_squeezed_1920x1280.MOV` | desqueeze 1.60× | x420 10-bit | 48 / 48 | **2.17 / 4.53 ms** | **0** | 7.1 % | 35.8 MB |
 
 The Slice 2.2 gate is **< 8 ms per frame** with the LUT and grade active; measured
-3.61 ms average at 3840×2560. (Earlier 5 ms readings included one-off startup
-warm-up in the average.)
+3.62 ms average at 3840×2560. The Slice 2.3 gate is grid cells 160 × 160 (1:1)
+with 0 dropped frames; passed.
 
 ## Menu and help
 
@@ -61,8 +87,10 @@ warm-up in the average.)
 
 ## Limits in this slice
 
-- No anamorphic desqueeze in the player yet (Slice 2.3).
-- One clip at a time; no timeline, audio mixer or export yet.
+- One clip at a time; no timeline, audio mixer or export yet (Phase 3 next).
+- Desqueeze uses Full Frame coverage, Stretch Width and no extra vignette crop or
+  delivery-aspect crop in the viewer. The core supports all of them; the UI
+  exposes them when clips get their lens settings in Phase 3.
 - The grade is per-viewer; it is not saved into `.pfilm` clips yet (timeline
   editing arrives in Phase 3).
 - The player requests `x420` (10-bit 4:2:0 biplanar). Requesting `x422` from

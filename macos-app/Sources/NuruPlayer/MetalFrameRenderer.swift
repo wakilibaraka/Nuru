@@ -142,6 +142,15 @@ struct GradeUniforms {
     var pad5: Float = 0
 }
 
+/// Normalised source crop (keep rect) passed to the vertex shader for
+/// anamorphic desqueeze. Scalars only, so Swift and MSL layouts match.
+struct VertexUniforms {
+    var keepX: Float = 0
+    var keepY: Float = 0
+    var keepW: Float = 1
+    var keepH: Float = 1
+}
+
 /// Wraps CVPixelBuffers as Metal textures through one texture cache and draws
 /// them into an MTKView drawable (or an offscreen texture for tests/benchmarks).
 public final class MetalFrameRenderer {
@@ -383,8 +392,15 @@ public final class MetalFrameRenderer {
         viewport: MTLViewport,
         parameters: RenderParameters
     ) {
+        var vertexUniforms = VertexUniforms(
+            keepX: parameters.desqueeze.keepX,
+            keepY: parameters.desqueeze.keepY,
+            keepW: parameters.desqueeze.keepW,
+            keepH: parameters.desqueeze.keepH
+        )
         var uniforms = makeUniforms(bound: bound, parameters: parameters)
         encoder.setRenderPipelineState(bound.pipeline)
+        encoder.setVertexBytes(&vertexUniforms, length: MemoryLayout<VertexUniforms>.stride, index: 0)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<GradeUniforms>.stride, index: 0)
         encoder.setFragmentTexture(bound.plane0, index: 0)
         if let plane1 = bound.plane1 {
@@ -418,10 +434,8 @@ public final class MetalFrameRenderer {
         }
         do {
             let bound = try bind(pixelBuffer)
-            let source = CGSize(
-                width: CVPixelBufferGetWidth(pixelBuffer),
-                height: CVPixelBufferGetHeight(pixelBuffer)
-            )
+            let aspect = Self.displayAspect(pixelBuffer: pixelBuffer, desqueeze: parameters.desqueeze)
+            let source = CGSize(width: aspect, height: 1)
             let target = CGSize(width: view.drawableSize.width, height: view.drawableSize.height)
             encode(
                 bound, into: encoder,
@@ -475,6 +489,19 @@ public final class MetalFrameRenderer {
                 throw MetalFrameError.renderFailed("\(error)")
             }
         }
+    }
+
+    /// Aspect ratio the viewer should show for this frame: `out_w / out_h` from
+    /// `nuru-core`'s geometry when given, otherwise source aspect × desqueeze
+    /// factor with the keep crop applied.
+    static func displayAspect(pixelBuffer: CVPixelBuffer, desqueeze: DesqueezeParameters) -> Double {
+        if let out = desqueeze.outputAspect, out > 0 {
+            return out
+        }
+        let width = Double(CVPixelBufferGetWidth(pixelBuffer)) * Double(desqueeze.keepW)
+        let height = Double(CVPixelBufferGetHeight(pixelBuffer)) * Double(desqueeze.keepH)
+        guard width > 0, height > 0 else { return 16.0 / 9.0 }
+        return width * max(desqueeze.factor, 1.0) / height
     }
 
     static func aspectFit(source: CGSize, target: CGSize) -> MTLViewport {
@@ -534,12 +561,21 @@ public final class MetalFrameRenderer {
         float pad5;
     };
 
-    vertex VertexOut frame_vertex(uint vid [[vertex_id]]) {
+    struct VertexUniforms {
+        float keepX;
+        float keepY;
+        float keepW;
+        float keepH;
+    };
+
+    vertex VertexOut frame_vertex(uint vid [[vertex_id]],
+                                  constant VertexUniforms &v [[buffer(0)]]) {
         float2 pos[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
         float2 uv[3]  = { float2(0.0, 1.0),   float2(2.0, 1.0),  float2(0.0, -1.0) };
+        float2 base = uv[vid];
         VertexOut o;
         o.position = float4(pos[vid], 0.0, 1.0);
-        o.uv = uv[vid];
+        o.uv = float2(v.keepX + base.x * v.keepW, v.keepY + base.y * v.keepH);
         return o;
     }
 

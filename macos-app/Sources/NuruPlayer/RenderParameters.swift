@@ -46,10 +46,31 @@ public final class Lut3DTexture {
     }
 }
 
+/// Anamorphic desqueeze for the viewer. `factor` is the lens squeeze (1.0 =
+/// off, 1.01×–3.00× anamorphic); `keep*` is the normalised source crop from
+/// `nuru-core`'s desqueeze geometry; `outputAspect` is `out_w / out_h` from the
+/// same geometry. The renderer applies the keep crop in the vertex shader and
+/// the stretch in the viewport — zero re-encoding.
+public struct DesqueezeParameters: Equatable, Sendable {
+    public var factor: Double = 1.0
+    public var keepX: Float = 0
+    public var keepY: Float = 0
+    public var keepW: Float = 1
+    public var keepH: Float = 1
+    public var outputAspect: Double?
+
+    public init() {}
+
+    public var isActive: Bool {
+        factor > 1.0 || keepX != 0 || keepY != 0 || keepW != 1 || keepH != 1 || outputAspect != nil
+    }
+}
+
 /// Per-frame render inputs. Defaults show the raw decoded picture.
 public struct RenderParameters {
     public var grade = GradeSettings()
     public var lut: Lut3DTexture?
+    public var desqueeze = DesqueezeParameters()
 
     public init() {}
 

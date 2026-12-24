@@ -8,13 +8,14 @@ with the quick-start text. **Help → Nuru User Manual on GitHub** opens this ma
 
 ## Keyboard shortcuts
 
-Working today (Slice 2.2):
+Working today (Slice 2.3):
 
 | Keys | Action | Status |
 |---|---|---|
 | `Cmd + O` | Open clip | **Available** |
 | `Space` | Play / pause | **Available** |
 | `B` | A/B bypass: graded vs raw picture | **Available** |
+| `D` | Desqueeze 1.6× (Sirui Venus) on / off | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
 
 The rest are reserved and wired in later phases:
@@ -30,8 +31,7 @@ The rest are reserved and wired in later phases:
 | `Cmd + S` | Save `.pfilm` | 3 |
 | `Cmd + E` | Export | 5 |
 | `F` | Fit viewer to window | 2–3 |
-| `1` / `2` | A/B: graded vs as recorded (desqueeze) | 2.3 |
-| `D` | Toggle anamorphic desqueeze for selected clip | 2.3 |
+| `1` / `2` | A/B: graded vs as recorded (desqueeze) | later |
 
 ## The manual itself
 

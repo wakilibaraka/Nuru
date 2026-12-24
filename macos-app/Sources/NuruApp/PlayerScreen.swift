@@ -12,6 +12,11 @@ import UniformTypeIdentifiers
 struct PlayerScreen: View {
     @StateObject private var engine = VideoPlaybackEngine()
     @State private var dropTargeted = false
+    @State private var desqueezeFactor: Double = 1.0
+    private let quickFactors: [Double] =
+        (try? NuruCore.desqueezePresetFactors(lensCoverage: "full_frame"))
+        ?? [1.25, 1.33, 1.5, 1.6, 1.65, 1.8, 2.0]
+    private let lensPresets: [NuruCore.LensInfo] = NuruCore.desqueezePresets()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -100,6 +105,43 @@ struct PlayerScreen: View {
                     .disabled(engine.renderParameters.lut == nil && engine.renderParameters.grade.isNeutral)
             }
             .padding(.horizontal, 16)
+            HStack(spacing: 12) {
+                Text("Desqueeze")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Menu("Presets") {
+                    Button("Off (1.00×)") { setDesqueeze(1.0) }
+                    Divider()
+                    ForEach(quickFactors, id: \.self) { factor in
+                        Button(String(format: "%.2f×", factor)) { setDesqueeze(factor) }
+                    }
+                    Divider()
+                    ForEach(lensPresets, id: \.name) { lens in
+                        Button("\(lens.name) — \(String(format: "%.2f", lens.factor))×") {
+                            setDesqueeze(lens.factor)
+                        }
+                    }
+                }
+                .fixedSize()
+                Slider(
+                    value: Binding(
+                        get: { desqueezeFactor },
+                        set: { setDesqueeze($0) }
+                    ),
+                    in: 1.0...3.0,
+                    step: 0.01
+                )
+                .frame(width: 180)
+                Text(String(format: "%.2f×", desqueezeFactor))
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Button("D: 1.6× ↔ Off") {
+                    setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6)
+                }
+                .keyboardShortcut("d", modifiers: [])
+                Spacer()
+            }
+            .padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 16) {
                     gradeSlider("WB Temp", \.temperature, -100, 100)
@@ -184,6 +226,47 @@ struct PlayerScreen: View {
         engine.renderParameters.lut = lut
     }
 
+    private func setDesqueeze(_ factor: Double) {
+        let clean = factor <= 1.0
+            ? 1.0
+            : min(max(factor, NuruCore.desqueezeMinFactor()), NuruCore.desqueezeMaxFactor())
+        desqueezeFactor = clean
+        applyDesqueeze(factor: clean)
+    }
+
+    /// Ask nuru-core for the kept source rect and output shape, then hand it to
+    /// the Metal verb viewport/UV transform (no re-encode).
+    private func applyDesqueeze(factor: Double) {
+        let width = engine.stats.videoWidth
+        let height = engine.stats.videoHeight
+        guard factor > 1.0, width > 0, height > 0 else {
+            engine.renderParameters.desqueeze = DesqueezeParameters()
+            return
+        }
+        do {
+            let settings = NuruCore.DesqueezeSettings(
+                factor: factor,
+                direction: "stretch_width",
+                lensCoverage: "full_frame",
+                footageArea: "full_frame",
+                vignetteCrop: 0,
+                cropToAspect: nil
+            )
+            let geometry = try NuruCore.desqueezeGeometry(
+                srcW: UInt32(width), srcH: UInt32(height), settings: settings)
+            var desqueeze = DesqueezeParameters()
+            desqueeze.factor = factor
+            desqueeze.keepX = Float(geometry.keepX / Double(width))
+            desqueeze.keepY = Float(geometry.keepY / Double(height))
+            desqueeze.keepW = Float(geometry.keepW / Double(width))
+            desqueeze.keepH = Float(geometry.keepH / Double(height))
+            desqueeze.outputAspect = Double(geometry.outW) / Double(geometry.outH)
+            engine.renderParameters.desqueeze = desqueeze
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
     private var controls: some View {
         VStack(spacing: 6) {
             HStack(spacing: 12) {
@@ -255,6 +338,7 @@ struct PlayerScreen: View {
         Task {
             do {
                 try await engine.load(url: url)
+                applyDesqueeze(factor: desqueezeFactor)
             } catch {
                 engine.setError(error.localizedDescription)
             }

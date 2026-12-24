@@ -127,14 +127,59 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Gaps: desqueeze not in player yet (2.3); grade per viewer, not yet stored in
   `.pfilm` clips; style presets and chroma key not exposed in the GPU shader yet.
 
+## 2026-12-24 — Slice 2.3: Real-time anamorphic desqueeze
+
+- Commit: `feat(metal): add real-time anamorphic desqueeze transform`
+- Files: `core-rs/src/ffi.rs` (desqueeze presets, factors, geometry exports + test),
+  regenerated `NuruCore` bindings, `macos-app/Sources/NuruPlayer/{RenderParameters.swift,
+  MetalFrameRenderer.swift,Benchmark.swift}`, `macos-app/Sources/NuruApp/{PlayerScreen.swift,
+  QuickGuideView.swift}`, `macos-app/Sources/NuruBench/main.swift`,
+  `macos-app/Tests/NuruPlayerTests/PlaybackPipelineTests.swift`,
+  `scripts/playback-benchmark.sh`, `docs/manual/`, `README.md`.
+- Verified:
+  - `cargo test --manifest-path core-rs/Cargo.toml`: **111 passed, 0 failed**
+    (new test `desqueeze_presets_and_geometry`: Sirui Venus 1.6 preset present,
+    min 1.01 / max 3.00, Full Frame quick factors contain 1.6, Super 35 contain 1.35,
+    1920×1280 @ 1.6× → 3072×1280 with keep 0,0,1920,1280; 2.39 crop trims and
+    reshapes; bad direction / coverage rejected).
+  - `swift test --package-path macos-app`: **7 tests pass** (5 player + 2 core;
+    0 failures). `testAnamorphicDesqueezeGridBecomesSquare`: plays
+    `anamorphic_1.6x_squeezed_1920x1280.MOV`, geometry from `nuru-core`
+    (3072×1280, output aspect 2.400), renders raw and desqueezed frames into
+    offscreen Metal targets and measures grid-line spacing from luma profiles:
+    **stored 100×160 px → rendered 160×160 px, ratio 1.000** (tolerance ±3 px,
+    ±0.02), **43 frames, 0 dropped**, avg 3.04 ms debug render.
+  - `scripts/playback-benchmark.sh 10` + standalone anamorphic run (release, Apple M3):
+    - `anamorphic_1.6x_squeezed_1920x1280.MOV` with `--desqueeze 1.6`: 48/48 frames,
+      x420 10-bit, geometry "desqueeze 1.60x, keep 0,0,1,1, output aspect 2.400",
+      avg **2.17 ms** / max 4.97 ms (script run); standalone 5 s run: avg **1.93 ms** /
+      max 4.53 ms, **0 dropped**, **7.1 % CPU**, **35.8 MB RAM**.
+    - Regression runs unchanged: `P1011097.MP4` raw 2.96 ms, 0 dropped, 8.5 % CPU;
+      `S5II_4K_10bit_422.MOV` 2.93 ms, 0 dropped, 9.6 % CPU; graded `P1011097.MP4`
+      3.62 ms avg / 7.24 ms max, 0 dropped, 8.9 % CPU, 56.5 MB RAM.
+  - `./scripts/package-app.sh`: builds `macos-app/build/Nuru.app`,
+    `CFBundleIdentifier = baraka.nuru.id`.
+- Notes: desqueeze is a Metal vertex-shader UV keep-rect plus a viewport aspect-fit
+  (`out_w / out_h`); no pixel copy and no re-encode. UI: grade bar → Desqueeze row
+  with Presets menu (Full Frame quick factors + Sirui lens presets from `nuru-core`),
+  1.00×–3.00× slider, and **D** toggles 1.6× / Off. `nuru-bench --desqueeze 1.6`
+  computes the geometry through `nuru-core`.
+- Human needed: visual check of the running Nuru.app window (desqueeze control +
+  picture) before Phase 3.
+- Gaps: desqueeze UI uses Full Frame coverage, Stretch Width, no extra vignette or
+  delivery-aspect crop (core supports them; UI comes with clip lens settings in
+  Phase 3). Grade/desqueeze are viewer state, not yet stored in `.pfilm`.
+
 ---
 
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no
   Lumix `.MOV` original is on the phone yet.
-- Player has no anamorphic desqueeze yet (Slice 2.3).
-- Living User Manual is v0.3 and marks unbuilt features **Planned**.
+- Desqueeze UI currently exposes Full Frame coverage, Stretch Width, no extra
+  vignette crop or delivery-aspect crop; core supports them.
+- Grade and desqueeze are viewer state; not yet stored per clip in `.pfilm`.
+- Living User Manual is v0.4 and marks unbuilt features **Planned**.
 - Kioo sender side (`kioo_session_v1.json` export + Bonjour push) is not implemented in
   `kioo-lumix-monitor` yet; Slice 7.3 receiver will be tested with a local client first.
 
@@ -147,7 +192,8 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 | 2026-12-24 | 2.1 | H.264 4:2:2 10-bit playback (S5II_4K_10bit_422.MOV) | 95/95 frames, 0 dropped, 8.6% CPU, 5.10 ms avg, 49.5 MB RAM |
 | 2026-12-24 | 2.2 | 33³ V-Log LUT + grade parity GPU vs core CPU | max error 0.0031 (8-bit step 0.0039) |
 | 2026-12-24 | 2.2 | 4K10 playback with 33³ LUT + grade (target < 8 ms) | 3.61 ms avg, max 12.73 ms, 0 dropped, 10.2% CPU, 57.1 MB RAM |
-| — | 2.3 | Anamorphic 1.6× desqueeze geometry check | pending |
+| 2026-12-24 | 2.3 | Anamorphic 1.6× desqueeze grid geometry | stored 100×160 → rendered 160×160 px, ratio 1.000, 43 frames, 0 dropped |
+| 2026-12-24 | 2.3 | Anamorphic fixture playback with desqueeze 1.6× | 48/48 frames, 0 dropped, 7.1% CPU, 2.17 ms avg, 35.8 MB RAM |
 | — | 3.1 | Scrub latency (10+ clips) | pending |
 | — | 5.1 | 4K export speed (× realtime) | pending |
 | — | 7.4 | E2E Kioo → Nuru shoot workflow | pending |

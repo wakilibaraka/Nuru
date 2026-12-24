@@ -300,4 +300,162 @@ final class PlaybackPipelineTests: XCTestCase {
         }
         XCTAssertGreaterThan(difference, 0.05, "graded picture should differ from bypassed")
     }
+
+    // MARK: Slice 2.3 — anamorphic desqueeze geometry
+
+    private func lumaProfiles(_ target: MTLTexture) -> (cols: [Double], rows: [Double]) {
+        let width = target.width, height = target.height
+        let bytesPerRow = width * 4
+        var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
+        target.getBytes(
+            &pixels, bytesPerRow: bytesPerRow,
+            from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0
+        )
+        var colProfile = [Double](repeating: 0, count: width)
+        var rowProfile = [Double](repeating: 0, count: height)
+        let rowStride = 4, colStride = 4
+        var sampledRows = 0
+        for y in stride(from: 0, to: height, by: rowStride) {
+            sampledRows += 1
+            let base = y * bytesPerRow
+            for x in 0..<width {
+                let o = base + x * 4
+                let luma = 0.2126 * Double(pixels[o + 2])
+                    + 0.7152 * Double(pixels[o + 1])
+                    + 0.0722 * Double(pixels[o])
+                colProfile[x] += luma
+                if x % colStride == 0 {
+                    rowProfile[y] += luma
+                }
+            }
+        }
+        for x in 0..<width { colProfile[x] /= Double(sampledRows) }
+        let sampledCols = (width + colStride - 1) / colStride
+        for y in 0..<height { rowProfile[y] /= Double(sampledCols) }
+        return (colProfile, rowProfile)
+    }
+
+    /// Median distance between grid-line ridge peaks, filtered to 80…220 px.
+    private func gridSpacing(_ profile: [Double]) -> Double {
+        let n = profile.count
+        let offset = 8
+        var ridge = [Double](repeating: 0, count: n)
+        for i in 0..<n {
+            let lo = profile[max(0, i - offset)]
+            let hi = profile[min(n - 1, i + offset)]
+            ridge[i] = profile[i] - 0.5 * (lo + hi)
+        }
+        let peakValue = ridge.max() ?? 0
+        guard peakValue > 0 else { return 0 }
+        var peaks: [Int] = []
+        for i in 1..<(n - 1) where ridge[i] >= ridge[i - 1] && ridge[i] >= ridge[i + 1]
+            && ridge[i] > peakValue * 0.25 {
+            if let last = peaks.last, i - last <= 12 {
+                if ridge[i] > ridge[last] { peaks[peaks.count - 1] = i }
+            } else {
+                peaks.append(i)
+            }
+        }
+        let diffs = zip(peaks.dropFirst(), peaks).map { Double($0 - $1) }
+            .filter { $0 >= 80 && $0 <= 220 }
+            .sorted()
+        guard !diffs.isEmpty else { return 0 }
+        return diffs[diffs.count / 2]
+    }
+
+    @MainActor
+    func testAnamorphicDesqueezeGridBecomesSquare() throws {
+        let url = repoRoot().appendingPathComponent(
+            "test-media/synthetic/anamorphic_1.6x_squeezed_1920x1280.MOV")
+        try XCTSkipUnless(
+            FileManager.default.fileExists(atPath: url.path),
+            "no anamorphic fixture; run scripts/prepare-test-media.sh")
+
+        let engine = VideoPlaybackEngine()
+        let renderer = try XCTUnwrap(engine.renderer)
+        try engine.loadSync(url: url)
+        XCTAssertEqual(engine.stats.videoWidth, 1920)
+        XCTAssertEqual(engine.stats.videoHeight, 1280)
+
+        // Geometry from nuru-core: 1920x1280 @ 1.6x -> 3072x1280.
+        let settings = NuruCore.DesqueezeSettings(
+            factor: 1.6, direction: "stretch_width", lensCoverage: "full_frame",
+            footageArea: "full_frame", vignetteCrop: 0, cropToAspect: nil)
+        let geometry = try NuruCore.desqueezeGeometry(srcW: 1920, srcH: 1280, settings: settings)
+        XCTAssertEqual(geometry.outW, 3072)
+        XCTAssertEqual(geometry.outH, 1280)
+
+        var parameters = RenderParameters()
+        parameters.desqueeze.factor = 1.6
+        parameters.desqueeze.keepX = Float(geometry.keepX / 1920.0)
+        parameters.desqueeze.keepY = Float(geometry.keepY / 1280.0)
+        parameters.desqueeze.keepW = Float(geometry.keepW / 1920.0)
+        parameters.desqueeze.keepH = Float(geometry.keepH / 1280.0)
+        parameters.desqueeze.outputAspect = Double(geometry.outW) / Double(geometry.outH)
+        engine.renderParameters = parameters
+
+        let storedTarget = try renderer.makeOffscreenTexture(width: 1920, height: 1280)
+        let outTarget = try renderer.makeOffscreenTexture(width: 3072, height: 1280)
+
+        let readyDeadline = Date().addingTimeInterval(5.0)
+        while !engine.isReadyForPlayback && Date() < readyDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 120.0))
+        }
+
+        engine.play()
+        let start = Date()
+        var frames = 0
+        var checked = false
+        var storedSpacing: (cols: Double, rows: Double) = (0, 0)
+        var outSpacing: (cols: Double, rows: Double) = (0, 0)
+
+        while Date().timeIntervalSince(start) < 5.0 {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 240.0))
+            if let pixelBuffer = engine.copyCurrentPixelBuffer() {
+                frames += 1
+                let t0 = Date()
+                try renderer.render(
+                    pixelBuffer: pixelBuffer, into: outTarget, parameters: parameters, wait: true)
+                engine.noteRendered(ms: Date().timeIntervalSince(t0) * 1000.0)
+
+                if frames == 5 {
+                    var rawParameters = RenderParameters()
+                    try renderer.render(
+                        pixelBuffer: pixelBuffer, into: storedTarget,
+                        parameters: rawParameters, wait: true)
+                    let stored = lumaProfiles(storedTarget)
+                    storedSpacing = (gridSpacing(stored.cols), gridSpacing(stored.rows))
+                    let out = lumaProfiles(outTarget)
+                    outSpacing = (gridSpacing(out.cols), gridSpacing(out.rows))
+                    checked = true
+                }
+            }
+            engine.syncClock()
+            if engine.isAtEnd { break }
+            if frames > 0, engine.player.timeControlStatus == .paused,
+               Date().timeIntervalSince(start) > 0.4 {
+                break
+            }
+        }
+        engine.pause()
+        engine.refreshDroppedFrames()
+
+        print(String(
+            format: "Desqueeze test: frames=%d dropped=%d avgMs=%.2f stored=%.0fx%.0f out=%.0fx%.0f ratio=%.3f",
+            frames, engine.stats.droppedFrames, engine.stats.averageRenderMs,
+            storedSpacing.cols, storedSpacing.rows, outSpacing.cols, outSpacing.rows,
+            outSpacing.rows > 0 ? outSpacing.cols / outSpacing.rows : 0))
+
+        XCTAssertTrue(checked, "a frame was rendered and measured")
+        XCTAssertGreaterThan(frames, 20, "played the whole fixture")
+        XCTAssertEqual(engine.stats.droppedFrames, 0)
+
+        // Stored frame: 100 px wide x 160 px high grid cells.
+        XCTAssertEqual(storedSpacing.cols, 100, accuracy: 3)
+        XCTAssertEqual(storedSpacing.rows, 160, accuracy: 3)
+        // 1.6x viewport stretch: 160 x 160 cells -> 1:1 squares.
+        XCTAssertEqual(outSpacing.cols, 160, accuracy: 3)
+        XCTAssertEqual(outSpacing.rows, 160, accuracy: 3)
+        XCTAssertEqual(outSpacing.cols / max(outSpacing.rows, 1), 1.0, accuracy: 0.02)
+    }
 }

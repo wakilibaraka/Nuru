@@ -10,7 +10,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nuru Quick Guide")
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.2 (Slice 2.2: 10-bit playback + 3D LUT grade).")
+                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.2 (Slice 2.3: 10-bit playback + 3D LUT grade + anamorphic desqueeze).")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -34,9 +34,17 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
+                    Text("Anamorphic desqueeze").font(.headline)
+                    Text("Desqueeze row: pick a preset (Sirui lenses and 1.25×–2.00× quick factors) or drag the 1.00×–3.00× slider.")
+                    Text("D toggles 1.6× (Sirui Venus) on and off. The viewer widens the picture with a Metal viewport/UV transform; pixels are not re-encoded.")
+                }
+
+                Divider()
+
+                Group {
                     Text("Status in this build").font(.headline)
-                    Text("Works: zero-copy 10-bit playback, real-time 33³ 3D .cube LUT and grade in Metal, A/B bypass.")
-                    Text("Planned: anamorphic desqueeze (Slice 2.3), timeline, export, Kioo import.")
+                    Text("Works: zero-copy 10-bit playback, real-time 33³ 3D .cube LUT and grade in Metal, A/B bypass, anamorphic desqueeze 1.01×–3.00×.")
+                    Text("Planned: timeline, export, Kioo import (Phases 3–7).")
                 }
 
                 Divider()
@@ -46,6 +54,7 @@ struct QuickGuideView: View {
                     Text("⌘O  Open clip")
                     Text("Space  Play / Pause")
                     Text("B  A/B bypass (graded vs raw)")
+                    Text("D  Desqueeze 1.6× / Off")
                     Text("⌘?  Nuru Quick Guide")
                 }
 
@@ -70,7 +79,7 @@ struct AboutView: View {
                 .foregroundStyle(Color(red: 0.91, green: 0.64, blue: 0.24))
             Text("Nuru")
                 .font(.largeTitle.bold())
-            Text("Version 0.2 (Slice 2.2) · baraka.nuru.id")
+            Text("Version 0.2 (Slice 2.3) · baraka.nuru.id")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

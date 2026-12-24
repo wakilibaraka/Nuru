@@ -4,6 +4,7 @@
 //! Every call is synchronous and cheap; the Swift side runs it off the main
 //! thread when it touches files.
 
+use crate::desqueeze::{self, Coverage, Desqueeze, Direction};
 use crate::edit::{self, Scope};
 use crate::grade::{self, GradeParams};
 use crate::history::History;
@@ -462,6 +463,130 @@ pub fn grade_reference(
     Ok(out)
 }
 
+/// One named lens preset from `core-rs/src/desqueeze.rs` (Sirui anamorphics).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct LensInfo {
+    pub name: String,
+    pub factor: f64,
+    /// "full_frame" or "super35"
+    pub coverage: String,
+    pub vignette_crop: f64,
+}
+
+/// Desqueeze inputs for one clip. Direction: "stretch_width" or
+/// "squash_height". Coverage: "full_frame" or "super35".
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct DesqueezeSettings {
+    pub factor: f64,
+    pub direction: String,
+    pub lens_coverage: String,
+    pub footage_area: String,
+    pub vignette_crop: f64,
+    pub crop_to_aspect: Option<f64>,
+}
+
+/// Source rectangle kept (in source pixels) and the output shape after desqueeze.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct DesqueezeGeometry {
+    pub keep_x: f64,
+    pub keep_y: f64,
+    pub keep_w: f64,
+    pub keep_h: f64,
+    pub out_w: u32,
+    pub out_h: u32,
+}
+
+fn parse_direction(value: &str) -> Result<Direction, NuruError> {
+    match value {
+        "stretch_width" => Ok(Direction::StretchWidth),
+        "squash_height" => Ok(Direction::SquashHeight),
+        other => Err(err(format!("unknown desqueeze direction \"{other}\""))),
+    }
+}
+
+fn parse_coverage(value: &str) -> Result<Coverage, NuruError> {
+    match value {
+        "full_frame" => Ok(Coverage::FullFrame),
+        "super35" => Ok(Coverage::Super35),
+        other => Err(err(format!("unknown lens coverage \"{other}\""))),
+    }
+}
+
+fn coverage_label(coverage: Coverage) -> String {
+    match coverage {
+        Coverage::FullFrame => "full_frame".into(),
+        Coverage::Super35 => "super35".into(),
+    }
+}
+
+impl DesqueezeSettings {
+    fn to_core(&self) -> Result<Desqueeze, NuruError> {
+        Ok(Desqueeze {
+            factor: self.factor,
+            direction: parse_direction(&self.direction)?,
+            lens_coverage: parse_coverage(&self.lens_coverage)?,
+            footage_area: parse_coverage(&self.footage_area)?,
+            vignette_crop: self.vignette_crop,
+            crop_to_aspect: self.crop_to_aspect,
+            lens_name: None,
+        })
+    }
+}
+
+/// Lowest anamorphic factor the core supports (1.01×).
+#[uniffi::export]
+pub fn desqueeze_min_factor() -> f64 {
+    desqueeze::MIN_FACTOR
+}
+
+/// Highest anamorphic factor the core supports (3.00×).
+#[uniffi::export]
+pub fn desqueeze_max_factor() -> f64 {
+    desqueeze::MAX_FACTOR
+}
+
+/// Named anamorphic lens presets (Sirui family) from the core.
+#[uniffi::export]
+pub fn desqueeze_presets() -> Vec<LensInfo> {
+    desqueeze::known_lenses()
+        .into_iter()
+        .map(|lens| LensInfo {
+            name: lens.name,
+            factor: lens.factor,
+            coverage: coverage_label(lens.coverage),
+            vignette_crop: lens.vignette_crop,
+        })
+        .collect()
+}
+
+/// One-tap factor presets for a coverage ("full_frame" or "super35").
+#[uniffi::export]
+pub fn desqueeze_preset_factors(lens_coverage: String) -> Result<Vec<f64>, NuruError> {
+    Ok(desqueeze::preset_factors(parse_coverage(&lens_coverage)?).to_vec())
+}
+
+/// Geometry for one clip: kept source rect (pixels) and output width/height.
+/// The Metal viewer uses `keep_*` for its UV transform and `out_w/out_h` for its viewport.
+#[uniffi::export]
+pub fn desqueeze_geometry(
+    src_w: u32,
+    src_h: u32,
+    settings: DesqueezeSettings,
+) -> Result<DesqueezeGeometry, NuruError> {
+    if src_w == 0 || src_h == 0 {
+        return Err(err("source size must be positive"));
+    }
+    let geometry = settings.to_core()?.geometry(src_w, src_h);
+    Ok(DesqueezeGeometry {
+        keep_x: geometry.keep.x,
+        keep_y: geometry.keep.y,
+        keep_w: geometry.keep.w,
+        keep_h: geometry.keep.h,
+        out_w: geometry.out_w,
+        out_h: geometry.out_h,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -606,5 +731,52 @@ mod tests {
 
         assert!(load_lut("/no/such/lut.cube".into()).is_err());
         assert!(grade_reference(None, settings, vec![0.1, 0.2]).is_err());
+    }
+
+    #[test]
+    fn desqueeze_presets_and_geometry() {
+        let presets = desqueeze_presets();
+        assert!(presets
+            .iter()
+            .any(|l| l.name.contains("Sirui Venus") && (l.factor - 1.6).abs() < 1e-9));
+        assert_eq!(desqueeze_min_factor(), 1.01);
+        assert_eq!(desqueeze_max_factor(), 3.0);
+        let factors = desqueeze_preset_factors("full_frame".into()).unwrap();
+        assert!(factors.contains(&1.6));
+        assert!(desqueeze_preset_factors("square".into()).is_err());
+
+        let base = DesqueezeSettings {
+            factor: 1.6,
+            direction: "stretch_width".into(),
+            lens_coverage: "full_frame".into(),
+            footage_area: "full_frame".into(),
+            vignette_crop: 0.0,
+            crop_to_aspect: None,
+        };
+        let g = desqueeze_geometry(1920, 1280, base.clone()).unwrap();
+        assert_eq!((g.out_w, g.out_h), (3072, 1280));
+        assert_eq!((g.keep_x, g.keep_y, g.keep_w, g.keep_h), (0.0, 0.0, 1920.0, 1280.0));
+
+        let cropped = desqueeze_geometry(
+            1920,
+            1280,
+            DesqueezeSettings {
+                factor: 2.0,
+                crop_to_aspect: Some(2.39),
+                ..base.clone()
+            },
+        )
+        .unwrap();
+        assert!(cropped.keep_w < 1920.0 && cropped.keep_x > 0.0);
+        assert!((cropped.out_w as f64 / cropped.out_h as f64 - 2.39).abs() < 0.01);
+
+        let bad = DesqueezeSettings {
+            direction: "sideways".into(),
+            ..base
+        };
+        assert!(desqueeze_geometry(1920, 1280, bad).is_err());
+        assert!(desqueeze_preset_factors("super35".into())
+            .unwrap()
+            .contains(&1.35));
     }
 }

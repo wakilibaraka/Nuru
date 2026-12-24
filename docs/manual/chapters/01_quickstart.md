@@ -6,7 +6,7 @@ Nuru (Swahili for *light*) is a native macOS video editor made for footage from 
 **Lumix S5II / S5IIX**: 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate and
 anamorphic lenses. It also receives shoot data from the **Kioo** Android field monitor.
 
-## What works today (Slice 2.2)
+## What works today (Slice 2.3)
 
 | Part | Status | Where |
 |---|---|---|
@@ -16,7 +16,8 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 | macOS app shell (`baraka.nuru.id`), About Nuru, Help → Nuru Quick Guide | **Available** | `macos-app/Sources/NuruApp/` |
 | Zero-copy 10-bit player (AVFoundation → CVMetalTextureCache → Metal) | **Available** | `macos-app/Sources/NuruPlayer/` |
 | 3D LUT + colour grade in the player (A/B bypass, WB, exposure, shadows, highlights, contrast, saturation) | **Available** | `NuruPlayer` + grade bar |
-| Anamorphic desqueeze in the player | **Planned** — Slice 2.3 | — |
+| Desqueeze presets and geometry from `nuru-core` via UniFFI | **Available** | `core-rs/src/ffi.rs` |
+| Anamorphic desqueeze in the player (1.01×–3.00×, Sirui presets, real-time vertex/viewport, no re-encode) | **Available** | grade bar → Desqueeze |
 | Timeline, export, audio, captions, Kioo import | **Planned** — Phases 3–7 | — |
 
 ## Requirements

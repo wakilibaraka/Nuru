@@ -28,6 +28,7 @@ public struct PlaybackBenchmarkResult: Sendable {
     public let pixelFormatName: String
     public let isTenBit: Bool
     public let gradeSummary: String
+    public let geometrySummary: String
 
     public func report() -> String {
         let fps = sourceFps > 0 ? String(format: "%.3f", sourceFps) : "?"
@@ -38,6 +39,7 @@ public struct PlaybackBenchmarkResult: Sendable {
           played:          \(String(format: "%.2f", playedSeconds)) s
           output format:   \(pixelFormatName)  (10-bit: \(isTenBit ? "yes" : "no"))
           grade:           \(gradeSummary)
+          geometry:        \(geometrySummary)
           frames received: \(framesReceived)
           frames rendered: \(framesRendered)
           render avg/max:  \(String(format: "%.2f", averageRenderMs)) ms / \(String(format: "%.2f", maxRenderMs)) ms
@@ -140,7 +142,18 @@ public func runPlaybackBenchmark(
         peakRamMB: peakRAMMB(),
         pixelFormatName: engine.stats.pixelFormatName,
         isTenBit: engine.stats.isTenBit,
-        gradeSummary: describeGrade(parameters)
+        gradeSummary: describeGrade(parameters),
+        geometrySummary: describeGeometry(parameters)
+    )
+}
+
+private func describeGeometry(_ parameters: RenderParameters) -> String {
+    let d = parameters.desqueeze
+    guard d.isActive else { return "none (native pixels)" }
+    let aspect = d.outputAspect.map { String(format: "%.3f", $0) } ?? "derived"
+    return String(
+        format: "desqueeze %.2fx, keep x %.3f y %.3f w %.3f h %.3f, output aspect %@",
+        d.factor, d.keepX, d.keepY, d.keepW, d.keepH, aspect
     )
 }
 

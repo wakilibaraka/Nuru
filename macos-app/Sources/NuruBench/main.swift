@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
-// nuru-bench <video> [max-seconds] [--lut <cube>] [--grade]
+// nuru-bench <video> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]
 
+import AVFoundation
 import Foundation
 import NuruCore
 import NuruPlayer
 
 func usage() -> Never {
     FileHandle.standardError.write(Data(
-        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade]\n".utf8
+        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]\n".utf8
     ))
     exit(2)
 }
@@ -30,6 +31,7 @@ if let candidate = arguments.first, let parsed = Double(candidate) {
 
 var lutPath: String?
 var applyGrade = false
+var desqueezeFactor: Double?
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -39,6 +41,10 @@ while !arguments.isEmpty {
         lutPath = path
     case "--grade":
         applyGrade = true
+    case "--desqueeze":
+        guard let value = arguments.first, let factor = Double(value) else { usage() }
+        arguments.removeFirst()
+        desqueezeFactor = factor
     default:
         FileHandle.standardError.write(Data("unknown option: \(option)\n".utf8))
         usage()
@@ -46,6 +52,7 @@ while !arguments.isEmpty {
 }
 
 var parameters = RenderParameters()
+
 if let lutPath {
     do {
         let info = try loadLut(path: lutPath)
@@ -71,6 +78,40 @@ if applyGrade {
     parameters.grade.highlights = -10
     parameters.grade.contrast = 15
     parameters.grade.saturation = 8
+}
+
+if let desqueezeFactor, desqueezeFactor > 1.0 {
+    do {
+        let asset = AVURLAsset(url: url)
+        guard let track = asset.tracks(withMediaType: .video).first else {
+            print("no video track for desqueeze geometry")
+            exit(2)
+        }
+        let size = track.naturalSize
+        let sourceWidth = UInt32(size.width.rounded())
+        let sourceHeight = UInt32(size.height.rounded())
+        let factor = min(max(desqueezeFactor, desqueezeMinFactor()), desqueezeMaxFactor())
+        let settings = DesqueezeSettings(
+            factor: factor,
+            direction: "stretch_width",
+            lensCoverage: "full_frame",
+            footageArea: "full_frame",
+            vignetteCrop: 0,
+            cropToAspect: nil
+        )
+        let geometry = try desqueezeGeometry(srcW: sourceWidth, srcH: sourceHeight, settings: settings)
+        var desqueeze = DesqueezeParameters()
+        desqueeze.factor = factor
+        desqueeze.keepX = Float(geometry.keepX / Double(sourceWidth))
+        desqueeze.keepY = Float(geometry.keepY / Double(sourceHeight))
+        desqueeze.keepW = Float(geometry.keepW / Double(sourceWidth))
+        desqueeze.keepH = Float(geometry.keepH / Double(sourceHeight))
+        desqueeze.outputAspect = Double(geometry.outW) / Double(geometry.outH)
+        parameters.desqueeze = desqueeze
+    } catch {
+        print("desqueeze geometry failed: \(error.localizedDescription)")
+        exit(2)
+    }
 }
 
 do {
