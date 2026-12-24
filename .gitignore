@@ -16,3 +16,8 @@
 
 # core-rs build output
 /core-rs/target/
+
+# generated Swift bridge build output
+/macos-app/Frameworks/
+/macos-app/Sources/NuruCore/Generated/
+/macos-app/.build/

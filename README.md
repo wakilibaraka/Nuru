@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Core tests: 102 passing" src="https://img.shields.io/badge/core%20tests-102%20passing-1f9d55">
-  <img alt="Status: Phase 1" src="https://img.shields.io/badge/status-Phase%201%20in%20progress-3b82f6">
+  <img alt="Core tests: 109 passing" src="https://img.shields.io/badge/core%20tests-109%20passing-1f9d55">
+  <img alt="Status: Phase 1" src="https://img.shields.io/badge/status-Phase%201%20bridge%20ready-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -71,9 +71,19 @@ cd Nuru
 cargo test --manifest-path core-rs/Cargo.toml
 ```
 
-Expected: `102 passed; 0 failed`.
+Expected: `109 passed; 0 failed`.
 
-The macOS app is not in the repository yet; build and run instructions for it will be
+Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindings):
+
+```bash
+./scripts/build-rust-macos.sh
+swift test --package-path macos-app
+```
+
+The Swift test creates a `.pfilm` project, adds a clip, trims it, splits it, runs undo
+and redo, saves and reloads it. Expected: `Executed 2 tests, with 0 failures`.
+
+The macOS app UI is not in the repository yet; build and run instructions for it will be
 added with Phase 2. The upstream Linux sources in `src/` and the root `Cargo.toml` are
 kept for reference only and do not build on macOS.
 
@@ -83,7 +93,7 @@ kept for reference only and do not build on macOS.
 |---|---|---|
 | 0 | Audit, reuse check, workspace blueprint (`PORTING_PLAN.md`) | Done |
 | 1.1 | Pure Rust core extracted into `core-rs` (`nuru-core`) | Done — 102 tests pass |
-| 1.2 | UniFFI bridge + `scripts/build-rust-macos.sh` | Next |
+| 1.2 | Undo/redo in core, UniFFI bridge (`NuruCore`), `scripts/build-rust-macos.sh`, Swift test | Done — awaiting your test |
 | 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | Planned |
 | 3 | Native timeline, non-destructive edits, autosave | Planned |
 | 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |

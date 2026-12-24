@@ -1,0 +1,6 @@
+# UniFFI Swift config for nuru-core, passed with --config by
+# scripts/build-rust-macos.sh (global config format).
+[defaults.bindings.swift]
+module_name = "NuruCore"
+ffi_module_name = "NuruCoreFFI"
+ffi_module_filename = "NuruCoreFFI"
