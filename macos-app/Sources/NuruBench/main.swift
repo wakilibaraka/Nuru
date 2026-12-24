@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
-// nuru-bench <video> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]
+// nuru-bench <video> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]
 // nuru-bench <video> --timeline <clips> [--seeks <n>]
+// nuru-bench <video> --export <hevc|h264> <out-path> [--timeline <clips>] [--lut ...] [--grade] [--desqueeze ...] [--crop ...]
 
 import AVFoundation
 import Foundation
@@ -10,7 +11,7 @@ import NuruPlayer
 
 func usage() -> Never {
     FileHandle.standardError.write(Data(
-        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]\n       nuru-bench <video-file> --timeline <clips> [--seeks <n>]\n".utf8
+        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]\n       nuru-bench <video-file> --timeline <clips> [--seeks <n>]\n       nuru-bench <video-file> --export <hevc|h264> <out-path> [--timeline <clips>] [--lut <cube>] [--grade] [--desqueeze <factor>] [--crop <aspect>]\n".utf8
     ))
     exit(2)
 }
@@ -33,8 +34,11 @@ if let candidate = arguments.first, let parsed = Double(candidate) {
 var lutPath: String?
 var applyGrade = false
 var desqueezeFactor: Double?
+var cropAspect: Double?
 var timelineClips: Int?
 var seekCount = 12
+var exportCodecName: String?
+var exportPath: String?
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -48,6 +52,10 @@ while !arguments.isEmpty {
         guard let value = arguments.first, let factor = Double(value) else { usage() }
         arguments.removeFirst()
         desqueezeFactor = factor
+    case "--crop":
+        guard let value = arguments.first, let aspect = Double(value) else { usage() }
+        arguments.removeFirst()
+        cropAspect = aspect
     case "--timeline":
         guard let value = arguments.first, let count = Int(value), count > 0 else { usage() }
         arguments.removeFirst()
@@ -56,49 +64,135 @@ while !arguments.isEmpty {
         guard let value = arguments.first, let count = Int(value), count > 0 else { usage() }
         arguments.removeFirst()
         seekCount = count
+    case "--export":
+        guard let codec = arguments.first, let path = arguments.dropFirst().first else { usage() }
+        arguments.removeFirst()
+        arguments.removeFirst()
+        exportCodecName = codec
+        exportPath = path
     default:
         FileHandle.standardError.write(Data("unknown option: \(option)\n".utf8))
         usage()
     }
 }
 
+/// Build an N-clip timeline through nuru-core and map it to player clips.
+func timelineClipsFromProject(url: URL, count: Int) throws -> [TimelineClip] {
+    let asset = AVURLAsset(url: url)
+    guard let track = asset.tracks(withMediaType: .video).first else {
+        throw NSError(domain: "NuruBench", code: 2, userInfo: [NSLocalizedDescriptionKey: "no video track"])
+    }
+    let sourceDuration = CMTimeGetSeconds(asset.duration)
+    guard sourceDuration.isFinite, sourceDuration > 0.1 else {
+        throw NSError(domain: "NuruBench", code: 2, userInfo: [NSLocalizedDescriptionKey: "video is too short for a timeline"])
+    }
+    let size = track.naturalSize
+    let segment = min(0.5, sourceDuration / Double(count))
+    let hasAudio = !asset.tracks(withMediaType: .audio).isEmpty
+    let project = createProject(name: "Timeline bench")
+    for index in 0..<count {
+        let spec = ClipSpec(
+            path: url.path, track: .video, at: Double(index) * segment,
+            duration: segment, hasVideo: true, hasAudio: hasAudio,
+            srcWidth: UInt32(size.width.rounded()), srcHeight: UInt32(size.height.rounded()),
+            srcDuration: sourceDuration
+        )
+        _ = try project.addClip(spec: spec)
+    }
+    let info = project.timeline()
+    return info.clips.compactMap { clip in
+        guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
+        return TimelineClip(
+            id: clip.id, url: URL(fileURLWithPath: path),
+            start: clip.start, inpoint: clip.inpoint, duration: clip.duration
+        )
+    }
+}
+
+// Export benchmark: hardware export with grade/LUT/desqueeze/crop baked in.
+if let exportPath, let exportCodecName {
+    do {
+        guard exportCodecName == "hevc" || exportCodecName == "h264" else {
+            print("unknown export codec: \(exportCodecName) (use hevc or h264)")
+            exit(2)
+        }
+        let clips: [TimelineClip]
+        if let clipCount = timelineClips {
+            clips = try timelineClipsFromProject(url: url, count: clipCount)
+        } else {
+            let asset = AVURLAsset(url: url)
+            let duration = CMTimeGetSeconds(asset.duration)
+            guard duration.isFinite, duration > 0 else {
+                print("could not read video duration")
+                exit(2)
+            }
+            clips = [TimelineClip(id: 1, url: url, start: 0, inpoint: 0, duration: duration)]
+        }
+        var settings = ExportRenderSettings()
+        if applyGrade {
+            settings.grade.temperature = 15
+            settings.grade.tint = -5
+            settings.grade.exposure = 0.35
+            settings.grade.shadows = 12
+            settings.grade.highlights = -10
+            settings.grade.contrast = 15
+            settings.grade.saturation = 8
+        }
+        if let lutPath {
+            let info = try loadLut(path: lutPath)
+            settings.lut = LutUpload(
+                title: info.title, size: Int(info.size),
+                domainMin: info.domainMin, domainMax: info.domainMax, rgb: info.data
+            )
+        }
+        if let desqueezeFactor, desqueezeFactor > 1.0 {
+            let asset = AVURLAsset(url: url)
+            guard let track = asset.tracks(withMediaType: .video).first else {
+                print("no video track for desqueeze geometry")
+                exit(2)
+            }
+            let size = track.naturalSize
+            let sourceWidth = UInt32(size.width.rounded())
+            let sourceHeight = UInt32(size.height.rounded())
+            let factor = min(max(desqueezeFactor, desqueezeMinFactor()), desqueezeMaxFactor())
+            let geometrySettings = DesqueezeSettings(
+                factor: factor, direction: "stretch_width", lensCoverage: "full_frame",
+                footageArea: "full_frame", vignetteCrop: 0, cropToAspect: nil
+            )
+            let geometry = try desqueezeGeometry(
+                srcW: sourceWidth, srcH: sourceHeight, settings: geometrySettings)
+            var desqueeze = DesqueezeParameters()
+            desqueeze.factor = factor
+            desqueeze.keepX = Float(geometry.keepX / Double(sourceWidth))
+            desqueeze.keepY = Float(geometry.keepY / Double(sourceHeight))
+            desqueeze.keepW = Float(geometry.keepW / Double(sourceWidth))
+            desqueeze.keepH = Float(geometry.keepH / Double(sourceHeight))
+            desqueeze.outputAspect = Double(geometry.outW) / Double(geometry.outH)
+            settings.desqueeze = desqueeze
+        }
+        settings.crop = CropParameters(aspect: cropAspect)
+        let request = ExportRequest(
+            clips: clips,
+            codec: exportCodecName == "hevc" ? .hevc10MOV : .h264MP4,
+            settings: settings,
+            outputURL: URL(fileURLWithPath: exportPath)
+        )
+        let result = try runExport(request)
+        print(result.report())
+    } catch {
+        print("export failed: \(error.localizedDescription)")
+        exit(1)
+    }
+    exit(0)
+}
+
 // Timeline scrub benchmark: build the project with nuru-core, then play and
 // scrub the clip list through the same engine the app uses.
 if let clipCount = timelineClips {
     do {
-        let asset = AVURLAsset(url: url)
-        guard let track = asset.tracks(withMediaType: .video).first else {
-            print("no video track: \(url.lastPathComponent)")
-            exit(2)
-        }
-        let sourceDuration = CMTimeGetSeconds(asset.duration)
-        let size = track.naturalSize
-        let width = UInt32(size.width.rounded())
-        let height = UInt32(size.height.rounded())
-        guard sourceDuration.isFinite, sourceDuration > 0.1 else {
-            print("video is too short for a timeline")
-            exit(2)
-        }
-        let segment = min(0.5, sourceDuration / Double(clipCount))
-        let hasAudio = !asset.tracks(withMediaType: .audio).isEmpty
-        let project = createProject(name: "Timeline bench")
-        for index in 0..<clipCount {
-            let spec = ClipSpec(
-                path: url.path, track: .video, at: Double(index) * segment,
-                duration: segment, hasVideo: true, hasAudio: hasAudio,
-                srcWidth: width, srcHeight: height, srcDuration: sourceDuration
-            )
-            _ = try project.addClip(spec: spec)
-        }
-        let info = project.timeline()
-        let clips: [TimelineClip] = info.clips.compactMap { clip in
-            guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
-            return TimelineClip(
-                id: clip.id, url: URL(fileURLWithPath: path),
-                start: clip.start, inpoint: clip.inpoint, duration: clip.duration
-            )
-        }
-        let span = max(info.duration - 0.1, 0.05)
+        let clips = try timelineClipsFromProject(url: url, count: clipCount)
+        let duration = clips.map { $0.start + $0.duration }.max() ?? 0
+        let span = max(duration - 0.1, 0.05)
         let positions = (0..<seekCount).map {
             (Double($0) + 0.5) / Double(seekCount) * span
         }
@@ -179,6 +273,7 @@ if let desqueezeFactor, desqueezeFactor > 1.0 {
         exit(2)
     }
 }
+parameters.crop = CropParameters(aspect: cropAspect)
 
 do {
     let result = try MainActor.assumeIsolated {

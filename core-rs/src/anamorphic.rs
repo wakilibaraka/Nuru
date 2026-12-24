@@ -214,6 +214,7 @@ mod tests {
             volume: 1.0,
             muted: false,
             fx: Default::default(),
+            rename: None,
         }
     }
 

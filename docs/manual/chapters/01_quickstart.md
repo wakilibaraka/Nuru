@@ -6,7 +6,7 @@ Nuru (Swahili for *light*) is a native macOS video editor made for footage from 
 **Lumix S5II / S5IIX**: 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate and
 anamorphic lenses. It also receives shoot data from the **Kioo** Android field monitor.
 
-## What works today (Slice 3.1)
+## What works today (Slices 3.2 + 5.1)
 
 | Part | Status | Where |
 |---|---|---|
@@ -18,8 +18,11 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 | 3D LUT + colour grade in the player (A/B bypass, WB, exposure, shadows, highlights, contrast, saturation) | **Available** | `NuruPlayer` + grade bar |
 | Desqueeze presets and geometry from `nuru-core` via UniFFI | **Available** | `core-rs/src/ffi.rs` |
 | Anamorphic desqueeze in the player (1.01×–3.00×, Sirui presets, real-time vertex/viewport, no re-encode) | **Available** | grade bar → Desqueeze |
-| Native timeline playback: multi-clip video track, playhead scrub, Split (`S`), Undo / Redo | **Available** | Timeline bar |
-| Timeline trim / drag / delete / reorder, autosave, audio, export, captions, Kioo import | **Planned** — Phases 3–7 | — |
+| Native timeline playback: multi-clip video track, playhead scrub, frame step, Split, Undo / Redo | **Available** | Timeline bar |
+| Quick edits: select clip, rename (double-click), Trim In (`Q`), Trim Out (`W`), ripple Delete (⌫) | **Available** | Timeline bar + `nuru-core` |
+| Crop presets: 16:9, 9:16, 1:1, 4:5, 4:3, 2.39:1, 2.76:1 (viewer + export) | **Available** | grade bar → Crop |
+| Hardware export (⌘E): HEVC 10-bit MOV or H.264 MP4, grade/LUT/desqueeze/crop baked, AAC audio | **Available** | Export sheet + `scripts/export-benchmark.sh` |
+| Timeline drag / trim handles / reorder, autosave, `.pfilm` save/open UI, audio tracks, captions, Kioo import | **Planned** — Phases 3–7 | — |
 
 ## Requirements
 

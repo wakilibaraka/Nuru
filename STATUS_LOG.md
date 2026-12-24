@@ -207,19 +207,76 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   clip's natural size; grade and desqueeze are viewer-wide, not per clip; no
   audio tracks in playback yet.
 
+## 2026-12-24 — Slices 3.2 + 5.1: Timeline quick edits + hardware export
+
+- Commit: `feat(export): add hardware HEVC/H.264 export and quick timeline edits`
+- Files: `core-rs/src/{project.rs,edit.rs,ffi.rs}` (`Clip.rename`, FFI rename / ripple
+  delete / trim-to-playhead), regenerated `NuruCore` bindings,
+  `macos-app/Sources/NuruPlayer/{RenderParameters.swift,MetalFrameRenderer.swift,
+  VideoExporter.swift,VideoPlaybackEngine.swift,Benchmark.swift}`,
+  `macos-app/Sources/NuruApp/{PlayerScreen.swift,QuickGuideView.swift}`,
+  `macos-app/Sources/NuruBench/main.swift`, `macos-app/Tests/NuruPlayerTests/
+  {PlaybackPipelineTests.swift,TimelinePlaybackTests.swift,ExportTests.swift}`,
+  `scripts/export-benchmark.sh`, `docs/manual/`, `PORTING_PLAN.md`, `README.md`.
+- Verified:
+  - `cargo test --manifest-path core-rs/Cargo.toml`: **112 passed, 0 failed**
+    (new `rename_trim_delete_quick_edits`: rename + blank clears name; trim head
+    moves in-point and ripples later clip; trim tail ripples; ripple delete; undo
+    restores; bad trims / missing id rejected).
+  - `swift test --package-path macos-app`: **11 tests pass** (9 player + 2 core),
+    0 failures:
+    - `testCropGeometryAndExportTargets`: 4:3 → 1:1 crop keeps x=0.125 w=0.75
+      aspect 1.0; cropped render cuts red side bars; renders into 32BGRA and
+      64RGBAHalf CVPixelBuffer targets; output size 3840×2560 → 16:9 = 3840×2160.
+    - `testTimelinePlaysTwelveClipsAndScrubs`: adds rename, trim in/out, ripple
+      delete and undo through `NuruCore` (12 clips restored after undo).
+    - `testExportBakesDesqueezeCropAndKeepsTenBit`: anamorphic fixture 1.0 s at
+      1.6× + 1:1 crop exported to H.264 MP4 (1280×1280, 24 frames, decoded grid
+      **159×160 px** → 1:1) and HEVC MOV (**10 bits per component**, Main 10).
+    - `testExportBakesGradeAndIncludesAudio`: +1.5 EV export mean luma **76.6** vs
+      bypass **49.1**; AAC stereo audio track written.
+  - `scripts/export-benchmark.sh` (release, Apple M3, `P1011097.MP4` 4.80 s
+    3840×2560, 33³ V-Log LUT + grade baked in, source AAC audio):
+    - HEVC 10-bit MOV: **12.7 MB**, 120 frames, audio AAC stereo 48 kHz,
+      **2.86 s = 1.68× realtime**; ffprobe `hevc,Main 10,3840,2560,yuv420p10le`.
+    - H.264 MP4: **22.0 MB**, 120 frames, audio AAC stereo 48 kHz, **2.80 s =
+      1.71× realtime**; ffprobe `h264,High,3840,2560,yuv420p`.
+    - Gate > 1.5× realtime passed for both.
+  - `./scripts/package-app.sh`: builds `macos-app/build/Nuru.app` (`baraka.nuru.id`).
+- Notes: HEVC 10-bit export renders Metal into 64RGBAHalf IOSurface pixel buffers
+  (AVAssetWriter + VideoToolbox converts to HEVC Main 10); H.264 exports use 32BGRA.
+  Audio uses its own AVAssetReader and a second thread because AVAssetWriter
+  interleaves inputs (a video-first pass stalled on 4K with sound); video output is
+  still 10-bit x420 decoded and graded in Metal. Crop is a centred aspect crop
+  combined with the desqueeze keep rect in the vertex shader/viewport. Quick cut
+  ops use core ripple trim/delete. Rename stored in `Clip.rename` (serde default,
+  old `.pfilm` files still load). Timecode now uses the timeline fps.
+- Human needed: visual check of crop, clip selection/rename sheet, cut buttons and
+  the export sheet/progress on screen.
+- Gaps: timeline is video track only; drag move, trim handles, reorder, copy/paste,
+  autosave and `.pfilm` save/open UI not built yet. Crop has aspect presets only
+  (no freehand edges). Export assumes a gapless video track (gaps are skipped, not
+  black-filled); speed ramps, transitions and titles are not in export; ProRes and
+  extra formats are not built. Grade/LUT/desqueeze/crop are viewer-wide, not saved
+  per clip in `.pfilm`.
+
 ---
 
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no
   Lumix `.MOV` original is on the phone yet.
-- Timeline is Slice 3.1: video track only, with play, scrub, split, undo/redo.
-  Trim handles, drag move, delete, reorder, autosave and `.pfilm` open/save UI are
-  next. Clips with mixed frame sizes play at the first clip's natural size.
+- Timeline is Slices 3.1–3.2: video track only; play, scrub, frame step, split,
+  trim in/out, ripple delete, rename, undo/redo. Drag move, trim handles, reorder,
+  copy/paste, autosave and `.pfilm` save/open UI are next. Mixed frame sizes use
+  the first clip's natural size.
+- Crop is a centred aspect crop (presets), not freehand crop edges.
+- Export skips gaps, has no ProRes/extra formats, and covers the video track + raw
+  source audio (no mixer, speed ramps, transitions or titles).
 - Desqueeze UI currently exposes Full Frame coverage, Stretch Width, no extra
   vignette crop or delivery-aspect crop; core supports them.
-- Grade and desqueeze are viewer state; not yet stored per clip in `.pfilm`.
-- Living User Manual is v0.5 and marks unbuilt features **Planned**.
+- Grade, desqueeze and crop are viewer state; not stored per clip in `.pfilm`.
+- Living User Manual is v0.6 and marks unbuilt features **Planned**.
 - Kioo sender side (`kioo_session_v1.json` export + Bonjour push) is not implemented in
   `kioo-lumix-monitor` yet; Slice 7.3 receiver will be tested with a local client first.
 
@@ -236,5 +293,9 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 | 2026-12-24 | 2.3 | Anamorphic fixture playback with desqueeze 1.6× | 48/48 frames, 0 dropped, 7.1% CPU, 2.17 ms avg, 35.8 MB RAM |
 | 2026-12-24 | 3.1 | 12-clip timeline playback (P1011097.MP4, 4.80 s) | 118/118 frames, x420 10-bit, 0 dropped, 7.4% CPU, 48.6 MB RAM |
 | 2026-12-24 | 3.1 | Scrub latency (12 clips, 12 seeks) | avg 19.0 ms, p95 / max 42.3 ms; test: avg 11.7 ms, 0 dropped, split+undo pass |
+| 2026-12-24 | 3.2 | Crop 4:3 → 1:1 geometry + rename/trim/ripple delete | keep x=0.125 w=0.75 aspect 1.0; all edits undoable |
+| 2026-12-24 | 5.1 | Export 4K10 4.80 s with 33³ LUT + grade, HEVC 10-bit MOV (gate > 1.5×) | 12.7 MB, 120 frames, AAC stereo, 2.86 s = **1.68× realtime** (Main 10 yuv420p10le) |
+| 2026-12-24 | 5.1 | Export 4K10 4.80 s with 33³ LUT + grade, H.264 MP4 | 22.0 MB, 120 frames, AAC stereo, 2.80 s = **1.71× realtime** (High yuv420p) |
+| 2026-12-24 | 5.1 | Baked desqueeze 1.6× + 1:1 crop export check | H.264 1280×1280, grid 159×160 px; HEVC Main 10 (10 bits/component) |
 | — | 5.1 | 4K export speed (× realtime) | pending |
 | — | 7.4 | E2E Kioo → Nuru shoot workflow | pending |

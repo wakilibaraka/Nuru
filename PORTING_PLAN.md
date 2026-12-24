@@ -364,6 +364,41 @@ Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
 
 ---
 
+## 8. Added features — Slices 3.2 + 5.1 (2026-12-24)
+
+These go beyond the original Phase 0 blueprint and are now part of the plan.
+
+### Slice 3.2 — Timeline quick edits (cut, crop, rename, small UI wins)
+- Core (`core-rs`): `Clip.rename` (optional, serde default, shows on `Clip::name`),
+  FFI `rename_clip`, `delete_clip` (ripple delete), `trim_clip_start_to`,
+  `trim_clip_end_to` (ripple trims to the playhead). All are undoable.
+- Viewer: `CropParameters` (centred aspect crop combined with the desqueeze keep
+  rect in `MetalFrameRenderer.frameGeometry`); Crop menu with Off, 16:9, 9:16,
+  1:1, 4:5, 4:3, 2.39:1, 2.76:1.
+- Timeline UI: click to select, double-click / Rename… sheet, Split (S), Trim In (Q),
+  Trim Out (W), Delete (⌫), right-click menu.
+- Small wins: frame step `←` / `→`, Home / End, frame-rate-aware timecode, clip
+  highlight, clip count in the stats line, multi-file Add Clip.
+- Planned next: drag to move, trim handles, reorder, copy/paste, autosave, `.pfilm`
+  save/open UI, freehand crop edges.
+
+### Slice 5.1 — Hardware export (AVAssetWriter + VideoToolbox)
+- `VideoExporter.swift` (`runExport`, `ExportController`): `AVAssetReader` decodes
+  10-bit frames; Metal bakes grade, LUT, desqueeze and crop; `AVAssetWriter` +
+  VideoToolbox encodes:
+  - **MOV · HEVC 10-bit** (Main 10, yuv420p10le): Metal renders into 64RGBAHalf
+    IOSurface pixel buffers, encoder writes 10-bit HEVC.
+  - **MP4 · H.264 High 8-bit** (yuv420p): Metal renders into 32BGRA pixel buffers.
+  - Output size follows first-clip source × desqueeze × crop; BT.709 colour tags;
+    bitrate ≈ 0.09 bpp (HEVC) / 0.18 bpp (H.264), clamped 6–160 Mbit/s.
+  - Source audio is exported as AAC stereo 48 kHz; video and audio are fed on
+    separate threads so the writer can interleave its inputs.
+- UI: Export… (⌘E) sheet with codec choice, output size, progress and result summary.
+- Benchmark gate: 4K open-gate export faster than 1.5× realtime (measured 1.68×
+  HEVC 10-bit, 1.71× H.264 on Apple M3 with LUT + grade baked in).
+- Planned next: ProRes and extra formats (via ffmpeg fallback), resolution presets,
+  export range / selection only, black-fill for gaps, per-clip grades and audio mix.
+
 ## Phase 0 checklist
 
 - [x] Upstream cloned and audited (fork of `The-Cate-Tech/phosphor-film`, commit `d110846`)
@@ -384,4 +419,7 @@ Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
 | 2.1 | Zero-copy VideoToolbox → Metal 10-bit player + app shell | `ea25d71` |
 | 2.2 | Real-time 3D `.cube` LUT + colour grade (GPU parity 0.0031) | `626fdb8` |
 | 2.3 | Anamorphic desqueeze, vertex/viewport, 160×160 grid check | `eeb885a` |
-| 3.1 | Native timeline: multi-clip playback, scrub, split, undo/redo | this commit |
+| 3.1 | Native timeline: multi-clip playback, scrub, split, undo/redo | `668c0be` |
+| 3.2 | Quick edits: rename, trim in/out, ripple delete, crop presets, frame step | this commit |
+| 5.1 | Hardware export: HEVC 10-bit MOV / H.264 MP4, AAC audio, edits baked | this commit |
+

@@ -301,6 +301,88 @@ final class PlaybackPipelineTests: XCTestCase {
         XCTAssertGreaterThan(difference, 0.05, "graded picture should differ from bypassed")
     }
 
+    // MARK: Slice 3.2 + 5.1 — crop geometry and export pixel-buffer targets
+
+    func testCropGeometryAndExportTargets() throws {
+        let renderer = try MetalFrameRenderer()
+        let width = 160, height = 120
+        let buffer = try makePixelBuffer(width: width, height: height, format: kCVPixelFormatType_32BGRA)
+        CVPixelBufferLockBaseAddress(buffer, [])
+        let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        let bytes = base.assumingMemoryBound(to: UInt8.self)
+        for y in 0..<height {
+            for x in 0..<width {
+                let offset = y * stride + x * 4
+                let redEdge = x < 20 || x >= width - 20
+                bytes[offset] = 20          // B
+                bytes[offset + 1] = redEdge ? 20 : 200  // G
+                bytes[offset + 2] = redEdge ? 220 : 20  // R
+                bytes[offset + 3] = 255
+            }
+        }
+        CVPixelBufferUnlockBaseAddress(buffer, [])
+
+        // 4:3 source cropped to 1:1 keeps the centre 120 px, aspect 1.0.
+        var parameters = RenderParameters()
+        parameters.crop = CropParameters(aspect: 1.0)
+        let geometry = MetalFrameRenderer.frameGeometry(pixelBuffer: buffer, parameters: parameters)
+        XCTAssertEqual(geometry.aspect, 1.0, accuracy: 1e-6)
+        XCTAssertEqual(Double(geometry.keepX), 0.125, accuracy: 1e-5)
+        XCTAssertEqual(Double(geometry.keepW), 0.75, accuracy: 1e-5)
+        XCTAssertEqual(Double(geometry.keepY), 0.0, accuracy: 1e-5)
+        XCTAssertEqual(Double(geometry.keepH), 1.0, accuracy: 1e-5)
+
+        // Cropped render: the red side bars are cut, so the left edge is green.
+        let croppedTarget = try renderer.makeOffscreenTexture(width: 120, height: 120)
+        try renderer.render(pixelBuffer: buffer, into: croppedTarget, parameters: parameters, wait: true)
+        var edge = [UInt8](repeating: 0, count: 4)
+        croppedTarget.getBytes(
+            &edge, bytesPerRow: croppedTarget.width * 4,
+            from: MTLRegionMake2D(2, 60, 1, 1), mipmapLevel: 0
+        )
+        XCTAssertGreaterThan(edge[1], 150, "cropped left edge is green")
+        XCTAssertLessThan(edge[2], 80)
+
+        // Uncropped render shows the red bar at the same edge.
+        let fullTarget = try renderer.makeOffscreenTexture(width: 120, height: 120)
+        try renderer.render(pixelBuffer: buffer, into: fullTarget, parameters: RenderParameters(), wait: true)
+        fullTarget.getBytes(
+            &edge, bytesPerRow: fullTarget.width * 4,
+            from: MTLRegionMake2D(2, 60, 1, 1), mipmapLevel: 0
+        )
+        XCTAssertGreaterThan(edge[2], 150, "uncropped left edge is red")
+        XCTAssertLessThan(edge[1], 80)
+
+        // Export targets: 32BGRA (H.264) and 64RGBAHalf (HEVC 10-bit).
+        let bgraTarget = try makePixelBuffer(width: 64, height: 64, format: kCVPixelFormatType_32BGRA)
+        try renderer.render(pixelBuffer: buffer, into: bgraTarget, parameters: RenderParameters(), wait: true)
+        CVPixelBufferLockBaseAddress(bgraTarget, [])
+        let bgraBase = try XCTUnwrap(CVPixelBufferGetBaseAddress(bgraTarget))
+        let bgraStride = CVPixelBufferGetBytesPerRow(bgraTarget)
+        let center = bgraBase.assumingMemoryBound(to: UInt8.self).advanced(by: 32 * bgraStride + 32 * 4)
+        XCTAssertGreaterThan(center[1], 150, "BGRA export target holds the picture")
+        CVPixelBufferUnlockBaseAddress(bgraTarget, [])
+
+        let halfTarget = try makePixelBuffer(width: 64, height: 64, format: kCVPixelFormatType_64RGBAHalf)
+        try renderer.render(pixelBuffer: buffer, into: halfTarget, parameters: RenderParameters(), wait: true)
+        CVPixelBufferLockBaseAddress(halfTarget, [])
+        let halfBase = try XCTUnwrap(CVPixelBufferGetBaseAddress(halfTarget))
+        let halfStride = CVPixelBufferGetBytesPerRow(halfTarget) / MemoryLayout<Float16>.size
+        let pixel = halfBase.assumingMemoryBound(to: Float16.self).advanced(by: 32 * halfStride + 32 * 4)
+        XCTAssertGreaterThan(Float(pixel[1]), 0.5, "RGBA16F export target holds green")
+        XCTAssertLessThan(Float(pixel[0]), 0.25)
+        CVPixelBufferUnlockBaseAddress(halfTarget, [])
+
+        // Export size helper: 3:2 source cropped to 16:9 -> 3840x2160.
+        let size = ExportGeometry.outputSize(
+            sourceWidth: 3840, sourceHeight: 2560,
+            desqueeze: DesqueezeParameters(), crop: CropParameters(aspect: 16.0 / 9.0)
+        )
+        XCTAssertEqual(size.width, 3840)
+        XCTAssertEqual(size.height, 2160)
+    }
+
     // MARK: Slice 2.3 — anamorphic desqueeze geometry
 
     private func lumaProfiles(_ target: MTLTexture) -> (cols: [Double], rows: [Double]) {

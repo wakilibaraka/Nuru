@@ -379,6 +379,64 @@ impl ProjectHandle {
             .find(id)
             .map(|(track, c)| clip_info(track, c))
     }
+
+    /// Rename a clip. None or blank clears the custom name back to the file name.
+    pub fn rename_clip(&self, id: u64, name: Option<String>) -> Result<ClipInfo, NuruError> {
+        self.mutate(|p| {
+            let (track, c) = p
+                .find_mut(id)
+                .ok_or_else(|| err(format!("no clip with id {id}")))?;
+            c.rename = name
+                .map(|n| n.trim().to_string())
+                .filter(|n| !n.is_empty());
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Ripple-delete a clip: remove it and close the gap for later material.
+    pub fn delete_clip(&self, id: u64) -> Result<(), NuruError> {
+        self.mutate(|p| {
+            let (_, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            let (start, end) = (c.start, c.end());
+            edit::delete_range(p, start, end, Scope::All);
+            Ok(())
+        })
+    }
+
+    /// Cut the head of a clip at timeline time `at` (ripple on the video track):
+    /// the clip keeps its timeline spot and plays from `at`, later clips move left.
+    pub fn trim_clip_start_to(&self, id: u64, at: f64) -> Result<ClipInfo, NuruError> {
+        if !at.is_finite() {
+            return Err(err("that isn't a time"));
+        }
+        self.mutate(|p| {
+            let (_, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            if at <= c.start + MIN_LEN || at >= c.end() - MIN_LEN {
+                return Err(err("the trim point must be inside the clip"));
+            }
+            let by = at - c.start;
+            edit::trim_start(p, id, by).map_err(|e| err(e))?;
+            let (track, c) = p.find(id).expect("clip was found above");
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Cut the tail of a clip at timeline time `at` (ripple on the video track).
+    pub fn trim_clip_end_to(&self, id: u64, at: f64) -> Result<ClipInfo, NuruError> {
+        if !at.is_finite() {
+            return Err(err("that isn't a time"));
+        }
+        self.mutate(|p| {
+            let (_, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            let new_len = at - c.start;
+            if new_len < MIN_LEN || at > c.end() + 1e-6 {
+                return Err(err("the trim point must be inside the clip"));
+            }
+            edit::set_duration(p, id, new_len).map_err(|e| err(e))?;
+            let (track, c) = p.find(id).expect("clip was found above");
+            Ok(clip_info(track, c))
+        })
+    }
 }
 
 /// A loaded 3D LUT for the Metal renderer.
@@ -731,6 +789,51 @@ mod tests {
 
         assert!(load_lut("/no/such/lut.cube".into()).is_err());
         assert!(grade_reference(None, settings, vec![0.1, 0.2]).is_err());
+    }
+
+    #[test]
+    fn rename_trim_delete_quick_edits() {
+        let h = create_project("Edits".into());
+        let a = h.add_clip(spec()).unwrap();
+        let mut second = spec();
+        second.at = 10.0;
+        second.duration = 8.0;
+        let b = h.add_clip(second).unwrap();
+        assert_eq!(h.timeline().clips.len(), 2);
+
+        let renamed = h.rename_clip(a, Some("  Opening shot  ".into())).unwrap();
+        assert_eq!(renamed.name, "Opening shot");
+        assert_eq!(h.clip(a).unwrap().name, "Opening shot");
+        assert_eq!(h.rename_clip(a, Some("   ".into())).unwrap().name, "S01A-T01.mov");
+
+        // Trim head at 2s: clip keeps start 0, in-point 2, later clip ripples left.
+        let cut = h.trim_clip_start_to(a, 2.0).unwrap();
+        assert!((cut.inpoint - 2.0).abs() < 1e-6);
+        assert!((cut.duration - 8.0).abs() < 1e-6);
+        assert!((cut.start - 0.0).abs() < 1e-6);
+        assert!((h.clip(b).unwrap().start - 8.0).abs() < 1e-6);
+        assert!(h.undo());
+        assert!((h.clip(b).unwrap().start - 10.0).abs() < 1e-6);
+        assert!(h.trim_clip_start_to(a, 0.0).is_err());
+
+        // Trim tail at 6s: clip ends at 6, later clip moves to 6.
+        let cut = h.trim_clip_end_to(a, 6.0).unwrap();
+        assert!((cut.duration - 6.0).abs() < 1e-6);
+        assert!((h.clip(b).unwrap().start - 6.0).abs() < 1e-6);
+        assert!(h.trim_clip_end_to(a, 50.0).is_err());
+        assert!(h.undo());
+        assert!((h.clip(b).unwrap().start - 10.0).abs() < 1e-6);
+
+        // Ripple delete: one clip left at 0; undo restores both.
+        h.delete_clip(a).unwrap();
+        let left = h.timeline();
+        assert_eq!(left.clips.len(), 1);
+        assert_eq!(left.clips[0].id, b);
+        assert!((left.clips[0].start - 0.0).abs() < 1e-6);
+        assert!(h.can_undo());
+        assert!(h.undo());
+        assert_eq!(h.timeline().clips.len(), 2);
+        assert!(h.delete_clip(9999).is_err());
     }
 
     #[test]

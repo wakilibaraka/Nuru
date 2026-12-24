@@ -80,6 +80,9 @@ pub struct Clip {
     pub muted: bool,
     #[serde(default)]
     pub fx: ClipFx,
+    /// User-given name; None shows the file name (or title text).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rename: Option<String>,
 }
 
 fn one() -> f64 {
@@ -92,6 +95,9 @@ impl Clip {
     }
 
     pub fn name(&self) -> String {
+        if let Some(custom) = self.rename.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            return custom.to_string();
+        }
         match &self.kind {
             ClipKind::Media { path, .. } | ClipKind::Image { path, .. } => {
                 std::path::Path::new(path)
@@ -123,6 +129,7 @@ impl Clip {
             volume: 1.0,
             muted: false,
             fx: Default::default(),
+            rename: None,
         }
     }
 

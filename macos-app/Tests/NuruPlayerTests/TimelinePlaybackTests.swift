@@ -85,5 +85,28 @@ final class TimelinePlaybackTests: XCTestCase {
         XCTAssertEqual(project.timeline().clips.count, clipCount + 1)
         XCTAssertTrue(project.undo())
         XCTAssertEqual(project.timeline().clips.count, clipCount)
+
+        // Slice 3.2 quick edits: rename, trim in/out to playhead, delete, undo.
+        let firstID = info.clips[0].id
+        XCTAssertEqual(try project.renameClip(id: firstID, name: "Opening").name, "Opening")
+        XCTAssertEqual(project.clip(id: firstID)?.name, "Opening")
+        _ = try project.renameClip(id: firstID, name: nil)
+
+        let trimmedIn = try project.trimClipStartTo(id: firstID, at: 0.15)
+        XCTAssertEqual(trimmedIn.inpoint, 0.15, accuracy: 0.002)
+        XCTAssertEqual(trimmedIn.duration, segment - 0.15, accuracy: 0.002)
+        XCTAssertTrue(project.undo())
+
+        let trimmedOut = try project.trimClipEndTo(id: firstID, at: segment - 0.1)
+        XCTAssertEqual(trimmedOut.duration, segment - 0.1, accuracy: 0.002)
+        XCTAssertTrue(project.undo())
+
+        try project.deleteClip(id: firstID)
+        let afterDelete = project.timeline()
+        XCTAssertEqual(afterDelete.clips.count, clipCount - 1)
+        let next = try XCTUnwrap(afterDelete.clips.first { $0.id == info.clips[1].id })
+        XCTAssertEqual(next.start, 0, accuracy: 0.002, "delete ripples later clips left")
+        XCTAssertTrue(project.undo())
+        XCTAssertEqual(project.timeline().clips.count, clipCount)
     }
 }

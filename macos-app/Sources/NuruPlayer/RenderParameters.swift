@@ -66,11 +66,25 @@ public struct DesqueezeParameters: Equatable, Sendable {
     }
 }
 
+/// Viewer/output crop: a centred crop of the displayed picture to one aspect
+/// ratio (nil = off). The renderer combines it with the desqueeze keep rect and
+/// uses the crop aspect for the viewer viewport and the export frame size.
+public struct CropParameters: Equatable, Sendable {
+    public var aspect: Double?
+
+    public init(aspect: Double? = nil) {
+        self.aspect = aspect
+    }
+
+    public var isActive: Bool { aspect != nil }
+}
+
 /// Per-frame render inputs. Defaults show the raw decoded picture.
 public struct RenderParameters {
     public var grade = GradeSettings()
     public var lut: Lut3DTexture?
     public var desqueeze = DesqueezeParameters()
+    public var crop = CropParameters()
 
     public init() {}
 

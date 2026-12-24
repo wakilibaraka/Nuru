@@ -330,14 +330,15 @@ public final class VideoPlaybackEngine: ObservableObject {
         return currentTime >= duration - 0.04
     }
 
-    /// hh:mm:ss:ff (24 fps timecode for display).
-    public static func format(seconds: Double) -> String {
+    /// hh:mm:ss:ff timecode at the timeline frame rate (24 fps by default).
+    public static func format(seconds: Double, fps: Double = 24) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "00:00:00:00" }
-        let totalFrames = Int((seconds * 24).rounded())
-        let frames = totalFrames % 24
-        let secs = (totalFrames / 24) % 60
-        let mins = (totalFrames / 24 / 60) % 60
-        let hours = totalFrames / 24 / 3600
+        let framesPerSecond = max(1, Int((fps.isFinite && fps > 0 ? fps : 24).rounded()))
+        let totalFrames = Int((seconds * Double(framesPerSecond)).rounded())
+        let frames = totalFrames % framesPerSecond
+        let secs = (totalFrames / framesPerSecond) % 60
+        let mins = (totalFrames / framesPerSecond / 60) % 60
+        let hours = totalFrames / framesPerSecond / 3600
         return String(format: "%02d:%02d:%02d:%02d", hours, mins, secs, frames)
     }
 }

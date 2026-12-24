@@ -8,15 +8,22 @@ with the quick-start text. **Help → Nuru User Manual on GitHub** opens this ma
 
 ## Keyboard shortcuts
 
-Working today (Slice 3.1):
+Working today (Slices 3.2 + 5.1):
 
 | Keys | Action | Status |
 |---|---|---|
 | `Cmd + O` | Add clip(s) to the timeline | **Available** |
 | `Space` | Play / pause | **Available** |
+| `←` / `→` | Step one frame | **Available** |
+| `Home` / `End` | Jump to start / end | **Available** |
 | `S` | Split at playhead | **Available** |
+| `Q` | Trim In: cut clip head to the playhead (ripple) | **Available** |
+| `W` | Trim Out: cut clip tail to the playhead (ripple) | **Available** |
+| `Delete` / `Backspace` | Ripple delete the selected clip | **Available** |
+| Double-click clip | Rename clip | **Available** |
 | `Cmd + Z` | Undo | **Available** |
 | `Shift + Cmd + Z` | Redo | **Available** |
+| `Cmd + E` | Export video (HEVC 10-bit MOV / H.264 MP4) | **Available** |
 | `B` | A/B bypass: graded vs raw picture | **Available** |
 | `D` | Desqueeze 1.6× (Sirui Venus) on / off | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
@@ -25,11 +32,8 @@ The rest are reserved and wired in later phases:
 
 | Keys | Action | Phase |
 |---|---|---|
-| `←` / `→` | Step one frame | 3 |
-| `Delete` | Ripple delete selection | 3 |
 | `Cmd + C` / `Cmd + V` | Copy / paste range | 3 |
 | `Cmd + S` | Save `.pfilm` | 3 |
-| `Cmd + E` | Export | 5 |
 | `F` | Fit viewer to window | 2–3 |
 | `1` / `2` | A/B: graded vs as recorded (desqueeze) | later |
 

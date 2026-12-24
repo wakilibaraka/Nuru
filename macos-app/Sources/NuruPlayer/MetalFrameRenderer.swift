@@ -151,15 +151,23 @@ struct VertexUniforms {
     var keepH: Float = 1
 }
 
+/// Source keep rect and display aspect after desqueeze and crop. The vertex
+/// shader maps the frame through `keep*`; the viewer and export use `aspect`.
+public struct FrameGeometry: Equatable, Sendable {
+    public var keepX: Float
+    public var keepY: Float
+    public var keepW: Float
+    public var keepH: Float
+    public var aspect: Double
+}
+
 /// Wraps CVPixelBuffers as Metal textures through one texture cache and draws
 /// them into an MTKView drawable (or an offscreen texture for tests/benchmarks).
 public final class MetalFrameRenderer {
     public let device: MTLDevice
     public let commandQueue: MTLCommandQueue
     private let textureCache: CVMetalTextureCache
-    private let bgraPipeline: MTLRenderPipelineState
-    private let yuv8Pipeline: MTLRenderPipelineState
-    private let yuv10Pipeline: MTLRenderPipelineState
+    private let pipelines: [String: MTLRenderPipelineState]
     private let fallbackLUT: MTLTexture
 
     public init(device: MTLDevice? = nil) throws {
@@ -185,9 +193,17 @@ public final class MetalFrameRenderer {
         } catch {
             throw MetalFrameError.pipelineFailed("\(error)")
         }
-        bgraPipeline = try Self.makePipeline(device: dev, library: library, fragment: "bgra_fragment")
-        yuv8Pipeline = try Self.makePipeline(device: dev, library: library, fragment: "yuv8_fragment")
-        yuv10Pipeline = try Self.makePipeline(device: dev, library: library, fragment: "yuv10_fragment")
+        // Viewer targets are bgra8Unorm; export targets are bgra8Unorm (H.264)
+        // or rgba16Float (HEVC 10-bit). Compile the three fragments for both.
+        var built: [String: MTLRenderPipelineState] = [:]
+        for fragment in ["bgra_fragment", "yuv8_fragment", "yuv10_fragment"] {
+            for format in [MTLPixelFormat.bgra8Unorm, .rgba16Float] {
+                built[Self.pipelineKey(fragment, format)] = try Self.makePipeline(
+                    device: dev, library: library, fragment: fragment, pixelFormat: format
+                )
+            }
+        }
+        pipelines = built
 
         let lutDescriptor = MTLTextureDescriptor()
         lutDescriptor.textureType = .type3D
@@ -208,18 +224,29 @@ public final class MetalFrameRenderer {
         fallbackLUT = fallback
     }
 
+    private static func pipelineKey(_ fragment: String, _ format: MTLPixelFormat) -> String {
+        "\(fragment)@\(format.rawValue)"
+    }
+
     private static func makePipeline(
-        device: MTLDevice, library: MTLLibrary, fragment: String
+        device: MTLDevice, library: MTLLibrary, fragment: String, pixelFormat: MTLPixelFormat
     ) throws -> MTLRenderPipelineState {
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: "frame_vertex")
         descriptor.fragmentFunction = library.makeFunction(name: fragment)
-        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        descriptor.colorAttachments[0].pixelFormat = pixelFormat
         do {
             return try device.makeRenderPipelineState(descriptor: descriptor)
         } catch {
-            throw MetalFrameError.pipelineFailed("\(fragment): \(error)")
+            throw MetalFrameError.pipelineFailed("\(fragment) @\(pixelFormat.rawValue): \(error)")
         }
+    }
+
+    private func pipeline(_ fragment: String, _ format: MTLPixelFormat) throws -> MTLRenderPipelineState {
+        guard let state = pipelines[Self.pipelineKey(fragment, format)] else {
+            throw MetalFrameError.pipelineFailed("missing \(fragment) @\(format.rawValue)")
+        }
+        return state
     }
 
     // MARK: 3D LUT upload
@@ -294,7 +321,9 @@ public final class MetalFrameRenderer {
         let isFullRange: Bool
     }
 
-    private func bind(_ pixelBuffer: CVPixelBuffer) throws -> Bound {
+    private func bind(
+        _ pixelBuffer: CVPixelBuffer, colorFormat: MTLPixelFormat = .bgra8Unorm
+    ) throws -> Bound {
         let format = FrameFormat(pixelBuffer: pixelBuffer)
         let lumaW = CVPixelBufferGetWidthOfPlane(pixelBuffer, 0)
         let lumaH = CVPixelBufferGetHeightOfPlane(pixelBuffer, 0)
@@ -320,7 +349,7 @@ public final class MetalFrameRenderer {
                 plane: 0, metalFormat: .bgra8Unorm, width: lumaW, height: lumaH
             )
             return Bound(
-                pipeline: bgraPipeline, plane0: texture, plane1: nil,
+                pipeline: try pipeline("bgra_fragment", colorFormat), plane0: texture, plane1: nil,
                 retained: [cv], usesYUV: false, isFullRange: format.isFullRange
             )
         case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
@@ -334,7 +363,7 @@ public final class MetalFrameRenderer {
                 plane: 1, metalFormat: .rg8Unorm, width: chromaW, height: chromaH
             )
             return Bound(
-                pipeline: yuv8Pipeline, plane0: y, plane1: chroma,
+                pipeline: try pipeline("yuv8_fragment", colorFormat), plane0: y, plane1: chroma,
                 retained: [cvY, cvC], usesYUV: true, isFullRange: format.isFullRange
             )
         case kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
@@ -352,7 +381,7 @@ public final class MetalFrameRenderer {
                 plane: 1, metalFormat: .rg16Unorm, width: chromaW, height: chromaH
             )
             return Bound(
-                pipeline: yuv10Pipeline, plane0: y, plane1: chroma,
+                pipeline: try pipeline("yuv10_fragment", colorFormat), plane0: y, plane1: chroma,
                 retained: [cvY, cvC], usesYUV: true, isFullRange: format.isFullRange
             )
         default:
@@ -390,13 +419,14 @@ public final class MetalFrameRenderer {
         _ bound: Bound,
         into encoder: MTLRenderCommandEncoder,
         viewport: MTLViewport,
-        parameters: RenderParameters
+        parameters: RenderParameters,
+        geometry: FrameGeometry
     ) {
         var vertexUniforms = VertexUniforms(
-            keepX: parameters.desqueeze.keepX,
-            keepY: parameters.desqueeze.keepY,
-            keepW: parameters.desqueeze.keepW,
-            keepH: parameters.desqueeze.keepH
+            keepX: geometry.keepX,
+            keepY: geometry.keepY,
+            keepW: geometry.keepW,
+            keepH: geometry.keepH
         )
         var uniforms = makeUniforms(bound: bound, parameters: parameters)
         encoder.setRenderPipelineState(bound.pipeline)
@@ -434,13 +464,14 @@ public final class MetalFrameRenderer {
         }
         do {
             let bound = try bind(pixelBuffer)
-            let aspect = Self.displayAspect(pixelBuffer: pixelBuffer, desqueeze: parameters.desqueeze)
-            let source = CGSize(width: aspect, height: 1)
+            let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+            let source = CGSize(width: geometry.aspect, height: 1)
             let target = CGSize(width: view.drawableSize.width, height: view.drawableSize.height)
             encode(
                 bound, into: encoder,
                 viewport: Self.aspectFit(source: source, target: target),
-                parameters: parameters
+                parameters: parameters,
+                geometry: geometry
             )
             encoder.endEncoding()
             commandBuffer.present(drawable)
@@ -461,7 +492,7 @@ public final class MetalFrameRenderer {
         parameters: RenderParameters = RenderParameters(),
         wait: Bool = true
     ) throws {
-        let bound = try bind(pixelBuffer)
+        let bound = try bind(pixelBuffer, colorFormat: target.pixelFormat)
         let descriptor = MTLRenderPassDescriptor()
         descriptor.colorAttachments[0].texture = target
         descriptor.colorAttachments[0].loadAction = .clear
@@ -478,7 +509,8 @@ public final class MetalFrameRenderer {
                 width: Double(target.width), height: Double(target.height),
                 znear: 0, zfar: 1
             ),
-            parameters: parameters
+            parameters: parameters,
+            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
         )
         encoder.endEncoding()
         commandBuffer.commit()
@@ -491,17 +523,94 @@ public final class MetalFrameRenderer {
         }
     }
 
-    /// Aspect ratio the viewer should show for this frame: `out_w / out_h` from
-    /// `nuru-core`'s geometry when given, otherwise source aspect × desqueeze
-    /// factor with the keep crop applied.
-    static func displayAspect(pixelBuffer: CVPixelBuffer, desqueeze: DesqueezeParameters) -> Double {
-        if let out = desqueeze.outputAspect, out > 0 {
-            return out
+    /// Draw one pixel buffer into an IOSurface-backed CVPixelBuffer for export.
+    /// Supports 32BGRA (H.264 8-bit) and 64RGBAHalf (HEVC 10-bit) targets.
+    public func render(
+        pixelBuffer: CVPixelBuffer,
+        into target: CVPixelBuffer,
+        parameters: RenderParameters = RenderParameters(),
+        wait: Bool = true
+    ) throws {
+        let width = CVPixelBufferGetWidth(target)
+        let height = CVPixelBufferGetHeight(target)
+        let format = CVPixelBufferGetPixelFormatType(target)
+        let metalFormat: MTLPixelFormat
+        switch format {
+        case kCVPixelFormatType_64RGBAHalf: metalFormat = .rgba16Float
+        case kCVPixelFormatType_32BGRA: metalFormat = .bgra8Unorm
+        default: throw MetalFrameError.unsupportedPixelFormat(format)
         }
-        let width = Double(CVPixelBufferGetWidth(pixelBuffer)) * Double(desqueeze.keepW)
-        let height = Double(CVPixelBufferGetHeight(pixelBuffer)) * Double(desqueeze.keepH)
-        guard width > 0, height > 0 else { return 16.0 / 9.0 }
-        return width * max(desqueeze.factor, 1.0) / height
+        var cvTexture: CVMetalTexture?
+        let status = CVMetalTextureCacheCreateTextureFromImage(
+            kCFAllocatorDefault, textureCache, target, nil, metalFormat, width, height, 0, &cvTexture
+        )
+        guard status == kCVReturnSuccess, let cvTexture,
+              let texture = CVMetalTextureGetTexture(cvTexture) else {
+            throw MetalFrameError.textureCreationFailed(9, status)
+        }
+        let bound = try bind(pixelBuffer, colorFormat: metalFormat)
+        let descriptor = MTLRenderPassDescriptor()
+        descriptor.colorAttachments[0].texture = texture
+        descriptor.colorAttachments[0].loadAction = .clear
+        descriptor.colorAttachments[0].storeAction = .store
+        descriptor.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        guard let commandBuffer = commandQueue.makeCommandBuffer(),
+              let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
+            throw MetalFrameError.noCommandQueue
+        }
+        encode(
+            bound, into: encoder,
+            viewport: MTLViewport(
+                originX: 0, originY: 0, width: Double(width), height: Double(height),
+                znear: 0, zfar: 1
+            ),
+            parameters: parameters,
+            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+        )
+        encoder.endEncoding()
+        commandBuffer.commit()
+        withExtendedLifetime(bound) {}
+        withExtendedLifetime(cvTexture) {}
+        if wait {
+            commandBuffer.waitUntilCompleted()
+            if let error = commandBuffer.error {
+                throw MetalFrameError.renderFailed("\(error)")
+            }
+        }
+    }
+
+    /// Source keep rect and display aspect for a frame. Start from desqueeze
+    /// (keep rect + output aspect), then centre-crop the displayed picture to
+    /// `parameters.crop.aspect` when set.
+    public static func frameGeometry(
+        pixelBuffer: CVPixelBuffer, parameters: RenderParameters
+    ) -> FrameGeometry {
+        let d = parameters.desqueeze
+        let srcW = Double(CVPixelBufferGetWidth(pixelBuffer))
+        let srcH = Double(CVPixelBufferGetHeight(pixelBuffer))
+        let keepW = max(Double(d.keepW), 1e-6)
+        let keepH = max(Double(d.keepH), 1e-6)
+        let displayed = d.outputAspect ?? ((srcW * keepW) * max(d.factor, 1.0) / (srcH * keepH))
+        var x = Double(d.keepX), y = Double(d.keepY), w = keepW, h = keepH
+        var aspect = displayed
+        if let crop = parameters.crop.aspect, crop > 0 {
+            aspect = crop
+            var fx = 0.0, fy = 0.0, fw = 1.0, fh = 1.0
+            if displayed > crop {
+                fw = crop / displayed
+                fx = (1.0 - fw) / 2.0
+            } else if displayed < crop {
+                fh = displayed / crop
+                fy = (1.0 - fh) / 2.0
+            }
+            x = Double(d.keepX) + fx * keepW
+            w = fw * keepW
+            y = Double(d.keepY) + fy * keepH
+            h = fh * keepH
+        }
+        return FrameGeometry(
+            keepX: Float(x), keepY: Float(y), keepW: Float(w), keepH: Float(h), aspect: aspect
+        )
     }
 
     static func aspectFit(source: CGSize, target: CGSize) -> MTLViewport {
