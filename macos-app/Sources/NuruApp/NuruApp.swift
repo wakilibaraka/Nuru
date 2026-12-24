@@ -10,12 +10,15 @@ extension Notification.Name {
     static let nuruOpenProject = Notification.Name("NuruOpenProject")
     static let nuruSaveProject = Notification.Name("NuruSaveProject")
     static let nuruSaveProjectAs = Notification.Name("NuruSaveProjectAs")
+    static let nuruOpenFile = Notification.Name("NuruOpenFile")
 }
 
 @main
 struct NuruApp: App {
     var body: some Scene {
-        WindowGroup("Nuru") {
+        // Single-window editor: WindowGroup opened an extra window for every
+        // file passed by Finder or `open -a`, and restored old windows.
+        Window("Nuru", id: "main") {
             PlayerScreen()
         }
         .commands {

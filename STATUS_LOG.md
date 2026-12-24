@@ -382,6 +382,13 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   - Gamma check: source mean luma 134.03 vs bypass H.264 export 131.67 (Δ −2.36 levels, no gamma shift). Export graph test: plain mean 134.1, B&W equal channels (135.7), title box mean 126.5.
 - Gaps: exported audio is the source camera track (AAC for HEVC/H.264, PCM for ProRes); the live AVAudioEngine multi-track mix, per-clip volume/speed and narration are not yet mixed into export. ProRes 422 at full 6144×2560 is ~1.1× realtime; use a planner size (4K → 3840×1600 at 2.5×) or 1080p ProRes for speed. ffmpeg formats need ffmpeg installed. UI look of the expanded export sheet and the new Dock icon were built but not visually inspected by the agent.
 
+## 2026-12-24 — Live test fixes: file open/drop, single window, timeline thumbnails
+
+- Commit: `fix(app): open movies from Finder, drop files, single window, clip timeline thumbnails`.
+- Problem found on the installed app: opening a movie with Finder/`open -a` left the editor empty; dropping hit a stub `.onDrop` that returned false; `WindowGroup` opened an extra window per file and restored stale windows; timeline thumbnails with `scaledToFill` ignored the 36 pt clip bar height and drew as giant images over the controls.
+- Fixed: `Window("Nuru", id: "main")` single window; `.onOpenURL` + `openURLs` loads `.pfilm` projects and adds movies; removed the false `.onDrop`, keeping `.dropDestination`; Info.plist declares `public.movie` and `baraka.nuru.pfilm` document types and `NSQuitAlwaysKeepsWindows = false`; thumbnail image gets an exact `barWidth × 36` frame before `.clipped()`.
+- Verified: Rust 117, Swift 25 tests pass. Live app: `open -a /Applications/Nuru.app P1011097.MP4` adds 1 clip, Play advances time, timeline strip shows one bounded thumbnail, one window only. Viewer frame rendering was checked by engine/FX tests (120/120 frames, 0 dropped); the off-screen automation Space did not show the live Metal drawable, so inspect the viewer by eye on the active desktop.
+
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no

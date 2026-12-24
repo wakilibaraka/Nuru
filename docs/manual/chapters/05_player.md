@@ -277,6 +277,15 @@ CoreText title overlay composited into the file.
 `build-aux/` Linux packaging are removed; the Makefile builds and tests the
 macOS app.
 
+## Opening files and window behavior
+
+Nuru is a single-window editor. Open a movie with Finder **Open With → Nuru**,
+`open -a Nuru clip.MP4`, the **Add Clip…** button, or drag files onto the window.
+`.pfilm` projects open in the same window. Info.plist registers `public.movie`
+and the `baraka.nuru.pfilm` project type, and disables macOS window restoration so
+old windows do not come back. Timeline clip thumbnails are clipped to the 36 pt
+clip bar.
+
 ## Tested media and numbers
 
 Measured on Apple M3 with `scripts/playback-benchmark.sh 10`:

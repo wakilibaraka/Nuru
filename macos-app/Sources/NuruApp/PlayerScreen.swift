@@ -132,12 +132,12 @@ struct PlayerScreen: View {
         }
         .background(Color.black)
         .navigationTitle(windowTitle)
-        .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { _ in false }
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty else { return false }
-            addClips(urls)
+            openURLs(urls)
             return true
         }
+        .onOpenURL { url in openURLs([url]) }
         .task {
             engine.rewindsAtEnd = true
             lutEntries = LutLibrary.scan()
@@ -145,7 +145,7 @@ struct PlayerScreen: View {
             if let argument = CommandLine.arguments.dropFirst().first {
                 let url = URL(fileURLWithPath: argument)
                 if FileManager.default.fileExists(atPath: url.path) {
-                    addClips([url])
+                    openURLs([url])
                 }
             }
         }
@@ -171,6 +171,9 @@ struct PlayerScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .nuruOpenProject)) { _ in openProject() }
         .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProject)) { _ in saveProject() }
         .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProjectAs)) { _ in saveProjectAs() }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruOpenFile)) { note in
+            if let url = note.object as? URL { openURLs([url]) }
+        }
         .onDisappear { saveRecoveryNow() }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
         .sheet(isPresented: $showTitleSheet) { titleSheet }
@@ -797,14 +800,17 @@ struct PlayerScreen: View {
 
     private func clipBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
         let selected = clip.id == selectedClipID
+        let barWidth = max(CGFloat(clip.duration / max(total, 0.01)) * width - 1, 1)
         return ZStack {
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(selected ? 1.0 : 0.8))
             if let thumb = thumbnails[clip.id] {
+                // Exact frame before .clipped(): scaledToFill otherwise grows
+                // to the full clip width and overflows the 36 pt timeline bar.
                 Image(decorative: thumb, scale: 1)
                     .resizable()
                     .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .frame(width: barWidth, height: 36, alignment: .leading)
                     .clipped()
                     .opacity(selected ? 0.95 : 0.85)
                 RoundedRectangle(cornerRadius: 4)
@@ -1696,6 +1702,20 @@ struct PlayerScreen: View {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        loadProjectFile(url)
+    }
+
+    /// Files opened from Finder, the Dock, `open -a Nuru`, or a drop.
+    private func openURLs(_ urls: [URL]) {
+        let projects = urls.filter { $0.pathExtension.lowercased() == "pfilm" }
+        let media = urls.filter { $0.pathExtension.lowercased() != "pfilm" }
+        for url in projects where FileManager.default.fileExists(atPath: url.path) {
+            loadProjectFile(url)
+        }
+        if !media.isEmpty { addClips(media) }
+    }
+
+    private func loadProjectFile(_ url: URL) {
         engine.pause()
         do {
             project?.autosaveEnd()
