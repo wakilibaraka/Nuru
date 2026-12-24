@@ -1,7 +1,4 @@
 /target
-/build-aux/appimage/work
-/build-aux/appimage/*.AppImage
-/build-aux/appimage/*.tar
 /flatpak-build
 /.flatpak-builder
 /repo
@@ -21,3 +18,4 @@
 /macos-app/Frameworks/
 /macos-app/Sources/NuruCore/Generated/
 /macos-app/.build/
+/exports/

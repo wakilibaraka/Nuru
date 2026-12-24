@@ -39,6 +39,8 @@ var timelineClips: Int?
 var seekCount = 12
 var exportCodecName: String?
 var exportPath: String?
+var exportSize: String?
+var exportBW = false
 var previewScale = 1.0
 var addOverlays = false
 var pipPath: String?
@@ -51,6 +53,12 @@ while !arguments.isEmpty {
         lutPath = path
     case "--grade":
         applyGrade = true
+    case "--bw":
+        exportBW = true
+    case "--size":
+        guard let value = arguments.first else { usage() }
+        arguments.removeFirst()
+        exportSize = value
     case "--overlays":
         addOverlays = true
     case "--pip":
@@ -130,8 +138,12 @@ func timelineClipsFromProject(url: URL, count: Int) throws -> [TimelineClip] {
 // Export benchmark: hardware export with grade/LUT/desqueeze/crop baked in.
 if let exportPath, let exportCodecName {
     do {
-        guard exportCodecName == "hevc" || exportCodecName == "h264" else {
-            print("unknown export codec: \(exportCodecName) (use hevc or h264)")
+        let codecMap: [String: ExportCodec] = [
+            "hevc": .hevc10MOV, "h264": .h264MP4, "prores": .proRes422MOV,
+            "avi": .avi, "mkv": .mkv, "gif": .gif, "flac": .flac, "opus": .opus,
+        ]
+        guard let benchCodec = codecMap[exportCodecName] else {
+            print("unknown export codec: \(exportCodecName) (use hevc, h264, prores, avi, mkv, gif, flac, opus)")
             exit(2)
         }
         let clips: [TimelineClip]
@@ -189,12 +201,39 @@ if let exportPath, let exportCodecName {
             settings.desqueeze = desqueeze
         }
         settings.crop = CropParameters(aspect: cropAspect)
-        let request = ExportRequest(
+        if exportBW {
+            settings.fx.blackAndWhite = true
+        }
+        if addOverlays {
+            var items: [OverlayItem] = [OverlayItem(
+                id: 9001, trackIndex: 1, start: 0, duration: 3,
+                content: .title(TitleRenderSpec(text: "Nuru Export", sizeFraction: 0.08, bold: true))
+            )]
+            if let pipPath {
+                items.append(OverlayItem(
+                    id: 9002, trackIndex: 0, start: 0, duration: 4,
+                    content: .image(URL(fileURLWithPath: pipPath))
+                ))
+            }
+            settings.overlays = items
+        }
+        var request = ExportRequest(
             clips: clips,
-            codec: exportCodecName == "hevc" ? .hevc10MOV : .h264MP4,
+            codec: benchCodec,
             settings: settings,
             outputURL: URL(fileURLWithPath: exportPath)
         )
+        if let exportSize {
+            let canvas = try ExportPlanner.canvasSize(for: request)
+            let plan = try ExportPlanner.plan(
+                codec: benchCodec, duration: clips.map { $0.start + $0.duration }.max() ?? 0,
+                canvasWidth: canvas.width, canvasHeight: canvas.height, sizeId: exportSize
+            )
+            request.sizeId = exportSize
+            request.targetWidth = Int(plan.width)
+            request.targetHeight = Int(plan.height)
+            print("Planner size \(exportSize): \(plan.width)x\(plan.height) (\(plan.extension), \(plan.codec))")
+        }
         let result = try runExport(request)
         print(result.report())
     } catch {

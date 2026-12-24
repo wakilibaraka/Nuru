@@ -210,45 +210,72 @@ crop, desqueeze) and stops after the frame settles; while playing it draws at th
 source frame rate (25 fps here, not 60). With a 4K clip loaded and paused, Nuru's
 idle CPU fell from **40.7 %** to **3.9–4.2 %** (RSS ≈ 121 MB).
 
-Export stays hardware VideoToolbox HEVC Main 10 / H.264 High with no quality cut.
-Further speed without quality loss is planned: smart render for untouched clips,
-background/queue export and ProRes masters.
+Export stays hardware VideoToolbox HEVC Main 10 / H.264 High / ProRes 422 with no quality cut.
+Further speed without quality loss is planned: smart render for untouched clips
+and background/queue export.
 
-## Export (Slice 5.1)
+## Export (Slice 5.1, Silver Screen)
 
-**Export…** (⌘E, toolbar and Timeline bar) opens a small sheet and saves the whole
-timeline to a new file. The current grade, LUT, desqueeze and crop are **baked in**
-to the exported pictures. Two formats are offered:
+**Export…** (⌘E, toolbar and Timeline bar) opens the sheet and saves the whole
+timeline to a new file. Export now runs through the **same shared Metal shader
+graph as the viewer**: grade, 33³ LUT, anamorphic desqueeze, crop, GPU effects
+(B&W, grain, vignette, blur, chroma key), CoreText titles and PiP overlays are
+all baked into the output. Each frame goes `AVAssetReader` (10-bit) → Metal →
+`AVAssetWriter` / VideoToolbox hardware encoder.
 
-- **MOV · HEVC 10-bit** — best for Lumix 10-bit footage. Hardware HEVC Main 10
-  (10 bits per component, 4:2:0); smaller files, good for archive and Apple devices.
-- **MP4 · H.264** — best for sharing. Hardware H.264 High 8-bit; plays on almost
-  any phone, TV or web site.
+**Planner (`nuru-core` `export.rs`).** The sheet asks the Rust planner
+(`plan_native_export`) for size, container, bitrate and an estimated file size.
+Size presets are **480p, 720p, 1080p, 1440p, 4K and 6K**, fitted to the picture
+shape (2.39:1 at 4K is 3840×1600; 1.6× desqueeze of 3840×2560 at 4K is
+3840×1600). Tick **1080p / 720p / 480p** under Multi-size batch to write extra
+files named `film-<size>.<ext>` next to the main export, one after another.
 
-Output size follows the first clip: source size × desqueeze factor, then the crop
-aspect (for example 3840×2560 cropped to 16:9 writes 3840×2160; the 1920×1280
-anamorphic fixture at 1.6× cropped to 1:1 writes 1280×1280). Bitrate is set for
-high quality (about 0.09 bits per pixel per frame for HEVC, 0.18 for H.264, clamped
-to 6–160 Mbit/s). Colour tags are written as BT.709 (primaries, transfer, matrix).
+**Atomic writes.** Every export is written to the core `export::part_path`
+location (`.<name>.<ext>.part`) and renamed to the real name only after the
+writer or ffmpeg succeeds. A failed or cancelled export never leaves a broken
+file under the final name.
 
-Sound from the source clips is included as **AAC stereo 48 kHz** (192 kbit/s). If
-a clip has no audio, the export has no sound. A progress bar shows the export
-state and the finished summary shows file size, format, frame count and speed.
+| Format | Engine | Video | Audio |
+|---|---|---|---|
+| MOV · HEVC 10-bit | VideoToolbox | HEVC Main 10, 10-bit, BT.709 tags | AAC stereo 48 kHz 192 kbit/s |
+| MP4 · H.264 | VideoToolbox | H.264 High 8-bit | AAC stereo 48 kHz 192 kbit/s |
+| MOV · ProRes 422 | VideoToolbox | Apple ProRes 422 (`apcn`), 10-bit 4:2:2 | LPCM 32-bit float stereo 48 kHz (`pcm_f32le`) |
+| AVI | ffmpeg fallback | H.264 + MP3 192 kbit/s | MP3 |
+| MKV | ffmpeg fallback | stream copy of H.264 render + AAC | AAC |
+| GIF | ffmpeg fallback | 25/2 = 12.5 fps palette-optimised, width ≤ 480 px, max 20 s | none |
+| FLAC | ffmpeg fallback | none (64×64 intermediate for the graph) | FLAC lossless 48 kHz |
+| Opus | ffmpeg fallback | none | Ogg Opus 160 kbit/s stereo 48 kHz |
 
-Export benchmark (`scripts/export-benchmark.sh`, release build, Apple M3,
-`P1011097.MP4` 4.80 s at 3840×2560 with the 33³ V-Log LUT and grade baked in):
+**ffmpeg fallback** is auto-detected on PATH and in `/opt/homebrew/bin`,
+`/usr/local/bin`, `/usr/bin` (`FFmpeg.locate()`). If ffmpeg is missing the sheet
+shows an orange hint (`brew install ffmpeg`); native formats still work.
 
-| Format | File | Frames | Audio | Time | Speed |
+**Live benchmark (Apple M3, 2026-12-24):**
+
+| Test | Output | Frames | Time | Speed | ffprobe |
 |---|---|---|---|---|---|
-| HEVC 10-bit MOV (Main 10, yuv420p10le) | 12.7 MB | 120 | AAC stereo 48 kHz | 2.85 s | **1.68× realtime** |
-| H.264 MP4 (High, yuv420p) | 22.0 MB | 120 | AAC stereo 48 kHz | 2.78 s | **1.73× realtime** |
+| P1011097, 33³ V-Log LUT + grade + 1.6× desqueeze + title + logo PiP, **4K planner** | 3840×1600 HEVC MOV, 8.0 MB | 120 / 4.80 s | 1.93 s | **2.49× realtime** | hevc, yuv420p10le, bt709 |
+| P1011097, LUT + grade + 1.6× desqueeze, full 6144×2560 | 20.2 MB | 120 | 4.41 s | 1.09× realtime (hardware ceiling at 15.7 MP) | hevc, yuv420p10le |
+| Anamorphic fixture 1920×1280, 1.6× desqueeze, ProRes 422 | 3072×1280 MOV, 41.2 MB | 48 / 2.00 s | 0.45 s | **4.42× realtime** | prores, yuv422p10le |
+| Anamorphic fixture, 1.6× desqueeze, H.264 MP4 | 3072×1280 MP4, 3.3 MB | 48 | 0.68 s | **2.96× realtime** | h264, yuv420p |
+| Anamorphic fixture, MKV fallback | 3072×1280 MKV | 48 | 0.77 s | 2.59× realtime | h264 in matroska |
+| Anamorphic fixture, GIF fallback | 480×200 GIF | 25 | 0.55 s | 3.67× realtime | gif |
+| P1011097, ProRes 422 + PCM at 1080p | 1620×1080 MOV | 120 | 0.62 s | **7.73× realtime** | prores yuv422p10le + pcm_f32le stereo 48 kHz |
+| P1011097, FLAC / Opus fallback | 48 kHz stereo | 120 | 0.53 / 0.54 s | 9.12× / 8.87× realtime | flac / opus stereo 48 kHz |
 
-The export test `testExportBakesDesqueezeCropAndKeepsTenBit` exports the
-anamorphic fixture at 1.6× with a 1:1 crop. The H.264 file decodes to 1280×1280
-with grid cells **160×160 px** (desqueeze + crop baked), and the HEVC file's format
-description reports **10 bits per component**. `testExportBakesGradeAndIncludesAudio`
-checks that a +1.5 EV exposure brightens exported frames and that an AAC track is
-written.
+**Gamma check:** the anamorphic fixture's mean luma is 134.03; the bypass
+H.264 export at 1.6× desqueeze decodes to 131.67 (Δ −2.36 levels from scaling
+and YUV rounding), so there is no gamma shift. HEVC output is tagged BT.709
+primaries/transfer/matrix. Export tests cover planner sizes, atomic `.part`
+cleanup, ProRes + LPCM audio, ffmpeg MKV/GIF/FLAC fallback, B&W FX and a
+CoreText title overlay composited into the file.
+
+**App icon and branding:** `scripts/make-app-icon.sh` builds
+`macos-app/Resources/Nuru.icns` (16–1024 px) from `docs/media/logo.png`;
+`Info.plist` declares `CFBundleIconFile = Nuru` and version 0.3.0. Upstream
+`data/io.github.the_cate_tech.PhosphorFilm.*`, the Phosphor hicolor icons and
+`build-aux/` Linux packaging are removed; the Makefile builds and tests the
+macOS app.
 
 ## Tested media and numbers
 
@@ -274,10 +301,10 @@ with 0 dropped frames; passed.
 
 ## Limits in this slice
 
-- Timeline playback and export cover the video track plus source audio played at
-  unity gain. Multi-track audio, the mixer, per-clip volume, speed ramps,
-  transitions, titles and captions come in later phases. Source clip audio is
-  exported as AAC stereo.
+- Export covers the video track plus source camera audio. The live AVAudioEngine
+  multi-track mix (Audio 1–4, narration, per-clip volume, pitch-preserved speed)
+  is not yet mixed into the exported file: ProRes carries source-audio PCM, other
+  formats AAC/MP3. Titles, PiP and GPU effects are included in export.
 - Clips of different frame sizes play (and export) at the first clip's natural
   size; mixed sizes are not fitted to the canvas yet.
 - The grade, desqueeze and crop controls are viewer-wide; they are saved in the

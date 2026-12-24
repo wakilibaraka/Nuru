@@ -77,6 +77,8 @@ struct PlayerScreen: View {
     @State private var titleTemplateName = ""
     @State private var showExportSheet = false
     @State private var exportCodec: ExportCodec = .hevc10MOV
+    @State private var overlayItems: [OverlayItem] = []
+    @State private var exportBatchSizes: Set<String> = []
     @State private var dragClipID: UInt64?
     @State private var dragOffsetX: CGFloat = 0
     @State private var trimDrag: TrimDrag?
@@ -1454,11 +1456,20 @@ struct PlayerScreen: View {
         )
     }
 
+    private var exportPlan: ExportPlanInfo? {
+        guard let size = exportOutputSize else { return nil }
+        let duration = videoClips.map { $0.start + $0.duration }.max() ?? 0
+        return try? ExportPlanner.plan(
+            codec: exportCodec, duration: duration,
+            canvasWidth: size.width, canvasHeight: size.height, sizeId: nil
+        )
+    }
+
     private var exportSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Export Video")
                 .font(.headline)
-            Text("Bakes the current grade, LUT, desqueeze and crop into the file.")
+            Text("Bakes grade, LUT, desqueeze, crop, GPU effects, titles and PiP into the file.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Picker("Format", selection: $exportCodec) {
@@ -1468,10 +1479,47 @@ struct PlayerScreen: View {
             }
             .pickerStyle(.radioGroup)
             .disabled(exporter.isExporting)
-            if let size = exportOutputSize {
-                Text("Output: \(size.width) × \(size.height) · \(exportCodec.shortName)")
+            if let plan = exportPlan {
+                Text("Planned by nuru-core export.rs: \(plan.width) × \(plan.height) · \(exportCodec.shortName)")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
+                if let estimate = plan.estimatedBytes {
+                    Text("Estimated size: \(String(format: "%.1f", estimate / 1_048_576.0)) MB · \(plan.notes.joined(separator: "; "))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(plan.notes.joined(separator: "; "))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                if plan.needsFfmpeg && FFmpeg.locate() == nil {
+                    Text("ffmpeg was not found on PATH — install with: brew install ffmpeg")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+            if !exportCodec.isFFmpeg && exportCodec != .proRes422MOV || exportCodec == .proRes422MOV {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Multi-size batch (also writes these next to the file):")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 14) {
+                        ForEach(["1080p", "720p", "480p"], id: \.self) { id in
+                            Button {
+                                if exportBatchSizes.contains(id) {
+                                    exportBatchSizes.remove(id)
+                                } else {
+                                    exportBatchSizes.insert(id)
+                                }
+                            } label: {
+                                Label(id, systemImage: exportBatchSizes.contains(id) ? "checkmark.square.fill" : "square")
+                            }
+                            .buttonStyle(.plain)
+                            .font(.caption)
+                            .disabled(exporter.isExporting)
+                        }
+                    }
+                }
             }
             if let preset = currentCropPreset {
                 Text("Crop: \(preset.label) — \(preset.social)")
@@ -1733,7 +1781,7 @@ struct PlayerScreen: View {
                 speed: clip.speed, volume: clip.volume
             )
         }
-        let overlayItems: [OverlayItem] = info.clips.compactMap { clip in
+        let loadedOverlays: [OverlayItem] = info.clips.compactMap { clip in
             guard case .overlay(let index) = clip.track else { return nil }
             if clip.kind == "title", let t = clip.title {
                 return OverlayItem(
@@ -1763,7 +1811,8 @@ struct PlayerScreen: View {
             } else {
                 engine.pause()
                 try engine.loadTimelineSync(clips: clips, audioClips: audioClips)
-                engine.setOverlays(overlayItems)
+                overlayItems = loadedOverlays
+                engine.setOverlays(loadedOverlays)
                 if let time {
                     engine.seek(to: min(max(time, 0), info.duration))
                 }
@@ -1985,13 +2034,16 @@ struct PlayerScreen: View {
         }
         guard !clips.isEmpty else { return }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [exportCodec == .hevc10MOV ? .quickTimeMovie : .mpeg4Movie]
+        panel.allowedContentTypes = [
+            exportCodec == .h264MP4 ? .mpeg4Movie
+                : (UTType(filenameExtension: exportCodec.fileExtension) ?? .quickTimeMovie)
+        ]
         let ext = URL(fileURLWithPath: first.path ?? "").pathExtension
         var base = (selectedVideoClip?.name ?? first.name)
         if !ext.isEmpty, base.hasSuffix(".\(ext)") {
             base = String(base.dropLast(ext.count + 1))
         }
-        let suffix = exportCodec == .hevc10MOV ? "hevc10" : "h264"
+        let suffix = exportCodec.plannerId
         panel.nameFieldStringValue = "\(base.isEmpty ? "Nuru" : base)-\(suffix).\(exportCodec.fileExtension)"
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
@@ -2012,7 +2064,13 @@ struct PlayerScreen: View {
         }
         settings.desqueeze = engine.renderParameters.desqueeze
         settings.crop = engine.renderParameters.crop
-        exporter.export(ExportRequest(clips: clips, codec: exportCodec, settings: settings, outputURL: url))
+        settings.fx = engine.renderParameters.fx
+        settings.overlays = overlayItems
+        let batch = exportCodec.isFFmpeg ? [] : Array(exportBatchSizes).sorted()
+        exporter.export(
+            ExportRequest(clips: clips, codec: exportCodec, settings: settings, outputURL: url),
+            batchSizeIds: batch
+        )
     }
 
     private func chooseFile() {

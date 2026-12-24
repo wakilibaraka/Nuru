@@ -363,6 +363,25 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   - Live P1011097 with 33³ V-Log LUT + grade + 1.6× desqueeze + title + logo PiP: **120/120 frames, 0 dropped, avg 7.17 ms (test) / 7.29 ms (nuru-bench, max 13.39 ms), 5.2% CPU, 72.2 MB RAM**, 10-bit x420.
 - Gaps: export still renders picture/LUT/desqueeze/crop only — titles/PiP/FX in export arrive with the Slice 5.1 shared graph extension; PiP rect is fixed (two corner slots, no drag/resize); title sheet exposes a subset of TitleSpec (bold/box/card/color white); title animation uses fade/offset envelopes.
 
+## 2026-12-24 — Slice 5.1: Hardware VideoToolbox export ("Silver Screen"), planner, ffmpeg fallback, app icon and trademark cleanup
+
+- Commit: `feat(export): add hardware VideoToolbox export pipeline and Nuru app icon` (this slice).
+- Built:
+  - Core FFI (`ffi.rs`): `export_formats()`, `plan_native_export(format, duration, canvas_w, canvas_h, size)` using `export.rs` `Size::frame`, `GIF_FPS`, `GIF_MAX_WIDTH`, `GIF_MAX_SECONDS`; `export_part_path()` wrapping `export::part_path`; Rust test `export_planner_and_part_path`.
+  - Native writer: `AVAssetReader` 10-bit → shared Metal graph (grade, LUT, desqueeze, crop, FX, CoreText titles, PiP via `OverlayCompositor`) → `AVAssetWriter` HEVC 10-bit MOV, H.264 MP4, and **ProRes 422 MOV with LPCM 32-bit float stereo**. Atomic `.part` write through the core path then rename. Export requests carry `fx`, `overlays`, planner `sizeId` and target width/height.
+  - Swift planner bridge (`ExportPlanner`): planner plans, canvas tracking, multi-size batch requests (`film-1080p.mp4` etc.). Export sheet lists all 8 formats from the core planner with size/bitrate/estimate/notes, ffmpeg hint, multi-size batch toggles (1080p/720p/480p), and `ExportController` runs batch sequentially.
+  - ffmpeg fallback (`FFmpeg.locate` on PATH + Homebrew/MacPorts): AVI (H.264+MP3), MKV (H.264/AAC copy), GIF (12.5 fps, ≤480 px, palettegen/paletteuse, max 20 s), FLAC, Opus; native intermediate rendered by the shared graph first; atomic `.part` output (`-f` muxer forced for dot-part names).
+  - Icon: `scripts/make-app-icon.sh` makes `macos-app/Resources/Nuru.icns` (16–1024 px) from `docs/media/logo.png` (966 KB); `Info.plist` has `CFBundleIconFile = Nuru`, version 0.3.0; `package-app.sh` copies it.
+  - Trademark cleanup: removed `data/io.github.the_cate_tech.PhosphorFilm.{desktop,metainfo.xml,mime.xml}`, Phosphor `data/icons/hicolor`, `build-aux/`, `scripts/build-on-rocky.sh`; Makefile rewritten for macOS; CI dropped the upstream third-party step.
+- Verified: Rust **117** tests pass (`export_planner_and_part_path`); Swift **25** tests pass (ExportTests 4/4: desqueeze/crop/10-bit, grade+audio, ProRes+planner+atomic part+ffmpeg fallback, FX+title export graph).
+- Live benchmarks (release `nuru-bench`, Apple M3):
+  - P1011097.MP4, 33³ V-Log LUT + grade + 1.6× desqueeze + CoreText title + logo PiP, **planner 4K** → 3840×1600 HEVC 10-bit MOV 8.0 MB, 120 frames / 4.80 s in **1.93 s = 2.49× realtime**; ffprobe: `hevc, yuv420p10le, bt709` tags.
+  - P1011097 full 6144×2560 HEVC 10-bit (LUT+grade+desqueeze) → 20.2 MB in 4.41 s = 1.09× realtime (15.7 MP hardware ceiling; noted honestly).
+  - P1011097 1080p ProRes 422 + PCM → 1620×1080, 0.62 s = 7.73× realtime; ffprobe: `prores yuv422p10le` + `pcm_f32le 48 kHz stereo`.
+  - Anamorphic fixture 1920×1280, 1.6× desqueeze → **3072×1280**: ProRes 422 41.2 MB in 0.45 s = **4.42× realtime** (`prores yuv422p10le`); H.264 MP4 3.3 MB in 0.68 s = **2.96× realtime**; MKV 2.59×; GIF 480×200 3.67×; FLAC 9.12×; Opus 8.87×; 0 `.part` leftovers.
+  - Gamma check: source mean luma 134.03 vs bypass H.264 export 131.67 (Δ −2.36 levels, no gamma shift). Export graph test: plain mean 134.1, B&W equal channels (135.7), title box mean 126.5.
+- Gaps: exported audio is the source camera track (AAC for HEVC/H.264, PCM for ProRes); the live AVAudioEngine multi-track mix, per-clip volume/speed and narration are not yet mixed into export. ProRes 422 at full 6144×2560 is ~1.1× realtime; use a planner size (4K → 3840×1600 at 2.5×) or 1080p ProRes for speed. ffmpeg formats need ffmpeg installed. UI look of the expanded export sheet and the new Dock icon were built but not visually inspected by the agent.
+
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no

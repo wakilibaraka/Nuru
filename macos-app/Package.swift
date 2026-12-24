@@ -19,6 +19,7 @@ let package = Package(
         ),
         .target(
             name: "NuruPlayer",
+            dependencies: ["NuruCore"],
             path: "Sources/NuruPlayer"
         ),
         .executableTarget(

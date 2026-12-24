@@ -85,15 +85,15 @@ struct QuickGuideView: View {
 
                 Group {
                     Text("Export").font(.headline)
-                    Text("Export… (⌘E) saves the timeline with the current grade, LUT, desqueeze and crop baked in.")
-                    Text("MOV · HEVC 10-bit: best for Lumix 10-bit footage (Main 10, smaller files). MP4 · H.264: plays on any device. Source audio is included as AAC stereo.")
+                    Text("Export… (⌘E) saves the timeline through the shared Metal graph: grade, LUT, desqueeze, crop, GPU effects, titles and PiP are baked in. nuru-core's export.rs planner picks width/height, bitrate and estimate; tick 1080p/720p/480p for a multi-size batch.")
+                    Text("Native VideoToolbox formats: MOV · HEVC 10-bit, MP4 · H.264, MOV · ProRes 422 with PCM audio. Exports write to an atomic .part file first. Optional ffmpeg fallback (auto-detected on PATH): AVI, MKV, GIF (480 px, max 20 s), FLAC and Opus audio.")
                 }
 
                 Divider()
 
                 Group {
                     Text("Status in this build").font(.headline)
-                    Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 export with audio.")
+                    Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 / ProRes 422 + PCM export with audio, atomic .part writes, multi-size batch, optional ffmpeg fallback (AVI/MKV/GIF/FLAC/Opus) and Nuru .icns app icon.")
                     Text("Planned: transitions, captions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phases 3–7).")
                 }
 

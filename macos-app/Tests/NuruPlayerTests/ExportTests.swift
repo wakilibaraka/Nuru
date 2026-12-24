@@ -7,6 +7,7 @@ import AVFoundation
 import CoreMedia
 import CoreVideo
 import XCTest
+import NuruCore
 import NuruPlayer
 
 final class ExportTests: XCTestCase {
@@ -191,4 +192,168 @@ final class ExportTests: XCTestCase {
             gradedMean, rawMean))
         XCTAssertGreaterThan(gradedMean, rawMean * 1.15, "exposure grade is baked into the export")
     }
+    func testProResPlannerAtomicPartAndFFmpegFallback() throws {
+        let anam = repoRoot().appendingPathComponent(
+            "test-media/synthetic/anamorphic_1.6x_squeezed_1920x1280.MOV")
+        let real = repoRoot().appendingPathComponent(
+            "test-media/kioo-live/Movies/Kioo/Camera/P1011097.MP4")
+        try XCTSkipUnless(
+            FileManager.default.fileExists(atPath: anam.path)
+                && FileManager.default.fileExists(atPath: real.path),
+            "missing fixtures; run scripts/prepare-test-media.sh")
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        // Planner from nuru-core export.rs: size presets, estimated bitrate and
+        // batch file names.
+        let plan = try ExportPlanner.plan(
+            codec: .hevc10MOV, duration: 10, canvasWidth: 6144, canvasHeight: 2560, sizeId: "4k")
+        XCTAssertEqual(Int(plan.width), 3840)
+        XCTAssertEqual(Int(plan.height), 1600)
+        XCTAssertEqual(plan.extension, "mov")
+        XCTAssertTrue(plan.notes.contains { $0.contains("HEVC Main 10") })
+
+        var probe = ExportRenderSettings()
+        probe.desqueeze.factor = 1.6
+        probe.desqueeze.outputAspect = 2.4
+        let clip = TimelineClip(id: 1, url: anam, start: 0, inpoint: 0, duration: 0.5)
+        let base = ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: probe,
+            outputURL: dir.appendingPathComponent("film.mp4"))
+        let batch = try ExportPlanner.batchRequests(from: base, sizeIds: ["1080p", "720p"], duration: 0.5)
+        XCTAssertEqual(batch.map { $0.outputURL.lastPathComponent }, ["film-1080p.mp4", "film-720p.mp4"])
+        XCTAssertEqual(batch.map { $0.targetWidth }, [1920, 1280])
+
+        // ProRes 422 + PCM audio, written through the core .part path.
+        let realClip = TimelineClip(id: 2, url: real, start: 0, inpoint: 0, duration: 0.4)
+        var proSettings = ExportRenderSettings()
+        let proURL = dir.appendingPathComponent("out-prores.mov")
+        let pro = try runExport(ExportRequest(
+            clips: [realClip], codec: .proRes422MOV, settings: proSettings,
+            outputURL: proURL, sizeId: "1080p", targetWidth: 1620, targetHeight: 1080))
+        proSettings = ExportRenderSettings()
+        XCTAssertEqual(pro.width, 1620)
+        XCTAssertEqual(pro.height, 1080)
+        XCTAssertTrue(pro.audioIncluded)
+        let proAsset = AVURLAsset(url: proURL)
+        let proTrack = try XCTUnwrap(proAsset.tracks(withMediaType: .video).first)
+        let proDesc = try XCTUnwrap(proTrack.formatDescriptions.first) as! CMFormatDescription
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(proDesc), kCMVideoCodecType_AppleProRes422)
+        let audioTrack = try XCTUnwrap(proAsset.tracks(withMediaType: .audio).first)
+        let audioDesc = try XCTUnwrap(audioTrack.formatDescriptions.first) as! CMFormatDescription
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(audioDesc), kAudioFormatLinearPCM)
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: NuruCore.exportPartPath(path: proURL.path)), "atomic .part file is moved away")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: dir.appendingPathComponent(".out-prores.mov.part").path))
+
+        // ffmpeg fallback presets (auto-detected on PATH or Homebrew).
+        if FFmpeg.locate() != nil {
+            let shortClip = TimelineClip(id: 3, url: anam, start: 0, inpoint: 0, duration: 0.5)
+            let mkvURL = dir.appendingPathComponent("out.mkv")
+            let mkv = try runExport(ExportRequest(
+                clips: [shortClip], codec: .mkv, settings: probe, outputURL: mkvURL))
+            XCTAssertEqual(mkv.width, 3072)
+            XCTAssertEqual(mkv.height, 1280)
+            XCTAssertGreaterThan(mkv.fileSizeMB, 0.05)
+            XCTAssertFalse(FileManager.default.fileExists(
+                atPath: dir.appendingPathComponent(".out.mkv.part").path))
+
+            let gifURL = dir.appendingPathComponent("out.gif")
+            let gif = try runExport(ExportRequest(
+                clips: [shortClip], codec: .gif, settings: probe, outputURL: gifURL))
+            XCTAssertEqual(gif.width, 480)
+            XCTAssertEqual(gif.height, 200)
+            XCTAssertGreaterThan(gif.fileSizeMB, 0.01)
+
+            let flacURL = dir.appendingPathComponent("out.flac")
+            let flacClip = TimelineClip(id: 4, url: real, start: 0, inpoint: 0, duration: 0.5)
+            let flac = try runExport(ExportRequest(
+                clips: [flacClip], codec: .flac, settings: ExportRenderSettings(), outputURL: flacURL))
+            XCTAssertTrue(flac.audioIncluded)
+            XCTAssertGreaterThan(flac.fileSizeMB, 0.01)
+            print(String(
+                format: "Export fallback test: prores %dx%d pcm; mkv %.2f MB; gif %dx%d; flac %.2f MB",
+                pro.width, pro.height, mkv.fileSizeMB, gif.width, gif.height, flac.fileSizeMB))
+        } else {
+            print("Export fallback test: ffmpeg not installed; fallback formats skipped")
+        }
+    }
+
+    func testExportBakesFXAndTitleOverlay() throws {
+        let anam = repoRoot().appendingPathComponent(
+            "test-media/synthetic/anamorphic_1.6x_squeezed_1920x1280.MOV")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: anam.path), "missing anamorphic fixture")
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let clip = TimelineClip(id: 1, url: anam, start: 0, inpoint: 0, duration: 0.4)
+
+        let plainURL = dir.appendingPathComponent("plain.mp4")
+        _ = try runExport(ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: ExportRenderSettings(), outputURL: plainURL))
+
+        var withGraph = ExportRenderSettings()
+        withGraph.fx.blackAndWhite = true
+        let blackWhiteURL = dir.appendingPathComponent("bw.mp4")
+        _ = try runExport(ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: withGraph, outputURL: blackWhiteURL))
+
+        var withTitle = withGraph
+        withTitle.fx.blackAndWhite = false
+        withTitle.overlays = [OverlayItem(
+            id: 1, trackIndex: 1, start: 0, duration: 1,
+            content: .title(TitleRenderSpec(
+                text: "NURU", sizeFraction: 0.20, bold: true, colorARGB: 0xFFFF_FFFF,
+                backgroundARGB: 0x0000_0000, halign: "center", valign: "center",
+                boxed: true, animation: "none"))
+        )]
+        let titleURL = dir.appendingPathComponent("title.mp4")
+        _ = try runExport(ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: withTitle, outputURL: titleURL))
+
+        func meanRGB(_ url: URL) throws -> (r: Double, g: Double, b: Double) {
+            let asset = AVURLAsset(url: url)
+            let track = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+            let reader = try AVAssetReader(asset: asset)
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+                kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA),
+            ])
+            reader.add(output)
+            XCTAssertTrue(reader.startReading())
+            var frame = 0
+            while let sample = output.copyNextSampleBuffer() {
+                if frame == 2 {
+                    let buffer = try XCTUnwrap(CMSampleBufferGetImageBuffer(sample))
+                    CVPixelBufferLockBaseAddress(buffer, [])
+                    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+                    let w = CVPixelBufferGetWidth(buffer), h = CVPixelBufferGetHeight(buffer)
+                    let bpr = CVPixelBufferGetBytesPerRow(buffer)
+                    let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+                    var r = 0.0, g = 0.0, b = 0.0, n = 0.0
+                    for y in stride(from: 0, to: h, by: 6) {
+                        for x in stride(from: 0, to: w, by: 6) {
+                            let o = y * bpr + x * 4
+                            b += Double(base[o]); g += Double(base[o + 1]); r += Double(base[o + 2]); n += 1
+                        }
+                    }
+                    reader.cancelReading()
+                    return (r / n, g / n, b / n)
+                }
+                frame += 1
+            }
+            XCTFail("frame 2 missing")
+            return (0, 0, 0)
+        }
+        let bw = try meanRGB(blackWhiteURL)
+        XCTAssertEqual(bw.r, bw.g, accuracy: 2.0, "B&W FX makes channels equal in export")
+        XCTAssertEqual(bw.g, bw.b, accuracy: 2.0, "B&W FX makes channels equal in export")
+        let plain = try meanRGB(plainURL)
+        let title = try meanRGB(titleURL)
+        let plainMean = (plain.r + plain.g + plain.b) / 3
+        let titleMean = (title.r + title.g + title.b) / 3
+        let bwMean = (bw.r + bw.g + bw.b) / 3
+        print(String(format: "Export graph test: plain mean %.1f, B&W %.1f, with title %.1f", plainMean, bwMean, titleMean))
+        XCTAssertGreaterThan(abs(titleMean - plainMean), 0.4, "CoreText title is composited into the export")
+    }
+
 }

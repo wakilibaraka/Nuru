@@ -9,36 +9,102 @@ import CoreMedia
 import CoreVideo
 import Foundation
 import Metal
+import NuruCore
 import QuartzCore
 import VideoToolbox
 
 public enum ExportCodec: String, CaseIterable, Sendable, Identifiable {
     case hevc10MOV
     case h264MP4
+    case proRes422MOV
+    case avi
+    case mkv
+    case gif
+    case flac
+    case opus
 
     public var id: String { rawValue }
+
+    /// Format id used by the Rust `export.rs` planner.
+    public var plannerId: String {
+        switch self {
+        case .hevc10MOV: return "hevc10"
+        case .h264MP4: return "h264"
+        case .proRes422MOV: return "prores"
+        case .avi: return "avi"
+        case .mkv: return "mkv"
+        case .gif: return "gif"
+        case .flac: return "flac"
+        case .opus: return "opus"
+        }
+    }
+
+    public var isFFmpeg: Bool {
+        switch self {
+        case .hevc10MOV, .h264MP4, .proRes422MOV: return false
+        case .avi, .mkv, .gif, .flac, .opus: return true
+        }
+    }
+
+    /// What the hardware writer produces before any ffmpeg fallback step.
+    public var nativeIntermediate: ExportCodec {
+        switch self {
+        case .avi, .mkv, .gif: return .h264MP4
+        case .flac, .opus: return .proRes422MOV
+        default: return self
+        }
+    }
 
     public var displayName: String {
         switch self {
         case .hevc10MOV: return "MOV · HEVC 10-bit (best for Lumix 10-bit)"
         case .h264MP4: return "MP4 · H.264 (plays everywhere)"
+        case .proRes422MOV: return "MOV · ProRes 422 + PCM (editing master)"
+        case .avi: return "AVI · H.264 + MP3 (ffmpeg fallback)"
+        case .mkv: return "MKV · H.264 + AAC (ffmpeg fallback)"
+        case .gif: return "GIF loop · 480 px (ffmpeg fallback)"
+        case .flac: return "FLAC · lossless audio (ffmpeg fallback)"
+        case .opus: return "Opus · audio (ffmpeg fallback)"
         }
     }
 
     public var shortName: String {
-        self == .hevc10MOV ? "HEVC 10-bit MOV" : "H.264 MP4"
+        switch self {
+        case .hevc10MOV: return "HEVC 10-bit MOV"
+        case .h264MP4: return "H.264 MP4"
+        case .proRes422MOV: return "ProRes 422 MOV + PCM"
+        case .avi: return "AVI (H.264 + MP3)"
+        case .mkv: return "MKV (H.264 + AAC)"
+        case .gif: return "GIF 480 px"
+        case .flac: return "FLAC audio"
+        case .opus: return "Opus audio"
+        }
     }
 
     public var fileExtension: String {
-        self == .hevc10MOV ? "mov" : "mp4"
+        switch self {
+        case .hevc10MOV, .proRes422MOV: return "mov"
+        case .h264MP4: return "mp4"
+        case .avi: return "avi"
+        case .mkv: return "mkv"
+        case .gif: return "gif"
+        case .flac: return "flac"
+        case .opus: return "opus"
+        }
     }
 
     public var codec: AVVideoCodecType {
-        self == .hevc10MOV ? .hevc : .h264
+        switch self {
+        case .proRes422MOV: return .proRes422
+        case .hevc10MOV: return .hevc
+        default: return .h264
+        }
     }
 
+    /// AVAssetWriter container for the native writer (ffmpeg formats render a
+    /// native intermediate first).
     public var fileType: AVFileType {
-        self == .hevc10MOV ? .mov : .mp4
+        self == .h264MP4 ? .mp4 : .mov
     }
 
     var targetPixelFormat: OSType {
@@ -70,18 +136,24 @@ public struct ExportRenderSettings: Sendable {
     public var lut: LutUpload?
     public var desqueeze = DesqueezeParameters()
     public var crop = CropParameters()
+    public var fx = FXSettings()
+    public var overlays: [OverlayItem] = []
 
     public init() {}
 
     public init(
         grade: GradeSettings, lut: LutUpload? = nil,
         desqueeze: DesqueezeParameters = DesqueezeParameters(),
-        crop: CropParameters = CropParameters()
+        crop: CropParameters = CropParameters(),
+        fx: FXSettings = FXSettings(),
+        overlays: [OverlayItem] = []
     ) {
         self.grade = grade
         self.lut = lut
         self.desqueeze = desqueeze
         self.crop = crop
+        self.fx = fx
+        self.overlays = overlays
     }
 }
 
@@ -90,12 +162,23 @@ public struct ExportRequest: Sendable {
     public var codec: ExportCodec
     public var settings: ExportRenderSettings
     public var outputURL: URL
+    /// Optional size preset from `export.rs` (480p, 720p, 1080p, 1440p, 4k, 6k).
+    public var sizeId: String?
+    /// Exact planner pixel size for this target.
+    public var targetWidth: Int?
+    public var targetHeight: Int?
 
-    public init(clips: [TimelineClip], codec: ExportCodec, settings: ExportRenderSettings, outputURL: URL) {
+    public init(
+        clips: [TimelineClip], codec: ExportCodec, settings: ExportRenderSettings, outputURL: URL,
+        sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil
+    ) {
         self.clips = clips
         self.codec = codec
         self.settings = settings
         self.outputURL = outputURL
+        self.sizeId = sizeId
+        self.targetWidth = targetWidth
+        self.targetHeight = targetHeight
     }
 }
 
@@ -110,6 +193,7 @@ public struct ExportResult: Sendable {
     public let realtimeFactor: Double
     public let fileSizeMB: Double
     public let audioIncluded: Bool
+    public let audioName: String
 
     public func report() -> String {
         """
@@ -118,7 +202,7 @@ public struct ExportResult: Sendable {
           format:          \(codecName)
           video:           \(width)x\(height), \(String(format: "%.2f", durationSeconds)) s
           frames written:  \(framesWritten)
-          audio:           \(audioIncluded ? "AAC stereo 48 kHz" : "none")
+          audio:           \(audioIncluded ? audioName : "none")
           elapsed:         \(String(format: "%.2f", elapsedSeconds)) s (\(String(format: "%.2fx", realtimeFactor)) realtime)
         """
     }
@@ -171,10 +255,24 @@ public enum ExportGeometry {
     }
 }
 
-/// Run one export synchronously (call off the main thread). Frames are decoded
-/// 10-bit, graded/desqueezed/cropped in Metal, and hardware-encoded.
+/// Run one export synchronously (call off the main thread). Native formats
+/// decode 10-bit, grade/desqueeze/crop/FX/titles in Metal and hardware-encode
+/// with VideoToolbox to an atomic `.part` file. AVI/MKV/GIF/FLAC/Opus render
+/// natively first and then run the ffmpeg fallback transcode.
 public func runExport(
     _ request: ExportRequest,
+    progress: (@Sendable (Double) -> Void)? = nil
+) throws -> ExportResult {
+    if request.codec.isFFmpeg {
+        return try runFFmpegExport(request, progress: progress)
+    }
+    return try runNativeWrite(request, codec: request.codec, outputURL: request.outputURL, progress: progress)
+}
+
+private func runNativeWrite(
+    _ request: ExportRequest,
+    codec: ExportCodec,
+    outputURL: URL,
     progress: (@Sendable (Double) -> Void)? = nil
 ) throws -> ExportResult {
     let started = CACurrentMediaTime()
@@ -186,6 +284,8 @@ public func runExport(
     parameters.grade = request.settings.grade
     parameters.desqueeze = request.settings.desqueeze
     parameters.crop = request.settings.crop
+    parameters.fx = request.settings.fx
+    let overlayCompositor = OverlayCompositor(device: renderer.device)
     if let lut = request.settings.lut {
         parameters.lut = try renderer.makeLUTTexture(
             title: lut.title, size: lut.size,
@@ -269,8 +369,8 @@ public func runExport(
         sourceWidth: sourceWidth, sourceHeight: sourceHeight,
         desqueeze: request.settings.desqueeze, crop: request.settings.crop
     )
-    let outputWidth = outSize.width
-    let outputHeight = outSize.height
+    let outputWidth = request.targetWidth ?? outSize.width
+    let outputHeight = request.targetHeight ?? outSize.height
     let fps = sourceFPS > 0 ? sourceFPS : 25.0
 
     // Reader: 10-bit frames in, audio as LPCM.
@@ -306,21 +406,26 @@ public func runExport(
         }
     }
 
-    // Writer: hardware H.264 (8-bit MP4) or HEVC Main 10 (MOV).
-    try? FileManager.default.removeItem(at: request.outputURL)
-    let writer = try AVAssetWriter(outputURL: request.outputURL, fileType: request.codec.fileType)
-    var compression: [String: Any] = [
-        AVVideoAverageBitRateKey: averageBitRate(
-            codec: request.codec, width: outputWidth, height: outputHeight, fps: fps
-        ),
-    ]
-    if request.codec == .hevc10MOV {
-        compression[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel as String
+    // Writer: hardware H.264/HEVC/ProRes, written to the core `.part` path so
+    // a failed export never leaves a broken file under the real name.
+    let partURL = URL(fileURLWithPath: NuruCore.exportPartPath(path: outputURL.path))
+    try? FileManager.default.removeItem(at: partURL)
+    let writer = try AVAssetWriter(outputURL: partURL, fileType: codec.fileType)
+    var compression: [String: Any] = [:]
+    if codec == .proRes422MOV {
+        compression = [:]
     } else {
-        compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+        compression[AVVideoAverageBitRateKey] = averageBitRate(
+            codec: codec, width: outputWidth, height: outputHeight, fps: fps
+        )
+        if codec == .hevc10MOV {
+            compression[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel as String
+        } else {
+            compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+        }
     }
     let videoSettings: [String: Any] = [
-        AVVideoCodecKey: request.codec.codec,
+        AVVideoCodecKey: codec.codec,
         AVVideoWidthKey: outputWidth,
         AVVideoHeightKey: outputHeight,
         AVVideoCompressionPropertiesKey: compression,
@@ -333,7 +438,7 @@ public func runExport(
     let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
     videoInput.expectsMediaDataInRealTime = false
     let bufferAttributes: [String: Any] = [
-        kCVPixelBufferPixelFormatTypeKey as String: Int(request.codec.targetPixelFormat),
+        kCVPixelBufferPixelFormatTypeKey as String: Int(codec.targetPixelFormat),
         kCVPixelBufferWidthKey as String: outputWidth,
         kCVPixelBufferHeightKey as String: outputHeight,
         kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any],
@@ -349,12 +454,26 @@ public func runExport(
 
     var audioInput: AVAssetWriterInput?
     if audioOutput != nil {
-        let input = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: 48000.0,
-            AVNumberOfChannelsKey: 2,
-            AVEncoderBitRateKey: 192_000,
-        ])
+        let audioSettings: [String: Any]
+        if codec == .proRes422MOV {
+            audioSettings = [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVSampleRateKey: 48000.0,
+                AVNumberOfChannelsKey: 2,
+                AVLinearPCMBitDepthKey: 32,
+                AVLinearPCMIsFloatKey: true,
+                AVLinearPCMIsBigEndianKey: false,
+                AVLinearPCMIsNonInterleaved: false,
+            ]
+        } else {
+            audioSettings = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 48000.0,
+                AVNumberOfChannelsKey: 2,
+                AVEncoderBitRateKey: 192_000,
+            ]
+        }
+        let input = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
         input.expectsMediaDataInRealTime = false
         if writer.canAdd(input) {
             writer.add(input)
@@ -420,11 +539,19 @@ public func runExport(
         if targetBuffer == nil {
             CVPixelBufferCreate(
                 kCFAllocatorDefault, outputWidth, outputHeight,
-                request.codec.targetPixelFormat, bufferAttributes as CFDictionary, &targetBuffer
+                codec.targetPixelFormat, bufferAttributes as CFDictionary, &targetBuffer
             )
         }
         guard let targetBuffer else {
             throw ExportError.write("no pixel buffer from the writer pool")
+        }
+        if !request.settings.overlays.isEmpty {
+            let seconds = CMTimeGetSeconds(pts)
+            overlayCompositor.compose(
+                items: request.settings.overlays, at: seconds,
+                pictureAspect: Double(outputWidth) / Double(max(outputHeight, 1)),
+                into: &parameters
+            )
         }
         try renderer.render(pixelBuffer: sourceBuffer, into: targetBuffer, parameters: parameters, wait: true)
         while !videoInput.isReadyForMoreMediaData {
@@ -454,14 +581,20 @@ public func runExport(
     guard writer.status == .completed else {
         throw ExportError.write(writer.error?.localizedDescription ?? "export did not finish")
     }
+    // Atomic publish: only now does the file appear under its real name.
+    if FileManager.default.fileExists(atPath: outputURL.path) {
+        try FileManager.default.removeItem(at: outputURL)
+    }
+    try FileManager.default.moveItem(at: partURL, to: outputURL)
     progress?(1.0)
 
     let elapsed = CACurrentMediaTime() - started
-    let size = (try? FileManager.default.attributesOfItem(atPath: request.outputURL.path)[.size] as? NSNumber)?
+    let size = (try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size] as? NSNumber)?
         .doubleValue ?? 0
+    let audioName = codec == .proRes422MOV ? "PCM 32-bit float stereo 48 kHz" : "AAC stereo 48 kHz"
     return ExportResult(
-        outputURL: request.outputURL,
-        codecName: request.codec.shortName,
+        outputURL: outputURL,
+        codecName: codec.shortName,
         width: outputWidth,
         height: outputHeight,
         framesWritten: framesWritten,
@@ -469,9 +602,180 @@ public func runExport(
         elapsedSeconds: elapsed,
         realtimeFactor: elapsed > 0 ? end / elapsed : 0,
         fileSizeMB: size / 1_048_576.0,
-        audioIncluded: audioInput != nil
+        audioIncluded: audioInput != nil,
+        audioName: audioName
     )
 }
+
+// MARK: - Planner and ffmpeg fallback
+
+public enum ExportPlanner {
+    /// Graded, desqueezed, cropped picture size of the first clip.
+    public static func canvasSize(for request: ExportRequest) throws -> (width: Int, height: Int) {
+        let clips = request.clips.filter { $0.duration > 0 }.sorted { $0.start < $1.start }
+        for clip in clips {
+            let asset = AVURLAsset(url: clip.url)
+            guard let track = asset.tracks(withMediaType: .video).first else { continue }
+            let size = track.naturalSize
+            return ExportGeometry.outputSize(
+                sourceWidth: Int(size.width.rounded()), sourceHeight: Int(size.height.rounded()),
+                desqueeze: request.settings.desqueeze, crop: request.settings.crop
+            )
+        }
+        throw ExportError.noVideo
+    }
+
+    public static func plan(
+        codec: ExportCodec, duration: Double, canvasWidth: Int, canvasHeight: Int, sizeId: String?
+    ) throws -> ExportPlanInfo {
+        try NuruCore.planNativeExport(
+            format: codec.plannerId, duration: max(duration, 0),
+            canvasW: UInt32(max(canvasWidth, 2)), canvasH: UInt32(max(canvasHeight, 2)), size: sizeId
+        )
+    }
+
+    /// Multi-size batch: one request per size id, each with its planner size
+    /// and a `-<size>` file name next to the base export.
+    public static func batchRequests(
+        from base: ExportRequest, sizeIds: [String], duration: Double
+    ) throws -> [ExportRequest] {
+        let canvas = try canvasSize(for: base)
+        let ext = base.outputURL.pathExtension
+        let stem = base.outputURL.deletingPathExtension().lastPathComponent
+        let folder = base.outputURL.deletingLastPathComponent()
+        return try sizeIds.map { id in
+            let plan = try plan(
+                codec: base.codec, duration: duration,
+                canvasWidth: canvas.width, canvasHeight: canvas.height, sizeId: id
+            )
+            var copy = base
+            copy.sizeId = id
+            copy.targetWidth = Int(plan.width)
+            copy.targetHeight = Int(plan.height)
+            copy.outputURL = folder.appendingPathComponent("\(stem)-\(id).\(ext.isEmpty ? base.codec.fileExtension : ext)")
+            return copy
+        }
+    }
+}
+
+public enum FFmpeg {
+    /// ffmpeg on PATH or in the usual Homebrew / MacPorts locations.
+    public static func locate() -> URL? {
+        var candidates: [String] = []
+        if let path = ProcessInfo.processInfo.environment["PATH"] {
+            for dir in path.split(separator: ":") {
+                candidates.append("\(dir)/ffmpeg")
+            }
+        }
+        candidates += ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"]
+        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        return nil
+    }
+}
+
+private func runFFmpegExport(
+    _ request: ExportRequest,
+    progress: (@Sendable (Double) -> Void)? = nil
+) throws -> ExportResult {
+    guard let ffmpeg = FFmpeg.locate() else {
+        throw ExportError.setup("ffmpeg was not found on PATH. Install it with: brew install ffmpeg")
+    }
+    let started = CACurrentMediaTime()
+    let fm = FileManager.default
+    let canvas = try ExportPlanner.canvasSize(for: request)
+    let plan = try ExportPlanner.plan(
+        codec: request.codec, duration: 0,
+        canvasWidth: canvas.width, canvasHeight: canvas.height, sizeId: request.sizeId
+    )
+    let isSoundOnly = request.codec == .flac || request.codec == .opus
+    let nativeCodec = request.codec.nativeIntermediate
+    let tempDir = fm.temporaryDirectory
+    let intermediate = tempDir.appendingPathComponent("Nuru-export-\(UUID().uuidString).\(nativeCodec.fileExtension)")
+    let partURL = URL(fileURLWithPath: NuruCore.exportPartPath(path: request.outputURL.path))
+    defer { try? fm.removeItem(at: intermediate) }
+
+    var nativeRequest = request
+    nativeRequest.codec = nativeCodec
+    nativeRequest.outputURL = intermediate
+    // Sound-only formats still need a tiny intermediate video track for the
+    // shared graph, but at 64x64 it costs almost nothing.
+    nativeRequest.targetWidth = isSoundOnly ? 64 : Int(plan.width)
+    nativeRequest.targetHeight = isSoundOnly ? 64 : Int(plan.height)
+    let native = try runNativeWrite(nativeRequest, codec: nativeCodec, outputURL: intermediate) { fraction in
+        progress?(fraction * 0.8)
+    }
+
+    var args: [String] = ["-y", "-hide_banner", "-loglevel", "error", "-i", intermediate.path]
+    switch request.codec {
+    case .avi:
+        args += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast", "-crf", "20",
+                 "-c:a", "libmp3lame", "-b:a", "192k", "-f", "avi"]
+    case .mkv:
+        args += ["-c", "copy", "-f", "matroska"]
+    case .gif:
+        args += ["-t", "\(Int(exportGifMaxSeconds.rounded()))",
+                 "-filter_complex", "[0:v]fps=12.5,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
+                 "-loop", "0", "-f", "gif"]
+    case .flac:
+        args += ["-vn", "-c:a", "flac", "-f", "flac"]
+    case .opus:
+        args += ["-vn", "-c:a", "libopus", "-b:a", "160k", "-f", "opus"]
+    default:
+        break
+    }
+    try? fm.removeItem(at: partURL)
+    args.append(partURL.path)
+    let process = Process()
+    process.executableURL = ffmpeg
+    process.arguments = args
+    let stderr = Pipe()
+    process.standardError = stderr
+    process.standardOutput = FileHandle.nullDevice
+    try process.run()
+    let errorData = stderr.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else {
+        try? fm.removeItem(at: partURL)
+        let message = String(data: errorData, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "unknown error"
+        throw ExportError.write("ffmpeg failed (\(process.terminationStatus)): \(message)")
+    }
+    if fm.fileExists(atPath: request.outputURL.path) {
+        try fm.removeItem(at: request.outputURL)
+    }
+    try fm.moveItem(at: partURL, to: request.outputURL)
+    progress?(1.0)
+
+    let elapsed = CACurrentMediaTime() - started
+    let size = (try? fm.attributesOfItem(atPath: request.outputURL.path)[.size] as? NSNumber)?
+        .doubleValue ?? 0
+    let audioName: String
+    switch request.codec {
+    case .avi: audioName = "MP3 stereo 48 kHz"
+    case .mkv: audioName = "AAC stereo 48 kHz"
+    case .flac: audioName = "FLAC lossless 48 kHz"
+    case .opus: audioName = "Opus stereo 48 kHz"
+    default: audioName = "none"
+    }
+    return ExportResult(
+        outputURL: request.outputURL,
+        codecName: request.codec.shortName,
+        width: isSoundOnly ? 0 : Int(plan.width),
+        height: isSoundOnly ? 0 : Int(plan.height),
+        framesWritten: native.framesWritten,
+        durationSeconds: native.durationSeconds,
+        elapsedSeconds: elapsed,
+        realtimeFactor: elapsed > 0 ? native.durationSeconds / elapsed : 0,
+        fileSizeMB: size / 1_048_576.0,
+        audioIncluded: request.codec != .gif && native.audioIncluded,
+        audioName: audioName
+    )
+}
+
+private let exportGifMaxSeconds = 20.0
+
 
 final class ExportErrorBox: @unchecked Sendable {
     private let lock = NSLock()
@@ -512,7 +816,7 @@ public final class ExportController: ObservableObject {
         progress = 0
     }
 
-    public func export(_ request: ExportRequest) {
+    public func export(_ request: ExportRequest, batchSizeIds: [String] = []) {
         guard !isExporting else { return }
         isExporting = true
         progress = 0
@@ -520,12 +824,23 @@ public final class ExportController: ObservableObject {
         errorMessage = nil
         Task.detached {
             do {
-                let result = try runExport(request) { fraction in
-                    Task { @MainActor [weak self] in self?.progress = fraction }
+                var planned = [request]
+                if !batchSizeIds.isEmpty, !request.codec.isFFmpeg || request.codec != .gif {
+                    let duration = request.clips.map { $0.start + $0.duration }.max() ?? 0
+                    planned = try ExportPlanner.batchRequests(from: request, sizeIds: batchSizeIds, duration: duration)
+                }
+                let requests = planned
+                var reports: [String] = []
+                for (index, item) in requests.enumerated() {
+                    let result = try runExport(item) { fraction in
+                        let overall = (Double(index) + fraction) / Double(requests.count)
+                        Task { @MainActor [weak self] in self?.progress = overall }
+                    }
+                    reports.append(result.report())
                 }
                 await MainActor.run {
                     self.progress = 1
-                    self.summary = result.report()
+                    self.summary = reports.joined(separator: "\n\n")
                     self.isExporting = false
                 }
             } catch {

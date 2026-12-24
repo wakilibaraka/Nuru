@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 116, Swift 23 passing" src="https://img.shields.io/badge/tests-Rust%20113%20%C2%B7%20Swift%2014%20passing-1f9d55">
+  <img alt="Tests: Rust 117, Swift 25 passing" src="https://img.shields.io/badge/tests-Rust%20117%20%C2%B7%20Swift%2025%20passing-1f9d55">
   <img alt="Status: Phase 3 timeline + Phase 5 export" src="https://img.shields.io/badge/status-Phase%203%20timeline%20%C2%B7%20export-3b82f6">
 </p>
 
@@ -22,14 +22,17 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phase 2 is complete; the native timeline (Phase 3.1–3.3) and hardware
-> export (Phase 5.1) work. The macOS app plays Lumix 10-bit clips through a zero-copy
-> VideoToolbox → Metal pipeline with a 33³ `.cube` LUT, colour grade, live anamorphic
-> desqueeze, crop presets, guides and a 133-LUT library. The timeline plays with
-> audio, scrubs, splits, trims (keys or handles), drags/reorders, copy-pastes,
-> ripple-deletes and renames clips; autosave restores the session after closing or a
-> crash, and `.pfilm` New/Open/Save/Save As work. Export writes HEVC 10-bit MOV or
-> H.264 MP4 with AAC sound and edits baked in. Local app bundle:
+> **Status:** Phases 1–4 and Slice 5.1 are complete; the app is ready for visual
+> inspection before Phases 6–7 (Local AI + Kioo shoot-to-edit). The macOS app plays
+> Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline with a 33³
+> `.cube` LUT, colour grade, live anamorphic desqueeze, crop presets, GPU effects,
+> CoreText titles, two PiP/overlay tracks, aspect presets, guides and a 133-LUT
+> library. The timeline has audio tracks (AVAudioEngine mixer, pitch-preserved
+> 10–800 % speed, narration meter, Clap Sync), trim handles, reorder, range edits,
+> bounded thumbnails, autosave/recovery and `.pfilm` project files. Hardware export
+> writes HEVC 10-bit MOV, H.264 MP4 or ProRes 422 + PCM (plus optional ffmpeg
+> AVI/MKV/GIF/FLAC/Opus), driven by the Rust planner with atomic `.part` writes,
+> multi-size batch, and the Nuru `.icns` icon. Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI

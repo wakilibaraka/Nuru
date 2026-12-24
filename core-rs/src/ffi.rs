@@ -1079,6 +1079,170 @@ pub fn clap_sync_sample_rate() -> u32 {
     audiosync::ANALYSIS_RATE
 }
 
+/// One export format offered by the Silver Screen export sheet.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct ExportFormatInfo {
+    pub id: String,
+    pub name: String,
+    pub extension: String,
+    pub needs_ffmpeg: bool,
+    pub sound_only: bool,
+    pub gif: bool,
+}
+
+/// The concrete output plan from `nuru_core::export` (preset, size, bitrate).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct ExportPlanInfo {
+    pub format_id: String,
+    pub width: u32,
+    pub height: u32,
+    pub extension: String,
+    pub codec: String,
+    pub audio_codec: String,
+    pub video_kbps: Option<u32>,
+    pub audio_kbps: u32,
+    pub estimated_bytes: Option<f64>,
+    pub needs_ffmpeg: bool,
+    pub sound_only: bool,
+    pub gif: bool,
+    pub notes: Vec<String>,
+}
+
+#[uniffi::export]
+pub fn export_formats() -> Vec<ExportFormatInfo> {
+    let f = |id: &str, name: &str, ext: &str, ffmpeg: bool, sound: bool, gif: bool| ExportFormatInfo {
+        id: id.into(),
+        name: name.into(),
+        extension: ext.into(),
+        needs_ffmpeg: ffmpeg,
+        sound_only: sound,
+        gif,
+    };
+    vec![
+        f("hevc10", "HEVC 10-bit MOV (best for Lumix 10-bit)", "mov", false, false, false),
+        f("h264", "H.264 MP4 (plays everywhere)", "mp4", false, false, false),
+        f("prores", "ProRes 422 MOV + PCM (editing master)", "mov", false, false, false),
+        f("avi", "AVI (needs ffmpeg)", "avi", true, false, false),
+        f("mkv", "MKV (needs ffmpeg)", "mkv", true, false, false),
+        f("gif", "GIF loop, max 480 px (needs ffmpeg)", "gif", true, false, true),
+        f("flac", "FLAC lossless audio (needs ffmpeg)", "flac", true, true, false),
+        f("opus", "Opus audio (needs ffmpeg)", "opus", true, true, false),
+    ]
+}
+
+/// Atomic-write path for an export, from `export::part_path` (".name.ext.part").
+#[uniffi::export]
+pub fn export_part_path(path: String) -> String {
+    crate::export::part_path(std::path::Path::new(&path))
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Plan an export with the same size, container and bitrate rules the Rust
+/// Silver Screen presets use. `canvas_w`/`canvas_h` is the graded, desqueezed,
+/// cropped picture size. `size` is one of 480p, 720p, 1080p, 1440p, 4k, 6k.
+#[uniffi::export]
+pub fn plan_native_export(
+    format: String,
+    duration: f64,
+    canvas_w: u32,
+    canvas_h: u32,
+    size: Option<String>,
+) -> Result<ExportPlanInfo, NuruError> {
+    let err = |m: &str| NuruError::Failed { message: m.into() };
+    let canvas_w = canvas_w.max(2);
+    let canvas_h = canvas_h.max(2);
+    let duration = if duration.is_finite() && duration > 0.0 { duration } else { 0.0 };
+    let even = |v: f64| (((v / 2.0).round() as u32) * 2).max(2);
+    let size_id: Option<crate::export::Size> = match &size {
+        Some(s) => Some(crate::export::Size::from_id(s).ok_or_else(|| err(&format!("unknown size {s}")))?),
+        None => None,
+    };
+    let fit = |_default: crate::export::Size| -> (u32, u32) {
+        match size_id {
+            Some(s) => s.frame(canvas_w, canvas_h),
+            None => (canvas_w, canvas_h),
+        }
+    };
+    let mut notes: Vec<String> = Vec::new();
+    let fps = 25.0_f64;
+    let (w, h, ext, codec, audio, vkbps, akbps, ffmpeg, sound, gif): (u32, u32, String, String, String, Option<u32>, u32, bool, bool, bool) = match format.as_str() {
+        "hevc10" => {
+            let (w, h) = fit(crate::export::Size::K4);
+            let bpp = 0.09;
+            let kbps = (((w as f64) * (h as f64) * fps * bpp) as u32).clamp(6_000, 160_000);
+            notes.push("HEVC Main 10, 10-bit, tagged Rec.709".into());
+            (w, h, String::from("mov"), String::from("hevc"), String::from("aac"), Some(kbps), 192, false, false, false)
+        }
+        "h264" => {
+            let (w, h) = fit(crate::export::Size::P1080);
+            let bpp = 0.18;
+            let kbps = (((w as f64) * (h as f64) * fps * bpp) as u32).clamp(6_000, 160_000);
+            notes.push("H.264 High, 8-bit, AAC stereo".into());
+            (w, h, String::from("mp4"), String::from("h264"), String::from("aac"), Some(kbps), 192, false, false, false)
+        }
+        "prores" => {
+            let (w, h) = fit(crate::export::Size::K4);
+            let bpp = 0.57;
+            let kbps = (((w as f64) * (h as f64) * fps * bpp) as u32).clamp(20_000, 300_000);
+            notes.push("Apple ProRes 422, 10-bit 4:2:2, LPCM 16-bit stereo 48 kHz".into());
+            (w, h, String::from("mov"), String::from("prores"), String::from("pcm_s16le"), Some(kbps), 1_536, false, false, false)
+        }
+        "avi" => {
+            let s = size_id.unwrap_or(crate::export::Size::P1080);
+            let (w, h) = s.frame(canvas_w, canvas_h);
+            notes.push("AVI via ffmpeg: H.264 + MP3".into());
+            (w, h, String::from("avi"), String::from("h264"), String::from("mp3"), None, 192, true, false, false)
+        }
+        "mkv" => {
+            let (w, h) = fit(crate::export::Size::K4);
+            notes.push("Matroska via ffmpeg, stream copy of the H.264 render".into());
+            (w, h, String::from("mkv"), String::from("h264"), String::from("aac"), None, 192, true, false, false)
+        }
+        "gif" => {
+            let max_w = crate::export::GIF_MAX_WIDTH as f64;
+            let aspect = canvas_w as f64 / canvas_h as f64;
+            let w = canvas_w.min(crate::export::GIF_MAX_WIDTH).max(2);
+            let h = even(w as f64 / aspect.max(0.05));
+            let _ = max_w;
+            let (nf, df) = crate::export::GIF_FPS;
+            let gif_fps = nf as f64 / df as f64;
+            notes.push(format!("GIF at {gif_fps:.1} fps, palette-optimised; ffmpeg caps at {:.0} s", crate::export::GIF_MAX_SECONDS));
+            (w, h, String::from("gif"), String::from("gif"), String::from("none"), None, 0, true, false, true)
+        }
+        "flac" => {
+            notes.push("FLAC lossless audio at 48 kHz via ffmpeg".into());
+            (2, 2, String::from("flac"), String::from("none"), String::from("flac"), None, 0, true, true, false)
+        }
+        "opus" => {
+            notes.push("Ogg Opus audio 160 kbit/s via ffmpeg".into());
+            (2, 2, String::from("opus"), String::from("none"), String::from("libopus"), None, 160, true, true, false)
+        }
+        other => return Err(err(&format!("unknown export format {other}"))),
+    };
+    let estimated_bytes = if sound || gif {
+        None
+    } else {
+        let audio_kbps = if sound { 0 } else { akbps } as f64;
+        vkbps.map(|v| (v as f64 + audio_kbps) * 1000.0 / 8.0 * duration)
+    };
+    Ok(ExportPlanInfo {
+        format_id: format,
+        width: w,
+        height: h,
+        extension: ext,
+        codec,
+        audio_codec: audio,
+        video_kbps: vkbps,
+        audio_kbps: akbps,
+        estimated_bytes,
+        needs_ffmpeg: ffmpeg,
+        sound_only: sound,
+        gif,
+        notes,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1130,7 +1294,7 @@ mod tests {
 
     #[test]
     fn split_and_failed_edits() {
-        let h = create_project("Split".into());
+        let h = create_project(String::from("Split"));
         let id = h.add_clip(spec()).unwrap();
         let right = h.split_clip(id, 4.0).unwrap();
         let t = h.timeline();
@@ -1152,7 +1316,7 @@ mod tests {
 
     #[test]
     fn save_and_load_round_trip() {
-        let h = create_project("Saved".into());
+        let h = create_project(String::from("Saved"));
         let id = h.add_clip(spec()).unwrap();
         h.trim_clip(id, 0.5, 5.0).unwrap();
         let dir = tempfile::tempdir().unwrap();
@@ -1506,4 +1670,42 @@ mod tests {
             .unwrap()
             .contains(&1.35));
     }
+    #[test]
+    fn export_planner_and_part_path() {
+        let fmts = export_formats();
+        assert_eq!(fmts.len(), 8);
+        assert!(fmts.iter().any(|f| f.id == "prores" && !f.needs_ffmpeg));
+        assert!(fmts.iter().any(|f| f.id == "gif" && f.gif && f.needs_ffmpeg));
+
+        let p = plan_native_export("prores".into(), 10.0, 3840, 1600, None).unwrap();
+        assert_eq!((p.width, p.height), (3840, 1600));
+        assert_eq!(p.extension, "mov");
+        assert_eq!(p.audio_codec, "pcm_s16le");
+        assert!(p.estimated_bytes.unwrap() > 50_000_000.0);
+
+        let hd = plan_native_export("hevc10".into(), 10.0, 3840, 1600, Some("1080p".into())).unwrap();
+        assert_eq!((hd.width, hd.height), (1920, 800));
+
+        let gif = plan_native_export(String::from("gif"), 10.0, 3840, 1600, None).unwrap();
+        assert_eq!((gif.width, gif.height), (480, 200));
+        assert!(gif.gif && gif.needs_ffmpeg);
+
+        let flac = plan_native_export(String::from("flac"), 10.0, 1920, 1080, None).unwrap();
+        assert!(flac.sound_only && flac.needs_ffmpeg && flac.estimated_bytes.is_none());
+
+        let avi = plan_native_export(String::from("avi"), 10.0, 3840, 1600, None).unwrap();
+        assert_eq!((avi.width, avi.height), (1920, 800));
+
+        assert!(plan_native_export("webm".into(), 1.0, 1920, 1080, None).is_err());
+        assert!(plan_native_export("h264".into(), 1.0, 1920, 1080, Some("8k".into())).is_err());
+        assert_eq!(
+            export_part_path("/tmp/film.mov".into()),
+            "/tmp/.film.mov.part"
+        );
+        assert_eq!(
+            crate::export::part_path(std::path::Path::new("/tmp/film.mov")),
+            std::path::PathBuf::from("/tmp/.film.mov.part")
+        );
+    }
+
 }

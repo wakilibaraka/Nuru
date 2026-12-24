@@ -1,20 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# What phosphor-release calls. By hand: docs/BUILDING.md.
-.PHONY: build test check tarballs appimage rpm
+# Nuru macOS build and checks (replaces the upstream Linux packaging helpers).
+.PHONY: build test core manual package
 
 build:
-	bash build-aux/ges.sh run cargo build --release --locked
+	./scripts/package-app.sh
+
+core:
+	./scripts/build-rust-macos.sh
 
 test:
-	bash build-aux/ges.sh run cargo test --release --locked -- --test-threads=2
+	cargo test --manifest-path core-rs/Cargo.toml
+	swift test --package-path macos-app
 
-tarballs:
-	bash build-aux/make-tarballs.sh
+manual:
+	python3 docs/manual/scripts/build_manual.py
 
-appimage:
-	bash build-aux/ges.sh run bash build-aux/appimage/build-appimage.sh
-
-rpm:
-	bash scripts/build-on-rocky.sh
-
-check: test
+package: build
