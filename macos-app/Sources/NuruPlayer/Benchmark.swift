@@ -27,6 +27,7 @@ public struct PlaybackBenchmarkResult: Sendable {
     public let peakRamMB: Double
     public let pixelFormatName: String
     public let isTenBit: Bool
+    public let gradeSummary: String
 
     public func report() -> String {
         let fps = sourceFps > 0 ? String(format: "%.3f", sourceFps) : "?"
@@ -36,6 +37,7 @@ public struct PlaybackBenchmarkResult: Sendable {
           video:           \(width)x\(height) @ \(fps) fps, \(String(format: "%.2f", durationSeconds)) s
           played:          \(String(format: "%.2f", playedSeconds)) s
           output format:   \(pixelFormatName)  (10-bit: \(isTenBit ? "yes" : "no"))
+          grade:           \(gradeSummary)
           frames received: \(framesReceived)
           frames rendered: \(framesRendered)
           render avg/max:  \(String(format: "%.2f", averageRenderMs)) ms / \(String(format: "%.2f", maxRenderMs)) ms
@@ -64,7 +66,11 @@ private func peakRAMMB() -> Double {
 /// Synchronous on purpose: the main run loop must pump AVFoundation
 /// notifications, which Swift 6 forbids inside async contexts.
 @MainActor
-public func runPlaybackBenchmark(url: URL, maxSeconds: Double = 8.0) throws -> PlaybackBenchmarkResult {
+public func runPlaybackBenchmark(
+    url: URL,
+    maxSeconds: Double = 8.0,
+    parameters: RenderParameters = RenderParameters()
+) throws -> PlaybackBenchmarkResult {
     let engine = VideoPlaybackEngine()
     guard let renderer = engine.renderer else {
         throw NSError(domain: "NuruBench", code: 2, userInfo: [
@@ -96,7 +102,7 @@ public func runPlaybackBenchmark(url: URL, maxSeconds: Double = 8.0) throws -> P
         RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 240.0))
         if let pixelBuffer = engine.copyCurrentPixelBuffer() {
             let start = CACurrentMediaTime()
-            try renderer.render(pixelBuffer: pixelBuffer, into: target, wait: true)
+            try renderer.render(pixelBuffer: pixelBuffer, into: target, parameters: parameters, wait: true)
             engine.noteRendered(ms: (CACurrentMediaTime() - start) * 1000.0)
         }
         engine.syncClock()
@@ -133,6 +139,29 @@ public func runPlaybackBenchmark(url: URL, maxSeconds: Double = 8.0) throws -> P
         cpuPercent: cpu,
         peakRamMB: peakRAMMB(),
         pixelFormatName: engine.stats.pixelFormatName,
-        isTenBit: engine.stats.isTenBit
+        isTenBit: engine.stats.isTenBit,
+        gradeSummary: describeGrade(parameters)
     )
+}
+
+private func describeGrade(_ parameters: RenderParameters) -> String {
+    let g = parameters.grade
+    if parameters.lut == nil && g.isNeutral && !g.bypass {
+        return "none (raw decoded picture)"
+    }
+    var parts: [String] = []
+    if let lut = parameters.lut {
+        parts.append("LUT \(lut.title) \(lut.size)^3 mix \(String(format: "%.2f", g.lutStrength))")
+    }
+    parts.append("temp \(g.temperature)")
+    parts.append("tint \(g.tint)")
+    parts.append("exposure \(String(format: "%.2f", g.exposure)) EV")
+    parts.append("shadows \(g.shadows)")
+    parts.append("highlights \(g.highlights)")
+    parts.append("contrast \(g.contrast)")
+    parts.append("saturation \(g.saturation)")
+    if g.bypass {
+        parts.append("BYPASS")
+    }
+    return parts.joined(separator: ", ")
 }

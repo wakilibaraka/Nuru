@@ -1,25 +1,81 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
-// nuru-bench <video> [max-seconds]
+// nuru-bench <video> [max-seconds] [--lut <cube>] [--grade]
 
 import Foundation
+import NuruCore
 import NuruPlayer
 
-let arguments = CommandLine.arguments
-guard arguments.count >= 2 else {
-    FileHandle.standardError.write(Data("usage: nuru-bench <video-file> [max-seconds]\n".utf8))
+func usage() -> Never {
+    FileHandle.standardError.write(Data(
+        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade]\n".utf8
+    ))
     exit(2)
 }
-let url = URL(fileURLWithPath: arguments[1])
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+guard let first = arguments.first, !first.hasPrefix("--") else { usage() }
+let url = URL(fileURLWithPath: first)
+arguments.removeFirst()
 guard FileManager.default.fileExists(atPath: url.path) else {
     FileHandle.standardError.write(Data("no such file: \(url.path)\n".utf8))
     exit(2)
 }
-let maxSeconds = arguments.count >= 3 ? (Double(arguments[2]) ?? 8.0) : 8.0
+
+var maxSeconds = 8.0
+if let candidate = arguments.first, let parsed = Double(candidate) {
+    maxSeconds = parsed
+    arguments.removeFirst()
+}
+
+var lutPath: String?
+var applyGrade = false
+while !arguments.isEmpty {
+    let option = arguments.removeFirst()
+    switch option {
+    case "--lut":
+        guard let path = arguments.first else { usage() }
+        arguments.removeFirst()
+        lutPath = path
+    case "--grade":
+        applyGrade = true
+    default:
+        FileHandle.standardError.write(Data("unknown option: \(option)\n".utf8))
+        usage()
+    }
+}
+
+var parameters = RenderParameters()
+if let lutPath {
+    do {
+        let info = try loadLut(path: lutPath)
+        let uploader = try MetalFrameRenderer()
+        parameters.lut = try uploader.makeLUTTexture(
+            title: info.title,
+            size: Int(info.size),
+            domainMin: info.domainMin,
+            domainMax: info.domainMax,
+            rgb: info.data
+        )
+    } catch {
+        print("LUT load failed: \(error.localizedDescription)")
+        exit(2)
+    }
+}
+
+if applyGrade {
+    parameters.grade.temperature = 15
+    parameters.grade.tint = -5
+    parameters.grade.exposure = 0.35
+    parameters.grade.shadows = 12
+    parameters.grade.highlights = -10
+    parameters.grade.contrast = 15
+    parameters.grade.saturation = 8
+}
 
 do {
     let result = try MainActor.assumeIsolated {
-        try runPlaybackBenchmark(url: url, maxSeconds: maxSeconds)
+        try runPlaybackBenchmark(url: url, maxSeconds: maxSeconds, parameters: parameters)
     }
     print(result.report())
     if !result.isTenBit || result.framesRendered == 0 || result.droppedFrames > 0 {

@@ -4,6 +4,7 @@
 // zero-copy 10-bit Metal pipeline, and show live format / frame stats.
 
 import AppKit
+import NuruCore
 import NuruPlayer
 import SwiftUI
 import UniformTypeIdentifiers
@@ -27,7 +28,8 @@ struct PlayerScreen: View {
                         .padding(12)
                 }
             }
-            .frame(minWidth: 960, minHeight: 560)
+            .frame(minWidth: 960, minHeight: 520)
+            gradeBar
             controls
         }
         .background(Color.black)
@@ -78,6 +80,108 @@ struct PlayerScreen: View {
                 .keyboardShortcut("o", modifiers: [.command])
         }
         .padding(40)
+    }
+
+    private var gradeBar: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 12) {
+                Button("Load LUT…", action: chooseLUT)
+                Text(engine.renderParameters.lut?.title ?? "No LUT")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Button(engine.renderParameters.grade.bypass ? "Bypass ON" : "A/B Bypass") {
+                    engine.renderParameters.grade.bypass.toggle()
+                }
+                .keyboardShortcut("b", modifiers: [])
+                .tint(engine.renderParameters.grade.bypass ? Color.orange : nil)
+                Spacer()
+                Button("Reset Grade", action: resetGrade)
+                    .disabled(engine.renderParameters.lut == nil && engine.renderParameters.grade.isNeutral)
+            }
+            .padding(.horizontal, 16)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    gradeSlider("WB Temp", \.temperature, -100, 100)
+                    gradeSlider("WB Tint", \.tint, -100, 100)
+                    gradeSlider("Exposure (EV)", \.exposure, -3, 3)
+                    gradeSlider("Shadows", \.shadows, -100, 100)
+                    gradeSlider("Highlights", \.highlights, -100, 100)
+                    gradeSlider("Contrast", \.contrast, -100, 100)
+                    gradeSlider("Saturation", \.saturation, -100, 100)
+                    gradeSlider("LUT Mix", \.lutStrength, 0, 1)
+                }
+                .padding(.horizontal, 16)
+            }
+            .disabled(engine.renderParameters.grade.bypass)
+        }
+        .padding(.vertical, 8)
+        .background(Color(white: 0.06))
+    }
+
+    private func gradeSlider(
+        _ name: String,
+        _ keyPath: WritableKeyPath<NuruPlayer.GradeSettings, Float>,
+        _ lower: Double,
+        _ upper: Double
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(name)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                Text(String(format: "%.2f", engine.renderParameters.grade[keyPath: keyPath]))
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+            Slider(value: gradeBinding(keyPath), in: lower...upper)
+                .frame(width: 120)
+        }
+    }
+
+    private func gradeBinding(
+        _ keyPath: WritableKeyPath<NuruPlayer.GradeSettings, Float>
+    ) -> Binding<Double> {
+        Binding(
+            get: { Double(engine.renderParameters.grade[keyPath: keyPath]) },
+            set: { engine.renderParameters.grade[keyPath: keyPath] = Float($0) }
+        )
+    }
+
+    private func chooseLUT() {
+        let panel = NSOpenPanel()
+        var types: [UTType] = []
+        if let cube = UTType(filenameExtension: "cube") { types.append(cube) }
+        if let lut = UTType(filenameExtension: "lut") { types.append(lut) }
+        panel.allowedContentTypes = types.isEmpty ? [.data] : types
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            loadLUTFile(url)
+        }
+    }
+
+    private func loadLUTFile(_ url: URL) {
+        guard let renderer = engine.renderer else { return }
+        do {
+            let info = try NuruCore.loadLut(path: url.path)
+            let lut = try renderer.makeLUTTexture(
+                title: info.title,
+                size: Int(info.size),
+                domainMin: info.domainMin,
+                domainMax: info.domainMax,
+                rgb: info.data
+            )
+            engine.renderParameters.lut = lut
+            engine.renderParameters.grade.bypass = false
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func resetGrade() {
+        let lut = engine.renderParameters.lut
+        engine.renderParameters.grade = NuruPlayer.GradeSettings()
+        engine.renderParameters.lut = lut
     }
 
     private var controls: some View {

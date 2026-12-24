@@ -91,14 +91,50 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Gaps: no LUT/grade or desqueeze in the player yet (Slices 2.2 / 2.3); single
   clip only; no audio controls; first rendered frame spikes to ~150–200 ms.
 
+## 2026-12-24 — Slice 2.2: Real-time 3D .cube LUT + colour grade shader
+
+- Commit: `feat(metal): implement real-time 3D .cube LUT and color grading shader`
+- Files: `core-rs/src/ffi.rs` (LUT + grade reference exports), regenerated
+  `NuruCore` bindings, `macos-app/Sources/NuruPlayer/{RenderParameters.swift,
+  MetalFrameRenderer.swift,Benchmark.swift,PlayerRenderView.swift,VideoPlaybackEngine.swift}`,
+  `macos-app/Sources/NuruApp/{PlayerScreen.swift,QuickGuideView.swift}`,
+  `macos-app/Sources/NuruBench/main.swift`, `macos-app/Package.swift`,
+  `macos-app/Tests/NuruPlayerTests/PlaybackPipelineTests.swift`,
+  `scripts/playback-benchmark.sh`, `docs/manual/`.
+- Verified:
+  - `cargo test --manifest-path core-rs/Cargo.toml`: **110 passed, 0 failed**
+    (new test: `load_lut` + `grade_reference` round trip, swap LUT + grade).
+  - `swift test --package-path macos-app`: **6 tests pass** (4 player + 2 core).
+    `testGradeMatchesCoreReference`: official `VLog_to_V709_forV35_ver100.cube`
+    (33³) uploaded as `type3D` RGBA16Float, all controls active — GPU vs
+    `nuru-core` CPU reference **max error 0.0031** (8-bit step = 0.0039;
+    tolerance 0.025). Bypass render differs from graded (A/B works).
+  - `scripts/playback-benchmark.sh 10` (release, Apple M3):
+    - `P1011097.MP4` raw: 120/120 frames, x420 10-bit, avg **2.97 ms** / max 10.27 ms,
+      0 dropped, 9.2 % CPU, 54.5 MB RAM.
+    - `S5II_4K_10bit_422.MOV` raw: 95/95 frames, x420 10-bit, avg **2.90 ms** / max
+      6.97 ms, 0 dropped, 10.2 % CPU, 53.9 MB RAM.
+    - `P1011097.MP4` + 33³ V-Log LUT + grade (temp 15, tint -5, exposure 0.35 EV,
+      shadows 12, highlights -10, contrast 15, saturation 8): 120/120 frames,
+      x420 10-bit, avg **3.61 ms** / max 12.73 ms (**gate < 8 ms passed**),
+      **0 dropped**, 10.2 % CPU, 57.1 MB RAM.
+- Notes: LUT texture uses linear filtering at `(p*(n-1)+0.5)/n` so the GPU
+  lattice matches `Lut3d::apply` exactly; shader is a line-for-line port of
+  `grade.rs` (gamma 2.2 exposure, 0.435 contrast pivot, BT.709 luma). UI: grade
+  bar with Load LUT…, 8 sliders, A/B Bypass (B), Reset Grade.
+- Human needed: visual check of the grade controls and picture on screen (after
+  Slice 2.3).
+- Gaps: desqueeze not in player yet (2.3); grade per viewer, not yet stored in
+  `.pfilm` clips; style presets and chroma key not exposed in the GPU shader yet.
+
 ---
 
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no
   Lumix `.MOV` original is on the phone yet.
-- Player has no LUT/grade/desqueeze yet (Slices 2.2 / 2.3).
-- Living User Manual is v0.2 and marks unbuilt features **Planned**.
+- Player has no anamorphic desqueeze yet (Slice 2.3).
+- Living User Manual is v0.3 and marks unbuilt features **Planned**.
 - Kioo sender side (`kioo_session_v1.json` export + Bonjour push) is not implemented in
   `kioo-lumix-monitor` yet; Slice 7.3 receiver will be tested with a local client first.
 
@@ -109,7 +145,8 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 | 2026-12-24 | 1.2 | Swift bridge operation round trip | ≈ 2 ms |
 | 2026-12-24 | 2.1 | Real Lumix 4K10 playback (P1011097.MP4) | 120/120 frames, 0 dropped, 8.4% CPU, 5.04 ms avg, 49.9 MB RAM |
 | 2026-12-24 | 2.1 | H.264 4:2:2 10-bit playback (S5II_4K_10bit_422.MOV) | 95/95 frames, 0 dropped, 8.6% CPU, 5.10 ms avg, 49.5 MB RAM |
-| — | 2.2 | LUT + grade frame time (target < 8 ms) | pending |
+| 2026-12-24 | 2.2 | 33³ V-Log LUT + grade parity GPU vs core CPU | max error 0.0031 (8-bit step 0.0039) |
+| 2026-12-24 | 2.2 | 4K10 playback with 33³ LUT + grade (target < 8 ms) | 3.61 ms avg, max 12.73 ms, 0 dropped, 10.2% CPU, 57.1 MB RAM |
 | — | 2.3 | Anamorphic 1.6× desqueeze geometry check | pending |
 | — | 3.1 | Scrub latency (10+ clips) | pending |
 | — | 5.1 | 4K export speed (× realtime) | pending |

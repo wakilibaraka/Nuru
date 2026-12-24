@@ -5,7 +5,9 @@
 //! thread when it touches files.
 
 use crate::edit::{self, Scope};
+use crate::grade::{self, GradeParams};
 use crate::history::History;
+use crate::lut;
 use crate::project::{Clip, ClipKind, Project, TrackRef, MAX_AUDIO_TRACKS, MAX_OVERLAYS, MIN_LEN};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -378,6 +380,88 @@ impl ProjectHandle {
     }
 }
 
+/// A loaded 3D LUT for the Metal renderer.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct LutInfo {
+    pub title: String,
+    pub size: u32,
+    pub domain_min: Vec<f32>,
+    pub domain_max: Vec<f32>,
+    /// `size^3` RGB entries, red fastest (r + g*size + b*size^2), 3 floats each.
+    pub data: Vec<f32>,
+}
+
+/// Read a `.cube` / `.lut` file into a flat table the GPU can upload as a 3D texture.
+#[uniffi::export]
+pub fn load_lut(path: String) -> Result<LutInfo, NuruError> {
+    let parsed = lut::load(std::path::Path::new(&path))
+        .map_err(|e| err(format!("could not load LUT: {e}")))?;
+    let mut data = Vec::with_capacity(parsed.data.len() * 3);
+    for entry in &parsed.data {
+        data.extend_from_slice(entry);
+    }
+    Ok(LutInfo {
+        title: parsed.title,
+        size: parsed.size as u32,
+        domain_min: parsed.domain_min.to_vec(),
+        domain_max: parsed.domain_max.to_vec(),
+        data,
+    })
+}
+
+/// Grade controls shared with the Metal shader (math: `core-rs/src/grade.rs`).
+/// `exposure` is in stops (the core's `brightness`).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct GradeSettings {
+    pub lut_strength: f32,
+    pub temperature: f32,
+    pub tint: f32,
+    pub exposure: f32,
+    pub shadows: f32,
+    pub highlights: f32,
+    pub contrast: f32,
+    pub saturation: f32,
+}
+
+/// CPU reference for the GPU grade shader: applies the same LUT + grade math
+/// to RGB triplets (`rgb` has 3 * N floats) and returns 3 * N floats.
+#[uniffi::export]
+pub fn grade_reference(
+    lut_path: Option<String>,
+    settings: GradeSettings,
+    rgb: Vec<f32>,
+) -> Result<Vec<f32>, NuruError> {
+    if rgb.len() % 3 != 0 {
+        return Err(err("rgb must be RGB triplets"));
+    }
+    let lut3d = match &lut_path {
+        Some(p) => Some(
+            lut::load(std::path::Path::new(p))
+                .map_err(|e| err(format!("could not load LUT: {e}")))?,
+        ),
+        None => None,
+    };
+    let params = GradeParams {
+        lut: lut_path,
+        lut_strength: settings.lut_strength,
+        temperature: settings.temperature,
+        tint: settings.tint,
+        brightness: settings.exposure,
+        shadows: settings.shadows,
+        highlights: settings.highlights,
+        contrast: settings.contrast,
+        saturation: settings.saturation,
+        ..Default::default()
+    }
+    .clamped();
+    let mut out = Vec::with_capacity(rgb.len());
+    for c in rgb.chunks_exact(3) {
+        let o = grade::apply(&params, lut3d.as_ref(), [c[0], c[1], c[2]]);
+        out.extend_from_slice(&o);
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -466,5 +550,61 @@ mod tests {
         assert!((t.clips[0].duration - 5.0).abs() < 0.05, "{}", t.clips[0].duration);
         assert!(!loaded.can_undo(), "history starts fresh after load");
         assert!(load_pfilm("/no/such/file.pfilm".into()).is_err());
+    }
+
+    #[test]
+    fn lut_and_grade_reference_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("swap.cube");
+        // Size 2 table that swaps red and blue.
+        std::fs::write(
+            &path,
+            "TITLE \"swap\"\nLUT_3D_SIZE 2\n0 0 0\n0 0 1\n0 1 0\n0 1 1\n1 0 0\n1 0 1\n1 1 0\n1 1 1\n",
+        )
+        .unwrap();
+
+        let info = load_lut(path.display().to_string()).unwrap();
+        assert_eq!(info.title, "swap");
+        assert_eq!(info.size, 2);
+        assert_eq!(info.data.len(), 8 * 3);
+        assert_eq!(info.domain_min, vec![0.0, 0.0, 0.0]);
+        assert_eq!(info.domain_max, vec![1.0, 1.0, 1.0]);
+
+        let settings = GradeSettings {
+            lut_strength: 1.0,
+            temperature: 0.0,
+            tint: 0.0,
+            exposure: 0.0,
+            shadows: 0.0,
+            highlights: 0.0,
+            contrast: 0.0,
+            saturation: 0.0,
+        };
+        let out = grade_reference(
+            Some(path.display().to_string()),
+            settings.clone(),
+            vec![1.0, 0.5, 0.25],
+        )
+        .unwrap();
+        assert_eq!(out.len(), 3);
+        assert!((out[0] - 0.25).abs() < 1e-4, "{out:?}");
+        assert!((out[1] - 0.5).abs() < 1e-4, "{out:?}");
+        assert!((out[2] - 1.0).abs() < 1e-4, "{out:?}");
+
+        // Warm + contrast grade differs from the raw colour.
+        let graded = grade_reference(
+            None,
+            GradeSettings {
+                exposure: 0.5,
+                contrast: 20.0,
+                ..settings.clone()
+            },
+            vec![0.4, 0.4, 0.4],
+        )
+        .unwrap();
+        assert!(graded[0] > 0.4, "{graded:?}");
+
+        assert!(load_lut("/no/such/lut.cube".into()).is_err());
+        assert!(grade_reference(None, settings, vec![0.1, 0.2]).is_err());
     }
 }

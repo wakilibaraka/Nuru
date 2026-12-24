@@ -43,7 +43,7 @@ public final class PlayerRenderView: MTKView, MTKViewDelegate {
             lastBuffer = fresh
         }
         guard let pixelBuffer = lastBuffer else { return }
-        if renderer.render(pixelBuffer: pixelBuffer, in: view) {
+        if renderer.render(pixelBuffer: pixelBuffer, in: view, parameters: engine.renderParameters) {
             engine.noteRendered(ms: (CACurrentMediaTime() - start) * 1000.0)
         }
     }

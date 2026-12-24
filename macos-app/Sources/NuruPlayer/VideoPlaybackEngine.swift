@@ -48,6 +48,7 @@ public final class VideoPlaybackEngine: ObservableObject {
     public let requestedPixelFormat: OSType
 
     @Published public private(set) var stats = PlaybackStats()
+    @Published public var renderParameters = RenderParameters()
     @Published public private(set) var isPlaying = false
     @Published public private(set) var currentTime = 0.0
     @Published public private(set) var duration = 0.0

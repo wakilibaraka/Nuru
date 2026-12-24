@@ -10,7 +10,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nuru Quick Guide")
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.2 (Slice 2.1: 10-bit zero-copy playback).")
+                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.2 (Slice 2.2: 10-bit playback + 3D LUT grade).")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -25,9 +25,18 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
+                    Text("LUT and colour grade").font(.headline)
+                    Text("Load LUT…: pick a .cube or .lut file (e.g. Panasonic VLog_to_V709_forV35_ver100.cube).")
+                    Text("Sliders: White Balance (temp, tint), Exposure in EV, Shadows, Highlights, Contrast, Saturation, LUT Mix.")
+                    Text("A/B Bypass (B): show the raw picture. Reset Grade: back to neutral, keeps the loaded LUT.")
+                }
+
+                Divider()
+
+                Group {
                     Text("Status in this build").font(.headline)
-                    Text("Works: zero-copy VideoToolbox → CVMetalTextureCache → Metal playback of 10-bit Lumix clips, 0 dropped frames in the benchmark.")
-                    Text("Planned: 3D LUT and color grade (Slice 2.2), anamorphic desqueeze (Slice 2.3), timeline, export, Kioo import.")
+                    Text("Works: zero-copy 10-bit playback, real-time 33³ 3D .cube LUT and grade in Metal, A/B bypass.")
+                    Text("Planned: anamorphic desqueeze (Slice 2.3), timeline, export, Kioo import.")
                 }
 
                 Divider()
@@ -36,6 +45,7 @@ struct QuickGuideView: View {
                     Text("Keys").font(.headline)
                     Text("⌘O  Open clip")
                     Text("Space  Play / Pause")
+                    Text("B  A/B bypass (graded vs raw)")
                     Text("⌘?  Nuru Quick Guide")
                 }
 
@@ -60,7 +70,7 @@ struct AboutView: View {
                 .foregroundStyle(Color(red: 0.91, green: 0.64, blue: 0.24))
             Text("Nuru")
                 .font(.largeTitle.bold())
-            Text("Version 0.2 (Slice 2.1) · baraka.nuru.id")
+            Text("Version 0.2 (Slice 2.2) · baraka.nuru.id")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

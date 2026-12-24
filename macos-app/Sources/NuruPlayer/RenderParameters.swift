@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dennis Walter Godowsky
+// Slice 2.2: grade controls + uploaded 3D LUT handed to the Metal renderer.
+
+import Metal
+
+/// Mirrors `nuru-core`'s `GradeParams` (core-rs/src/grade.rs). `exposure` is in
+/// stops (the core field is `brightness`). `bypass` is the A/B switch: when
+/// true the renderer shows the raw decoded picture with no LUT or grade.
+public struct GradeSettings: Equatable, Sendable {
+    public var lutStrength: Float = 1.0
+    public var temperature: Float = 0.0
+    public var tint: Float = 0.0
+    public var exposure: Float = 0.0
+    public var shadows: Float = 0.0
+    public var highlights: Float = 0.0
+    public var contrast: Float = 0.0
+    public var saturation: Float = 0.0
+    public var bypass: Bool = false
+
+    public init() {}
+
+    public static let neutral = GradeSettings()
+
+    public var isNeutral: Bool {
+        lutStrength == 1.0 && temperature == 0 && tint == 0 && exposure == 0
+            && shadows == 0 && highlights == 0 && contrast == 0 && saturation == 0
+    }
+}
+
+/// A 3D LUT uploaded to Metal as `MTLTextureType.type3D`, RGBA16Float,
+/// trilinear filtering. `size^3` entries, red fastest (r + g*size + b*size^2).
+public final class Lut3DTexture {
+    public let title: String
+    public let size: Int
+    public let domainMin: [Float]
+    public let domainMax: [Float]
+    public let texture: MTLTexture
+
+    init(title: String, size: Int, domainMin: [Float], domainMax: [Float], texture: MTLTexture) {
+        self.title = title
+        self.size = size
+        self.domainMin = domainMin
+        self.domainMax = domainMax
+        self.texture = texture
+    }
+}
+
+/// Per-frame render inputs. Defaults show the raw decoded picture.
+public struct RenderParameters {
+    public var grade = GradeSettings()
+    public var lut: Lut3DTexture?
+
+    public init() {}
+
+    public init(grade: GradeSettings, lut: Lut3DTexture? = nil) {
+        self.grade = grade
+        self.lut = lut
+    }
+}

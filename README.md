@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 109, Swift 5 passing" src="https://img.shields.io/badge/tests-Rust%20109%20%C2%B7%20Swift%205%20passing-1f9d55">
-  <img alt="Status: Phase 2 player" src="https://img.shields.io/badge/status-Phase%202%20%C2%B7%2010--bit%20player-3b82f6">
+  <img alt="Tests: Rust 110, Swift 6 passing" src="https://img.shields.io/badge/tests-Rust%20110%20%C2%B7%20Swift%206%20passing-1f9d55">
+  <img alt="Status: Phase 2 player + LUT" src="https://img.shields.io/badge/status-Phase%202%20%C2%B7%20LUT%20%2B%20grade-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,10 +22,11 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** the Rust core is extracted and tested, and the macOS app shell now plays
-> Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline
-> (Slice 2.1). LUT/grade and anamorphic desqueeze are next (Slices 2.2–2.3).
-> Local app bundle: `./scripts/package-app.sh`. No notarised release yet.
+> **Status:** the Rust core is extracted and tested, and the macOS app now plays
+> Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline with a
+> real-time 33³ `.cube` LUT and colour grade (Slices 2.1–2.2). Anamorphic desqueeze
+> is next (Slice 2.3). Local app bundle: `./scripts/package-app.sh`. No notarised
+> release yet.
 
 ## Concept UI
 
@@ -85,8 +86,9 @@ Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindi
 swift test --package-path macos-app
 ```
 
-Expected: `Executed 5 tests, with 0 failures` (2 core bridge tests + 3 player pipeline
-tests). Prepare real test media and run the playback benchmark:
+Expected: `Executed 6 tests, with 0 failures` (2 core bridge tests + 4 player pipeline
+tests, including GPU-vs-core LUT/grade parity). Prepare real test media and run the
+playback benchmark:
 
 ```bash
 ./scripts/prepare-test-media.sh      # 3-tier: Galaxy S22+ adb, online, synthetic
@@ -94,9 +96,10 @@ tests). Prepare real test media and run the playback benchmark:
 ./scripts/package-app.sh --run      # build macos-app/build/Nuru.app and open it
 ```
 
-On Apple M3 the Slice 2.1 benchmark gives 0 dropped frames, ~8.5% CPU and ~5 ms per
-4K frame (numbers in [`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources in
-`src/` and the root `Cargo.toml` are kept for reference only and do not build on macOS.
+On Apple M3 the benchmark gives 0 dropped frames and 3.61 ms average per 3840×2560
+frame with the official 33³ V-Log → V-709 LUT and grade active (numbers in
+[`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources in `src/` and the root
+`Cargo.toml` are kept for reference only and do not build on macOS.
 
 ## Roadmap
 
@@ -105,7 +108,7 @@ On Apple M3 the Slice 2.1 benchmark gives 0 dropped frames, ~8.5% CPU and ~5 ms 
 | 0 | Audit, reuse check, workspace blueprint (`PORTING_PLAN.md`) | Done |
 | 1.1 | Pure Rust core extracted into `core-rs` (`nuru-core`) | Done — 102 tests pass |
 | 1.2 | Undo/redo in core, UniFFI bridge (`NuruCore`), `scripts/build-rust-macos.sh`, Swift test | Done — awaiting your test |
-| 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | In progress — 2.1 done (0 dropped frames, <15% CPU); 2.2–2.3 next |
+| 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | In progress — 2.1 + 2.2 done (LUT+grade 3.61 ms/frame, 0 dropped); 2.3 next |
 | 3 | Native timeline, non-destructive edits, autosave | Planned |
 | 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |
 | 5 | Hardware export (AVAssetWriter + VideoToolbox, ProRes; optional ffmpeg for extra formats) | Planned |
@@ -119,8 +122,9 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
 - **Playback (built, Slice 2.1):** zero-copy VideoToolbox decode straight into Metal
   textures (`CVPixelBuffer` → `CVMetalTextureCache` → shader → `MTKView`), 10-bit
   `x420` output, 0 dropped frames at 4K on Apple M3.
-- **Color:** real-time 3D `.cube` / `.lut` LUTs (V-Log → V-709), white balance, exposure,
-  shadows, highlights, contrast, saturation.
+- **Color (built, Slice 2.2):** real-time 3D `.cube` / `.lut` LUTs (V-Log → V-709,
+  loaded as an RGBA16Float 3D texture), white balance, exposure, shadows, highlights,
+  contrast, saturation, A/B bypass; GPU math matches `nuru-core` (max error 0.0031).
 - **Anamorphic:** 1.01×–3.00× desqueeze, Full Frame and Super 35 presets, crop to 2.76,
   2.40, 2.39, 2.35, 2:1, 1.85, 16:9, corner trim, "keep recorded pixels" export.
 - **Editing:** trim, split, ripple delete, paste, transitions, speed 0.1×–8× with pitch

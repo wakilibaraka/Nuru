@@ -28,7 +28,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "NuruBench",
-            dependencies: ["NuruPlayer"],
+            dependencies: ["NuruPlayer", "NuruCore"],
             path: "Sources/NuruBench"
         ),
         .testTarget(
@@ -38,7 +38,7 @@ let package = Package(
         ),
         .testTarget(
             name: "NuruPlayerTests",
-            dependencies: ["NuruPlayer"],
+            dependencies: ["NuruPlayer", "NuruCore"],
             path: "Tests/NuruPlayerTests"
         ),
     ]
