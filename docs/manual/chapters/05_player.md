@@ -1,8 +1,8 @@
-# 5. Player (Slices 2.1–2.3)
+# 5. Player and timeline (Slices 2.1–3.1)
 
-The Nuru window is a 10-bit, zero-copy player with a real-time 3D LUT, colour grade
-and anamorphic desqueeze. It puts VideoToolbox decoded frames straight into Metal
-with no CPU pixel copies.
+The Nuru window is a 10-bit, zero-copy player and native timeline with a real-time
+3D LUT, colour grade and anamorphic desqueeze. It puts VideoToolbox decoded frames
+straight into Metal with no CPU pixel copies.
 
 ## Open and play
 
@@ -63,6 +63,30 @@ desqueeze **1.60×**, the rendered 3072 × 1280 frame has cells **160 × 160 px*
 (ratio **1.000**); measured on the real pipeline: 43 frames, 0 dropped. This is
 the Slice 2.3 gate.
 
+## Timeline (Slice 3.1)
+
+The bottom **Timeline** bar shows the video track of the open project:
+
+- **Add Clip…** (⌘O, or drag files onto the window): adds each clip to the end of
+  the timeline. The project model lives in `nuru-core` (`.pfilm`).
+- **Clips** are drawn as bars scaled to their length. Click or drag on the strip to
+  move the playhead. The white line is the playhead.
+- **Play** (Space) plays the whole timeline in real time. Nuru builds an
+  `AVMutableComposition` from the clips; gaps show black. The same zero-copy 10-bit
+  Metal path renders the frames.
+- **Split at Playhead** (`S`): splits the video clip under the playhead through
+  `nuru-core`.
+- **Undo** (⌘Z) and **Redo** (⇧⌘Z): core undo/redo stack; the timeline and viewer
+  rebuild after each edit.
+
+Timeline scrub benchmark (`scripts/timeline-benchmark.sh 12 12`, release build,
+Apple M3): **12 clips** of `P1011097.MP4` (0.4 s each, 4.80 s timeline):
+118 / 118 frames rendered, output **x420 10-bit**, **0 dropped frames**, **7.4 %
+CPU**, **48.6 MB RAM**, scrub seek-to-first-frame latency **avg 19.0 ms**, **p95 /
+max 42.3 ms** across 12 seeks. The automated test
+(`testTimelinePlaysTwelveClipsAndScrubs`) also checks split + undo through the core
+(12 clips → 13 → 12).
+
 ## Tested media and numbers
 
 Measured on Apple M3 with `scripts/playback-benchmark.sh 10`:
@@ -87,12 +111,16 @@ with 0 dropped frames; passed.
 
 ## Limits in this slice
 
-- One clip at a time; no timeline, audio mixer or export yet (Phase 3 next).
+- Timeline playback covers the video track only. Audio tracks, trim handles, drag
+  to move, delete, reorder, copy/paste and autosave come in later Phase 3 slices.
+- Clips of different frame sizes play at the first clip's natural size; the
+  viewer does not fit mixed sizes yet.
+- The grade and desqueeze controls are still viewer-wide; they are not saved per
+  clip in `.pfilm` yet.
 - Desqueeze uses Full Frame coverage, Stretch Width and no extra vignette crop or
   delivery-aspect crop in the viewer. The core supports all of them; the UI
-  exposes them when clips get their lens settings in Phase 3.
-- The grade is per-viewer; it is not saved into `.pfilm` clips yet (timeline
-  editing arrives in Phase 3).
+  exposes them when clips get their lens settings.
+- No export yet (Phase 5).
 - The player requests `x420` (10-bit 4:2:0 biplanar). Requesting `x422` from
   AVPlayerItemVideoOutput returned no frames for the 4:2:2 clip, so `x420` is
   the safe 10-bit request; 4:2:2 chroma is resampled by VideoToolbox, not

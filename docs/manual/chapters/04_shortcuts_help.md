@@ -8,12 +8,15 @@ with the quick-start text. **Help → Nuru User Manual on GitHub** opens this ma
 
 ## Keyboard shortcuts
 
-Working today (Slice 2.3):
+Working today (Slice 3.1):
 
 | Keys | Action | Status |
 |---|---|---|
-| `Cmd + O` | Open clip | **Available** |
+| `Cmd + O` | Add clip(s) to the timeline | **Available** |
 | `Space` | Play / pause | **Available** |
+| `S` | Split at playhead | **Available** |
+| `Cmd + Z` | Undo | **Available** |
+| `Shift + Cmd + Z` | Redo | **Available** |
 | `B` | A/B bypass: graded vs raw picture | **Available** |
 | `D` | Desqueeze 1.6× (Sirui Venus) on / off | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
@@ -23,9 +26,6 @@ The rest are reserved and wired in later phases:
 | Keys | Action | Phase |
 |---|---|---|
 | `←` / `→` | Step one frame | 3 |
-| `Cmd + Z` | Undo | 1.2 (core ready) |
-| `Shift + Cmd + Z` | Redo | 1.2 (core ready) |
-| `S` or `Cmd + B` | Split at playhead | 3 |
 | `Delete` | Ripple delete selection | 3 |
 | `Cmd + C` / `Cmd + V` | Copy / paste range | 3 |
 | `Cmd + S` | Save `.pfilm` | 3 |

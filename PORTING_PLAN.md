@@ -381,5 +381,7 @@ Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
 | Phase 0 | Audit, reuse check, blueprint | `39f8cf7` |
 | 1.1 | Pure Rust core extracted into `core-rs` (102 tests) | `5dd00ba` |
 | 1.2 | Undo/redo, UniFFI bridge (`NuruCore`), macOS build script (109 Rust + 2 Swift tests) | `bdd74ac` |
-| 2.1 | Zero-copy VideoToolbox → Metal player | in progress |
-| Docs | Autonomous rules, living manual v0.1, Kioo workflow benchmark | this commit |
+| 2.1 | Zero-copy VideoToolbox → Metal 10-bit player + app shell | `ea25d71` |
+| 2.2 | Real-time 3D `.cube` LUT + colour grade (GPU parity 0.0031) | `626fdb8` |
+| 2.3 | Anamorphic desqueeze, vertex/viewport, 160×160 grid check | `eeb885a` |
+| 3.1 | Native timeline: multi-clip playback, scrub, split, undo/redo | this commit |

@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 111, Swift 7 passing" src="https://img.shields.io/badge/tests-Rust%20111%20%C2%B7%20Swift%207%20passing-1f9d55">
-  <img alt="Status: Phase 2 complete" src="https://img.shields.io/badge/status-Phase%202%20complete-3b82f6">
+  <img alt="Tests: Rust 111, Swift 8 passing" src="https://img.shields.io/badge/tests-Rust%20111%20%C2%B7%20Swift%208%20passing-1f9d55">
+  <img alt="Status: Phase 3 timeline in progress" src="https://img.shields.io/badge/status-Phase%203%20%C2%B7%20timeline-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,11 +22,12 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phase 2 is complete. The macOS app plays Lumix 10-bit clips through a
-> zero-copy VideoToolbox → Metal pipeline, with a real-time 33³ `.cube` LUT and
-> colour grade, and live anamorphic desqueeze (Slices 2.1–2.3). Phase 3 (timeline)
-> is next. Local app bundle: `./scripts/package-app.sh --run`. No notarised release
-> yet.
+> **Status:** Phase 2 is complete and Phase 3 is in progress. The macOS app plays
+> Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline, with a
+> real-time 33³ `.cube` LUT, colour grade and live anamorphic desqueeze; a native
+> timeline plays multiple clips, scrubs, splits and undoes (Slices 3.1). Trim /
+> drag / delete and autosave are next. Local app bundle: `./scripts/package-app.sh --run`.
+> No notarised release yet.
 
 ## Concept UI
 
@@ -77,7 +78,7 @@ cd Nuru
 cargo test --manifest-path core-rs/Cargo.toml
 ```
 
-Expected: `109 passed; 0 failed`.
+Expected: `111 passed; 0 failed`.
 
 Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindings):
 
@@ -86,21 +87,23 @@ Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindi
 swift test --package-path macos-app
 ```
 
-Expected: `Executed 7 tests, with 0 failures` (2 core bridge tests + 5 player pipeline
+Expected: `Executed 8 tests, with 0 failures` (2 core bridge tests + 6 player pipeline
 tests: zero-copy BGRA, 10-bit YUV shader, 10-bit playback, GPU-vs-core LUT/grade
-parity, anamorphic grid geometry). Prepare real test media and run the playback
-benchmark:
+parity, anamorphic grid geometry, 12-clip timeline playback + scrub). Prepare real
+test media and run the benchmarks:
 
 ```bash
 ./scripts/prepare-test-media.sh      # 3-tier: Galaxy S22+ adb, online, synthetic
 ./scripts/playback-benchmark.sh     # real Lumix 10-bit clip + 4:2:2 10-bit clip
+./scripts/timeline-benchmark.sh     # 12-clip timeline: playback + 12 scrub seeks
 ./scripts/package-app.sh --run      # build macos-app/build/Nuru.app and open it
 ```
 
 On Apple M3 the benchmark gives 0 dropped frames and 3.62 ms average per 3840×2560
 frame with the official 33³ V-Log → V-709 LUT and grade active; the 1.6×
 anamorphic fixture renders 100×160 grid cells as 160×160 squares with 0 dropped
-frames (numbers in [`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources in
+frames; the 12-clip timeline plays 118/118 frames with 0 dropped and 19.0 ms
+average scrub latency (numbers in [`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources in
 `src/` and the root `Cargo.toml` are kept for reference only and do not build on macOS.
 
 ## Roadmap
@@ -111,7 +114,7 @@ frames (numbers in [`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources
 | 1.1 | Pure Rust core extracted into `core-rs` (`nuru-core`) | Done — 102 tests pass |
 | 1.2 | Undo/redo in core, UniFFI bridge (`NuruCore`), `scripts/build-rust-macos.sh`, Swift test | Done — awaiting your test |
 | 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | Done — 2.1, 2.2, 2.3 (0 dropped frames, 3.62 ms/frame with LUT+grade) |
-| 3 | Native timeline, non-destructive edits, autosave | Next |
+| 3 | Native timeline, non-destructive edits, autosave | In progress — 3.1 timeline playback + scrub done; trim/drag/delete, autosave next |
 | 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |
 | 5 | Hardware export (AVAssetWriter + VideoToolbox, ProRes; optional ffmpeg for extra formats) | Planned |
 | 6 | Local captions (`whisper.cpp`), GGUF assistant (`llama.cpp`), JSON command bus | Planned |
@@ -131,8 +134,12 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
   Sirui presets from `nuru-core`, Metal vertex/viewport transform, no re-encode.
   Full Frame / Super 35 coverage, crop to 2.76–16:9, corner trim and "keep recorded
   pixels" export come with clip lens settings and export (Planned).
-- **Editing:** trim, split, ripple delete, paste, transitions, speed 0.1×–8× with pitch
-  preserved, 4 audio tracks + narration + overlays, undo/redo, crash-safe autosave.
+- **Timeline (built, Slice 3.1):** native multi-clip video track in SwiftUI, playback
+  through an `AVMutableComposition`, click/drag playhead scrub, Split (`S`), Undo / Redo
+  from the `nuru-core` stack; 12-clip scrub benchmark, 0 dropped frames.
+- **Editing (planned, Phase 3+):** trim handles, drag, ripple delete, paste,
+  transitions, speed 0.1×–8× with pitch preserved, 4 audio tracks + narration +
+  overlays, crash-safe autosave.
 - **Export:** hardware H.264/HEVC/ProRes via AVAssetWriter, presets from the upstream
   `docs/EXPORT.md`, batch sizes.
 - **Assistant:** local GGUF model proposes edits as JSON over the command bus; local

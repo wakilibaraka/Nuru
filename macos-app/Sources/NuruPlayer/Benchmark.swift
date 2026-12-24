@@ -50,7 +50,7 @@ public struct PlaybackBenchmarkResult: Sendable {
     }
 }
 
-private func processCPUSeconds() -> Double {
+func processCPUSeconds() -> Double {
     var usage = rusage()
     getrusage(RUSAGE_SELF, &usage)
     let user = Double(usage.ru_utime.tv_sec) + Double(usage.ru_utime.tv_usec) / 1_000_000.0
@@ -58,7 +58,7 @@ private func processCPUSeconds() -> Double {
     return user + sys
 }
 
-private func peakRAMMB() -> Double {
+func peakRAMMB() -> Double {
     var usage = rusage()
     getrusage(RUSAGE_SELF, &usage)
     // macOS reports ru_maxrss in bytes.

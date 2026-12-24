@@ -170,16 +170,56 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   delivery-aspect crop (core supports them; UI comes with clip lens settings in
   Phase 3). Grade/desqueeze are viewer state, not yet stored in `.pfilm`.
 
+## 2026-12-24 — Slice 3.1: Native timeline playback, scrub and edits
+
+- Commit: `feat(timeline): add native multi-clip timeline playback, scrubbing and edits`
+- Files: `macos-app/Sources/NuruPlayer/{VideoPlaybackEngine.swift,
+  TimelineBenchmark.swift,Benchmark.swift}`, `macos-app/Sources/NuruApp/{PlayerScreen.swift,
+  QuickGuideView.swift}`, `macos-app/Sources/NuruBench/main.swift`,
+  `macos-app/Tests/NuruPlayerTests/TimelinePlaybackTests.swift`,
+  `scripts/timeline-benchmark.sh`, `docs/manual/`, `README.md`.
+- Verified:
+  - `swift test --package-path macos-app`: **8 tests pass** (6 player + 2 core;
+    0 failures), including new `testTimelinePlaysTwelveClipsAndScrubs`:
+    12 clips × 0.3 s from `P1011097.MP4` built through `nuru-core`, mapped to
+    `TimelineClip`, loaded as one `AVMutableComposition`; full real-time playback
+    95 rendered frames, 10-bit, **0 dropped**; 12/12 scrub seeks; debug scrub
+    avg **11.7 ms** / p95 30.6 ms / max 30.6 ms; split at 1.05 s → 13 clips,
+    undo → 12 clips.
+  - `scripts/timeline-benchmark.sh 12 12` (release, Apple M3): 12 clips of
+    `P1011097.MP4` (0.4 s each, 4.80 s): 118/118 frames rendered, output
+    **x420 10-bit**, **0 dropped frames**, **7.4 % CPU**, **48.6 MB RAM**,
+    scrub seek-to-first-frame latency **avg 19.0 ms**, **p95 / max 42.3 ms**
+    across 12 seeks. (Render avg 10.34 ms incl. 157.74 ms first-frame warm-up.)
+  - Single-clip regression (`nuru-bench P1011097.MP4 10`): 119/119 frames,
+    x420 10-bit, 0 dropped, 7.2 % CPU, 48.4 MB RAM.
+  - `./scripts/package-app.sh`: builds `macos-app/build/Nuru.app` (`baraka.nuru.id`).
+- Notes: timeline = `AVMutableComposition` on one video track with gaps as black,
+  played by the existing zero-copy 10-bit video output; playhead scrub reads
+  `AVPlayerItemVideoOutput.copyPixelBuffer(forItemTime:)` directly because
+  `hasNewPixelBuffer` stays false while paused. UI: bottom Timeline bar with clip
+  bars, playhead, click/drag scrub, Add Clip… (⌘O, multi-select, drag-drop),
+  Split at Playhead (`S`), Undo (⌘Z), Redo (⇧⌘Z). Fixed `play()` to allow
+  timeline loads (it guarded the single-clip URL).
+- Human needed: visual check of the timeline bar, scrub, split/undo on screen.
+- Gaps: video track only; no trim handles / drag / delete / reorder / copy-paste;
+  no autosave or `.pfilm` open/save UI; mixed frame-size clips play at the first
+  clip's natural size; grade and desqueeze are viewer-wide, not per clip; no
+  audio tracks in playback yet.
+
 ---
 
 ## Known gaps (current)
 
 - Real Lumix media exists only as open-gate HEVC `.MP4` + Kioo H.264 proxies; no
   Lumix `.MOV` original is on the phone yet.
+- Timeline is Slice 3.1: video track only, with play, scrub, split, undo/redo.
+  Trim handles, drag move, delete, reorder, autosave and `.pfilm` open/save UI are
+  next. Clips with mixed frame sizes play at the first clip's natural size.
 - Desqueeze UI currently exposes Full Frame coverage, Stretch Width, no extra
   vignette crop or delivery-aspect crop; core supports them.
 - Grade and desqueeze are viewer state; not yet stored per clip in `.pfilm`.
-- Living User Manual is v0.4 and marks unbuilt features **Planned**.
+- Living User Manual is v0.5 and marks unbuilt features **Planned**.
 - Kioo sender side (`kioo_session_v1.json` export + Bonjour push) is not implemented in
   `kioo-lumix-monitor` yet; Slice 7.3 receiver will be tested with a local client first.
 
@@ -194,6 +234,7 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 | 2026-12-24 | 2.2 | 4K10 playback with 33³ LUT + grade (target < 8 ms) | 3.61 ms avg, max 12.73 ms, 0 dropped, 10.2% CPU, 57.1 MB RAM |
 | 2026-12-24 | 2.3 | Anamorphic 1.6× desqueeze grid geometry | stored 100×160 → rendered 160×160 px, ratio 1.000, 43 frames, 0 dropped |
 | 2026-12-24 | 2.3 | Anamorphic fixture playback with desqueeze 1.6× | 48/48 frames, 0 dropped, 7.1% CPU, 2.17 ms avg, 35.8 MB RAM |
-| — | 3.1 | Scrub latency (10+ clips) | pending |
+| 2026-12-24 | 3.1 | 12-clip timeline playback (P1011097.MP4, 4.80 s) | 118/118 frames, x420 10-bit, 0 dropped, 7.4% CPU, 48.6 MB RAM |
+| 2026-12-24 | 3.1 | Scrub latency (12 clips, 12 seeks) | avg 19.0 ms, p95 / max 42.3 ms; test: avg 11.7 ms, 0 dropped, split+undo pass |
 | — | 5.1 | 4K export speed (× realtime) | pending |
 | — | 7.4 | E2E Kioo → Nuru shoot workflow | pending |

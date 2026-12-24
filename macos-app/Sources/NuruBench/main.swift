@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
 // nuru-bench <video> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]
+// nuru-bench <video> --timeline <clips> [--seeks <n>]
 
 import AVFoundation
 import Foundation
@@ -9,7 +10,7 @@ import NuruPlayer
 
 func usage() -> Never {
     FileHandle.standardError.write(Data(
-        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]\n".utf8
+        "usage: nuru-bench <video-file> [max-seconds] [--lut <cube>] [--grade] [--desqueeze <factor>]\n       nuru-bench <video-file> --timeline <clips> [--seeks <n>]\n".utf8
     ))
     exit(2)
 }
@@ -32,6 +33,8 @@ if let candidate = arguments.first, let parsed = Double(candidate) {
 var lutPath: String?
 var applyGrade = false
 var desqueezeFactor: Double?
+var timelineClips: Int?
+var seekCount = 12
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -45,10 +48,73 @@ while !arguments.isEmpty {
         guard let value = arguments.first, let factor = Double(value) else { usage() }
         arguments.removeFirst()
         desqueezeFactor = factor
+    case "--timeline":
+        guard let value = arguments.first, let count = Int(value), count > 0 else { usage() }
+        arguments.removeFirst()
+        timelineClips = count
+    case "--seeks":
+        guard let value = arguments.first, let count = Int(value), count > 0 else { usage() }
+        arguments.removeFirst()
+        seekCount = count
     default:
         FileHandle.standardError.write(Data("unknown option: \(option)\n".utf8))
         usage()
     }
+}
+
+// Timeline scrub benchmark: build the project with nuru-core, then play and
+// scrub the clip list through the same engine the app uses.
+if let clipCount = timelineClips {
+    do {
+        let asset = AVURLAsset(url: url)
+        guard let track = asset.tracks(withMediaType: .video).first else {
+            print("no video track: \(url.lastPathComponent)")
+            exit(2)
+        }
+        let sourceDuration = CMTimeGetSeconds(asset.duration)
+        let size = track.naturalSize
+        let width = UInt32(size.width.rounded())
+        let height = UInt32(size.height.rounded())
+        guard sourceDuration.isFinite, sourceDuration > 0.1 else {
+            print("video is too short for a timeline")
+            exit(2)
+        }
+        let segment = min(0.5, sourceDuration / Double(clipCount))
+        let hasAudio = !asset.tracks(withMediaType: .audio).isEmpty
+        let project = createProject(name: "Timeline bench")
+        for index in 0..<clipCount {
+            let spec = ClipSpec(
+                path: url.path, track: .video, at: Double(index) * segment,
+                duration: segment, hasVideo: true, hasAudio: hasAudio,
+                srcWidth: width, srcHeight: height, srcDuration: sourceDuration
+            )
+            _ = try project.addClip(spec: spec)
+        }
+        let info = project.timeline()
+        let clips: [TimelineClip] = info.clips.compactMap { clip in
+            guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
+            return TimelineClip(
+                id: clip.id, url: URL(fileURLWithPath: path),
+                start: clip.start, inpoint: clip.inpoint, duration: clip.duration
+            )
+        }
+        let span = max(info.duration - 0.1, 0.05)
+        let positions = (0..<seekCount).map {
+            (Double($0) + 0.5) / Double(seekCount) * span
+        }
+        let result = try MainActor.assumeIsolated {
+            try runTimelineBenchmark(clips: clips, seeks: positions)
+        }
+        print(result.report())
+        if !result.isTenBit || result.framesRendered == 0 || result.droppedFrames > 0
+            || result.seeksCompleted < positions.count {
+            exit(1)
+        }
+    } catch {
+        print("timeline benchmark failed: \(error.localizedDescription)")
+        exit(1)
+    }
+    exit(0)
 }
 
 var parameters = RenderParameters()

@@ -4,6 +4,7 @@
 // zero-copy 10-bit Metal pipeline, and show live format / frame stats.
 
 import AppKit
+import AVFoundation
 import NuruCore
 import NuruPlayer
 import SwiftUI
@@ -13,6 +14,8 @@ struct PlayerScreen: View {
     @StateObject private var engine = VideoPlaybackEngine()
     @State private var dropTargeted = false
     @State private var desqueezeFactor: Double = 1.0
+    @State private var project: ProjectHandle?
+    @State private var timeline: TimelineInfo?
     private let quickFactors: [Double] =
         (try? NuruCore.desqueezePresetFactors(lensCoverage: "full_frame"))
         ?? [1.25, 1.33, 1.5, 1.6, 1.65, 1.8, 2.0]
@@ -22,7 +25,7 @@ struct PlayerScreen: View {
         VStack(spacing: 0) {
             ZStack {
                 Color.black
-                if engine.loadedURL != nil, engine.renderer != nil {
+                if engine.hasMedia, engine.renderer != nil {
                     PlayerSurface(engine: engine)
                 } else {
                     emptyState
@@ -36,19 +39,21 @@ struct PlayerScreen: View {
             .frame(minWidth: 960, minHeight: 520)
             gradeBar
             controls
+            timelineBar
         }
         .background(Color.black)
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { _ in false }
         .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first else { return false }
-            open(url)
+            guard !urls.isEmpty else { return false }
+            addClips(urls)
             return true
         }
         .task {
+            if project == nil { project = NuruCore.createProject(name: "Untitled film") }
             if let argument = CommandLine.arguments.dropFirst().first {
                 let url = URL(fileURLWithPath: argument)
                 if FileManager.default.fileExists(atPath: url.path) {
-                    open(url)
+                    addClips([url])
                 }
             }
         }
@@ -69,7 +74,7 @@ struct PlayerScreen: View {
             Text("Nuru")
                 .font(.title)
                 .foregroundStyle(.white)
-            Text("Open or drop a Lumix S5II clip (.MOV / .MP4)")
+            Text("Add or drop Lumix S5II clips (.MOV / .MP4)")
                 .foregroundStyle(.secondary)
             if let rendererError = engine.rendererError {
                 Text(rendererError)
@@ -81,8 +86,7 @@ struct PlayerScreen: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             }
-            Button("Open Clip…", action: chooseFile)
-                .keyboardShortcut("o", modifiers: [.command])
+            Button("Add Clip…", action: chooseFile)
         }
         .padding(40)
     }
@@ -271,14 +275,14 @@ struct PlayerScreen: View {
         VStack(spacing: 6) {
             HStack(spacing: 12) {
                 Button(action: chooseFile) {
-                    Label("Open…", systemImage: "folder")
+                    Label("Add Clip…", systemImage: "folder")
                 }
                 Button(action: { engine.togglePlay() }) {
                     Label(engine.isPlaying ? "Pause" : "Play",
                           systemImage: engine.isPlaying ? "pause.fill" : "play.fill")
                 }
                 .keyboardShortcut(.space, modifiers: [])
-                .disabled(engine.loadedURL == nil)
+                .disabled(!engine.hasMedia)
 
                 Slider(
                     value: Binding(
@@ -288,7 +292,7 @@ struct PlayerScreen: View {
                     in: 0...max(engine.duration, 0.01)
                 )
                 .frame(maxWidth: 340)
-                .disabled(engine.loadedURL == nil)
+                .disabled(!engine.hasMedia)
 
                 Text("\(VideoPlaybackEngine.format(seconds: engine.currentTime)) / \(VideoPlaybackEngine.format(seconds: engine.duration))")
                     .font(.system(.caption, design: .monospaced))
@@ -317,31 +321,188 @@ struct PlayerScreen: View {
 
     private var statsLine: String {
         let s = engine.stats
-        guard engine.loadedURL != nil else { return "No clip loaded" }
+        guard engine.hasMedia else { return "No clip loaded" }
         let tenBit = s.isTenBit ? "10-bit" : "8-bit"
         return "\(s.videoWidth)×\(s.videoHeight) · \(s.pixelFormatName) (\(tenBit)) · "
             + "\(String(format: "%.1f", s.averageRenderMs)) ms/frame · "
             + "frames \(s.framesRendered) · dropped \(s.droppedFrames)"
     }
 
-    private func chooseFile() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .video, .mpeg4Movie, .quickTimeMovie, .audiovisualContent]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        if panel.runModal() == .OK, let url = panel.url {
-            open(url)
+    private var timelineBar: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                Text("Timeline")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button("Add Clip…", action: chooseFile)
+                    .keyboardShortcut("o", modifiers: [.command])
+                Button("Split at Playhead (S)", action: splitAtPlayhead)
+                    .keyboardShortcut("s", modifiers: [])
+                    .disabled(clipAtPlayhead == nil)
+                Button("Undo", action: undoEdit)
+                    .keyboardShortcut("z", modifiers: [.command])
+                    .disabled(!(timeline?.canUndo ?? false))
+                Button("Redo", action: redoEdit)
+                    .keyboardShortcut("z", modifiers: [.command, .shift])
+                    .disabled(!(timeline?.canRedo ?? false))
+                Spacer()
+                Text("\(videoClips.count) clip\(videoClips.count == 1 ? "" : "s") · \(String(format: "%.1f", timeline?.duration ?? 0)) s")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            GeometryReader { geometry in
+                let width = max(geometry.size.width - 32, 1)
+                let total = max(timeline?.duration ?? 0, 0.01)
+                let playhead = min(max(engine.currentTime / total, 0), 1)
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color(white: 0.13))
+                    ForEach(videoClips, id: \.id) { clip in
+                        let x = CGFloat(clip.start / total) * width
+                        let w = max(CGFloat(clip.duration / total) * width, 2)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(0.85))
+                            .overlay(alignment: .leading) {
+                                Text(clip.name)
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(.black)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 3)
+                            }
+                            .frame(width: max(w - 1, 1), height: 36)
+                            .offset(x: 16 + x, y: 8)
+                    }
+                    Rectangle()
+                        .fill(Color.white)
+                        .frame(width: 2, height: 52)
+                        .offset(x: 15 + CGFloat(playhead) * width)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let t = Double((value.location.x - 16) / width) * total
+                            engine.seek(to: min(max(t, 0), total))
+                        }
+                )
+            }
+            .frame(height: 54)
+            .padding(.horizontal, 16)
         }
+        .padding(.vertical, 6)
+        .background(Color(white: 0.05))
     }
 
-    private func open(_ url: URL) {
-        Task {
+    private var videoClips: [ClipInfo] {
+        (timeline?.clips ?? []).filter { $0.track == .video && $0.kind == "media" }
+    }
+
+    private var clipAtPlayhead: ClipInfo? {
+        let t = engine.currentTime
+        return videoClips.first { t > $0.start + 0.02 && t < $0.start + $0.duration - 0.02 }
+    }
+
+    private func ensureProject() -> ProjectHandle {
+        if let project { return project }
+        let created = NuruCore.createProject(name: "Untitled film")
+        project = created
+        return created
+    }
+
+    private func addClips(_ urls: [URL]) {
+        let project = ensureProject()
+        var added = 0
+        var firstStart: Double?
+        for url in urls {
+            let asset = AVURLAsset(url: url)
+            guard let video = asset.tracks(withMediaType: .video).first else {
+                engine.setError("No video track in \(url.lastPathComponent)")
+                continue
+            }
+            let sourceDuration = CMTimeGetSeconds(asset.duration)
+            guard sourceDuration.isFinite, sourceDuration > 0 else {
+                engine.setError("Could not read \(url.lastPathComponent)")
+                continue
+            }
+            let at = project.timeline().duration
+            let size = video.naturalSize
+            let spec = ClipSpec(
+                path: url.path, track: .video, at: at, duration: sourceDuration,
+                hasVideo: true, hasAudio: !asset.tracks(withMediaType: .audio).isEmpty,
+                srcWidth: UInt32(size.width.rounded()), srcHeight: UInt32(size.height.rounded()),
+                srcDuration: sourceDuration
+            )
             do {
-                try await engine.load(url: url)
-                applyDesqueeze(factor: desqueezeFactor)
+                _ = try project.addClip(spec: spec)
+                if firstStart == nil { firstStart = at }
+                added += 1
             } catch {
                 engine.setError(error.localizedDescription)
             }
+        }
+        guard added > 0 else { return }
+        reloadTimeline(seekTo: firstStart ?? 0)
+        applyDesqueeze(factor: desqueezeFactor)
+    }
+
+    private func reloadTimeline(seekTo time: Double? = nil) {
+        guard let project else { return }
+        let info = project.timeline()
+        timeline = info
+        let clips: [TimelineClip] = info.clips.compactMap { clip in
+            guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
+            return TimelineClip(
+                id: clip.id, url: URL(fileURLWithPath: path),
+                start: clip.start, inpoint: clip.inpoint, duration: clip.duration
+            )
+        }
+        do {
+            if clips.isEmpty {
+                engine.unload()
+            } else {
+                engine.pause()
+                try engine.loadTimelineSync(clips: clips)
+                if let time {
+                    engine.seek(to: min(max(time, 0), info.duration))
+                }
+            }
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func splitAtPlayhead() {
+        guard let project, let clip = clipAtPlayhead else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            _ = try project.splitClip(id: clip.id, at: time)
+            reloadTimeline(seekTo: time)
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func undoEdit() {
+        guard let project, project.undo() else { return }
+        let time = engine.currentTime
+        reloadTimeline(seekTo: time)
+    }
+
+    private func redoEdit() {
+        guard let project, project.redo() else { return }
+        let time = engine.currentTime
+        reloadTimeline(seekTo: time)
+    }
+
+    private func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.movie, .video, .mpeg4Movie, .quickTimeMovie, .audiovisualContent]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK {
+            addClips(panel.urls)
         }
     }
 }

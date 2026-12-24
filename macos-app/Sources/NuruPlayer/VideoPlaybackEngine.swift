@@ -38,6 +38,39 @@ public struct PlaybackStats: Equatable, Sendable {
     }
 }
 
+/// One video clip on the timeline, in timeline seconds. The engine builds an
+/// `AVMutableComposition` from these: no re-encode, AVFoundation maps timeline
+/// time to each source clip's in-point.
+public struct TimelineClip: Equatable, Sendable {
+    public var id: UInt64
+    public var url: URL
+    public var start: Double
+    public var inpoint: Double
+    public var duration: Double
+
+    public init(id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double) {
+        self.id = id
+        self.url = url
+        self.start = start
+        self.inpoint = inpoint
+        self.duration = duration
+    }
+}
+
+public enum TimelineError: Error, LocalizedError, Equatable {
+    case empty
+    case noVideoTrack
+    case noVideoClips
+
+    public var errorDescription: String? {
+        switch self {
+        case .empty: return "The timeline has no clips."
+        case .noVideoTrack: return "Could not create a video track."
+        case .noVideoClips: return "No clip on the timeline has a video track."
+        }
+    }
+}
+
 @MainActor
 public final class VideoPlaybackEngine: ObservableObject {
     public static let defaultPixelFormat = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
@@ -53,7 +86,10 @@ public final class VideoPlaybackEngine: ObservableObject {
     @Published public private(set) var currentTime = 0.0
     @Published public private(set) var duration = 0.0
     @Published public private(set) var loadedURL: URL?
+    @Published public private(set) var isTimeline = false
     @Published public private(set) var errorMessage: String?
+
+    public var hasMedia: Bool { loadedURL != nil || isTimeline }
 
     private var output: AVPlayerItemVideoOutput?
     private var lastPixelBuffer: CVPixelBuffer?
@@ -85,6 +121,94 @@ public final class VideoPlaybackEngine: ObservableObject {
     public func loadSync(url: URL) throws {
         let asset = AVURLAsset(url: url)
         let item = AVPlayerItem(asset: asset)
+        let track = asset.tracks(withMediaType: .video).first
+        let size = track?.naturalSize ?? .zero
+        try install(
+            item: item,
+            duration: CMTimeGetSeconds(asset.duration),
+            width: Int(size.width.rounded()),
+            height: Int(size.height.rounded()),
+            fps: Double(track?.nominalFrameRate ?? 0)
+        )
+        loadedURL = url
+        isTimeline = false
+    }
+
+    /// Load a timeline of video clips as one `AVMutableComposition` (gaps show
+    /// black). Same zero-copy 10-bit output path as a single clip.
+    /// `shortcut: sync AVAsset probing on the main actor while building the
+    /// composition; move to a background load if timelines get long or live on
+    /// network volumes`.
+    public func loadTimelineSync(clips: [TimelineClip]) throws {
+        let ordered = clips.sorted { $0.start < $1.start }
+        guard !ordered.isEmpty else { throw TimelineError.empty }
+        let composition = AVMutableComposition()
+        guard let videoTrack = composition.addMutableTrack(
+            withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid
+        ) else {
+            throw TimelineError.noVideoTrack
+        }
+        let timescale: CMTimeScale = 600
+        var end = 0.0
+        var firstSize = CGSize.zero
+        var firstFPS = 0.0
+        var added = 0
+        for clip in ordered {
+            let asset = AVURLAsset(url: clip.url)
+            guard let source = asset.tracks(withMediaType: .video).first else { continue }
+            let sourceSeconds = CMTimeGetSeconds(asset.duration)
+            guard sourceSeconds.isFinite, sourceSeconds > 0 else { continue }
+            let inpoint = max(0, min(clip.inpoint, sourceSeconds))
+            let length = min(clip.duration, sourceSeconds - inpoint)
+            guard length > 1.0 / 240.0 else { continue }
+            let start = max(0, clip.start)
+            try videoTrack.insertTimeRange(
+                CMTimeRange(
+                    start: CMTime(seconds: inpoint, preferredTimescale: timescale),
+                    duration: CMTime(seconds: length, preferredTimescale: timescale)
+                ),
+                of: source,
+                at: CMTime(seconds: start, preferredTimescale: timescale)
+            )
+            end = max(end, start + length)
+            if added == 0 {
+                firstSize = source.naturalSize
+                firstFPS = Double(source.nominalFrameRate)
+            }
+            added += 1
+        }
+        guard added > 0 else { throw TimelineError.noVideoClips }
+        // shortcut: clips of mixed frame sizes play at the first clip's natural
+        // size; add an AVVideoComposition fit when mixed-size timelines arrive.
+        try install(
+            item: AVPlayerItem(asset: composition),
+            duration: end,
+            width: Int(firstSize.width.rounded()),
+            height: Int(firstSize.height.rounded()),
+            fps: firstFPS
+        )
+        loadedURL = nil
+        isTimeline = true
+    }
+
+    /// Clear the player (empty timeline).
+    public func unload() {
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        output = nil
+        lastPixelBuffer = nil
+        stats = PlaybackStats()
+        duration = 0
+        currentTime = 0
+        isPlaying = false
+        loadedURL = nil
+        isTimeline = false
+        errorMessage = nil
+    }
+
+    private func install(
+        item: AVPlayerItem, duration seconds: Double, width: Int, height: Int, fps: Double
+    ) throws {
         let attributes: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: Int(requestedPixelFormat),
             kCVPixelBufferMetalCompatibilityKey as String: true,
@@ -92,29 +216,21 @@ public final class VideoPlaybackEngine: ObservableObject {
         let videoOutput = AVPlayerItemVideoOutput(pixelBufferAttributes: attributes)
         item.add(videoOutput)
 
-        let loadedDuration = asset.duration
-        let videoTracks = asset.tracks(withMediaType: .video)
-
         var fresh = PlaybackStats()
-        fresh.durationSeconds = CMTimeGetSeconds(loadedDuration)
+        fresh.durationSeconds = seconds
         fresh.requestedFormatName = FrameFormat.describe(requestedPixelFormat)
-        if let track = videoTracks.first {
-            let size = track.naturalSize
-            let fps = track.nominalFrameRate
-            fresh.videoWidth = Int(size.width.rounded())
-            fresh.videoHeight = Int(size.height.rounded())
-            fresh.sourceFrameRate = Double(fps)
-        }
+        fresh.videoWidth = width
+        fresh.videoHeight = height
+        fresh.sourceFrameRate = fps
 
         output = videoOutput
         player.replaceCurrentItem(with: item)
         player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: { _ in })
         lastPixelBuffer = nil
         stats = fresh
-        duration = fresh.durationSeconds
+        duration = seconds
         currentTime = 0
         isPlaying = false
-        loadedURL = url
         errorMessage = nil
     }
 
@@ -128,7 +244,7 @@ public final class VideoPlaybackEngine: ObservableObject {
     }
 
     public func play() {
-        guard loadedURL != nil else { return }
+        guard hasMedia else { return }
         player.play()
         isPlaying = true
     }
@@ -169,6 +285,15 @@ public final class VideoPlaybackEngine: ObservableObject {
         }
         currentTime = CMTimeGetSeconds(time)
         return pixelBuffer
+    }
+
+    /// Frame at a timeline time while paused (scrubbing). `hasNewPixelBuffer`
+    /// only reports frames while the player advances, so read the output
+    /// directly; returns nil until the seek has produced the frame.
+    public func copyPixelBuffer(at seconds: Double) -> CVPixelBuffer? {
+        guard let output else { return nil }
+        let time = CMTime(seconds: seconds, preferredTimescale: 600)
+        return output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil)
     }
 
     public func latestPixelBuffer() -> CVPixelBuffer? {
