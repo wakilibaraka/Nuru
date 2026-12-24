@@ -6,8 +6,8 @@ Nuru is a native macOS video editor for **Panasonic Lumix S5II / S5IIX** footage
 Godowsky (The-Cate-Tech), rebuilt with SwiftUI, AVFoundation, VideoToolbox and Metal
 around a pure Rust core.
 
-> **Manual status:** v0.1, built at Slice 1.2 (Phase 1 complete). The app UI does not
-> exist yet. Features that are not built are marked **Planned** with their phase.
+> **Manual status:** v0.2, built at Slice 2.1 (10-bit zero-copy player + app shell).
+> Features that are not built are marked **Planned** with their phase.
 
 ## Status legend
 
@@ -19,10 +19,11 @@ around a pure Rust core.
 
 ## Chapters
 
-1. [Quick-Start](chapters/01_quickstart.md) — what Nuru is, how to build and test the core today.
+1. [Quick-Start](chapters/01_quickstart.md) — what Nuru is, how to build, run and test today.
 2. [Editing Core](chapters/02_core_and_bridge.md) — the `.pfilm` project, edits, undo/redo and the Swift bridge.
 3. [Kioo → Nuru Workflow](chapters/03_kioo_to_nuru.md) — shoot-to-edit guide (Phase 7, planned).
-4. [Shortcuts & Help](chapters/04_shortcuts_help.md) — planned keyboard shortcuts and the Help → Quick Guide sheet.
+4. [Shortcuts & Help](chapters/04_shortcuts_help.md) — keyboard shortcuts and the Help menu.
+5. [Player](chapters/05_player.md) — 10-bit zero-copy playback, benchmark numbers, limits.
 
 ## Living-doc rule
 

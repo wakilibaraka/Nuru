@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Core tests: 109 passing" src="https://img.shields.io/badge/core%20tests-109%20passing-1f9d55">
-  <img alt="Status: Phase 1" src="https://img.shields.io/badge/status-Phase%201%20bridge%20ready-3b82f6">
+  <img alt="Tests: Rust 109, Swift 5 passing" src="https://img.shields.io/badge/tests-Rust%20109%20%C2%B7%20Swift%205%20passing-1f9d55">
+  <img alt="Status: Phase 2 player" src="https://img.shields.io/badge/status-Phase%202%20%C2%B7%2010--bit%20player-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,9 +22,10 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** the editing core is extracted and tested. The macOS app and the Metal
-> player are being built in slices (see [Roadmap](#roadmap)). There is no installable
-> app yet.
+> **Status:** the Rust core is extracted and tested, and the macOS app shell now plays
+> Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline
+> (Slice 2.1). LUT/grade and anamorphic desqueeze are next (Slices 2.2–2.3).
+> Local app bundle: `./scripts/package-app.sh`. No notarised release yet.
 
 ## Concept UI
 
@@ -38,21 +39,25 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 
 ```
 Nuru/
-├── core-rs/            # nuru-core: pure Rust engine (no GTK, no GStreamer)
+├── core-rs/            # nuru-core: pure Rust engine (no GTK, no GStreamer) + UniFFI bridge
 │   ├── src/            # project, edit, grade, lut, desqueeze, fx, titles,
-│   │                   # captions, autosync, commands, settings, autosave, ...
+│   │                   # captions, autosync, commands, settings, autosave, ffi, history, ...
 │   └── Cargo.toml
+├── macos-app/          # SwiftPM: NuruCore bindings, NuruPlayer, NuruApp (nuru), NuruBench
+│   ├── Sources/NuruPlayer/  # zero-copy 10-bit AVFoundation → Metal player
+│   ├── Sources/NuruApp/     # SwiftUI shell, About Nuru, Help → Nuru Quick Guide
+│   └── Tests/               # XCTest: core bridge + player pipeline
+├── scripts/            # build-rust-macos.sh, prepare-test-media.sh, playback-benchmark.sh, package-app.sh
+├── docs/manual/        # Living User Manual (chapters + A4 HTML/PDF builder)
 ├── docs/media/         # logo and concept images
 ├── docs/               # upstream design notes (desqueeze, export, audio sync, commands)
 ├── src/, tests/        # upstream Rust and Linux sources, kept for reference
-├── PORTING_PLAN.md     # Phase 0 audit, workspace blueprint, Phase 1–7 plan
+├── PORTING_PLAN.md     # audit, blueprint, operating rules, Phase 1–7 plan
+├── STATUS_LOG.md       # slice log, benchmark numbers, known gaps
 ├── LICENSE             # GPL-3.0-or-later
 ├── TRADEMARKS.md       # upstream trademark notice
 └── THIRD-PARTY.md      # third-party notices
 ```
-
-Planned folders, added in later slices: `macos-app/` (SwiftPM / Xcode app),
-`benchmarks/` (live tests and metrics log), `scripts/build-rust-macos.sh`.
 
 ## Requirements
 
@@ -80,12 +85,18 @@ Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindi
 swift test --package-path macos-app
 ```
 
-The Swift test creates a `.pfilm` project, adds a clip, trims it, splits it, runs undo
-and redo, saves and reloads it. Expected: `Executed 2 tests, with 0 failures`.
+Expected: `Executed 5 tests, with 0 failures` (2 core bridge tests + 3 player pipeline
+tests). Prepare real test media and run the playback benchmark:
 
-The macOS app UI is not in the repository yet; build and run instructions for it will be
-added with Phase 2. The upstream Linux sources in `src/` and the root `Cargo.toml` are
-kept for reference only and do not build on macOS.
+```bash
+./scripts/prepare-test-media.sh      # 3-tier: Galaxy S22+ adb, online, synthetic
+./scripts/playback-benchmark.sh     # real Lumix 10-bit clip + 4:2:2 10-bit clip
+./scripts/package-app.sh --run      # build macos-app/build/Nuru.app and open it
+```
+
+On Apple M3 the Slice 2.1 benchmark gives 0 dropped frames, ~8.5% CPU and ~5 ms per
+4K frame (numbers in [`STATUS_LOG.md`](STATUS_LOG.md)). The upstream Linux sources in
+`src/` and the root `Cargo.toml` are kept for reference only and do not build on macOS.
 
 ## Roadmap
 
@@ -94,7 +105,7 @@ kept for reference only and do not build on macOS.
 | 0 | Audit, reuse check, workspace blueprint (`PORTING_PLAN.md`) | Done |
 | 1.1 | Pure Rust core extracted into `core-rs` (`nuru-core`) | Done — 102 tests pass |
 | 1.2 | Undo/redo in core, UniFFI bridge (`NuruCore`), `scripts/build-rust-macos.sh`, Swift test | Done — awaiting your test |
-| 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | Planned |
+| 2 | Metal player: zero-copy VideoToolbox → Metal, 3D LUT, V-Log → V-709 grade, anamorphic desqueeze | In progress — 2.1 done (0 dropped frames, <15% CPU); 2.2–2.3 next |
 | 3 | Native timeline, non-destructive edits, autosave | Planned |
 | 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |
 | 5 | Hardware export (AVAssetWriter + VideoToolbox, ProRes; optional ffmpeg for extra formats) | Planned |
@@ -103,10 +114,11 @@ kept for reference only and do not build on macOS.
 
 Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
 
-## Planned features
+## Features
 
-- **Playback:** VideoToolbox decode straight into Metal textures (`CVPixelBuffer` →
-  `CVMetalTextureCache` → shader → `MTKView`); no 4K/6K frame copies to RAM.
+- **Playback (built, Slice 2.1):** zero-copy VideoToolbox decode straight into Metal
+  textures (`CVPixelBuffer` → `CVMetalTextureCache` → shader → `MTKView`), 10-bit
+  `x420` output, 0 dropped frames at 4K on Apple M3.
 - **Color:** real-time 3D `.cube` / `.lut` LUTs (V-Log → V-709), white balance, exposure,
   shadows, highlights, contrast, saturation.
 - **Anamorphic:** 1.01×–3.00× desqueeze, Full Frame and Super 35 presets, crop to 2.76,

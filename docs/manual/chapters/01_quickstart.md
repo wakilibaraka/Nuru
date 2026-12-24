@@ -6,16 +6,18 @@ Nuru (Swahili for *light*) is a native macOS video editor made for footage from 
 **Lumix S5II / S5IIX**: 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate and
 anamorphic lenses. It also receives shoot data from the **Kioo** Android field monitor.
 
-## What works today (Slice 1.2)
+## What works today (Slice 2.1)
 
 | Part | Status | Where |
 |---|---|---|
 | Pure Rust editing core (`nuru-core`) | **Available** | `core-rs/` |
 | Undo / redo history stack | **Available** | `core-rs/src/history.rs` |
 | Swift bridge (`NuruCore` module: create, load, save, add, trim, split, undo, redo) | **Available** | `core-rs/src/ffi.rs` |
-| macOS app window and player | **Planned** — Slice 2.1 | `macos-app/` |
-| LUT, grade, desqueeze, timeline UI | **Planned** — Phases 2–3 | — |
-| Audio, clap sync, export, captions, Kioo import | **Planned** — Phases 4–7 | — |
+| macOS app shell (`baraka.nuru.id`), About Nuru, Help → Nuru Quick Guide | **Available** | `macos-app/Sources/NuruApp/` |
+| Zero-copy 10-bit player (AVFoundation → CVMetalTextureCache → Metal) | **Available** | `macos-app/Sources/NuruPlayer/` |
+| 3D LUT + colour grade in the player | **Planned** — Slice 2.2 | — |
+| Anamorphic desqueeze in the player | **Planned** — Slice 2.3 | — |
+| Timeline, export, audio, captions, Kioo import | **Planned** — Phases 3–7 | — |
 
 ## Requirements
 
@@ -35,8 +37,15 @@ cargo test --manifest-path core-rs/Cargo.toml
 # 2. Build the Rust → Swift bridge (static library + XCFramework + NuruCore bindings)
 ./scripts/build-rust-macos.sh
 
-# 3. Swift bridge tests (expected: Executed 2 tests, with 0 failures)
+# 3. Swift tests: core bridge (2) + player pipeline (3)
 swift test --package-path macos-app
+
+# 4. Build the app bundle (macos-app/build/Nuru.app, bundle ID baraka.nuru.id)
+./scripts/package-app.sh          # add --run to open it
+
+# 5. Playback benchmark on the real Lumix clip + 4:2:2 10-bit clip
+./scripts/prepare-test-media.sh  # fills test-media/ (S22+ / online / synthetic)
+./scripts/playback-benchmark.sh
 ```
 
 The upstream Linux sources in `src/` and the root `Cargo.toml` are kept for reference
@@ -44,6 +53,6 @@ only and do not build on macOS.
 
 ## Concept UI
 
-See `docs/media/concept-ui.png` (in the repository) for the target layout: media bin
-with Circle/NG badges, viewer with LUT, desqueeze and reference wipe, grade inspector,
-and timeline. It is a design preview, not a screenshot of a built app.
+See `docs/media/concept-ui.png` for the target layout: media bin with Circle/NG badges,
+viewer with LUT, desqueeze and reference wipe, grade inspector, and timeline. The
+Slice 2.1 app is the player only; see [Player](05_player.md) for what it does now.

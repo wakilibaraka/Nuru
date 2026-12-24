@@ -6,6 +6,9 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "NuruCore", targets: ["NuruCore"]),
+        .library(name: "NuruPlayer", targets: ["NuruPlayer"]),
+        .executable(name: "nuru", targets: ["NuruApp"]),
+        .executable(name: "nuru-bench", targets: ["NuruBench"]),
     ],
     targets: [
         .binaryTarget(name: "NuruCoreFFI", path: "Frameworks/NuruCoreFFI.xcframework"),
@@ -14,10 +17,29 @@ let package = Package(
             dependencies: ["NuruCoreFFI"],
             path: "Sources/NuruCore"
         ),
+        .target(
+            name: "NuruPlayer",
+            path: "Sources/NuruPlayer"
+        ),
+        .executableTarget(
+            name: "NuruApp",
+            dependencies: ["NuruPlayer", "NuruCore"],
+            path: "Sources/NuruApp"
+        ),
+        .executableTarget(
+            name: "NuruBench",
+            dependencies: ["NuruPlayer"],
+            path: "Sources/NuruBench"
+        ),
         .testTarget(
             name: "NuruCoreTests",
             dependencies: ["NuruCore"],
             path: "Tests/NuruCoreTests"
+        ),
+        .testTarget(
+            name: "NuruPlayerTests",
+            dependencies: ["NuruPlayer"],
+            path: "Tests/NuruPlayerTests"
         ),
     ]
 )

@@ -1,19 +1,25 @@
 # 4. Shortcuts & Help
 
-## Help → Nuru Quick Guide — **Planned** (lands with the app shell, Slice 2.1)
+## Help → Nuru Quick Guide — **Available** (Slice 2.1)
 
-The macOS app has a **Help** menu with **Nuru Quick Guide**. It opens a sheet with the
-quick-start text and a link to this manual. Until the app shell exists, use
-`README.md` and this manual.
+The macOS app has a **Help** menu with **Nuru Quick Guide** (⌘?). It opens a window
+with the quick-start text. **Help → Nuru User Manual on GitHub** opens this manual.
+**Nuru → About Nuru** shows the GPL credits.
 
-## Keyboard shortcuts — **Planned** (wired in Phase 3)
+## Keyboard shortcuts
 
-These are the reserved shortcuts for the macOS app. They follow standard macOS
-conventions and the upstream Phosphor Film keys.
+Working today (Slice 2.1):
+
+| Keys | Action | Status |
+|---|---|---|
+| `Cmd + O` | Open clip | **Available** |
+| `Space` | Play / pause | **Available** |
+| `Cmd + ?` | Nuru Quick Guide | **Available** |
+
+The rest are reserved and wired in later phases:
 
 | Keys | Action | Phase |
 |---|---|---|
-| `Space` | Play / pause | 2–3 |
 | `←` / `→` | Step one frame | 3 |
 | `Cmd + Z` | Undo | 1.2 (core ready) |
 | `Shift + Cmd + Z` | Redo | 1.2 (core ready) |
@@ -22,12 +28,9 @@ conventions and the upstream Phosphor Film keys.
 | `Cmd + C` / `Cmd + V` | Copy / paste range | 3 |
 | `Cmd + S` | Save `.pfilm` | 3 |
 | `Cmd + E` | Export | 5 |
-| `Cmd + O` | Open project / import | 3 |
 | `F` | Fit viewer to window | 2–3 |
-| `1` / `2` | A/B: graded vs as recorded (desqueeze) | 2–3 |
+| `1` / `2` | A/B: graded vs as recorded (desqueeze) | 2.2–2.3 |
 | `D` | Toggle anamorphic desqueeze for selected clip | 2.3 |
-
-Exact bindings are confirmed in the manual chapter of each phase when they ship.
 
 ## The manual itself
 
