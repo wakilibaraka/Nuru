@@ -131,6 +131,9 @@ struct PlayerScreen: View {
             timelineBar
         }
         .background(Color.black)
+        // Keep the grade, transport and timeline rows on one line each; below
+        // ~1240 pt they clip and the time label wraps.
+        .frame(minWidth: 1240, idealWidth: 1440, minHeight: 760, idealHeight: 920, alignment: .top)
         .navigationTitle(windowTitle)
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty else { return false }
@@ -541,6 +544,8 @@ struct PlayerScreen: View {
                 Text("\(VideoPlaybackEngine.format(seconds: engine.currentTime, fps: timelineFPS)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: timelineFPS))")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
 
                 Button {
                     engine.isMuted.toggle()
@@ -2128,7 +2133,9 @@ struct PlayerScreen: View {
 // MARK: - Viewer surface + guides
 
 struct PlayerSurface: NSViewRepresentable {
-    let engine: VideoPlaybackEngine
+    // Must observe the engine: with a plain `let`, SwiftUI never called
+    // updateNSView after load/play, so the Metal view was never asked to draw.
+    @ObservedObject var engine: VideoPlaybackEngine
 
     func makeNSView(context: Context) -> PlayerRenderView {
         let view = PlayerRenderView(frame: .zero, device: engine.renderer?.device)

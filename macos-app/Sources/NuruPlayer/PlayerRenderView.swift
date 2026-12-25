@@ -16,12 +16,14 @@ public final class PlayerRenderView: MTKView, MTKViewDelegate {
         didSet {
             if previewScale != oldValue {
                 applyDrawableSize()
-                if isPaused { needsDisplay = true }
+                drawWhenReady()
             }
         }
     }
     private var lastBuffer: CVPixelBuffer?
     private var lastRedrawKey = ""
+    private var frameTimer: Timer?
+    private var timerFPS = 0
 
     public override init(frame frameRect: CGRect, device: MTLDevice?) {
         super.init(frame: frameRect, device: device)
@@ -36,40 +38,77 @@ public final class PlayerRenderView: MTKView, MTKViewDelegate {
     private func configure() {
         colorPixelFormat = .bgra8Unorm
         framebufferOnly = true
-        // Draw on demand while paused (seek/grade/crop changes only) and at the
-        // source frame rate while playing. Avoids the 60 fps idle redraw loop.
+        // MTKView's own display link is not reliable inside SwiftUI's hosting
+        // view (draw was never called, so the viewer stayed black). Keep the
+        // view paused and drive draw() ourselves: once per change while paused,
+        // and at the source frame rate with a main-run-loop timer while playing.
         isPaused = true
-        enableSetNeedsDisplay = true
+        enableSetNeedsDisplay = false
         preferredFramesPerSecond = 25
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         delegate = self
         autoResizeDrawable = false
     }
 
-    /// Called from `updateNSView`: run the display link only while playing, and
-    /// request one on-demand redraw when a paused setting or seek changed.
+    /// Called from `updateNSView`: run the redraw timer only while playing, and
+    /// draw one frame when a paused setting, seek or load changed.
     public func syncPlayback() {
         guard let engine else { return }
         if engine.isPlaying {
             let sourceFPS = engine.stats.sourceFrameRate
             let fps = sourceFPS > 1 ? max(15, min(60, Int(sourceFPS.rounded()))) : 25
-            if preferredFramesPerSecond != fps { preferredFramesPerSecond = fps }
-            if isPaused { isPaused = false }
+            startTimer(fps: fps)
             lastRedrawKey = ""
             return
         }
-        if !isPaused { isPaused = true }
+        stopTimer()
         let g = engine.renderParameters.grade
         let key = "\(engine.frameRevision)|\(engine.currentTime)|\(g.temperature)|\(g.tint)|\(g.exposure)|\(g.shadows)|\(g.highlights)|\(g.contrast)|\(g.saturation)|\(g.lutStrength)|\(g.bypass)|\(engine.renderParameters.lut?.title ?? "" )|\(engine.renderParameters.desqueeze.factor)|\(engine.renderParameters.crop.aspect ?? -1)|\(engine.stats.videoWidth)x\(engine.stats.videoHeight)|\(previewScale)|\(engine.renderParameters.fx.blackAndWhite)|\(engine.renderParameters.fx.grain)|\(engine.renderParameters.fx.vignette)|\(engine.renderParameters.fx.blur)|\(engine.renderParameters.fx.chromaKey)|\(engine.renderParameters.overlays.count)|\(engine.renderParameters.time)"
         if key != lastRedrawKey {
             lastRedrawKey = key
-            needsDisplay = true
+            drawWhenReady()
+        }
+    }
+
+    private func startTimer(fps: Int) {
+        if frameTimer != nil, timerFPS == fps { return }
+        stopTimer()
+        timerFPS = fps
+        let timer = Timer(timeInterval: 1.0 / Double(fps), repeats: true) { [weak self] _ in
+            self?.drawWhenReady()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        frameTimer = timer
+        drawWhenReady()
+    }
+
+    private func stopTimer() {
+        frameTimer?.invalidate()
+        frameTimer = nil
+        timerFPS = 0
+    }
+
+    /// Draw one frame now instead of waiting for AppKit's next display pass.
+    private func drawWhenReady() {
+        guard window != nil, bounds.width > 0, bounds.height > 0 else { return }
+        if drawableSize.width < 2 || drawableSize.height < 2 { applyDrawableSize() }
+        draw()
+    }
+
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil {
+            applyDrawableSize()
+            drawWhenReady()
+        } else {
+            stopTimer()
         }
     }
 
     public override func layout() {
         super.layout()
         applyDrawableSize()
+        drawWhenReady()
     }
 
     /// Resize the drawable for the current preview quality and backing scale.
