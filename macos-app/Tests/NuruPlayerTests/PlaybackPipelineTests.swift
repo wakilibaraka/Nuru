@@ -167,6 +167,31 @@ final class PlaybackPipelineTests: XCTestCase {
         XCTAssertEqual(engine.stats.videoWidth, 1920)
     }
 
+    @MainActor
+    func testPausedSeekBumpsFrameRevisionWhenSettled() throws {
+        let url = repoRoot().appendingPathComponent("test-media/synthetic/S5II_1080p_10bit_422.MOV")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: url.path), "no test clip; run scripts/prepare-test-media.sh")
+
+        let engine = VideoPlaybackEngine()
+        try engine.loadSync(url: url)
+
+        let readyDeadline = Date().addingTimeInterval(5.0)
+        while !engine.isReadyForPlayback && Date() < readyDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 120.0))
+        }
+
+        engine.seek(to: 0.25)
+        let revAfterSeek = engine.frameRevision
+        let settleDeadline = Date().addingTimeInterval(2.0)
+        while engine.frameRevision == revAfterSeek && Date() < settleDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 120.0))
+        }
+
+        XCTAssertGreaterThan(engine.frameRevision, revAfterSeek)
+        XCTAssertNotNil(engine.copyPixelBuffer(at: 0.25))
+        XCTAssertTrue(engine.stats.isTenBit, "expected 10-bit buffers, got \(engine.stats.pixelFormatName)")
+    }
+
     // MARK: Slice 2.2 — LUT + grade parity with nuru-core
 
     private func makeColorPatchBuffer() throws -> CVPixelBuffer {

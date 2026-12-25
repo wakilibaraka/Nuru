@@ -101,7 +101,7 @@ public enum PreviewQuality: String, CaseIterable, Sendable, Equatable {
     }
 }
 
-public final class VideoPlaybackEngine: ObservableObject {
+public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public static let defaultPixelFormat = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
 
     public let player = AVPlayer()
@@ -148,6 +148,7 @@ public final class VideoPlaybackEngine: ObservableObject {
     /// While paused, redraw a few times after a seek/pause so the settled frame
     /// shows, then stop the view (saves CPU, GPU and heat while editing).
     private var pausedRedrawTicks = 0
+    private var seekGeneration: UInt64 = 0
 
     public init(
         device: MTLDevice? = nil,
@@ -309,6 +310,7 @@ public final class VideoPlaybackEngine: ObservableObject {
             self.endObserver = nil
         }
         player.replaceCurrentItem(with: nil)
+        seekGeneration &+= 1
         output = nil
         lastPixelBuffer = nil
         stats = PlaybackStats()
@@ -378,7 +380,14 @@ public final class VideoPlaybackEngine: ObservableObject {
             self.pause()
             self.seek(to: 0)
         }
-        player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero, completionHandler: { _ in })
+        seekGeneration &+= 1
+        let gen = seekGeneration
+        player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+            guard finished else { return }
+            DispatchQueue.main.async { [weak self] in
+                self?.notifyPausedFrameSettled(for: item, generation: gen, remainingRetries: 2)
+            }
+        }
         lastPixelBuffer = nil
         stats = fresh
         duration = seconds
@@ -430,10 +439,32 @@ public final class VideoPlaybackEngine: ObservableObject {
         isPlaying ? pause() : play()
     }
 
+    private func notifyPausedFrameSettled(
+        for item: AVPlayerItem, generation: UInt64, remainingRetries: Int
+    ) {
+        guard player.currentItem === item, !isPlaying, seekGeneration == generation else { return }
+        frameRevision &+= 1
+        if lastPixelBuffer == nil, remainingRetries > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                self?.notifyPausedFrameSettled(
+                    for: item, generation: generation, remainingRetries: remainingRetries - 1
+                )
+            }
+        }
+    }
+
     public func seek(to seconds: Double) {
         let clamped = max(0, min(seconds, duration))
         let time = CMTime(seconds: clamped, preferredTimescale: 600)
-        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
+        seekGeneration &+= 1
+        let gen = seekGeneration
+        let item = player.currentItem
+        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
+            guard finished, let item else { return }
+            DispatchQueue.main.async { [weak self] in
+                self?.notifyPausedFrameSettled(for: item, generation: gen, remainingRetries: 2)
+            }
+        }
         currentTime = clamped
         updateOverlays(at: clamped)
         if isPlaying, audioMixingActive {
@@ -478,6 +509,17 @@ public final class VideoPlaybackEngine: ObservableObject {
         let time = CMTime(seconds: seconds, preferredTimescale: 600)
         guard let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { return nil }
         lastPixelBuffer = buffer
+        if stats.pixelFormatName == "-" || stats.videoWidth == 0 {
+            let format = FrameFormat(pixelBuffer: buffer)
+            if stats.pixelFormatName == "-" {
+                stats.pixelFormatName = format.pixelFormatName
+                stats.isTenBit = format.isTenBit
+            }
+            if stats.videoWidth == 0 {
+                stats.videoWidth = format.width
+                stats.videoHeight = format.height
+            }
+        }
         return buffer
     }
 
