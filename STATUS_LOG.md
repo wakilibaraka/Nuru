@@ -522,3 +522,9 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Added GPU reference wipe modes (`splitLR`, `splitTB`, `diff`) to `RenderParameters.swift`, `MetalFrameRenderer.swift` (`picUV`, `ReferenceUniforms` at `buffer(1)`, `refTex` at `texture(3)`, `makeTexture(cgImage:)`, `renderCurrentPNG`), `PlayerRenderView.swift`, and interactive `ReferenceWipeOverlay` in `WorkspaceViews.swift` (+ `Tools → Reference Wipe` menu and Kioo session still loader).
 - Added opt-in `KiooLanServer` (`macos-app/Sources/NuruPlayer/KiooLanServer.swift`): `NWListener` + Bonjour `_nuru._tcp`, OFF by default, port `49200`, 6-digit `X-Nuru-Token`, LAN/loopback-only peer filter, incremental TCP framing (8 MB cap), traversal guard, `POST /kioo/session`, `GET /kioo/luts`, `GET /kioo/luts?name=`, and `GET /kioo/reference`. Wired into `KiooSheet.swift` Tab 2 & `PlayerScreen.swift` with clean stop on terminate/disappear.
 - Added `macos-app/Tests/NuruPlayerTests/KiooLanAndWipeTests.swift` (GPU readback tests for `splitLR`/`splitTB`/`diff`/`renderCurrentPNG` + loopback HTTP tests for auth, session POST, LUT list/download/traversal guard, reference PNG GET/404).
+- Verified: `cargo test` **124/124 passed**, `swift test` **49/49 passed** (`46` `NuruPlayerTests` + `3` `NuruCoreTests`), `swift build` clean.
+
+## 2026-12-25 — Phase 7 Gate partial check (`Nuru`): idle perf passed, live LAN pending S22+ reconnect
+
+- Real S5II 10-bit HEVC clip (`105241_video_05.MP4`) paused idle samples in built `nuru`: **`0.0%` CPU**, **`134,976 KB` / `134,208 KB` (`~131 MB`) RSS** (passes `< 2%` idle CPU and `< 300 MB` RAM gates).
+- Phase 7 Gate remains `[ ]` because `R3CT30SFQKM` disconnected before the live S22+ Kioo `6.11` ↔ macOS Nuru `7.3` LAN push/pull check could run.
