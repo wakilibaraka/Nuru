@@ -118,6 +118,11 @@ struct PlayerScreen: View {
     @State var captionTask: Task<Void, Never>?
     @State var captionCancel: SpeechCancel?
     @State var commandBusEnabled = false
+    @State var showKiooSheet = false
+    @State var kiooSession: KiooSessionLoadResult?
+    @State var kiooStatusMessage: String?
+    @State var kiooIncludeKeep = false
+    @State var kiooIncludeBCam = true
 
     static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
     static let analysisWorker = FrameAnalysisWorker(minInterval: 1.0 / 15.0)
@@ -265,6 +270,22 @@ struct PlayerScreen: View {
                 onRelink: relinkFromFolder,
                 onCollect: collectProjectWithMedia,
                 onClose: { showRelink = false }
+            )
+        }
+        .sheet(isPresented: $showKiooSheet) {
+            KiooSheet(
+                sessionResult: kiooSession,
+                statusMessage: kiooStatusMessage,
+                includeKeep: $kiooIncludeKeep,
+                includeBCam: $kiooIncludeBCam,
+                hasProjectClips: !videoClips.isEmpty,
+                onChooseSession: chooseKiooSession,
+                onBuildRoughCut: buildKiooRoughCut,
+                onRelinkProxies: relinkKiooProxies,
+                onLoadReferenceStill: { url in
+                    kiooStatusMessage = "Reference still selected: \(url.lastPathComponent)"
+                },
+                onClose: { showKiooSheet = false }
             )
         }
         .sheet(isPresented: $showLocalAI) {
@@ -1026,11 +1047,117 @@ struct PlayerScreen: View {
     /// Files opened from Finder, the Dock, `open -a Nuru`, or a drop.
     func openURLs(_ urls: [URL]) {
         let projects = urls.filter { $0.pathExtension.lowercased() == "pfilm" }
-        let media = urls.filter { $0.pathExtension.lowercased() != "pfilm" }
+        var media: [URL] = []
+        for url in urls where url.pathExtension.lowercased() != "pfilm" {
+            var isDir: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+            if exists && (KiooSessionLoader.looksLikeSessionFile(url)
+                || (isDir.boolValue && KiooSessionLoader.findSessionFile(in: url) != nil)) {
+                openKiooSession(url: url)
+                showKiooSheet = true
+            } else {
+                media.append(url)
+            }
+        }
         for url in projects where FileManager.default.fileExists(atPath: url.path) {
             loadProjectFile(url)
         }
         if !media.isEmpty { addClips(media) }
+    }
+
+    func chooseKiooSession() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.json]
+        panel.message = "Choose a Kioo session folder or kioo_session_v1.json / KIOO_takes_*.json"
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        openKiooSession(url: url)
+    }
+
+    func openKiooSession(url: URL) {
+        do {
+            let loaded = try KiooSessionLoader.load(from: url)
+            kiooSession = loaded
+            kiooStatusMessage = "Loaded \(loaded.session.sessionName): \(loaded.session.takes.count) take(s)."
+            statusMessage = kiooStatusMessage
+        } catch {
+            kiooStatusMessage = error.localizedDescription
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func buildKiooRoughCut(result: KiooSessionLoadResult, includeKeep: Bool, includeBCam: Bool) {
+        let active = ensureProject()
+        do {
+            let report = try active.importKiooRoughCut(
+                sessionPath: result.sessionURL.path,
+                mediaDir: result.mediaDir.path,
+                includeKeep: includeKeep,
+                includeBcam: includeBCam
+            )
+            appliedLookClipID = nil
+            reloadTimeline(seekTo: 0)
+            applyScheduledClipLookIfNeeded()
+            refreshMissingMedia()
+            let msg = "Rough cut: \(report.videoClipsAdded) video, \(report.overlayClipsAdded) B-Cam, "
+                + "\(report.skippedNg) NG skipped (\(report.canvasWidth)×\(report.canvasHeight))."
+            kiooStatusMessage = msg
+            statusMessage = msg
+            DiagnosticsLog.log("Kioo rough cut: \(msg)")
+            scheduleAutosave()
+        } catch {
+            kiooStatusMessage = error.localizedDescription
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func relinkKiooProxies() {
+        guard project != nil else { return }
+        saveRecoveryNow()
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Relink Originals"
+        panel.message = "Choose the folder containing full-resolution S5II originals (.MOV / .MP4)"
+        guard panel.runModal() == .OK, let folder = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        let source = SessionStore.recoveryProjectURL
+        let temp = SessionStore.supportDirectory.appendingPathComponent("kioo-relink-\(UUID().uuidString).pfilm")
+        do {
+            let report = try KiooProxyRelinker.relink(
+                pfilmAt: source,
+                originalsFolder: folder,
+                session: kiooSession?.session,
+                outputAt: temp
+            )
+            let loaded = try NuruCore.loadPfilm(path: temp.path)
+            project?.autosaveEnd()
+            project = loaded
+            try? loaded.savePfilm(path: source.path)
+            startCoreAutosave(loaded)
+            if let url = projectURL { try? loaded.savePfilm(path: url.path) }
+            missingMedia = MediaRelink.missingPaths(pfilmAt: source)
+            reloadTimeline(seekTo: engine.currentTime)
+            kiooStatusMessage = report.summary
+            statusMessage = "Kioo relink: \(report.summary)"
+            DiagnosticsLog.log("Kioo proxy relink: \(report.summary)")
+            scheduleAutosave()
+            try? FileManager.default.removeItem(at: temp)
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            kiooStatusMessage = error.localizedDescription
+            engine.setError(error.localizedDescription)
+        }
     }
 
     func loadProjectFile(_ url: URL) {

@@ -1,0 +1,250 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dennis Walter Godowsky
+// Slice 7.2 + 7.3: Kioo session ingest, proxy relink & LAN handoff sheet.
+
+import NuruCore
+import NuruPlayer
+import SwiftUI
+
+struct KiooSheet: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case ingest = "Ingest & Relink"
+        case lan = "LAN Handoff"
+        var id: String { rawValue }
+    }
+
+    enum RatingFilter: String, CaseIterable, Identifiable {
+        case all = "All"
+        case circle = "CIRCLE"
+        case keep = "KEEP"
+        case ng = "NG"
+        var id: String { rawValue }
+    }
+
+    let sessionResult: KiooSessionLoadResult?
+    let statusMessage: String?
+    @Binding var includeKeep: Bool
+    @Binding var includeBCam: Bool
+    let hasProjectClips: Bool
+
+    var onChooseSession: () -> Void
+    var onBuildRoughCut: (KiooSessionLoadResult, Bool, Bool) -> Void
+    var onRelinkProxies: () -> Void
+    var onLoadReferenceStill: (URL) -> Void
+    var onClose: () -> Void
+
+    @State private var tab: Tab = .ingest
+    @State private var ratingFilter: RatingFilter = .all
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Kioo Session & LAN Handoff").font(.headline)
+                Spacer()
+                Picker("", selection: $tab) {
+                    ForEach(Tab.allCases) { t in
+                        Text(t.rawValue).tag(t)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 260)
+            }
+
+            if tab == .ingest {
+                ingestTab
+            } else {
+                lanPlaceholderTab
+            }
+
+            if let statusMessage, !statusMessage.isEmpty {
+                Text(statusMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            HStack {
+                Spacer()
+                Button("Close", action: onClose).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(18)
+        .frame(width: 680, height: 500)
+    }
+
+    private var ingestTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Button("Open Session / Folder…", action: onChooseSession)
+                if let result = sessionResult {
+                    Text(result.sessionURL.lastPathComponent)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Button("Relink Proxies → S5II Originals…", action: onRelinkProxies)
+                    .disabled(!hasProjectClips)
+            }
+
+            if let result = sessionResult {
+                let s = result.session
+                let circleCount = s.takes.filter { $0.rating == "circle" }.count
+                let keepCount = s.takes.filter { $0.rating == "keep" }.count
+                let ngCount = s.takes.filter { $0.rating == "ng" }.count
+
+                HStack(spacing: 12) {
+                    summaryBadge("Session", s.sessionName)
+                    summaryBadge("Camera", "\(s.cameraModel) fw \(s.cameraFirmware)")
+                    summaryBadge("Aspect", s.deliveryAspect)
+                    summaryBadge("CIRCLE", "\(circleCount)", tint: .green)
+                    summaryBadge("KEEP", "\(keepCount)", tint: .orange)
+                    summaryBadge("NG", "\(ngCount)", tint: .red)
+                    if s.photoCullCount > 0 {
+                        summaryBadge("Photos", "\(s.photoCullCount)")
+                    }
+                    if s.lookRecipeCount > 0 {
+                        summaryBadge("Looks", "\(s.lookRecipeCount)")
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Picker("Filter", selection: $ratingFilter) {
+                        ForEach(RatingFilter.allCases) { f in
+                            Text(f.rawValue).tag(f)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 240)
+                    Spacer()
+                    Toggle("Include KEEP", isOn: $includeKeep).controlSize(.small)
+                    Toggle("B-Cam → Overlay 1", isOn: $includeBCam).controlSize(.small)
+                    Button("Build Rough Cut") {
+                        onBuildRoughCut(result, includeKeep, includeBCam)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 0.90, green: 0.65, blue: 0.25))
+                    .disabled(s.takes.isEmpty)
+                }
+
+                let visible = filteredTakes(s.takes)
+                List(visible, id: \.id) { take in
+                    HStack(spacing: 10) {
+                        ratingPill(take.rating)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(take.slate)
+                                    .font(.system(.caption, design: .monospaced).bold())
+                                Text(String(format: "%.1fs", take.durationSeconds))
+                                    .font(.system(.caption2, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                                if take.squeezeFactor > 1.01 {
+                                    Text(String(format: "%.2f×", take.squeezeFactor))
+                                        .font(.caption2)
+                                        .foregroundStyle(.orange)
+                                }
+                                if let lut = take.lutName, !lut.isEmpty {
+                                    Text(lut)
+                                        .font(.caption2)
+                                        .foregroundStyle(.cyan)
+                                }
+                            }
+                            Text([take.cameraFile, take.proxyFile].compactMap { $0 }.joined(separator: " ← "))
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        if take.audioOffsetMs != 0 {
+                            Text("\(take.audioOffsetMs > 0 ? "+" : "")\(take.audioOffsetMs) ms")
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .listStyle(.inset)
+
+                if !s.referenceStills.isEmpty {
+                    HStack(spacing: 8) {
+                        Text("Reference stills:")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        ForEach(s.referenceStills, id: \.self) { file in
+                            Button(file) {
+                                onLoadReferenceStill(result.mediaDir.appendingPathComponent(file))
+                            }
+                            .controlSize(.mini)
+                        }
+                        Spacer()
+                    }
+                }
+            } else {
+                Spacer()
+                VStack(spacing: 8) {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.system(size: 28))
+                        .foregroundStyle(.secondary)
+                    Text("Drop or open a Kioo session folder (`kioo_session_v1.json` or `KIOO_takes_*.json`).")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("Nuru builds a single-undo rough cut with LUT opacity, desqueeze, and B-Cam overlays.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                Spacer()
+            }
+        }
+    }
+
+    private var lanPlaceholderTab: some View {
+        VStack(spacing: 8) {
+            Spacer()
+            Text("LAN Handoff (`_nuru._tcp`) will be enabled in Slice 7.3.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func filteredTakes(_ takes: [KiooTakeInfo]) -> [KiooTakeInfo] {
+        switch ratingFilter {
+        case .all: return takes
+        case .circle: return takes.filter { $0.rating == "circle" }
+        case .keep: return takes.filter { $0.rating == "keep" }
+        case .ng: return takes.filter { $0.rating == "ng" }
+        }
+    }
+
+    private func summaryBadge(_ label: String, _ value: String, tint: Color? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label.uppercased())
+                .font(.system(size: 8.5, weight: .bold))
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(tint ?? .primary)
+                .lineLimit(1)
+        }
+    }
+
+    private func ratingPill(_ rating: String) -> some View {
+        let (label, color): (String, Color) = switch rating {
+        case "circle": ("CIRCLE", .green)
+        case "keep": ("KEEP", .orange)
+        case "ng": ("NG", .red)
+        default: ("—", .secondary)
+        }
+        return Text(label)
+            .font(.system(size: 9, weight: .bold, design: .monospaced))
+            .foregroundStyle(color)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(color.opacity(0.15))
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .frame(width: 52)
+    }
+}

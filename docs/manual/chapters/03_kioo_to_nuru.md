@@ -24,18 +24,24 @@ Planned session file: `kioo_session_v1.json` with `lens.desqueeze`, `lut_name`,
 
 1. **On set — Kioo.** Shoot with the S5II and monitor with Kioo. Mark good takes
    `CIRCLE` and rejects `NG`. Grab a clean-feed still and record backup audio.
-2. **Ingest — Nuru (Slice 7.2, Planned).** Drop the Kioo session (folder or JSON) into
-   the Media Bin. Nuru shows Circle/NG badges, lens tags and shoot contexts.
-3. **Assembly — Build Rough Cut (Circle Takes Only) (Planned).** One click places all
-   `CIRCLE` takes on the Video track in shoot order with their Kioo `.cube` LUT and
-   anamorphic desqueeze already applied. `NG` takes stay in the bin.
-4. **Edit & grade (Planned).** Live V-Log → V-709 Metal LUT, anamorphic desqueeze,
-   Split L/R or Diff reference wipe against the Kioo still, clap sync with the backup
-   WAV (the Kioo `audioOffsetMs` is applied first), trims, splits and speed ramps.
-5. **Relink — Relink Proxies to S5II Originals (Planned).** One click swaps Kioo
-   proxies for the full-resolution 10-bit `.MOV` files by take-log `camera_file` name
-   and timecode, keeping timeline position, in/out points, LUT, desqueeze and markers
-   (zero timeline drift). If a match is unclear, Nuru asks, never guesses silently.
+2. **Ingest — Nuru (Slice 7.2 — Available).** Drop a Kioo session folder or JSON
+   (`kioo_session_v1.json` or `KIOO_takes_*.json`) onto the window, or open
+   `Tools → Kioo Session & LAN Handoff…`. Nuru displays `CIRCLE`/`KEEP`/`NG`
+   badges, lens squeeze factors, LUT names, audio offsets, photo cull counts, and
+   look recipe counts.
+3. **Assembly — Build Rough Cut (Available).** Click **Build Rough Cut** to place
+   `CIRCLE` takes (optionally including `KEEP` and B-Cam clips on Overlay 1) in
+   chronological order as a single undoable edit with LUT opacity, delivery
+   canvas, and anamorphic desqueeze pre-applied. `NG` takes stay excluded.
+4. **Edit & grade.** Live V-Log → V-709 Metal LUT, anamorphic desqueeze,
+   reference wipe against the Kioo still, clap sync with the backup WAV, trims,
+   splits and speed ramps.
+5. **Relink — Relink Proxies → S5II Originals (Slice 7.2 — Available).** Click
+   **Relink Proxies → S5II Originals…** and choose the originals folder. Nuru
+   matches by `camera_file` basename then stripped `KIOO_`/`_PXY` stem, rejects
+   ambiguous duplicates and too-short originals, and updates only media path and
+   source metadata — keeping timeline start, in-point, duration, speed, look,
+   desqueeze, and slate rename unchanged (zero timeline drift).
 6. **Export (Planned, Phase 5).** Hardware VideoToolbox export (H.264 / HEVC / ProRes)
    with the same Metal grade and desqueeze. "Keep recorded pixels" stores squeezed
    pixels with a pixel-aspect flag, no resampling.

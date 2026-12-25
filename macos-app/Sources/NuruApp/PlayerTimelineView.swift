@@ -417,6 +417,7 @@ extension PlayerScreen {
                     Button("Zoom Timeline 100%") { timelineZoom = 1 }
                     Divider()
                     Button("Recovery Snapshots…") { showSnapshots = true }
+                    Button("Kioo Session & LAN Handoff…") { showKiooSheet = true }
                     Button("Relink Missing Media…") { refreshMissingMedia(); showRelink = true }
                     Button("Save Copy with Media…") { collectProjectWithMedia() }
                     Button("Diagnostics…") { openDiagnostics() }
