@@ -75,6 +75,57 @@ final class WorkspaceSupportTests: XCTestCase {
         XCTAssertGreaterThan(scope.blue.max() ?? 0, 0)
     }
 
+    func testFrameAnalysisWorkerRunsOffMainAndDeduplicatesPausedFrames() {
+        let width = 32
+        let height = 24
+        var pixels = [UInt8](repeating: 140, count: width * height * 4)
+        let image = pixels.withUnsafeMutableBytes { buffer -> CGImage? in
+            guard let ctx = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return nil }
+            return ctx.makeImage()
+        }
+        guard let image else { return XCTFail("no test image") }
+
+        final class ResultBox: @unchecked Sendable {
+            var offMain = false
+            var gotScope = false
+        }
+        let box = ResultBox()
+        let worker = FrameAnalysisWorker(minInterval: 1.0 / 15.0)
+        let exp = expectation(description: "off-main analysis")
+        let scheduled = worker.request(
+            image: image, revision: 1, time: 1.23, isPlaying: false,
+            wantsScopes: true, wantsWipe: false
+        ) { scope, _, offMain in
+            box.offMain = offMain
+            box.gotScope = scope != nil && !(scope?.luma.isEmpty ?? true)
+            exp.fulfill()
+        }
+        XCTAssertTrue(scheduled)
+        wait(for: [exp], timeout: 2.0)
+        XCTAssertTrue(box.offMain)
+        XCTAssertTrue(box.gotScope)
+
+        // Identical paused (revision, time) must be skipped.
+        let duplicate = worker.request(
+            image: image, revision: 1, time: 1.23, isPlaying: false,
+            wantsScopes: true, wantsWipe: false
+        ) { _, _, _ in }
+        XCTAssertFalse(duplicate)
+
+        // A new revision must re-run.
+        let exp2 = expectation(description: "new revision")
+        let next = worker.request(
+            image: image, revision: 2, time: 1.23, isPlaying: false,
+            wantsScopes: true, wantsWipe: false
+        ) { _, _, _ in exp2.fulfill() }
+        XCTAssertTrue(next)
+        wait(for: [exp2], timeout: 2.0)
+    }
+
     func testRelinkAndCollectRewritePfilmPaths() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("nuru-relink-\(UUID().uuidString)")

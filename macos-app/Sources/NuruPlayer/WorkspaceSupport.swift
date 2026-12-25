@@ -237,6 +237,153 @@ public enum FrameAnalysis {
     }
 }
 
+/// Runs scope and wipe-frame extraction off `MainActor` on a single serial
+/// `.utility` queue, capped at 15 Hz during playback and deduplicated when paused.
+public final class FrameAnalysisWorker: @unchecked Sendable {
+    private struct PausedKey: Equatable {
+        let revision: Int
+        let timeBucket: Int
+        let wantsScopes: Bool
+        let wantsWipe: Bool
+    }
+
+    private let queue = DispatchQueue(label: "baraka.nuru.frame-analysis", qos: .utility)
+    private let lock = NSLock()
+    private var inFlight = false
+    private var lastDispatchedAt: TimeInterval = 0
+    private var lastPausedKey: PausedKey?
+    public let minInterval: TimeInterval
+
+    public init(minInterval: TimeInterval = 1.0 / 15.0) {
+        self.minInterval = max(0.0, minInterval)
+    }
+
+    public func reset() {
+        lock.lock()
+        lastPausedKey = nil
+        lastDispatchedAt = 0
+        lock.unlock()
+    }
+
+    /// Returns `true` if a job was scheduled, `false` if throttled/deduplicated/busy.
+    @discardableResult
+    public func request(
+        pixelBuffer: CVPixelBuffer,
+        revision: Int,
+        time: Double,
+        isPlaying: Bool,
+        wantsScopes: Bool,
+        wantsWipe: Bool,
+        completion: @escaping @Sendable (ScopeData?, CGImage?) -> Void
+    ) -> Bool {
+        guard wantsScopes || wantsWipe else { return false }
+        let now = ProcessInfo.processInfo.systemUptime
+        let key = PausedKey(
+            revision: revision,
+            timeBucket: Int((time * 100.0).rounded()),
+            wantsScopes: wantsScopes,
+            wantsWipe: wantsWipe
+        )
+
+        lock.lock()
+        if inFlight {
+            lock.unlock()
+            return false
+        }
+        if isPlaying {
+            if now - lastDispatchedAt < minInterval {
+                lock.unlock()
+                return false
+            }
+        } else if lastPausedKey == key {
+            lock.unlock()
+            return false
+        }
+        inFlight = true
+        lastDispatchedAt = now
+        if !isPlaying {
+            lastPausedKey = key
+        }
+        lock.unlock()
+
+        let box = SendablePixelBuffer(buffer: pixelBuffer)
+        queue.async { [weak self] in
+            let scope = wantsScopes ? FrameAnalysis.analyze(pixelBuffer: box.buffer) : nil
+            let wipe = wantsWipe ? FrameAnalysis.image(from: box.buffer) : nil
+            if let self {
+                self.lock.lock()
+                self.inFlight = false
+                self.lock.unlock()
+            }
+            DispatchQueue.main.async {
+                completion(scope, wipe)
+            }
+        }
+        return true
+    }
+
+    /// Same worker contract for pre-decoded `CGImage` frames (unit tests / Photo Studio).
+    @discardableResult
+    public func request(
+        image: CGImage,
+        revision: Int,
+        time: Double,
+        isPlaying: Bool,
+        wantsScopes: Bool,
+        wantsWipe: Bool,
+        completion: @escaping @Sendable (ScopeData?, CGImage?, Bool) -> Void
+    ) -> Bool {
+        guard wantsScopes || wantsWipe else { return false }
+        let now = ProcessInfo.processInfo.systemUptime
+        let key = PausedKey(
+            revision: revision,
+            timeBucket: Int((time * 100.0).rounded()),
+            wantsScopes: wantsScopes,
+            wantsWipe: wantsWipe
+        )
+
+        lock.lock()
+        if inFlight {
+            lock.unlock()
+            return false
+        }
+        if isPlaying {
+            if now - lastDispatchedAt < minInterval {
+                lock.unlock()
+                return false
+            }
+        } else if lastPausedKey == key {
+            lock.unlock()
+            return false
+        }
+        inFlight = true
+        lastDispatchedAt = now
+        if !isPlaying {
+            lastPausedKey = key
+        }
+        lock.unlock()
+
+        queue.async { [weak self] in
+            let offMain = !Thread.isMainThread
+            let scope = wantsScopes ? FrameAnalysis.analyze(image: image) : nil
+            let wipe = wantsWipe ? image : nil
+            if let self {
+                self.lock.lock()
+                self.inFlight = false
+                self.lock.unlock()
+            }
+            DispatchQueue.main.async {
+                completion(scope, wipe, offMain)
+            }
+        }
+        return true
+    }
+}
+
+private struct SendablePixelBuffer: @unchecked Sendable {
+    let buffer: CVPixelBuffer
+}
+
 // MARK: - Vision auto-reframe
 
 public enum VisionReframer {

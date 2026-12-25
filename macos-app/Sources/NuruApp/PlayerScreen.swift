@@ -13,24 +13,24 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-private struct CropPreset: Identifiable {
+struct CropPreset: Identifiable {
     let label: String
     let aspect: Double?
     let social: String
     var id: String { label }
 }
 
-private enum TrimEdge {
+enum TrimEdge {
     case start, end
 }
 
-private struct TrimDrag: Equatable {
+struct TrimDrag: Equatable {
     let id: UInt64
     let edge: TrimEdge
     let time: Double
 }
 
-private enum GuideMode: String, CaseIterable {
+enum GuideMode: String, CaseIterable {
     case off, thirds, social
 
     var next: GuideMode {
@@ -51,81 +51,82 @@ private enum GuideMode: String, CaseIterable {
 }
 
 struct PlayerScreen: View {
-    @StateObject private var engine = VideoPlaybackEngine()
-    @StateObject private var exporter = ExportController()
-    @State private var dropTargeted = false
-    @State private var project: ProjectHandle?
-    @State private var projectURL: URL?
-    @State private var timeline: TimelineInfo?
-    @State private var desqueezeFactor: Double = 1.0
-    @State private var cropAspect: Double?
-    @State private var selectedClipID: UInt64?
-    @State private var loadedLutPath: URL?
-    @State private var lutEntries: [LutEntry] = []
-    @State private var hasCopiedClip = false
-    @State private var guideMode: GuideMode = .off
-    @State private var previewQuality: PreviewQuality = .full
-    @State private var showRenameSheet = false
-    @State private var renameText = ""
-    @State private var showTitleSheet = false
-    @State private var titleText = "Nuru"
-    @State private var titleOverlayIndex = 0
-    @State private var titleSize = 0.09
-    @State private var titleBold = true
-    @State private var titleBoxed = false
-    @State private var titleCard = false
-    @State private var titleTemplateName = ""
-    @State private var showExportSheet = false
-    @State private var exportCodec: ExportCodec = .hevc10MOV
-    @State private var overlayItems: [OverlayItem] = []
-    @State private var exportBatchSizes: Set<String> = []
-    @State private var dragClipID: UInt64?
-    @State private var dragOffsetX: CGFloat = 0
-    @State private var trimDrag: TrimDrag?
-    @State private var autosaveTask: Task<Void, Never>?
-    @State private var statusMessage: String?
-    @State private var rangeSelection: ClosedRange<Double>?
-    @State private var rangeAnchor: Double?
-    @State private var thumbnails: [UInt64: CGImage] = [:]
-    @State private var thumbnailOrder: [UInt64] = []
-    @State private var timelineZoom: Double = 1.0
-    @State private var showScopes = false
-    @State private var scopeMode: ScopeMode = .waveform
-    @State private var scopeData: ScopeData?
-    @State private var showWipe = false
-    @State private var wipeFraction: Double = 0.5
-    @State private var wipeImage: CGImage?
-    @State private var showDiagnostics = false
-    @State private var diagnosticsText = ""
-    @State private var showSnapshots = false
-    @State private var showRelink = false
-    @State private var missingMedia: [String] = []
-    @State private var waveforms: [String: [Float]] = [:]
-    @State private var appliedLookClipID: UInt64?
-    @State private var lastSnapshotAt: Date = .distantPast
-    @State private var exportPresetName = "Master — HEVC 10-bit"
-    @State private var exportRangeOnly = false
-    @State private var exportNotice: String?
-    @State private var hasUnsavedChanges = false
-    @StateObject private var localAssistant = LocalAssistantController()
-    @State private var showLocalAI = false
-    @State private var captions: [CaptionItem] = []
-    @State private var speechEngines: [SpeechEngine] = []
-    @State private var speechEngineIndex = 0
-    @State private var captionLanguage = "en"
-    @State private var captionStatus = ""
-    @State private var isCaptioning = false
-    @State private var captionTask: Task<Void, Never>?
-    @State private var captionCancel: SpeechCancel?
-    @State private var commandBusEnabled = false
+    @StateObject var engine = VideoPlaybackEngine()
+    @StateObject var exporter = ExportController()
+    @State var dropTargeted = false
+    @State var project: ProjectHandle?
+    @State var projectURL: URL?
+    @State var timeline: TimelineInfo?
+    @State var desqueezeFactor: Double = 1.0
+    @State var cropAspect: Double?
+    @State var selectedClipID: UInt64?
+    @State var loadedLutPath: URL?
+    @State var lutEntries: [LutEntry] = []
+    @State var hasCopiedClip = false
+    @State var guideMode: GuideMode = .off
+    @State var previewQuality: PreviewQuality = .full
+    @State var showRenameSheet = false
+    @State var renameText = ""
+    @State var showTitleSheet = false
+    @State var titleText = "Nuru"
+    @State var titleOverlayIndex = 0
+    @State var titleSize = 0.09
+    @State var titleBold = true
+    @State var titleBoxed = false
+    @State var titleCard = false
+    @State var titleTemplateName = ""
+    @State var showExportSheet = false
+    @State var exportCodec: ExportCodec = .hevc10MOV
+    @State var overlayItems: [OverlayItem] = []
+    @State var exportBatchSizes: Set<String> = []
+    @State var dragClipID: UInt64?
+    @State var dragOffsetX: CGFloat = 0
+    @State var trimDrag: TrimDrag?
+    @State var autosaveTask: Task<Void, Never>?
+    @State var statusMessage: String?
+    @State var rangeSelection: ClosedRange<Double>?
+    @State var rangeAnchor: Double?
+    @State var thumbnails: [UInt64: CGImage] = [:]
+    @State var thumbnailOrder: [UInt64] = []
+    @State var timelineZoom: Double = 1.0
+    @State var showScopes = false
+    @State var scopeMode: ScopeMode = .waveform
+    @State var scopeData: ScopeData?
+    @State var showWipe = false
+    @State var wipeFraction: Double = 0.5
+    @State var wipeImage: CGImage?
+    @State var showDiagnostics = false
+    @State var diagnosticsText = ""
+    @State var showSnapshots = false
+    @State var showRelink = false
+    @State var missingMedia: [String] = []
+    @State var waveforms: [String: [Float]] = [:]
+    @State var appliedLookClipID: UInt64?
+    @State var lastSnapshotAt: Date = .distantPast
+    @State var exportPresetName = "Master — HEVC 10-bit"
+    @State var exportRangeOnly = false
+    @State var exportNotice: String?
+    @State var hasUnsavedChanges = false
+    @StateObject var localAssistant = LocalAssistantController()
+    @State var showLocalAI = false
+    @State var captions: [CaptionItem] = []
+    @State var speechEngines: [SpeechEngine] = []
+    @State var speechEngineIndex = 0
+    @State var captionLanguage = "en"
+    @State var captionStatus = ""
+    @State var isCaptioning = false
+    @State var captionTask: Task<Void, Never>?
+    @State var captionCancel: SpeechCancel?
+    @State var commandBusEnabled = false
 
-    private static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
+    static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
+    static let analysisWorker = FrameAnalysisWorker(minInterval: 1.0 / 15.0)
 
-    private let quickFactors: [Double] =
+    let quickFactors: [Double] =
         (try? NuruCore.desqueezePresetFactors(lensCoverage: "full_frame"))
         ?? [1.25, 1.33, 1.5, 1.6, 1.65, 1.8, 2.0]
-    private let lensPresets: [NuruCore.LensInfo] = NuruCore.desqueezePresets()
-    private let cropPresets: [CropPreset] = [
+    let lensPresets: [NuruCore.LensInfo] = NuruCore.desqueezePresets()
+    let cropPresets: [CropPreset] = [
         CropPreset(label: "16:9", aspect: 16.0 / 9.0, social: "YouTube · TV"),
         CropPreset(label: "9:16", aspect: 9.0 / 16.0, social: "Reels · Shorts · TikTok"),
         CropPreset(label: "1:1", aspect: 1.0, social: "Square post"),
@@ -198,24 +199,31 @@ struct PlayerScreen: View {
                 }
             }
         }
-        .task {
+        .task(id: engine.isPlaying) {
+            guard engine.isPlaying else { return }
             while !Task.isCancelled {
-                let playing = engine.isPlaying
-                try? await Task.sleep(nanoseconds: playing ? 100_000_000 : 250_000_000)
+                try? await Task.sleep(nanoseconds: 100_000_000)
                 engine.syncClock()
-                if engine.isPlaying { engine.refreshDroppedFrames() }
+                engine.refreshDroppedFrames()
                 applyScheduledClipLookIfNeeded()
-                if showScopes || showWipe, let buffer = analysisFrame() {
-                    if showScopes { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) }
-                    if showWipe { wipeImage = FrameAnalysis.image(from: buffer) }
-                }
+                refreshOverlayAnalysis(isPlaying: true)
             }
         }
         .onChange(of: engine.isPlaying) { _, playing in
             if !playing {
                 engine.refreshDroppedFrames()
+                refreshOverlayAnalysis(isPlaying: false)
                 scheduleAutosave()
             }
+        }
+        .onChange(of: engine.frameRevision) { _, _ in
+            if !engine.isPlaying { refreshOverlayAnalysis(isPlaying: false) }
+        }
+        .onChange(of: showScopes) { _, on in
+            if on { refreshOverlayAnalysis(isPlaying: engine.isPlaying) }
+        }
+        .onChange(of: showWipe) { _, on in
+            if on { refreshOverlayAnalysis(isPlaying: engine.isPlaying) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             saveRecoveryNow()
@@ -289,7 +297,7 @@ struct PlayerScreen: View {
 
     // MARK: - Viewer
 
-    private var emptyState: some View {
+    var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "sun.max.fill")
                 .font(.system(size: 46, weight: .semibold))
@@ -314,7 +322,7 @@ struct PlayerScreen: View {
         .padding(40)
     }
 
-    private var pictureAspect: Double {
+    var pictureAspect: Double {
         if let cropAspect, cropAspect > 0 { return cropAspect }
         let d = engine.renderParameters.desqueeze
         if d.isActive, let out = d.outputAspect, out > 0 { return out }
@@ -323,1133 +331,23 @@ struct PlayerScreen: View {
         return width > 0 && height > 0 ? width / height : 16.0 / 9.0
     }
 
-    // MARK: - Grade bar
-
-    private var gradeBar: some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 12) {
-                Button("Load LUT…", action: chooseLUT)
-                Menu("LUT Library") {
-                    if engine.renderParameters.lut != nil {
-                        Button("No LUT") { clearLUT() }
-                        Divider()
-                    }
-                    if lutEntries.isEmpty {
-                        Text("No LUTs installed — run scripts/fetch-luts.sh")
-                    } else {
-                        ForEach(LutLibrary.grouped(lutEntries)) { group in
-                            Section(group.category) {
-                                ForEach(group.entries) { entry in
-                                    Button(entry.name) { loadLUTFile(entry.url) }
-                                }
-                            }
-                        }
-                    }
-                    Divider()
-                    Button("Reload Library") { lutEntries = LutLibrary.scan() }
-                }
-                .fixedSize()
-                Text(lutDisplayName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Button(engine.renderParameters.grade.bypass ? "Bypass ON" : "A/B Bypass") {
-                    engine.renderParameters.grade.bypass.toggle()
-                    scheduleAutosave()
-                }
-                .keyboardShortcut("b", modifiers: [])
-                .tint(engine.renderParameters.grade.bypass ? Color.orange : nil)
-                Spacer()
-                Button("Reset Grade", action: resetGrade)
-                    .disabled(engine.renderParameters.lut == nil && engine.renderParameters.grade.isNeutral)
-            }
-            .padding(.horizontal, 16)
-            HStack(spacing: 12) {
-                Text("Desqueeze")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Menu("Presets") {
-                    Button("Off (1.00×)") { setDesqueeze(1.0) }
-                    Divider()
-                    ForEach(quickFactors, id: \.self) { factor in
-                        Button(String(format: "%.2f×", factor)) { setDesqueeze(factor) }
-                    }
-                    Divider()
-                    ForEach(lensPresets, id: \.name) { lens in
-                        Button("\(lens.name) — \(String(format: "%.2f", lens.factor))×") {
-                            setDesqueeze(lens.factor)
-                        }
-                    }
-                }
-                .fixedSize()
-                Slider(
-                    value: Binding(
-                        get: { desqueezeFactor },
-                        set: { setDesqueeze($0) }
-                    ),
-                    in: 1.0...3.0,
-                    step: 0.01
-                )
-                .frame(width: 160)
-                Text(String(format: "%.2f×", desqueezeFactor))
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                Button("D: 1.6× ↔ Off") {
-                    setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6)
-                }
-                .keyboardShortcut("d", modifiers: [])
-                Divider().frame(height: 16)
-                Text("Crop")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Menu(cropLabel) {
-                    Button("Off — full frame") { setCrop(nil) }
-                    Divider()
-                    ForEach(cropPresets) { preset in
-                        Button("\(preset.label) — \(preset.social)") { setCrop(preset.aspect) }
-                    }
-                }
-                .fixedSize()
-                if engine.hasMedia {
-                    Text(cropReadout)
-                        .font(.system(.caption2, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
-                    gradeSlider("WB Temp", \.temperature, -100, 100)
-                    gradeSlider("WB Tint", \.tint, -100, 100)
-                    gradeSlider("Exposure (EV)", \.exposure, -3, 3)
-                    gradeSlider("Shadows", \.shadows, -100, 100)
-                    gradeSlider("Highlights", \.highlights, -100, 100)
-                    gradeSlider("Contrast", \.contrast, -100, 100)
-                    gradeSlider("Saturation", \.saturation, -100, 100)
-                    gradeSlider("LUT Mix", \.lutStrength, 0, 1)
-                }
-                .padding(.horizontal, 16)
-            }
-            .disabled(engine.renderParameters.grade.bypass)
-            effectRow
-        }
-        .padding(.vertical, 8)
-        .background(Color(white: 0.06))
-    }
-
-    private func gradeSlider(
-        _ name: String,
-        _ keyPath: WritableKeyPath<NuruPlayer.GradeSettings, Float>,
-        _ lower: Double,
-        _ upper: Double
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Text(name)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                Text(String(format: "%.2f", engine.renderParameters.grade[keyPath: keyPath]))
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: gradeBinding(keyPath), in: lower...upper)
-                .frame(width: 120)
-        }
-    }
-
-    private func gradeBinding(
-        _ keyPath: WritableKeyPath<NuruPlayer.GradeSettings, Float>
-    ) -> Binding<Double> {
-        Binding(
-            get: { Double(engine.renderParameters.grade[keyPath: keyPath]) },
-            set: {
-                engine.renderParameters.grade[keyPath: keyPath] = Float($0)
-                scheduleAutosave()
-            }
-        )
-    }
-
-    private var lutDisplayName: String {
-        if let loadedLutPath {
-            return loadedLutPath.deletingPathExtension().lastPathComponent
-        }
-        return engine.renderParameters.lut?.title ?? "No LUT"
-    }
-
-    private func chooseLUT() {
-        let panel = NSOpenPanel()
-        var types: [UTType] = []
-        if let cube = UTType(filenameExtension: "cube") { types.append(cube) }
-        if let lut = UTType(filenameExtension: "lut") { types.append(lut) }
-        panel.allowedContentTypes = types.isEmpty ? [.data] : types
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url {
-            loadLUTFile(url)
-        }
-    }
-
-    private func loadLUTFile(_ url: URL, schedule: Bool = true) {
-        guard let renderer = engine.renderer else { return }
-        do {
-            let info = try NuruCore.loadLut(path: url.path)
-            let lut = try renderer.makeLUTTexture(
-                title: info.title,
-                size: Int(info.size),
-                domainMin: info.domainMin,
-                domainMax: info.domainMax,
-                rgb: info.data
-            )
-            engine.renderParameters.lut = lut
-            engine.renderParameters.grade.bypass = false
-            loadedLutPath = url
-            statusMessage = "LUT: \(url.deletingPathExtension().lastPathComponent)"
-            if schedule { scheduleAutosave() }
-        } catch {
-            engine.setError(error.localizedDescription)
-        }
-    }
-
-    private func clearLUT() {
-        engine.renderParameters.lut = nil
-        loadedLutPath = nil
-        statusMessage = "LUT removed"
-        scheduleAutosave()
-    }
-
-    private func resetGrade() {
-        let lut = engine.renderParameters.lut
-        engine.renderParameters.grade = NuruPlayer.GradeSettings()
-        engine.renderParameters.lut = lut
-        scheduleAutosave()
-    }
-
-    private func setDesqueeze(_ factor: Double) {
-        let clean = factor <= 1.0
-            ? 1.0
-            : min(max(factor, NuruCore.desqueezeMinFactor()), NuruCore.desqueezeMaxFactor())
-        desqueezeFactor = clean
-        applyDesqueeze(factor: clean)
-        scheduleAutosave()
-    }
-
-    private var currentCropPreset: CropPreset? {
-        guard let cropAspect else { return nil }
-        return cropPresets.first { preset in
-            guard let aspect = preset.aspect else { return false }
-            return abs(aspect - cropAspect) < 0.01
-        }
-    }
-
-    private var cropLabel: String {
-        guard let cropAspect else { return "Off" }
-        return currentCropPreset?.label ?? String(format: "%.2f:1", cropAspect)
-    }
-
-    private var cropReadout: String {
-        let size = exportOutputSize.map { "\($0.width)×\($0.height)" } ?? "—"
-        if let preset = currentCropPreset {
-            return "\(preset.label) · \(preset.social) · \(size)"
-        }
-        return "Full frame · \(size)"
-    }
-
-    private func setCrop(_ aspect: Double?) {
-        cropAspect = aspect
-        engine.renderParameters.crop = CropParameters(aspect: aspect)
-        engine.refreshOverlays()
-        scheduleAutosave()
-    }
-
-    /// Ask nuru-core for the kept source rect and output shape, then hand it to
-    /// the Metal verb viewport/UV transform (no re-encode).
-    private func applyDesqueeze(factor: Double) {
-        let width = engine.stats.videoWidth
-        let height = engine.stats.videoHeight
-        guard factor > 1.0, width > 0, height > 0 else {
-            engine.renderParameters.desqueeze = DesqueezeParameters()
-            return
-        }
-        do {
-            let settings = NuruCore.DesqueezeSettings(
-                factor: factor,
-                direction: "stretch_width",
-                lensCoverage: "full_frame",
-                footageArea: "full_frame",
-                vignetteCrop: 0,
-                cropToAspect: nil
-            )
-            let geometry = try NuruCore.desqueezeGeometry(
-                srcW: UInt32(width), srcH: UInt32(height), settings: settings)
-            var desqueeze = DesqueezeParameters()
-            desqueeze.factor = factor
-            desqueeze.keepX = Float(geometry.keepX / Double(width))
-            desqueeze.keepY = Float(geometry.keepY / Double(height))
-            desqueeze.keepW = Float(geometry.keepW / Double(width))
-            desqueeze.keepH = Float(geometry.keepH / Double(height))
-            desqueeze.outputAspect = Double(geometry.outW) / Double(geometry.outH)
-            engine.renderParameters.desqueeze = desqueeze
-            engine.refreshOverlays()
-        } catch {
-            engine.setError(error.localizedDescription)
-        }
-    }
-
-    // MARK: - Playback controls
-
-    private var controls: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 10) {
-                Button(action: chooseFile) {
-                    Label("Add Clip…", systemImage: "folder")
-                }
-                Button(action: { engine.pause(); engine.seek(to: 0) }) {
-                    Image(systemName: "backward.end.fill")
-                }
-                .keyboardShortcut(.home, modifiers: [])
-                .help("Go to start (Home)")
-                .disabled(!engine.hasMedia)
-                Button(action: { stepFrames(-1) }) {
-                    Image(systemName: "backward.frame.fill")
-                }
-                .keyboardShortcut(.leftArrow, modifiers: [])
-                .help("Previous frame (←)")
-                .disabled(!engine.hasMedia)
-                Button(action: { engine.togglePlay() }) {
-                    Label(engine.isPlaying ? "Pause" : "Play",
-                          systemImage: engine.isPlaying ? "pause.fill" : "play.fill")
-                }
-                .keyboardShortcut(.space, modifiers: [])
-                .disabled(!engine.hasMedia)
-                Button(action: { stepFrames(1) }) {
-                    Image(systemName: "forward.frame.fill")
-                }
-                .keyboardShortcut(.rightArrow, modifiers: [])
-                .help("Next frame (→)")
-                .disabled(!engine.hasMedia)
-                Button(action: { engine.pause(); engine.seek(to: engine.duration) }) {
-                    Image(systemName: "forward.end.fill")
-                }
-                .keyboardShortcut(.end, modifiers: [])
-                .help("Go to end (End)")
-                .disabled(!engine.hasMedia)
-
-                Slider(
-                    value: Binding(
-                        get: { engine.currentTime },
-                        set: { engine.seek(to: $0) }
-                    ),
-                    in: 0...max(engine.duration, 0.01)
-                )
-                .frame(maxWidth: 260)
-                .disabled(!engine.hasMedia)
-
-                Text("\(VideoPlaybackEngine.format(seconds: engine.currentTime, fps: timelineFPS)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: timelineFPS))")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-
-                Button {
-                    engine.isMuted.toggle()
-                    scheduleAutosave()
-                } label: {
-                    Image(systemName: engine.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                }
-                .keyboardShortcut("m", modifiers: [])
-                .help("Mute / unmute (M)")
-                .tint(engine.isMuted ? Color.orange : nil)
-
-                HStack(spacing: 4) {
-                    Image(systemName: "waveform")
-                        .foregroundStyle(.secondary)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.12)).frame(width: 54, height: 6)
-                        Capsule().fill(Color.purple)
-                            .frame(width: max(2, 54 * CGFloat(min(max(engine.audioMixer.narrationLevel, 0), 1))), height: 6)
-                    }
-                }
-                .help("Narration meter (AVAudioEngine tap)")
-
-                Menu("Add Audio") {
-                    ForEach(0..<4, id: \.self) { index in
-                        Button("Audio \(index + 1)…") { chooseAudio(trackIndex: index, narration: false) }
-                    }
-                    Divider()
-                    Button("Narration…") { chooseAudio(trackIndex: 0, narration: true) }
-                }
-                .fixedSize()
-                .help("Add a backup recording or voice-over to an audio track at the playhead")
-
-                Button("Guides: \(guideMode.label)") {
-                    guideMode = guideMode.next
-                }
-                .keyboardShortcut("g", modifiers: [])
-                .help("Picture guides: Off → Thirds → Social safe (G)")
-
-                Menu("Preview: \(previewQuality.displayName)") {
-                    ForEach(PreviewQuality.allCases, id: \.rawValue) { quality in
-                        Button(quality == .full ? "Full quality" : "\(quality.displayName) — faster preview") {
-                            setPreviewQuality(quality)
-                        }
-                    }
-                }
-                .fixedSize()
-                .help("Viewer preview quality. Export always renders full quality.")
-                Spacer()
-            }
-            HStack(spacing: 12) {
-                Text(statsLine)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer()
-                if let statusMessage {
-                    Text(statusMessage)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                if let message = engine.errorMessage {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Color(white: 0.08))
-    }
-
-    private var timelineFPS: Double {
-        let fps = timeline?.fps ?? 0
-        return fps > 0 ? fps : 24
-    }
-
-    private func stepFrames(_ delta: Int) {
-        guard engine.hasMedia else { return }
-        engine.pause()
-        let frame = 1.0 / timelineFPS
-        engine.seek(to: min(max(engine.currentTime + Double(delta) * frame, 0), engine.duration))
-    }
-
-    private func setPreviewQuality(_ quality: PreviewQuality) {
-        previewQuality = quality
-        engine.previewQuality = quality
-        scheduleAutosave()
-    }
-
-    private var statsLine: String {
-        let s = engine.stats
-        guard engine.hasMedia else { return "No clip loaded" }
-        let tenBit = s.isTenBit ? "10-bit" : "8-bit"
-        let clipText = videoClips.isEmpty ? "" : "\(videoClips.count) clip\(videoClips.count == 1 ? "" : "s") · "
-        let previewText = previewQuality == .full ? "" : " · preview \(previewQuality.displayName)"
-        return clipText + "\(s.videoWidth)×\(s.videoHeight) · \(s.pixelFormatName) (\(tenBit)) · "
-            + "\(String(format: "%.1f", s.averageRenderMs)) ms/frame · "
-            + "frames \(s.framesRendered) · dropped \(s.droppedFrames)\(previewText)"
-    }
-
-    // MARK: - Timeline
-
-    private var timelineBar: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 7) {
-                Text("Timeline")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(projectTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: 110, alignment: .leading)
-                Button("Add Clip…", action: chooseFile)
-                    .keyboardShortcut("o", modifiers: [.command])
-                Button("Split (S)", action: splitAtPlayhead)
-                    .keyboardShortcut("s", modifiers: [])
-                    .disabled(splitTarget == nil)
-                Button("Trim In (Q)", action: trimStartAtPlayhead)
-                    .keyboardShortcut("q", modifiers: [])
-                    .disabled(trimTarget == nil)
-                Button("Trim Out (W)", action: trimEndAtPlayhead)
-                    .keyboardShortcut("w", modifiers: [])
-                    .disabled(trimTarget == nil)
-                Button("Delete", action: deleteSelectedClip)
-                    .keyboardShortcut(.delete, modifiers: [])
-                    .disabled(selectedVideoClip == nil)
-                Button("Rename…", action: beginRenameSelected)
-                    .disabled(selectedVideoClip == nil)
-                Button("Copy", action: copySelectedClip)
-                    .keyboardShortcut("c", modifiers: [.command])
-                    .disabled(selectedVideoClip == nil)
-                Button("Paste", action: pasteAtPlayhead)
-                    .keyboardShortcut("v", modifiers: [.command])
-                    .disabled(!hasCopiedClip)
-                Button("Undo", action: undoEdit)
-                    .keyboardShortcut("z", modifiers: [.command])
-                    .disabled(!(timeline?.canUndo ?? false))
-                Button("Redo", action: redoEdit)
-                    .keyboardShortcut("z", modifiers: [.command, .shift])
-                    .disabled(!(timeline?.canRedo ?? false))
-                Spacer(minLength: 4)
-                Button("Export…") {
-                    exporter.clear()
-                    showExportSheet = true
-                }
-                .keyboardShortcut("e", modifiers: [.command])
-                .disabled(videoClips.isEmpty)
-                .tint(Color.orange)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 16)
-            if let range = rangeSelection {
-                HStack(spacing: 8) {
-                    Text(String(format: "Range %.2fs – %.2fs (%.2fs)", range.lowerBound, range.upperBound, range.upperBound - range.lowerBound))
-                        .font(.caption)
-                        .foregroundStyle(Color.orange)
-                    Button("Copy Range", action: applyRangeCopy)
-                    Button("Cut Range", action: applyRangeCut)
-                    Button("Delete Range", action: applyRangeDelete)
-                    Button("Slow 0.5×", action: { applyRangeSpeed(0.5) })
-                    Button("Fast 2.0×", action: { applyRangeSpeed(2.0) })
-                    Spacer()
-                    Button("Clear") { rangeSelection = nil }
-                }
-                .controlSize(.small)
-                .padding(.horizontal, 16)
-            }
-            GeometryReader { geometry in
-                ScrollView(.horizontal, showsIndicators: true) {
-                let width = max(geometry.size.width * CGFloat(timelineZoom) - 32, 1)
-                let total = max(timeline?.duration ?? 0, 0.01)
-                let playhead = min(max(engine.currentTime / total, 0), 1)
-                ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color(white: 0.13))
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 1)
-                                .onChanged { value in
-                                    let t = min(max(Double((value.location.x - 16) / width) * total, 0), total)
-                                    if NSEvent.modifierFlags.contains(.shift) {
-                                        let anchor = rangeAnchor ?? engine.currentTime
-                                        rangeAnchor = anchor
-                                        rangeSelection = min(anchor, t)...max(anchor, t)
-                                    } else {
-                                        engine.seek(to: t)
-                                    }
-                                }
-                                .onEnded { _ in
-                                    rangeAnchor = nil
-                                    if let r = rangeSelection, r.upperBound - r.lowerBound < 0.05 {
-                                        rangeSelection = nil
-                                    }
-                                }
-                        )
-                    ForEach(videoClips, id: \.id) { clip in
-                        let x = CGFloat(clip.start / total) * width
-                        let w = max(CGFloat(clip.duration / total) * width, 2)
-                        let dragging = clip.id == dragClipID
-                        clipBar(clip: clip, width: width, total: total)
-                            .frame(width: max(w - 1, 1), height: 36)
-                            .offset(x: 16 + x + (dragging ? dragOffsetX : 0), y: 8)
-                            .zIndex(dragging ? 2 : 1)
-                    }
-                    ForEach(audioTrackClips, id: \.clip.id) { entry in
-                        let x = CGFloat(entry.clip.start / total) * width
-                        let w = max(CGFloat(entry.clip.duration / total) * width, 2)
-                        audioLaneBar(clip: entry.clip, width: width, total: total)
-                            .frame(width: max(w - 1, 1), height: 7)
-                            .offset(x: 16 + x, y: 49 + CGFloat(entry.lane) * 8)
-                            .zIndex(1)
-                    }
-                    ForEach(overlayTrackClips, id: \.clip.id) { entry in
-                        let x = CGFloat(entry.clip.start / total) * width
-                        let w = max(CGFloat(entry.clip.duration / total) * width, 2)
-                        overlayLaneBar(clip: entry.clip)
-                            .frame(width: max(w - 1, 1), height: 7)
-                            .offset(x: 16 + x, y: 84 + CGFloat(entry.lane) * 0)
-                            .zIndex(1)
-                    }
-                    if let range = rangeSelection {
-                        let rx = 16 + CGFloat(range.lowerBound / total) * width
-                        let rw = max(CGFloat((range.upperBound - range.lowerBound) / total) * width, 2)
-                        Rectangle()
-                            .fill(Color.orange.opacity(0.28))
-                            .overlay(Rectangle().strokeBorder(Color.orange, lineWidth: 1))
-                            .frame(width: rw, height: 52)
-                            .offset(x: rx, y: 0)
-                            .allowsHitTesting(false)
-                            .zIndex(1)
-                    }
-                    if let trim = trimDrag {
-                        let tx = 16 + CGFloat(min(max(trim.time, 0), total) / total) * width
-                        Rectangle()
-                            .fill(Color.white.opacity(0.9))
-                            .frame(width: 2, height: 93)
-                            .offset(x: tx - 1)
-                            .zIndex(3)
-                    }
-                    Rectangle()
-                        .fill(Color.white)
-                        .frame(width: 2, height: 93)
-                        .offset(x: 15 + CGFloat(playhead) * width)
-                        .zIndex(3)
-                        .allowsHitTesting(false)
-                }
-                .frame(width: width + 32, height: 100)
-                }
-                .frame(height: 100)
-            }
-            .frame(height: 112)
-        }
-        .padding(.vertical, 6)
-        .background(Color(white: 0.05))
-    }
-
-    private func clipBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
-        let selected = clip.id == selectedClipID
-        let barWidth = max(CGFloat(clip.duration / max(total, 0.01)) * width - 1, 1)
-        return ZStack {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(selected ? 1.0 : 0.8))
-            if let thumb = thumbnails[clip.id] {
-                // Exact frame before .clipped(): scaledToFill otherwise grows
-                // to the full clip width and overflows the 36 pt timeline bar.
-                Image(decorative: thumb, scale: 1)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: barWidth, height: 36, alignment: .leading)
-                    .clipped()
-                    .opacity(selected ? 0.95 : 0.85)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.35))
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
-                Text(clip.speed == 1.0 ? clip.name : "\(clip.name)  \(String(format: "%g", clip.speed))×")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1)
-                    .background(Color.black.opacity(0.45))
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(Color.white, lineWidth: selected ? 2 : 0)
-                )
-            if selected {
-                HStack(spacing: 0) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.white.opacity(0.45))
-                        .frame(width: 5, height: 22)
-                        .padding(.leading, 2)
-                        .contentShape(Rectangle())
-                        .highPriorityGesture(trimGesture(for: clip, edge: .start, width: width, total: total))
-                        .help("Drag to trim the head (ripple)")
-                    Spacer(minLength: 0)
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.white.opacity(0.45))
-                        .frame(width: 5, height: 22)
-                        .padding(.trailing, 2)
-                        .contentShape(Rectangle())
-                        .highPriorityGesture(trimGesture(for: clip, edge: .end, width: width, total: total))
-                        .help("Drag to trim the tail (ripple)")
-                }
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) {
-            selectedClipID = clip.id
-            beginRenameSelected()
-        }
-        .onTapGesture {
-            selectedClipID = clip.id
-        }
-        .contextMenu {
-            Button("Rename Clip…") {
-                selectedClipID = clip.id
-                beginRenameSelected()
-            }
-            Button("Copy Clip") {
-                selectedClipID = clip.id
-                copySelectedClip()
-            }
-            Button("Paste at Playhead") { pasteAtPlayhead() }
-            Divider()
-            Button("Move to Playhead") {
-                selectedClipID = clip.id
-                moveClip(id: clip.id, to: engine.currentTime)
-            }
-            Menu("Speed") {
-                Button("50% — slow motion") { setClipSpeed(clip.id, speed: 0.5) }
-                Button("100% — normal") { setClipSpeed(clip.id, speed: 1.0) }
-                Button("200% — fast") { setClipSpeed(clip.id, speed: 2.0) }
-                Button("400%") { setClipSpeed(clip.id, speed: 4.0) }
-            }
-            Divider()
-            Button("Clap Sync with Audio…") { chooseBackupForClapSync(clip) }
-            Divider()
-            Button("Delete Clip") {
-                selectedClipID = clip.id
-                deleteSelectedClip()
-            }
-        }
-        .gesture(
-            DragGesture(minimumDistance: 6)
-                .onChanged { value in
-                    if dragClipID == nil {
-                        engine.pause()
-                        selectedClipID = clip.id
-                        dragClipID = clip.id
-                    }
-                    dragOffsetX = value.translation.width
-                }
-                .onEnded { value in
-                    let id = dragClipID ?? clip.id
-                    let seconds = Double(value.translation.width / width) * total
-                    dragClipID = nil
-                    dragOffsetX = 0
-                    let target = max(clip.start + seconds, 0)
-                    moveClip(id: id, to: target)
-                }
-        )
-    }
-
-    private func trimGesture(for clip: ClipInfo, edge: TrimEdge, width: CGFloat, total: Double) -> some Gesture {
-        DragGesture(minimumDistance: 2)
-            .onChanged { value in
-                let delta = Double(value.translation.width / width) * total
-                let minLen = max(1.0 / max(timelineFPS, 1.0), 0.04)
-                let raw = edge == .start ? clip.start + delta : clip.start + clip.duration + delta
-                let lo = clip.start + minLen
-                let hi = clip.start + clip.duration - minLen
-                let time = min(max(raw, lo), max(hi, lo))
-                trimDrag = TrimDrag(id: clip.id, edge: edge, time: time)
-            }
-            .onEnded { _ in
-                guard let drag = trimDrag, drag.id == clip.id else {
-                    trimDrag = nil
-                    return
-                }
-                trimDrag = nil
-                commitTrim(id: clip.id, edge: edge, at: drag.time)
-            }
-    }
-
-    private var overlayTrackClips: [(lane: Int, clip: ClipInfo)] {
-        (timeline?.clips ?? []).compactMap { clip in
-            guard clip.kind == "title" || clip.kind == "image" else { return nil }
-            switch clip.track {
-            case .overlay(let index): return (Int(index), clip)
-            default: return nil
-            }
-        }
-    }
-
-    private func overlayLaneBar(clip: ClipInfo) -> some View {
-        let color = clip.kind == "title" ? Color.yellow : Color.teal
-        return RoundedRectangle(cornerRadius: 2)
-            .fill(color.opacity(0.85))
-            .overlay(alignment: .leading) {
-                Text("\(clip.kind == "title" ? "T" : "PiP") \(clip.name)")
-                    .font(.system(size: 6))
-                    .foregroundStyle(.black)
-                    .lineLimit(1)
-                    .padding(.horizontal, 2)
-            }
-            .contextMenu {
-                Button("Remove Overlay Clip") { removeClipOnly(clip.id) }
-                Button("Rename…") { selectedClipID = clip.id; beginRenameSelected() }
-            }
-    }
-
-    private var effectRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                Text("Aspect")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                ForEach(aspectPresets, id: \.label) { preset in
-                    Button(preset.label) { setCrop(preset.aspect) }
-                        .buttonStyle(.borderless)
-                        .font(.caption)
-                        .foregroundStyle(cropMatches(preset.aspect) ? Color.orange : Color.primary)
-                        .help(preset.help)
-                }
-                Divider().frame(height: 14)
-                Text("FX")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                Toggle("B&W", isOn: Binding(
-                    get: { engine.renderParameters.fx.blackAndWhite },
-                    set: { engine.renderParameters.fx.blackAndWhite = $0; scheduleAutosave() }
-                ))
-                .toggleStyle(.button)
-                .controlSize(.mini)
-                Toggle("Chroma key", isOn: Binding(
-                    get: { engine.renderParameters.fx.chromaKey },
-                    set: { engine.renderParameters.fx.chromaKey = $0; scheduleAutosave() }
-                ))
-                .toggleStyle(.button)
-                .controlSize(.mini)
-                fxSlider("Grain", \.grain)
-                fxSlider("Vignette", \.vignette)
-                fxSlider("Blur", \.blur)
-                Divider().frame(height: 14)
-                Button("Add Title…") {
-                    titleOverlayIndex = 0
-                    titleTemplateName = ""
-                    showTitleSheet = true
-                }
-                .controlSize(.small)
-                .fixedSize()
-                Divider().frame(height: 14)
-                if let clip = selectedAudioClip {
-                    Menu("Vol \(Int(clip.volume * 100))%") {
-                        ForEach([0.0, 0.5, 1.0, 1.5, 2.0], id: \.self) { value in
-                            Button("\(Int(value * 100))%") { setClipVolume(clip.id, volume: value) }
-                        }
-                    }
-                    .fixedSize()
-                    Toggle("M", isOn: Binding(
-                        get: { clip.muted },
-                        set: { setClipMuted(clip.id, $0) }
-                    ))
-                    .toggleStyle(.button).controlSize(.mini)
-                    .help("Mute selected clip")
-                    Toggle("S", isOn: Binding(
-                        get: { clip.solo },
-                        set: { setClipSolo(clip.id, $0) }
-                    ))
-                    .toggleStyle(.button).controlSize(.mini)
-                    .help("Solo selected clip")
-                }
-                Menu("Tools") {
-                    Toggle("Before/After Wipe", isOn: Binding(
-                        get: { showWipe },
-                        set: { on in showWipe = on; if on, let buffer = analysisFrame() { wipeImage = FrameAnalysis.image(from: buffer) } }
-                    ))
-                    Toggle("Scopes", isOn: Binding(
-                        get: { showScopes },
-                        set: { on in showScopes = on; if on, let buffer = analysisFrame() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }
-                    ))
-                    Divider()
-                    Button("Auto-Reframe Subject (crop)") { autoReframe() }
-                        .disabled(!engine.hasMedia)
-                    Button("Save Current Look to Selected Clip") { saveLookToSelected() }
-                        .disabled(selectedVideoClip == nil)
-                    Button("Restore Selected Clip Look") { restoreLookForSelected() }
-                        .disabled(selectedVideoClip == nil)
-                    Menu("Project Canvas") {
-                        Button("Auto (follow first clip)") { setProjectCanvas(nil, nil) }
-                        Button("1920 × 1080") { setProjectCanvas(1920, 1080) }
-                        Button("1080 × 1920") { setProjectCanvas(1080, 1920) }
-                        Button("1080 × 1080") { setProjectCanvas(1080, 1080) }
-                    }
-                    Divider()
-                    Button("Zoom Timeline In") { timelineZoom = min(12, timelineZoom * 1.5) }
-                    Button("Zoom Timeline Out") { timelineZoom = max(1, timelineZoom / 1.5) }
-                    Button("Zoom Timeline 100%") { timelineZoom = 1 }
-                    Divider()
-                    Button("Recovery Snapshots…") { showSnapshots = true }
-                    Button("Relink Missing Media…") { refreshMissingMedia(); showRelink = true }
-                    Button("Save Copy with Media…") { collectProjectWithMedia() }
-                    Button("Diagnostics…") { openDiagnostics() }
-                    Divider()
-                    Button("Local AI: Captions, Assistant, Command Bus…") {
-                        speechEngines = LocalEngines.speechEngines()
-                        showLocalAI = true
-                    }
-                }
-                .fixedSize()
-                .controlSize(.small)
-            }
-            .padding(.horizontal, 16)
-        }
-    }
-
-    private var aspectPresets: [(label: String, aspect: Double, help: String)] {
-        [
-            ("16:9", 16.0 / 9.0, "Landscape YouTube / TV"),
-            ("9:16 Short", 9.0 / 16.0, "Vertical Reels / Shorts / TikTok"),
-            ("4:5", 4.0 / 5.0, "Portrait social post"),
-            ("1:1", 1.0, "Square post"),
-            ("Scope 2.39", 2.39, "Cinema scope"),
-        ]
-    }
-
-    private func cropMatches(_ aspect: Double) -> Bool {
-        guard let cropAspect else { return false }
-        return abs(cropAspect - aspect) < 0.01
-    }
-
-    private func fxSlider(
-        _ name: String, _ keyPath: WritableKeyPath<NuruPlayer.FXSettings, Float>
-    ) -> some View {
-        HStack(spacing: 4) {
-            Text(name)
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-            Slider(value: Binding(
-                get: { Double(engine.renderParameters.fx[keyPath: keyPath]) },
-                set: { engine.renderParameters.fx[keyPath: keyPath] = Float($0); scheduleAutosave() }
-            ), in: 0...1)
-            .frame(width: 70)
-            Text(String(format: "%.1f", engine.renderParameters.fx[keyPath: keyPath]))
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var titleSheet: some View {
-        let templates = project?.titleTemplates() ?? []
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Add Title — CoreText overlay")
-                .font(.headline)
-            if !templates.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(templates, id: \.name) { template in
-                            Button(template.name) {
-                                titleText = template.text
-                                titleSize = template.size
-                                titleCard = !template.overPicture
-                                titleBold = true
-                                titleTemplateName = template.name
-                            }
-                            .controlSize(.small)
-                            .help(template.purpose)
-                        }
-                    }
-                }
-            }
-            TextField("Title text", text: $titleText)
-                .textFieldStyle(.roundedBorder)
-            HStack {
-                Text("Size")
-                Slider(value: $titleSize, in: 0.02...0.3)
-                Text(String(format: "%.2f", titleSize)).monospacedDigit()
-            }
-            Picker("Track", selection: $titleOverlayIndex) {
-                Text("Overlay 1").tag(0)
-                Text("Overlay 2").tag(1)
-            }
-            .pickerStyle(.segmented)
-            Toggle("Bold", isOn: $titleBold)
-            Toggle("Box behind text", isOn: $titleBoxed)
-            Toggle("Opaque title card (covers picture)", isOn: $titleCard)
-            Text("Titles are placed at the playhead for 2.5 s. Text alignment and colors map from nuru-core titles.rs.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            HStack {
-                Spacer()
-                Button("Cancel") { showTitleSheet = false }
-                    .keyboardShortcut(.cancelAction)
-                Button("Add Title") { addTitleFromSheet() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(titleText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }
-        .padding(20)
-        .frame(width: 430)
-    }
-
-    private func addTitleFromSheet() {
-        let project = ensureProject()
-        let text = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        let at = max(0, engine.currentTime)
-        let duration = 2.5
-        do {
-            _ = try project.addTitle(
-                text: text, overlayIndex: UInt32(titleOverlayIndex), at: at, duration: duration,
-                size: titleSize, color: 0xFFFF_FFFF, background: titleCard ? 0xFF00_0000 : 0x0000_0000,
-                bold: titleBold, italic: false, boxed: titleBoxed,
-                halign: "center", valign: "center", fontFamily: "Helvetica Neue"
-            )
-            showTitleSheet = false
-            reloadTimeline(seekTo: at)
-            statusMessage = "Added title on Overlay \(titleOverlayIndex + 1)"
-            scheduleAutosave()
-        } catch {
-            engine.setError(error.localizedDescription)
-        }
-    }
-
-    private func choosePiPImage(overlayIndex: Int) {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let project = ensureProject()
-        let at = max(0, engine.currentTime)
-        var width = 640, height = 360
-        if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
-            width = (props[kCGImagePropertyPixelWidth] as? Int) ?? width
-            height = (props[kCGImagePropertyPixelHeight] as? Int) ?? height
-        }
-        do {
-            _ = try project.addOverlayImage(
-                path: url.path, overlayIndex: UInt32(overlayIndex), at: at, duration: 2.5,
-                srcWidth: UInt32(width), srcHeight: UInt32(height)
-            )
-            reloadTimeline(seekTo: at)
-            statusMessage = "Added PiP \(url.lastPathComponent) on Overlay \(overlayIndex + 1)"
-            scheduleAutosave()
-        } catch {
-            engine.setError(error.localizedDescription)
-        }
-    }
-
-    private var audioTrackClips: [(lane: Int, clip: ClipInfo)] {
-        (timeline?.clips ?? []).compactMap { clip in
-            guard clip.kind == "media", clip.hasAudio, clip.track != .video else { return nil }
-            switch clip.track {
-            case .audio(let index): return (Int(index), clip)
-            case .narration: return (4, clip)
-            default: return nil
-            }
-        }
-    }
-
-    private func audioLaneBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
-        let narration = clip.track == .narration
-        let audible = isClipAudible(clip)
-        let selected = clip.id == selectedClipID
-        let peaks = clip.path.flatMap { waveforms[$0] } ?? []
-        return RoundedRectangle(cornerRadius: 2)
-            .fill((narration ? Color.purple : Color.blue).opacity(audible ? 0.8 : 0.25))
-            .overlay {
-                if !peaks.isEmpty {
-                    Canvas { context, size in
-                        let count = peaks.count
-                        guard count > 0, size.width > 2 else { return }
-                        let barW = max(size.width / CGFloat(count), 1)
-                        var path = Path()
-                        for (index, peak) in peaks.enumerated() {
-                            let h = max(CGFloat(peak) * size.height, 0.6)
-                            let x = CGFloat(index) * barW
-                            path.addRect(CGRect(x: x, y: (size.height - h) / 2, width: max(barW * 0.7, 0.7), height: h))
-                        }
-                        context.fill(path, with: .color(.white.opacity(audible ? 0.55 : 0.22)))
-                    }
-                }
-            }
-            .overlay(alignment: .leading) {
-                if peaks.isEmpty {
-                    Text(clip.name)
-                        .font(.system(size: 6))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 2)
-                }
-            }
-            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.white, lineWidth: selected ? 1.5 : 0))
-            .onTapGesture {
-                selectedClipID = clip.id
-            }
-            .contextMenu {
-                Button(clip.muted ? "Unmute Clip" : "Mute Clip") { toggleMute(clip.id) }
-                Button(clip.solo ? "Clear Solo" : "Solo Clip") { toggleSolo(clip.id) }
-                Divider()
-                Button("Volume 0%") { setClipVolume(clip.id, volume: 0.0) }
-                Button("Volume 50%") { setClipVolume(clip.id, volume: 0.5) }
-                Button("Volume 100%") { setClipVolume(clip.id, volume: 1.0) }
-                Button("Volume 150%") { setClipVolume(clip.id, volume: 1.5) }
-                Button("Volume 200%") { setClipVolume(clip.id, volume: 2.0) }
-                Menu("Speed") {
-                    Button("50%") { setClipSpeed(clip.id, speed: 0.5) }
-                    Button("100%") { setClipSpeed(clip.id, speed: 1.0) }
-                    Button("200%") { setClipSpeed(clip.id, speed: 2.0) }
-                }
-                Divider()
-                Button("Remove Audio Clip") { removeClipOnly(clip.id) }
-            }
-            .help("\(clip.name) — volume \(Int(clip.volume * 100))%\(audible ? "" : " (muted)")")
-    }
-
-    private func chooseAudio(trackIndex: Int, narration: Bool) {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.audio, .wav, .mpeg4Audio]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        addAudioFile(url, trackIndex: trackIndex, narration: narration, at: engine.currentTime, inpoint: 0)
-    }
-
-    private func addAudioFile(
-        _ url: URL, trackIndex: Int, narration: Bool, at: Double, inpoint: Double
-    ) {
-        let project = ensureProject()
-        let asset = AVURLAsset(url: url)
-        let sourceDuration = CMTimeGetSeconds(asset.duration)
-        guard asset.tracks(withMediaType: .audio).first != nil,
-              sourceDuration.isFinite, sourceDuration > 0 else {
-            engine.setError("No audio track in \(url.lastPathComponent)")
-            return
-        }
-        let start = max(0, at)
-        let startIn = max(0, min(inpoint, sourceDuration - 0.05))
-        let duration = sourceDuration - startIn
-        guard duration >= 0.04 else {
-            engine.setError("That audio file is too short")
-            return
-        }
-        let track: TrackSlot = narration ? .narration : .audio(index: UInt32(trackIndex))
-        do {
-            _ = try project.addClip(spec: ClipSpec(
-                path: url.path, track: track, at: start, duration: duration,
-                hasVideo: false, hasAudio: true, srcWidth: 0, srcHeight: 0,
-                srcDuration: sourceDuration
-            ))
-            reloadTimeline(seekTo: engine.currentTime)
-            statusMessage = "Added \(url.lastPathComponent) to \(narration ? "Narration" : "Audio \(trackIndex + 1)")"
-            scheduleAutosave()
-        } catch {
-            engine.setError(error.localizedDescription)
-        }
-    }
-
-    private func setClipSpeed(_ id: UInt64, speed: Double) {
-        guard let project else { return }
-        let time = engine.currentTime
-        engine.pause()
-        do {
-            _ = try project.setClipSpeed(id: id, speed: speed)
-            reloadTimeline(seekTo: time)
-            statusMessage = "Speed \(String(format: "%g", speed))×"
-            scheduleAutosave()
-        } catch {
-            engine.setError(error.localizedDescription)
-        }
-    }
-
     // MARK: - Workspace: waveforms, mute/solo, looks, reframe, tools
 
-    private var soloClipID: UInt64? {
+    var soloClipID: UInt64? {
         timeline?.clips.first(where: { $0.solo })?.id
     }
 
-    private func isClipAudible(_ clip: ClipInfo) -> Bool {
+    func isClipAudible(_ clip: ClipInfo) -> Bool {
         if clip.muted { return false }
         if let solo = soloClipID, solo != clip.id { return false }
         return true
     }
 
-    private func effectiveVolume(for clip: ClipInfo) -> Double {
+    func effectiveVolume(for clip: ClipInfo) -> Double {
         isClipAudible(clip) ? clip.volume : 0
     }
 
-    private func setClipMuted(_ id: UInt64, _ muted: Bool) {
+    func setClipMuted(_ id: UInt64, _ muted: Bool) {
         guard let project else { return }
         do {
             _ = try project.setClipMuted(id: id, muted: muted)
@@ -1461,7 +359,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func setClipSolo(_ id: UInt64, _ solo: Bool) {
+    func setClipSolo(_ id: UInt64, _ solo: Bool) {
         guard let project else { return }
         do {
             _ = try project.setClipSolo(id: id, solo: solo)
@@ -1473,17 +371,17 @@ struct PlayerScreen: View {
         }
     }
 
-    private func toggleMute(_ id: UInt64) {
+    func toggleMute(_ id: UInt64) {
         let muted = timeline?.clips.first(where: { $0.id == id })?.muted ?? false
         setClipMuted(id, !muted)
     }
 
-    private func toggleSolo(_ id: UInt64) {
+    func toggleSolo(_ id: UInt64) {
         let solo = timeline?.clips.first(where: { $0.id == id })?.solo ?? false
         setClipSolo(id, !solo)
     }
 
-    private func requestWaveforms(for clips: [ClipInfo]) {
+    func requestWaveforms(for clips: [ClipInfo]) {
         for clip in clips where clip.kind == "media" && clip.hasAudio {
             guard let path = clip.path, waveforms[path] == nil else { continue }
             if let cached = WaveformCache.shared.cachedPeaks(for: path) {
@@ -1498,7 +396,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func currentLook() -> ClipLook {
+    func currentLook() -> ClipLook {
         ClipLook(
             grade: engine.renderParameters.grade,
             lutPath: loadedLutPath?.path,
@@ -1509,7 +407,7 @@ struct PlayerScreen: View {
         )
     }
 
-    private func saveLookToSelected() {
+    func saveLookToSelected() {
         guard let project, let clip = selectedVideoClip else { return }
         do {
             _ = try project.setClipLook(id: clip.id, json: currentLook().encoded())
@@ -1522,7 +420,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func restoreLookForSelected() {
+    func restoreLookForSelected() {
         guard let clip = selectedVideoClip, let look = ClipLook.decode(clip.lookJson) else {
             statusMessage = "No saved look on this clip"
             return
@@ -1531,7 +429,7 @@ struct PlayerScreen: View {
         statusMessage = "Restored look on \(clip.name)"
     }
 
-    private func applyLook(_ look: ClipLook, clipID: UInt64? = nil, autosave: Bool = true) {
+    func applyLook(_ look: ClipLook, clipID: UInt64? = nil, autosave: Bool = true) {
         engine.renderParameters.grade = look.grade
         desqueezeFactor = look.desqueezeFactor
         applyDesqueeze(factor: look.desqueezeFactor)
@@ -1551,7 +449,7 @@ struct PlayerScreen: View {
     }
 
     /// When playback enters a clip with a saved look, apply that look once.
-    private func applyScheduledClipLookIfNeeded() {
+    func applyScheduledClipLookIfNeeded() {
         guard let info = timeline else { return }
         let t = engine.currentTime
         guard let clip = info.clips.first(where: {
@@ -1564,11 +462,28 @@ struct PlayerScreen: View {
         }
     }
 
-    private func analysisFrame() -> CVPixelBuffer? {
+    func analysisFrame() -> CVPixelBuffer? {
         engine.copyCurrentPixelBuffer() ?? engine.latestPixelBuffer()
     }
 
-    private func autoReframe() {
+    func refreshOverlayAnalysis(isPlaying: Bool) {
+        guard showScopes || showWipe, let buffer = analysisFrame() else { return }
+        let wantsScopes = showScopes
+        let wantsWipe = showWipe
+        Self.analysisWorker.request(
+            pixelBuffer: buffer,
+            revision: engine.frameRevision,
+            time: engine.currentTime,
+            isPlaying: isPlaying,
+            wantsScopes: wantsScopes,
+            wantsWipe: wantsWipe
+        ) { scope, wipe in
+            if wantsScopes, let scope { scopeData = scope }
+            if wantsWipe, let wipe { wipeImage = wipe }
+        }
+    }
+
+    func autoReframe() {
         guard let buffer = analysisFrame() else {
             engine.setError("No frame at the playhead to analyze")
             return
@@ -1590,7 +505,7 @@ struct PlayerScreen: View {
         scheduleAutosave()
     }
 
-    private func setProjectCanvas(_ width: UInt32?, _ height: UInt32?) {
+    func setProjectCanvas(_ width: UInt32?, _ height: UInt32?) {
         guard let project else { return }
         do {
             try project.setCanvas(width: width, height: height)
@@ -1603,7 +518,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func refreshMissingMedia() {
+    func refreshMissingMedia() {
         let url: URL? = projectURL ?? (FileManager.default.fileExists(atPath: SessionStore.recoveryProjectURL.path) ? SessionStore.recoveryProjectURL : nil)
         if let url {
             missingMedia = MediaRelink.missingPaths(pfilmAt: url)
@@ -1612,12 +527,12 @@ struct PlayerScreen: View {
         }
     }
 
-    private func openDiagnostics() {
+    func openDiagnostics() {
         diagnosticsText = DiagnosticsLog.exportText()
         showDiagnostics = true
     }
 
-    private func copyDiagnostics() {
+    func copyDiagnostics() {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(DiagnosticsLog.exportText(), forType: .string)
@@ -1625,7 +540,7 @@ struct PlayerScreen: View {
         showDiagnostics = false
     }
 
-    private func relinkFromFolder() {
+    func relinkFromFolder() {
         guard project != nil else { return }
         saveRecoveryNow()
         let panel = NSOpenPanel()
@@ -1660,7 +575,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func collectProjectWithMedia() {
+    func collectProjectWithMedia() {
         guard project != nil else { return }
         saveRecoveryNow()
         let panel = NSOpenPanel()
@@ -1680,7 +595,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func restoreSnapshot(_ url: URL) {
+    func restoreSnapshot(_ url: URL) {
         engine.pause()
         guard let loaded = try? NuruCore.loadPfilm(path: url.path) else {
             engine.setError("Could not load that snapshot")
@@ -1715,7 +630,7 @@ struct PlayerScreen: View {
         scheduleAutosave()
     }
 
-    private func applyExportPreset(_ name: String) {
+    func applyExportPreset(_ name: String) {
         switch name {
         case "Master — HEVC 10-bit":
             exportPresetName = name
@@ -1737,7 +652,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func applyExportFormat(_ codec: ExportCodec) {
+    func applyExportFormat(_ codec: ExportCodec) {
         exportCodec = codec
         switch codec {
         case .hevc10MOV: exportPresetName = "Master — HEVC 10-bit"
@@ -1748,7 +663,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func restoreMainWindowFocus() {
+    func restoreMainWindowFocus() {
         DispatchQueue.main.async {
             NSApp.activate(ignoringOtherApps: true)
             let main = NSApp.windows.first { $0.isVisible && $0.canBecomeKey && !($0 is NSPanel) }
@@ -1756,7 +671,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func setClipVolume(_ id: UInt64, volume: Double) {
+    func setClipVolume(_ id: UInt64, volume: Double) {
         guard let project else { return }
         do {
             _ = try project.setClipVolume(id: id, volume: volume)
@@ -1768,7 +683,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func removeClipOnly(_ id: UInt64) {
+    func removeClipOnly(_ id: UInt64) {
         guard let project else { return }
         let time = engine.currentTime
         engine.pause()
@@ -1781,7 +696,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func chooseBackupForClapSync(_ clip: ClipInfo) {
+    func chooseBackupForClapSync(_ clip: ClipInfo) {
         guard let cameraPath = clip.path else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.audio, .wav, .mpeg4Audio]
@@ -1820,7 +735,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func finishClapSync(
+    func finishClapSync(
         clip: ClipInfo, backupURL: URL, backupDuration: Double,
         result: ClapSyncInfo?, speed: Double
     ) {
@@ -1862,7 +777,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func requestThumbnails(for clips: [ClipInfo]) {
+    func requestThumbnails(for clips: [ClipInfo]) {
         let videoIDs = Set(clips.filter { $0.track == .video && $0.kind == "media" }.map(\.id))
         thumbnails = thumbnails.filter { videoIDs.contains($0.key) }
         thumbnailOrder.removeAll { !videoIDs.contains($0) }
@@ -1883,7 +798,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func applyRangeEdit(_ edit: (ProjectHandle, Double, Double) throws -> Void) {
+    func applyRangeEdit(_ edit: (ProjectHandle, Double, Double) throws -> Void) {
         guard let project, let range = rangeSelection else { return }
         let time = engine.currentTime
         engine.pause()
@@ -1898,7 +813,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func applyRangeCopy() {
+    func applyRangeCopy() {
         guard let project, let range = rangeSelection else { return }
         do {
             try project.rangeCopy(start: range.lowerBound, end: range.upperBound)
@@ -1910,43 +825,43 @@ struct PlayerScreen: View {
         }
     }
 
-    private func applyRangeCut() {
+    func applyRangeCut() {
         applyRangeEdit { project, a, b in
             _ = try project.rangeCut(start: a, end: b)
             hasCopiedClip = true
         }
     }
 
-    private func applyRangeDelete() {
+    func applyRangeDelete() {
         applyRangeEdit { project, a, b in _ = try project.rangeDelete(start: a, end: b) }
     }
 
-    private func applyRangeSpeed(_ speed: Double) {
+    func applyRangeSpeed(_ speed: Double) {
         applyRangeEdit { project, a, b in _ = try project.setRangeSpeed(start: a, end: b, speed: speed) }
     }
 
-    private var videoClips: [ClipInfo] {
+    var videoClips: [ClipInfo] {
         (timeline?.clips ?? []).filter { $0.track == .video && $0.kind == "media" }
     }
 
-    private var selectedVideoClip: ClipInfo? {
+    var selectedVideoClip: ClipInfo? {
         guard let id = selectedClipID else { return nil }
         return videoClips.first { $0.id == id }
     }
 
-    private var selectedAudioClip: ClipInfo? {
+    var selectedAudioClip: ClipInfo? {
         guard let id = selectedClipID else { return nil }
         return timeline?.clips.first { $0.id == id && $0.kind == "media" && $0.hasAudio }
     }
 
-    private var clipAtPlayhead: ClipInfo? {
+    var clipAtPlayhead: ClipInfo? {
         let t = engine.currentTime
         return videoClips.first { t > $0.start + 0.02 && t < $0.start + $0.duration - 0.02 }
     }
 
-    private var splitTarget: ClipInfo? { clipAtPlayhead }
+    var splitTarget: ClipInfo? { clipAtPlayhead }
 
-    private var trimTarget: ClipInfo? {
+    var trimTarget: ClipInfo? {
         let t = engine.currentTime
         if let selected = selectedVideoClip,
            t > selected.start + 0.03, t < selected.start + selected.duration - 0.03 {
@@ -1955,191 +870,17 @@ struct PlayerScreen: View {
         return videoClips.first { t > $0.start + 0.03 && t < $0.start + $0.duration - 0.03 }
     }
 
-    // MARK: - Sheets
-
-    private var renameSheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Rename Clip")
-                .font(.headline)
-            TextField("Clip name", text: $renameText)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 280)
-                .onSubmit { commitRename() }
-            HStack {
-                Spacer()
-                Button("Cancel") { showRenameSheet = false }
-                    .keyboardShortcut(.cancelAction)
-                Button("Rename") { commitRename() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }
-        .padding(20)
-        .frame(width: 320)
-    }
-
-    private var exportOutputSize: (width: Int, height: Int)? {
-        guard let first = videoClips.first else { return nil }
-        return ExportGeometry.outputSize(
-            sourceWidth: Int(first.sourceWidth), sourceHeight: Int(first.sourceHeight),
-            desqueeze: engine.renderParameters.desqueeze,
-            crop: engine.renderParameters.crop
-        )
-    }
-
-    private var exportPlan: ExportPlanInfo? {
-        guard let size = exportOutputSize else { return nil }
-        var duration = videoClips.map { $0.start + $0.duration }.max() ?? 0
-        if exportRangeOnly, let range = rangeSelection {
-            duration = min(duration, range.upperBound) - max(0, range.lowerBound)
-        }
-        return try? ExportPlanner.plan(
-            codec: exportCodec, duration: duration,
-            canvasWidth: size.width, canvasHeight: size.height, sizeId: nil
-        )
-    }
-
-    private var exportSheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Export Video")
-                .font(.headline)
-            Text("Bakes the grade, per-clip LUT looks, desqueeze, crop, GPU effects, titles, PiP and captions into the file.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Picker("Preset", selection: Binding(
-                get: { exportPresetName },
-                set: { applyExportPreset($0) }
-            )) {
-                if exportPresetName.hasPrefix("Custom") {
-                    Text(exportPresetName).tag(exportPresetName)
-                }
-                ForEach(["Master — HEVC 10-bit", "Web — H.264 MP4", "Editing — ProRes 422", "Animation — GIF"], id: \.self) { name in
-                    Text(name).tag(name)
-                }
-            }
-            .pickerStyle(.menu)
-            .disabled(exporter.isExporting)
-            Picker("Format", selection: Binding(
-                get: { exportCodec },
-                set: { applyExportFormat($0) }
-            )) {
-                ForEach(ExportCodec.allCases) { codec in
-                    Text(codec.displayName).tag(codec)
-                }
-            }
-            .pickerStyle(.radioGroup)
-            .disabled(exporter.isExporting)
-            if let range = rangeSelection {
-                Toggle("Export selected range only (\(String(format: "%.2f", range.lowerBound))s – \(String(format: "%.2f", range.upperBound))s)", isOn: $exportRangeOnly)
-                    .font(.caption)
-                    .disabled(exporter.isExporting)
-            }
-            if let notice = exportNotice {
-                Text(notice)
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
-            if let plan = exportPlan {
-                Text("Planned by nuru-core export.rs: \(plan.width) × \(plan.height) · \(exportCodec.shortName)")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let estimate = plan.estimatedBytes {
-                    Text("Estimated size: \(String(format: "%.1f", estimate / 1_048_576.0)) MB · \(plan.notes.joined(separator: "; "))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(plan.notes.joined(separator: "; "))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if plan.needsFfmpeg && FFmpeg.locate() == nil {
-                    Text("ffmpeg was not found on PATH — install with: brew install ffmpeg")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
-            }
-            if !exportCodec.isFFmpeg {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Multi-size batch (also writes these next to the file):")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    HStack(spacing: 14) {
-                        ForEach(["1080p", "720p", "480p"], id: \.self) { id in
-                            Button {
-                                if exportBatchSizes.contains(id) {
-                                    exportBatchSizes.remove(id)
-                                } else {
-                                    exportBatchSizes.insert(id)
-                                }
-                            } label: {
-                                Label(id, systemImage: exportBatchSizes.contains(id) ? "checkmark.square.fill" : "square")
-                            }
-                            .buttonStyle(.plain)
-                            .font(.caption)
-                            .disabled(exporter.isExporting)
-                        }
-                    }
-                }
-            }
-            if let preset = currentCropPreset {
-                Text("Crop: \(preset.label) — \(preset.social)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if exporter.isExporting {
-                ProgressView(value: exporter.progress)
-                    .frame(width: 320)
-                Text("Exporting… \(Int(exporter.progress * 100)) %")
-                    .font(.caption)
-            }
-            if let message = exporter.errorMessage {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
-            if let summary = exporter.summary {
-                Text(summary)
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                if !exporter.isExporting, exporter.lastOutputURL != nil {
-                    Button("Reveal in Finder") { exporter.revealInFinder() }
-                }
-                Spacer()
-                if exporter.isExporting {
-                    Button("Cancel Export") { exporter.cancel() }
-                        .keyboardShortcut(.cancelAction)
-                } else {
-                    Button("Close") { showExportSheet = false }
-                        .keyboardShortcut(.cancelAction)
-                }
-                Button("Export…") { beginExport() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(exporter.isExporting || videoClips.isEmpty)
-            }
-        }
-        .padding(20)
-        .frame(width: 450)
-    }
-
     // MARK: - Session: recovery, open, save
 
-    private var projectTitle: String {
+    var projectTitle: String {
         projectURL?.deletingPathExtension().lastPathComponent ?? "Untitled film"
     }
 
-    private var windowTitle: String {
+    var windowTitle: String {
         "\(projectTitle)\(hasUnsavedChanges ? " • Edited" : "") — Nuru"
     }
 
-    private func recoverySnapshot() -> ViewerSnapshot {
+    func recoverySnapshot() -> ViewerSnapshot {
         ViewerSnapshot(
             grade: engine.renderParameters.grade,
             lutPath: loadedLutPath?.path,
@@ -2151,7 +892,7 @@ struct PlayerScreen: View {
         )
     }
 
-    private func startCoreAutosave(_ project: ProjectHandle) {
+    func startCoreAutosave(_ project: ProjectHandle) {
         SessionStore.ensureDirectory(SessionStore.recoveryDirectory)
         do {
             try project.autosaveStart(dir: SessionStore.recoveryDirectory.path)
@@ -2160,7 +901,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func saveRecoveryNow() {
+    func saveRecoveryNow() {
         guard let project else { return }
         SessionStore.ensureDirectory(SessionStore.recoveryDirectory)
         do {
@@ -2181,7 +922,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func scheduleAutosave() {
+    func scheduleAutosave() {
         hasUnsavedChanges = true
         autosaveTask?.cancel()
         autosaveTask = Task { @MainActor in
@@ -2191,7 +932,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func restoreSession() {
+    func restoreSession() {
         let fm = FileManager.default
         // Core autosave first: a force-quit leaves a locked copy from a dead
         // run, which recoverAutosave writes into session.pfilm byte-for-byte.
@@ -2245,7 +986,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func newProject() {
+    func newProject() {
         engine.pause()
         project?.autosaveEnd()
         let created = NuruCore.createProject(name: "Untitled film")
@@ -2273,7 +1014,7 @@ struct PlayerScreen: View {
         statusMessage = "New project"
     }
 
-    private func openProject() {
+    func openProject() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "pfilm") ?? .json]
         panel.allowsMultipleSelection = false
@@ -2283,7 +1024,7 @@ struct PlayerScreen: View {
     }
 
     /// Files opened from Finder, the Dock, `open -a Nuru`, or a drop.
-    private func openURLs(_ urls: [URL]) {
+    func openURLs(_ urls: [URL]) {
         let projects = urls.filter { $0.pathExtension.lowercased() == "pfilm" }
         let media = urls.filter { $0.pathExtension.lowercased() != "pfilm" }
         for url in projects where FileManager.default.fileExists(atPath: url.path) {
@@ -2292,7 +1033,7 @@ struct PlayerScreen: View {
         if !media.isEmpty { addClips(media) }
     }
 
-    private func loadProjectFile(_ url: URL) {
+    func loadProjectFile(_ url: URL) {
         engine.pause()
         do {
             project?.autosaveEnd()
@@ -2323,7 +1064,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func saveProject() {
+    func saveProject() {
         guard let project else { return }
         if let projectURL {
             save(project: project, to: projectURL)
@@ -2332,7 +1073,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func saveProjectAs() {
+    func saveProjectAs() {
         guard let project else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "pfilm") ?? .json]
@@ -2345,7 +1086,7 @@ struct PlayerScreen: View {
         save(project: project, to: url)
     }
 
-    private func save(project: ProjectHandle, to url: URL) {
+    func save(project: ProjectHandle, to url: URL) {
         do {
             try project.savePfilm(path: url.path)
             projectURL = url
@@ -2362,7 +1103,7 @@ struct PlayerScreen: View {
 
     // MARK: - Timeline edits
 
-    private func reloadTimeline(seekTo time: Double? = nil) {
+    func reloadTimeline(seekTo time: Double? = nil) {
         guard let project else { return }
         let info = project.timeline()
         timeline = info
@@ -2435,7 +1176,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func ensureProject() -> ProjectHandle {
+    func ensureProject() -> ProjectHandle {
         if let project { return project }
         project?.autosaveEnd()
         let created = NuruCore.createProject(name: "Untitled film")
@@ -2444,7 +1185,7 @@ struct PlayerScreen: View {
         return created
     }
 
-    private func addClips(_ urls: [URL]) {
+    func addClips(_ urls: [URL]) {
         let project = ensureProject()
         var added = 0
         var firstStart: Double?
@@ -2483,7 +1224,7 @@ struct PlayerScreen: View {
         scheduleAutosave()
     }
 
-    private func splitAtPlayhead() {
+    func splitAtPlayhead() {
         guard let project, let clip = splitTarget else { return }
         let time = engine.currentTime
         engine.pause()
@@ -2497,7 +1238,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func trimStartAtPlayhead() {
+    func trimStartAtPlayhead() {
         guard let project, let clip = trimTarget else { return }
         let time = engine.currentTime
         engine.pause()
@@ -2510,7 +1251,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func trimEndAtPlayhead() {
+    func trimEndAtPlayhead() {
         guard let project, let clip = trimTarget else { return }
         let time = engine.currentTime
         engine.pause()
@@ -2523,7 +1264,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func commitTrim(id: UInt64, edge: TrimEdge, at time: Double) {
+    func commitTrim(id: UInt64, edge: TrimEdge, at time: Double) {
         guard let project else { return }
         engine.pause()
         do {
@@ -2543,7 +1284,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func moveClip(id: UInt64, to target: Double) {
+    func moveClip(id: UInt64, to target: Double) {
         guard let project else { return }
         engine.pause()
         do {
@@ -2557,7 +1298,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func copySelectedClip() {
+    func copySelectedClip() {
         guard let project, let clip = selectedVideoClip else { return }
         do {
             try project.copyClip(id: clip.id)
@@ -2568,7 +1309,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func pasteAtPlayhead() {
+    func pasteAtPlayhead() {
         guard let project, hasCopiedClip else { return }
         let time = engine.currentTime
         engine.pause()
@@ -2583,7 +1324,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func deleteSelectedClip() {
+    func deleteSelectedClip() {
         guard let project, let clip = selectedVideoClip else { return }
         let time = engine.currentTime
         engine.pause()
@@ -2597,13 +1338,13 @@ struct PlayerScreen: View {
         }
     }
 
-    private func beginRenameSelected() {
+    func beginRenameSelected() {
         guard let clip = selectedVideoClip else { return }
         renameText = clip.name
         showRenameSheet = true
     }
 
-    private func commitRename() {
+    func commitRename() {
         guard let project, let clip = selectedVideoClip else {
             showRenameSheet = false
             return
@@ -2619,7 +1360,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func undoEdit() {
+    func undoEdit() {
         guard let project, project.undo() else { return }
         let time = engine.currentTime
         reloadTimeline(seekTo: time)
@@ -2627,7 +1368,7 @@ struct PlayerScreen: View {
         scheduleAutosave()
     }
 
-    private func redoEdit() {
+    func redoEdit() {
         guard let project, project.redo() else { return }
         let time = engine.currentTime
         reloadTimeline(seekTo: time)
@@ -2637,7 +1378,7 @@ struct PlayerScreen: View {
 
     // MARK: - Phase 6: local AI, captions, command bus
 
-    private func loadCaptionsFromProject() {
+    func loadCaptionsFromProject() {
         guard let json = project?.captionsJson() else {
             captions = []
             return
@@ -2645,7 +1386,7 @@ struct PlayerScreen: View {
         captions = (try? JSONDecoder().decode([CaptionItem].self, from: Data(json.utf8))) ?? []
     }
 
-    private func captionOverlayItems() -> [OverlayItem] {
+    func captionOverlayItems() -> [OverlayItem] {
         captions.enumerated().compactMap { index, caption in
             let duration = caption.end - caption.start
             guard duration > 0.02 else { return nil }
@@ -2671,7 +1412,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func applyCaptions(_ items: [CaptionItem]) {
+    func applyCaptions(_ items: [CaptionItem]) {
         guard let project else { return }
         do {
             let data = try JSONEncoder().encode(items)
@@ -2689,7 +1430,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func captionAudioMix(from info: TimelineInfo) -> [AudioMixClip] {
+    func captionAudioMix(from info: TimelineInfo) -> [AudioMixClip] {
         info.clips.compactMap { clip in
             guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
             let role: AudioMixClip.Role
@@ -2709,7 +1450,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func generateCaptions() {
+    func generateCaptions() {
         guard let project, !isCaptioning else { return }
         let info = project.timeline()
         guard info.duration > 0.05 else {
@@ -2766,14 +1507,14 @@ struct PlayerScreen: View {
         }
     }
 
-    private func cancelCaptions() {
+    func cancelCaptions() {
         captionCancel?.cancel()
         captionTask?.cancel()
         isCaptioning = false
         captionStatus = "Stopped."
     }
 
-    private func importCaptions() {
+    func importCaptions() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [
             UTType(filenameExtension: "srt") ?? .plainText,
@@ -2798,7 +1539,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func exportCaptions() {
+    func exportCaptions() {
         guard !captions.isEmpty else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "srt") ?? .plainText]
@@ -2813,7 +1554,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func makeAssistantContext() -> AssistantContext {
+    func makeAssistantContext() -> AssistantContext {
         let info = timeline
         let clips: [AssistantClip] = (info?.clips ?? []).map { c in
             let track: String
@@ -2836,7 +1577,7 @@ struct PlayerScreen: View {
         )
     }
 
-    private func applyAssistantProposals(_ proposals: [AssistantEditProposal]) {
+    func applyAssistantProposals(_ proposals: [AssistantEditProposal]) {
         guard let project, !proposals.isEmpty else { return }
         let json = "[" + proposals.map(\.json).joined(separator: ",") + "]"
         do {
@@ -2854,7 +1595,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func syncCommandBus() {
+    func syncCommandBus() {
         let enabled = UserDefaults.standard.bool(forKey: "nuru.commandBusEnabled")
         commandBusEnabled = enabled
         if enabled {
@@ -2874,7 +1615,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func trackLabel(_ track: TrackSlot) -> String {
+    func trackLabel(_ track: TrackSlot) -> String {
         switch track {
         case .video: return "Video"
         case .audio(let i): return "Audio \(i + 1)"
@@ -2884,7 +1625,7 @@ struct PlayerScreen: View {
         }
     }
 
-    private func busCatalog() -> [[String: Any]] {
+    func busCatalog() -> [[String: Any]] {
         [
             ["cmd": "ping", "fields": [], "does": "returns pong"],
             ["cmd": "list_commands", "fields": [], "does": "returns this catalogue"],
@@ -2906,7 +1647,7 @@ struct PlayerScreen: View {
         ]
     }
 
-    private func handleBusCommand(_ line: String) -> String {
+    func handleBusCommand(_ line: String) -> String {
         let reply = LocalCommandServer.reply
         guard let data = line.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -2988,7 +1729,7 @@ struct PlayerScreen: View {
 
     // MARK: - Export
 
-    private func beginExport() {
+    func beginExport() {
         guard let first = videoClips.first, !exporter.isExporting else { return }
         exportNotice = nil
         let clips = videoClips.compactMap { clip -> TimelineClip? in
@@ -3111,7 +1852,7 @@ struct PlayerScreen: View {
         )
     }
 
-    private func chooseFile() {
+    func chooseFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.movie, .video, .mpeg4Movie, .quickTimeMovie, .audiovisualContent]
         panel.allowsMultipleSelection = true
@@ -3191,7 +1932,7 @@ private struct GuideOverlay: View {
         .allowsHitTesting(false)
     }
 
-    private func fittedRect(in size: CGSize) -> CGRect {
+    func fittedRect(in size: CGSize) -> CGRect {
         guard aspect > 0, size.width > 0, size.height > 0 else { return .zero }
         let containerAspect = size.width / size.height
         let width: CGFloat

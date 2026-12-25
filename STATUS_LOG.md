@@ -497,3 +497,10 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Created `PLAN.md` ordering Phases `0–6` (`[x]` archive pointers) through Phases `7–11`: `7` Kioo handoff + `PlayerScreen.swift` perf split, `8` shared Contact-Sheet theme + Clipchamp dual-rail modular workspace + 5 keymap presets (`DaVinci Resolve` default), `9` Power-User Media Pool grouping + Timeline Compound Groups + Voiceover Recorder + Multi-Display, `10` lightweight Photo Studio (`MetalFrameRenderer` reuse) + Kioo monitoring/photo parity, `11` Kioo-matched 8-chapter A4 Living Manual `v2.0` + 15-min real S5II soak (`/Users/baraka/Pictures/Lumix S5II/2026-12-19`).
 - Added header pointer to `PORTING_PLAN.md` (Phase 0–6 historical archive).
 - Added identical clean-room `docs/design/design-tokens.json` (`v1.0.0`) and `docs/design/DESIGN_SYSTEM.md` matching Kioo. Zero app source code touched; `cargo`/`swift` tests unchanged.
+
+## 2026-12-25 — Slice 7.0 (`Nuru`): idle polling removed, off-`MainActor` analysis worker & `PlayerScreen.swift` split
+
+- Added `FrameAnalysisWorker` in `macos-app/Sources/NuruPlayer/WorkspaceSupport.swift` (single serial `.utility` queue, `NSLock` in-flight guard, `15 Hz` cap while playing, `(revision, timeBucket, wantsScopes, wantsWipe)` deduplication when paused).
+- Replaced `PlayerScreen.swift`'s unconditional `250 ms` idle polling loop with `.task(id: engine.isPlaying)` (returns immediately when paused) + event-driven `refreshOverlayAnalysis(isPlaying:)` on `frameRevision`, `showScopes`, `showWipe`, and play/stop transitions.
+- Split `PlayerScreen.swift` (`3,208 → 1,949` lines) into `PlayerGradeBar.swift` (`444`), `PlayerTimelineView.swift` (`694`), and `PlayerSheets.swift` (`188`).
+- Added unit test `testFrameAnalysisWorkerRunsOffMainAndDeduplicatesPausedFrames` in `WorkspaceSupportTests.swift`.

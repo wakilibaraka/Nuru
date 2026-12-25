@@ -34,7 +34,7 @@
 | **4** | 4.1–4.2 | Multi-track audio mixer, titles/PiP/FX, aspect presets, workspace follow-ups | `[x]` | `526a6b9` / `554a746` / `996d4ec` |
 | **5** | 5.1 | Hardware VideoToolbox export (`1.68×` HEVC 10-bit MOV, `1.71–1.73×` H.264 MP4, baked LUT/audio) | `[x]` | `203269b` / `4acade2` / `3491e70` |
 | **6** | 6.1–6.3 | Local AI: `whisper.cpp` captions, `llama.cpp` GGUF assistant, `0600` Unix command bus + CLI (120 Rust + 39 Swift tests) | `[x]` | `423857c` |
-| **7** | 7.0 | **Performance Foundation**: Split `PlayerScreen.swift` (`3,208` lines) into focused stores, off-`MainActor` `15 Hz` scope/wipe worker, true `<2%`-CPU idle pause | `[ ]` | Slice commit |
+| **7** | 7.0 | **Performance Foundation**: Split `PlayerScreen.swift` (`3,208` lines) into focused stores, off-`MainActor` `15 Hz` scope/wipe worker, true `<2%`-CPU idle pause | `[x]` | Slice 7.0 — `FrameAnalysisWorker` (`15 Hz` utility queue + paused dedupe), `.task(id: engine.isPlaying)` zero idle wakeups, `PlayerScreen.swift` (`3,208 → 1,949` lines) split into `PlayerGradeBar`/`PlayerTimelineView`/`PlayerSheets` |
 | **7** | 7.1 | **Kioo Session Parser (`core-rs`)**: `kioo_session_v1.json` (incl. Photo Cull & Look Recipes) + legacy `KIOO_takes_*.json`, UniFFI bindings | `[ ]` | Slice commit |
 | **7** | 7.2 | **1-Click Kioo Ingest, Circle Rough Cut & Proxy Relink** (`KIOO_*.{mkv,mp4}` → S5II originals, zero drift) | `[ ]` | Slice commit |
 | **7** | 7.3 | **Metal Reference Wipe (`Split L/R`, `Diff`) & Bonjour `_nuru._tcp` LAN Push/Pull** (`GET /kioo/luts`, `GET /kioo/reference`) | `[ ]` | Slice commit |
