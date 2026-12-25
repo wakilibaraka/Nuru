@@ -50,10 +50,18 @@ public struct TimelineClip: Equatable, Sendable {
     /// Speed multiplier (1.0 normal). `duration` is timeline seconds; the
     /// source range consumed is `duration * speed`.
     public var speed: Double
+    /// Stacking track index (`0` = `V1`, `1` = `V2`, ...).
+    public var trackIndex: Int
+    /// Video fade-in / fade-out durations in seconds.
+    public var fadeIn: Double
+    public var fadeOut: Double
+    /// Base clip opacity (`0.0...1.0`).
+    public var opacity: Double
 
     public init(
         id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double,
-        speed: Double = 1.0
+        speed: Double = 1.0, trackIndex: Int = 0,
+        fadeIn: Double = 0.0, fadeOut: Double = 0.0, opacity: Double = 1.0
     ) {
         self.id = id
         self.url = url
@@ -61,6 +69,31 @@ public struct TimelineClip: Equatable, Sendable {
         self.inpoint = inpoint
         self.duration = duration
         self.speed = max(speed, 0.01)
+        self.trackIndex = max(0, trackIndex)
+        self.fadeIn = max(0, fadeIn)
+        self.fadeOut = max(0, fadeOut)
+        self.opacity = max(0, min(1, opacity))
+    }
+
+    public var end: Double { start + duration }
+
+    /// Whether this clip needs multi-track compositing or opacity ramps.
+    public var needsCompositor: Bool {
+        trackIndex > 0 || fadeIn > 0.0005 || fadeOut > 0.0005 || opacity < 0.999
+    }
+
+    /// Linear opacity at timeline time `t` within this clip.
+    public func opacity(at timelineTime: Double) -> Float {
+        let local = timelineTime - start
+        var alpha = Float(opacity)
+        if fadeIn > 0.0005 && local < fadeIn {
+            alpha *= Float(max(0, min(1, local / fadeIn)))
+        }
+        let rem = duration - local
+        if fadeOut > 0.0005 && rem < fadeOut {
+            alpha *= Float(max(0, min(1, rem / fadeOut)))
+        }
+        return max(0, min(1, alpha))
     }
 }
 
@@ -199,27 +232,39 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     /// `shortcut: sync AVAsset probing on the main actor while building the
     /// composition; move to a background load if timelines get long or live on
     /// network volumes`.
-    public func loadTimelineSync(
-        clips: [TimelineClip], audioClips: [AudioMixClip] = []
-    ) throws {
-        let ordered = clips.sorted { $0.start < $1.start }
-        guard !ordered.isEmpty else { throw TimelineError.empty }
-        let composition = AVMutableComposition()
-        guard let videoTrack = composition.addMutableTrack(
-            withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid
-        ) else {
-            throw TimelineError.noVideoTrack
+    /// Shared builder for single-track fast path and stacked multi-track V1/V2+ compositing.
+    public static func buildVideoComposition(
+        clips: [TimelineClip],
+        includeAudioTrack: Bool = true
+    ) throws -> (
+        composition: AVMutableComposition,
+        videoComposition: AVMutableVideoComposition?,
+        primaryVideoTrack: AVMutableCompositionTrack,
+        duration: Double,
+        naturalSize: CGSize,
+        fps: Double
+    ) {
+        let ordered = clips.sorted {
+            if $0.trackIndex != $1.trackIndex { return $0.trackIndex < $1.trackIndex }
+            return $0.start < $1.start
         }
-        // Audio playback (Slice 3.3): a second track carries each clip's sound so
-        // AVPlayer plays it in sync with the picture. Clips without sound are skipped.
-        let audioTrack = composition.addMutableTrack(
-            withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
-        )
+        guard !ordered.isEmpty else { throw TimelineError.empty }
+        let useCompositor = ordered.contains(where: \.needsCompositor)
+
+        let composition = AVMutableComposition()
+        let audioTrack = includeAudioTrack
+            ? composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
+            )
+            : nil
         let timescale: CMTimeScale = 600
+        var trackByIndex: [Int: AVMutableCompositionTrack] = [:]
+        var placed: [(clip: TimelineClip, track: AVMutableCompositionTrack, start: Double, end: Double)] = []
         var end = 0.0
         var firstSize = CGSize.zero
         var firstFPS = 0.0
         var added = 0
+
         for clip in ordered {
             let asset = AVURLAsset(url: clip.url)
             guard let source = asset.tracks(withMediaType: .video).first else { continue }
@@ -227,13 +272,28 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
             guard sourceSeconds.isFinite, sourceSeconds > 0 else { continue }
             let speed = max(clip.speed, 0.01)
             let inpoint = max(0, min(clip.inpoint, sourceSeconds))
-            // Timeline length is clip.duration; source frames consumed = duration * speed.
             let length = min(clip.duration * speed, sourceSeconds - inpoint)
             guard length > 1.0 / 240.0 else { continue }
+
+            let lane = useCompositor ? clip.trackIndex : 0
+            let videoTrack: AVMutableCompositionTrack
+            if let existing = trackByIndex[lane] {
+                videoTrack = existing
+            } else {
+                guard let created = composition.addMutableTrack(
+                    withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid
+                ) else {
+                    throw TimelineError.noVideoTrack
+                }
+                trackByIndex[lane] = created
+                videoTrack = created
+            }
+
             let start = max(0, clip.start)
+            let placedDuration = length / speed
             let insertedAt = CMTime(seconds: start, preferredTimescale: timescale)
             let sourceLen = CMTime(seconds: length, preferredTimescale: timescale)
-            let timelineLen = CMTime(seconds: length / speed, preferredTimescale: timescale)
+            let timelineLen = CMTime(seconds: placedDuration, preferredTimescale: timescale)
             try videoTrack.insertTimeRange(
                 CMTimeRange(
                     start: CMTime(seconds: inpoint, preferredTimescale: timescale),
@@ -247,7 +307,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                     CMTimeRange(start: insertedAt, duration: sourceLen), toDuration: timelineLen
                 )
             }
-            if let audioSource = asset.tracks(withMediaType: .audio).first {
+            if lane == 0, let audioTrack, let audioSource = asset.tracks(withMediaType: .audio).first {
                 let range = audioSource.timeRange
                 let audioStart = CMTimeGetSeconds(range.start)
                 let audioDuration = CMTimeGetSeconds(range.duration)
@@ -256,7 +316,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                 if audioLen.isFinite, audioLen > 1.0 / 240.0 {
                     let audioInserted = CMTime(seconds: start, preferredTimescale: timescale)
                     let audioSourceLen = CMTime(seconds: audioLen, preferredTimescale: timescale)
-                    try? audioTrack?.insertTimeRange(
+                    try? audioTrack.insertTimeRange(
                         CMTimeRange(
                             start: CMTime(seconds: audioIn, preferredTimescale: timescale),
                             duration: audioSourceLen
@@ -265,29 +325,105 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                         at: audioInserted
                     )
                     if abs(speed - 1.0) > 0.0001 {
-                        audioTrack?.scaleTimeRange(
+                        audioTrack.scaleTimeRange(
                             CMTimeRange(start: audioInserted, duration: audioSourceLen),
                             toDuration: CMTime(seconds: audioLen / speed, preferredTimescale: timescale)
                         )
                     }
                 }
             }
-            end = max(end, start + length / speed)
-            if added == 0 {
+            var adjusted = clip
+            adjusted.duration = placedDuration
+            placed.append((adjusted, videoTrack, start, start + placedDuration))
+            end = max(end, start + placedDuration)
+            if added == 0 || (lane == 0 && firstSize == .zero) {
                 firstSize = source.naturalSize
                 firstFPS = Double(source.nominalFrameRate)
             }
             added += 1
         }
-        guard added > 0 else { throw TimelineError.noVideoClips }
-        // shortcut: clips of mixed frame sizes play at the first clip's natural
-        // size; add an AVVideoComposition fit when mixed-size timelines arrive.
+        guard added > 0, let primaryTrack = trackByIndex[0] ?? trackByIndex.values.first else {
+            throw TimelineError.noVideoClips
+        }
+
+        guard useCompositor, firstSize.width > 0, firstSize.height > 0 else {
+            return (composition, nil, primaryTrack, end, firstSize, firstFPS)
+        }
+
+        // Build top-down AVMutableVideoComposition with Editroom-style opaque occlusion culling.
+        var boundaries: [Double] = [0.0, end]
+        for entry in placed {
+            boundaries.append(entry.start)
+            boundaries.append(entry.end)
+            if entry.clip.fadeIn > 0.0005 {
+                boundaries.append(min(entry.end, entry.start + entry.clip.fadeIn))
+            }
+            if entry.clip.fadeOut > 0.0005 {
+                boundaries.append(max(entry.start, entry.end - entry.clip.fadeOut))
+            }
+        }
+        boundaries.sort()
+        var uniqueTimes: [Double] = []
+        for t in boundaries {
+            let clamped = max(0, min(end, t))
+            if uniqueTimes.isEmpty || clamped - uniqueTimes.last! > 1.0 / 600.0 {
+                uniqueTimes.append(clamped)
+            }
+        }
+
+        var instructions: [AVVideoCompositionInstructionProtocol] = []
+        for i in 0..<max(0, uniqueTimes.count - 1) {
+            let t0 = uniqueTimes[i]
+            let t1 = uniqueTimes[i + 1]
+            let mid = (t0 + t1) * 0.5
+            let active = placed
+                .filter { $0.start <= mid && mid < $0.end }
+                .sorted { $0.clip.trackIndex > $1.clip.trackIndex }
+            let instruction = AVMutableVideoCompositionInstruction()
+            let startCM = CMTime(seconds: t0, preferredTimescale: timescale)
+            let durCM = CMTime(seconds: max(1.0 / 600.0, t1 - t0), preferredTimescale: timescale)
+            let range = CMTimeRange(start: startCM, duration: durCM)
+            instruction.timeRange = range
+            var layerInstructions: [AVVideoCompositionLayerInstruction] = []
+            for entry in active {
+                let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: entry.track)
+                let a0 = entry.clip.opacity(at: t0)
+                let a1 = entry.clip.opacity(at: t1)
+                if abs(a0 - a1) > 0.001 {
+                    layer.setOpacityRamp(fromStartOpacity: a0, toEndOpacity: a1, timeRange: range)
+                } else {
+                    layer.setOpacity(a0, at: startCM)
+                }
+                layerInstructions.append(layer)
+                // Opaque occlusion culling: skip lower tracks when this full-frame layer is 100% opaque.
+                if a0 >= 0.999 && a1 >= 0.999 {
+                    break
+                }
+            }
+            instruction.layerInstructions = layerInstructions
+            instructions.append(instruction)
+        }
+
+        let videoComp = AVMutableVideoComposition()
+        videoComp.renderSize = firstSize
+        let fps = firstFPS > 1 ? firstFPS : 24.0
+        videoComp.frameDuration = CMTime(seconds: 1.0 / fps, preferredTimescale: timescale)
+        videoComp.instructions = instructions
+        return (composition, videoComp, primaryTrack, end, firstSize, firstFPS)
+    }
+
+    public func loadTimelineSync(
+        clips: [TimelineClip], audioClips: [AudioMixClip] = []
+    ) throws {
+        let built = try Self.buildVideoComposition(clips: clips, includeAudioTrack: true)
+        let item = AVPlayerItem(asset: built.composition)
+        item.videoComposition = built.videoComposition
         try install(
-            item: AVPlayerItem(asset: composition),
-            duration: end,
-            width: Int(firstSize.width.rounded()),
-            height: Int(firstSize.height.rounded()),
-            fps: firstFPS
+            item: item,
+            duration: built.duration,
+            width: Int(built.naturalSize.width.rounded()),
+            height: Int(built.naturalSize.height.rounded()),
+            fps: built.fps
         )
         loadedURL = nil
         isTimeline = true

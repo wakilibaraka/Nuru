@@ -24,10 +24,21 @@ enum TrimEdge {
     case start, end
 }
 
+enum TimelineEditTool: String, CaseIterable {
+    case select, blade
+}
+
 struct TrimDrag: Equatable {
     let id: UInt64
     let edge: TrimEdge
     let time: Double
+}
+
+struct FadeDrag: Equatable {
+    let id: UInt64
+    let isAudio: Bool
+    let isIn: Bool
+    let seconds: Double
 }
 
 enum GuideMode: String, CaseIterable {
@@ -60,9 +71,19 @@ struct PlayerScreen: View {
     @State var desqueezeFactor: Double = 1.0
     @State var cropAspect: Double?
     @State var selectedClipID: UInt64?
+    @State var selectedClipIDs: Set<UInt64> = []
     @State var loadedLutPath: URL?
     @State var lutEntries: [LutEntry] = []
     @State var hasCopiedClip = false
+    @State var copiedGradeLook: ClipLook?
+    @State var timelineSnapping = true
+    @State var timelineShowFilmstrip = true
+    @State var timelineTool: TimelineEditTool = .select
+    @State var timelineScrollFraction: Double = 0.0
+    @State var snapGuideTime: Double?
+    @State var dragTargetTrack: TrackSlot?
+    @State var fadeDrag: FadeDrag?
+    @State var filmstrips: [UInt64: [CGImage]] = [:]
     @State var guideMode: GuideMode = .off
     @State var previewQuality: PreviewQuality = .full
     @State var showRenameSheet = false
@@ -262,25 +283,7 @@ struct PlayerScreen: View {
             kiooLanServer.stop()
             localAssistant.eject()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruNewProject)) { _ in newProject() }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruOpenProject)) { _ in openProject() }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProject)) { _ in saveProject() }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruSaveProjectAs)) { _ in saveProjectAs() }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruOpenFile)) { note in
-            if let url = note.object as? URL { openURLs([url]) }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruShowShortcuts)) { _ in
-            showShortcutsSheet = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruSetTheme)) { note in
-            if let id = note.object as? NuruThemeID { setTheme(id) }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruSetWorkspace)) { note in
-            if let preset = note.object as? NuruWorkspacePreset { applyWorkspace(preset) }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .nuruSetMode)) { note in
-            if let mode = note.object as? NuruExperienceMode { applyExperienceMode(mode) }
-        }
+        .modifier(EditCommandReceivers(onAction: handleMenuCommand))
         .onDisappear {
             removeKeyEventMonitor()
             saveRecoveryNow()
@@ -432,14 +435,28 @@ struct PlayerScreen: View {
         timeline?.clips.first(where: { $0.solo })?.id
     }
 
+    func trackInfo(for slot: TrackSlot) -> TrackInfo? {
+        timeline?.tracks.first(where: { $0.slot == slot })
+    }
+
     func isClipAudible(_ clip: ClipInfo) -> Bool {
         if clip.muted { return false }
+        if let tr = trackInfo(for: clip.track) {
+            if tr.muted { return false }
+            if tr.kind == "audio" {
+                let anyTrackSolo = timeline?.tracks.contains(where: { $0.kind == "audio" && $0.solo }) ?? false
+                if anyTrackSolo && !tr.solo { return false }
+            }
+        }
         if let solo = soloClipID, solo != clip.id { return false }
         return true
     }
 
     func effectiveVolume(for clip: ClipInfo) -> Double {
-        isClipAudible(clip) ? clip.volume : 0
+        guard isClipAudible(clip) else { return 0 }
+        let trackDb = trackInfo(for: clip.track)?.gainDb ?? 0.0
+        let trackGain = pow(10.0, max(-48.0, min(24.0, trackDb)) / 20.0)
+        return max(0, min(4.0, clip.volume * trackGain))
     }
 
     func setClipMuted(_ id: UInt64, _ muted: Bool) {
@@ -872,22 +889,41 @@ struct PlayerScreen: View {
         }
     }
 
+    private func isVideoLaneClip(_ clip: ClipInfo) -> Bool {
+        guard clip.kind == "media" else { return false }
+        switch clip.track {
+        case .video, .overlay: return true
+        default: return false
+        }
+    }
+
     func requestThumbnails(for clips: [ClipInfo]) {
-        let videoIDs = Set(clips.filter { $0.track == .video && $0.kind == "media" }.map(\.id))
+        let videoClipsAll = clips.filter(isVideoLaneClip)
+        let videoIDs = Set(videoClipsAll.map(\.id))
         thumbnails = thumbnails.filter { videoIDs.contains($0.key) }
+        filmstrips = filmstrips.filter { videoIDs.contains($0.key) }
         thumbnailOrder.removeAll { !videoIDs.contains($0) }
-        for clip in clips where clip.track == .video && clip.kind == "media" {
-            guard thumbnails[clip.id] == nil, let path = clip.path else { continue }
+        for clip in videoClipsAll {
+            guard let path = clip.path else { continue }
             let url = URL(fileURLWithPath: path)
-            let t = clip.inpoint + min(0.5, max(clip.duration * 0.25, 0))
-            Self.thumbnailCache.thumbnail(url: url, at: t) { image in
-                guard let image else { return }
-                thumbnails[clip.id] = image
-                thumbnailOrder.removeAll { $0 == clip.id }
-                thumbnailOrder.append(clip.id)
-                while thumbnailOrder.count > 24 {
-                    let old = thumbnailOrder.removeFirst()
-                    thumbnails.removeValue(forKey: old)
+            if thumbnails[clip.id] == nil {
+                let t = clip.inpoint + min(0.5, max(clip.duration * 0.25, 0))
+                Self.thumbnailCache.thumbnail(url: url, at: t) { image in
+                    guard let image else { return }
+                    thumbnails[clip.id] = image
+                    thumbnailOrder.removeAll { $0 == clip.id }
+                    thumbnailOrder.append(clip.id)
+                    while thumbnailOrder.count > 72 {
+                        let old = thumbnailOrder.removeFirst()
+                        thumbnails.removeValue(forKey: old)
+                    }
+                }
+            }
+            if filmstrips[clip.id] == nil {
+                let count = max(1, min(6, Int((clip.duration / 1.5).rounded(.up))))
+                Self.thumbnailCache.filmstrip(url: url, inpoint: clip.inpoint, duration: clip.duration, count: count) { images in
+                    guard !images.isEmpty else { return }
+                    filmstrips[clip.id] = images
                 }
             }
         }
@@ -1433,29 +1469,39 @@ struct PlayerScreen: View {
         loadCaptionsFromProject()
         requestThumbnails(for: info.clips)
         requestWaveforms(for: info.clips)
+        let hiddenSlots = Set(info.tracks.filter(\.hidden).map(\.slot))
         let clips: [TimelineClip] = info.clips.compactMap { clip in
-            guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
+            guard clip.kind == "media", let path = clip.path, !hiddenSlots.contains(clip.track) else { return nil }
+            let trackIndex: Int
+            switch clip.track {
+            case .video: trackIndex = 0
+            case .overlay(let i): trackIndex = Int(i) + 1
+            default: return nil
+            }
             return TimelineClip(
                 id: clip.id, url: URL(fileURLWithPath: path),
                 start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed
+                speed: clip.speed, trackIndex: trackIndex,
+                fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
             )
         }
         let audioClips: [AudioMixClip] = info.clips.compactMap { clip in
             guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
+            if case .video = clip.track, hiddenSlots.contains(clip.track) { return nil }
             let role: AudioMixClip.Role
             let index: Int
             switch clip.track {
             case .video: role = .camera; index = 0
+            case .overlay(let i): role = .camera; index = Int(i) + 1
             case .audio(let i): role = .audio; index = Int(i)
             case .narration: role = .narration; index = 0
-            default: return nil
             }
             return AudioMixClip(
                 id: clip.id, role: role, trackIndex: index,
                 url: URL(fileURLWithPath: path), start: clip.start,
                 inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed, volume: effectiveVolume(for: clip)
+                speed: clip.speed, volume: effectiveVolume(for: clip),
+                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut
             )
         }
         let loadedOverlays: [OverlayItem] = info.clips.compactMap { clip in
@@ -1481,6 +1527,11 @@ struct PlayerScreen: View {
         }
         if let id = selectedClipID, !info.clips.contains(where: { $0.id == id }) {
             selectedClipID = nil
+        }
+        let validIDs = Set(info.clips.map(\.id))
+        selectedClipIDs = selectedClipIDs.intersection(validIDs)
+        if selectedClipID == nil, let first = selectedClipIDs.first {
+            selectedClipID = first
         }
         do {
             if clips.isEmpty {
@@ -1621,12 +1672,69 @@ struct PlayerScreen: View {
         }
     }
 
+    func selectClip(_ id: UInt64, extend: Bool = false, range: Bool = false) {
+        if range, let anchor = selectedClipID, let clips = timeline?.clips {
+            let ordered = clips.sorted { $0.start < $1.start }
+            if let aIdx = ordered.firstIndex(where: { $0.id == anchor }),
+               let bIdx = ordered.firstIndex(where: { $0.id == id }) {
+                let lo = min(aIdx, bIdx)
+                let hi = max(aIdx, bIdx)
+                selectedClipIDs = Set(ordered[lo...hi].map(\.id))
+                selectedClipID = id
+                return
+            }
+        }
+        if extend {
+            if selectedClipIDs.contains(id) {
+                selectedClipIDs.remove(id)
+                if selectedClipID == id { selectedClipID = selectedClipIDs.first }
+            } else {
+                selectedClipIDs.insert(id)
+                selectedClipID = id
+            }
+        } else {
+            selectedClipID = id
+            selectedClipIDs = [id]
+        }
+    }
+
+    var activeSelectedIDs: [UInt64] {
+        if !selectedClipIDs.isEmpty { return Array(selectedClipIDs) }
+        if let id = selectedClipID { return [id] }
+        return []
+    }
+
     func copySelectedClip() {
-        guard let project, let clip = selectedVideoClip else { return }
+        copySelection()
+    }
+
+    func copySelection() {
+        guard let project else { return }
+        let ids = activeSelectedIDs
+        guard !ids.isEmpty else { return }
         do {
-            try project.copyClip(id: clip.id)
+            let count = try project.copyClips(ids: ids)
             hasCopiedClip = true
-            statusMessage = "Copied \(clip.name)"
+            statusMessage = "Copied \(count) clip\(count == 1 ? "" : "s")"
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func cutSelection() {
+        guard let project else { return }
+        let ids = activeSelectedIDs
+        guard !ids.isEmpty else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            let count = try project.cutClips(ids: ids, ripple: false)
+            hasCopiedClip = true
+            selectedClipID = nil
+            selectedClipIDs.removeAll()
+            reloadTimeline(seekTo: time)
+            statusMessage = "Cut \(count) clip\(count == 1 ? "" : "s")"
+            scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -1637,28 +1745,252 @@ struct PlayerScreen: View {
         let time = engine.currentTime
         engine.pause()
         do {
-            let id = try project.pasteClip(at: time)
-            selectedClipID = id
+            let ids = try project.pasteClips(at: time)
+            selectedClipIDs = Set(ids)
+            selectedClipID = ids.first
             reloadTimeline(seekTo: time)
-            statusMessage = "Pasted clip at playhead"
+            statusMessage = "Pasted \(ids.count) clip\(ids.count == 1 ? "" : "s") at playhead"
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
     }
 
-    func deleteSelectedClip() {
-        guard let project, let clip = selectedVideoClip else { return }
-        let time = engine.currentTime
+    func duplicateSelection() {
+        guard let project else { return }
+        let ids = activeSelectedIDs
+        guard !ids.isEmpty else { return }
         engine.pause()
         do {
-            try project.deleteClip(id: clip.id)
-            selectedClipID = nil
-            reloadTimeline(seekTo: time)
+            let created = try project.duplicateClips(ids: ids)
+            selectedClipIDs = Set(created)
+            selectedClipID = created.first
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Duplicated \(created.count) clip\(created.count == 1 ? "" : "s")"
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
         }
+    }
+
+    func selectAllClips() {
+        let all = Set((timeline?.clips ?? []).map(\.id))
+        guard !all.isEmpty else { return }
+        selectedClipIDs = all
+        selectedClipID = timeline?.clips.first?.id
+        statusMessage = "Selected \(all.count) clip\(all.count == 1 ? "" : "s")"
+    }
+
+    func deselectAllClips() {
+        selectedClipID = nil
+        selectedClipIDs.removeAll()
+        rangeSelection = nil
+        timelineTool = .select
+    }
+
+    func deleteSelectedClip() {
+        deleteSelection(ripple: true)
+    }
+
+    func deleteSelection(ripple: Bool) {
+        guard let project else { return }
+        let ids = activeSelectedIDs
+        guard !ids.isEmpty else { return }
+        let time = engine.currentTime
+        engine.pause()
+        do {
+            let count = try project.deleteClips(ids: ids, ripple: ripple)
+            selectedClipID = nil
+            selectedClipIDs.removeAll()
+            reloadTimeline(seekTo: time)
+            statusMessage = "\(ripple ? "Ripple deleted" : "Deleted") \(count) clip\(count == 1 ? "" : "s")"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func moveClipToTrack(id: UInt64, track: TrackSlot, at target: Double) {
+        guard let project else { return }
+        engine.pause()
+        do {
+            let moved = try project.moveClipToTrack(id: id, track: track, at: target)
+            selectClip(id)
+            reloadTimeline(seekTo: engine.currentTime)
+            let label = trackInfo(for: moved.track)?.shortLabel ?? ""
+            statusMessage = String(format: "Moved to %@ @ %.2f s", label, moved.start)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func detachAudioFromSelected() {
+        guard let project, let clip = selectedVideoClip else { return }
+        engine.pause()
+        do {
+            let newID = try project.detachAudio(id: clip.id)
+            selectClip(newID)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Detached audio to \(trackInfo(for: timeline?.clips.first(where: { $0.id == newID })?.track ?? .audio(index: 0))?.shortLabel ?? "A1")"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func copyGradeFromSelected() {
+        copiedGradeLook = currentLook()
+        statusMessage = "Copied color grade"
+    }
+
+    func pasteGradeToSelected() {
+        guard let project, let look = copiedGradeLook else {
+            statusMessage = "Copy a grade first (⌥⌘C)"
+            return
+        }
+        let ids = activeSelectedIDs
+        guard !ids.isEmpty else {
+            applyLook(look)
+            statusMessage = "Pasted color grade"
+            return
+        }
+        do {
+            let encoded = look.encoded()
+            for id in ids {
+                _ = try project.setClipLook(id: id, json: encoded)
+            }
+            applyLook(look, autosave: false)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Pasted grade onto \(ids.count) clip\(ids.count == 1 ? "" : "s")"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func closeGapsOnSelectedTrack() {
+        guard let project else { return }
+        let slot = selectedClipID.flatMap { id in timeline?.clips.first(where: { $0.id == id })?.track } ?? .video
+        do {
+            let n = try project.closeGaps(track: slot)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = n == 0 ? "No gaps to close" : "Closed \(n) gap\(n == 1 ? "" : "s")"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func toggleTrackHidden(_ slot: TrackSlot) {
+        guard let project, let tr = trackInfo(for: slot) else { return }
+        do {
+            _ = try project.setTrackState(track: slot, hidden: !tr.hidden, muted: nil, solo: nil, locked: nil, gainDb: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func toggleTrackMuted(_ slot: TrackSlot) {
+        guard let project, let tr = trackInfo(for: slot) else { return }
+        do {
+            _ = try project.setTrackState(track: slot, hidden: nil, muted: !tr.muted, solo: nil, locked: nil, gainDb: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func toggleTrackSolo(_ slot: TrackSlot) {
+        guard let project, let tr = trackInfo(for: slot) else { return }
+        do {
+            _ = try project.setTrackState(track: slot, hidden: nil, muted: nil, solo: !tr.solo, locked: nil, gainDb: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func toggleTrackLocked(_ slot: TrackSlot) {
+        guard let project, let tr = trackInfo(for: slot) else { return }
+        do {
+            _ = try project.setTrackState(track: slot, hidden: nil, muted: nil, solo: nil, locked: !tr.locked, gainDb: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func setTrackGainDb(_ slot: TrackSlot, _ db: Double) {
+        guard let project else { return }
+        do {
+            _ = try project.setTrackState(track: slot, hidden: nil, muted: nil, solo: nil, locked: nil, gainDb: max(-24, min(12, db)))
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func setClipFade(_ id: UInt64, isAudio: Bool, fadeIn: Double, fadeOut: Double) {
+        guard let project else { return }
+        do {
+            if isAudio {
+                _ = try project.setClipSoundFades(id: id, fadeIn: fadeIn, fadeOut: fadeOut)
+            } else {
+                _ = try project.setClipFades(id: id, fadeIn: fadeIn, fadeOut: fadeOut)
+            }
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func setClipTransition(_ id: UInt64, kind: String?, seconds: Double = 0.5) {
+        guard let project else { return }
+        do {
+            _ = try project.setClipTransition(id: id, kind: kind, seconds: seconds)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = kind.map { "Transition: \($0)" } ?? "Cleared transition"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func addVideoTrack() {
+        let project = ensureProject()
+        do {
+            let count = try project.addVideoTrack()
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Added video track V\(count)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func addAudioTrack() {
+        let project = ensureProject()
+        do {
+            let count = try project.addAudioTrack()
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Added audio track A\(count)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func zoomTimelineToFit() {
+        timelineZoom = 1.0
+        timelineScrollFraction = 0.0
     }
 
     func beginRenameSelected() {
@@ -2244,6 +2576,27 @@ struct PlayerScreen: View {
                 keyCode: event.keyCode,
                 modifierFlags: event.modifierFlags
             ) else {
+                // Handle Escape cleanly to clear selection / exit blade tool.
+                if event.keyCode == 53 {
+                    deselectAllClips()
+                    return nil
+                }
+                return event
+            }
+            // Let standard NuruCommands menu items handle universal Command shortcuts
+            // (so menu items flash once and never double-fire), unless user customized them.
+            let menuOwned: Set<KeyChord> = [
+                KeyChord("c", .command), KeyChord("x", .command), KeyChord("v", .command),
+                KeyChord("z", .command), KeyChord("z", [.command, .shift]),
+                KeyChord("a", .command), KeyChord("a", [.command, .shift]),
+                KeyChord("d", .command), KeyChord("0", .command),
+                KeyChord("=", .command), KeyChord("-", .command),
+                KeyChord("l", [.command, .shift]),
+                KeyChord("c", [.command, .option]), KeyChord("v", [.command, .option]),
+                KeyChord("backspace"), KeyChord("backspace", .shift),
+                KeyChord("e", .command),
+            ]
+            if keymap.activePreset != .custom && menuOwned.contains(chord) {
                 return event
             }
             // Only intercept Cmd+M when Premiere preset explicitly maps Export to Cmd+M.
@@ -2282,7 +2635,18 @@ struct PlayerScreen: View {
         case .markIn: trimStartAtPlayhead()
         case .markOut: trimEndAtPlayhead()
         case .split: splitAtPlayhead()
-        case .rippleDelete: deleteSelectedClip()
+        case .deleteClip: deleteSelection(ripple: false)
+        case .rippleDelete: deleteSelection(ripple: true)
+        case .copy: copySelection()
+        case .cut: cutSelection()
+        case .paste: pasteAtPlayhead()
+        case .duplicate: duplicateSelection()
+        case .selectAll: selectAllClips()
+        case .deselectAll: deselectAllClips()
+        case .detachAudio: detachAudioFromSelected()
+        case .copyGrade: copyGradeFromSelected()
+        case .pasteGrade: pasteGradeToSelected()
+        case .closeGaps: closeGapsOnSelectedTrack()
         case .groupClips:
             statusMessage = "Compound clip grouping arrives in Phase 9.2"
         case .ungroupClips:
@@ -2290,8 +2654,9 @@ struct PlayerScreen: View {
         case .undo: undoEdit()
         case .redo: redoEdit()
         case .addMarker: addMarkerAtPlayhead()
-        case .zoomIn: timelineZoom = min(12, timelineZoom * 1.5)
-        case .zoomOut: timelineZoom = max(1, timelineZoom / 1.5)
+        case .zoomIn: timelineZoom = min(20, timelineZoom * 1.4)
+        case .zoomOut: timelineZoom = max(1, timelineZoom / 1.4)
+        case .zoomToFit: zoomTimelineToFit()
         case .muteToggle:
             engine.isMuted.toggle()
             scheduleAutosave()
@@ -2329,12 +2694,20 @@ struct PlayerScreen: View {
     func beginExport(sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil) {
         guard let first = videoClips.first, !exporter.isExporting else { return }
         exportNotice = nil
-        let clips = videoClips.compactMap { clip -> TimelineClip? in
-            guard let path = clip.path else { return nil }
+        let hiddenSlots = Set((timeline?.tracks ?? []).filter(\.hidden).map(\.slot))
+        let clips = (timeline?.clips ?? []).compactMap { clip -> TimelineClip? in
+            guard clip.kind == "media", let path = clip.path, !hiddenSlots.contains(clip.track) else { return nil }
+            let trackIndex: Int
+            switch clip.track {
+            case .video: trackIndex = 0
+            case .overlay(let i): trackIndex = Int(i) + 1
+            default: return nil
+            }
             return TimelineClip(
                 id: clip.id, url: URL(fileURLWithPath: path),
                 start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed
+                speed: clip.speed, trackIndex: trackIndex,
+                fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
             )
         }
         guard !clips.isEmpty else { return }
@@ -2375,7 +2748,9 @@ struct PlayerScreen: View {
                 return TimelineClip(
                     id: clip.id, url: clip.url, start: s - lower,
                     inpoint: clip.inpoint + (s - clip.start) * clip.speed,
-                    duration: e - s, speed: clip.speed
+                    duration: e - s, speed: clip.speed,
+                    trackIndex: clip.trackIndex,
+                    fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
                 )
             }
         }
@@ -2416,9 +2791,9 @@ struct PlayerScreen: View {
                 let index: Int
                 switch clip.track {
                 case .video: role = .camera; index = 0
+                case .overlay(let i): role = .camera; index = Int(i) + 1
                 case .audio(let i): role = .audio; index = Int(i)
                 case .narration: role = .narration; index = 0
-                default: return nil
                 }
                 var start = clip.start
                 var duration = clip.duration
@@ -2436,7 +2811,8 @@ struct PlayerScreen: View {
                     id: clip.id, role: role, trackIndex: index,
                     url: URL(fileURLWithPath: path), start: start,
                     inpoint: inpoint, duration: duration,
-                    speed: clip.speed, volume: effectiveVolume(for: clip)
+                    speed: clip.speed, volume: effectiveVolume(for: clip),
+                    fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut
                 )
             }
         }
@@ -2455,6 +2831,46 @@ struct PlayerScreen: View {
             ),
             batchSizeIds: batch
         )
+    }
+
+    func handleMenuCommand(_ note: Notification) {
+        switch note.name {
+        case .nuruNewProject: newProject()
+        case .nuruOpenProject: openProject()
+        case .nuruSaveProject: saveProject()
+        case .nuruSaveProjectAs: saveProjectAs()
+        case .nuruOpenFile: if let url = note.object as? URL { openURLs([url]) }
+        case .nuruImportMedia: chooseFile()
+        case .nuruExport:
+            guard !videoClips.isEmpty else { return }
+            exporter.clear()
+            showExportSheet = true
+        case .nuruUndo: undoEdit()
+        case .nuruRedo: redoEdit()
+        case .nuruCut: cutSelection()
+        case .nuruCopy: copySelection()
+        case .nuruPaste: pasteAtPlayhead()
+        case .nuruDuplicate: duplicateSelection()
+        case .nuruSelectAll: selectAllClips()
+        case .nuruDeselectAll: deselectAllClips()
+        case .nuruDeleteSelected: deleteSelection(ripple: false)
+        case .nuruRippleDelete: deleteSelection(ripple: true)
+        case .nuruSplit: splitAtPlayhead()
+        case .nuruDetachAudio: detachAudioFromSelected()
+        case .nuruCopyGrade: copyGradeFromSelected()
+        case .nuruPasteGrade: pasteGradeToSelected()
+        case .nuruCloseGaps: closeGapsOnSelectedTrack()
+        case .nuruZoomIn: timelineZoom = min(20, timelineZoom * 1.4)
+        case .nuruZoomOut: timelineZoom = max(1, timelineZoom / 1.4)
+        case .nuruZoomToFit: zoomTimelineToFit()
+        case .nuruAddVideoTrack: addVideoTrack()
+        case .nuruAddAudioTrack: addAudioTrack()
+        case .nuruShowShortcuts: showShortcutsSheet = true
+        case .nuruSetTheme: if let id = note.object as? NuruThemeID { setTheme(id) }
+        case .nuruSetWorkspace: if let preset = note.object as? NuruWorkspacePreset { applyWorkspace(preset) }
+        case .nuruSetMode: if let mode = note.object as? NuruExperienceMode { applyExperienceMode(mode) }
+        default: break
+        }
     }
 
     func chooseFile() {

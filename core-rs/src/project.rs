@@ -13,10 +13,15 @@ use crate::titles::TitleSpec;
 use serde::{Deserialize, Serialize};
 
 pub const FILE_VERSION: u32 = 1;
-pub const MAX_AUDIO_TRACKS: usize = 4;
-pub const MAX_OVERLAYS: usize = 2;
+pub const MAX_AUDIO_TRACKS: usize = 8;
+pub const MAX_OVERLAYS: usize = 5;
 /// Smallest clip length an edit may leave behind (one frame at 120 fps).
 pub const MIN_LEN: f64 = 1.0 / 120.0;
+const DEFAULT_VISIBLE_TRACKS: u8 = 2;
+
+fn default_visible_tracks() -> u8 {
+    DEFAULT_VISIBLE_TRACKS
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum TrackRef {
@@ -35,6 +40,23 @@ impl TrackRef {
             TrackRef::Narration => "Narration".into(),
             TrackRef::Overlay(i) => format!("Overlay {}", i + 1),
         }
+    }
+
+    pub fn short_label(self) -> String {
+        match self {
+            TrackRef::Video => "V1".into(),
+            TrackRef::Overlay(i) => format!("V{}", i + 2),
+            TrackRef::Audio(i) => format!("A{}", i + 1),
+            TrackRef::Narration => "N".into(),
+        }
+    }
+
+    pub fn is_video(self) -> bool {
+        matches!(self, TrackRef::Video | TrackRef::Overlay(_))
+    }
+
+    pub fn is_audio(self) -> bool {
+        matches!(self, TrackRef::Audio(_) | TrackRef::Narration)
     }
 }
 
@@ -180,6 +202,14 @@ pub struct Track {
     pub volume: f64,
     #[serde(default)]
     pub muted: bool,
+    #[serde(default)]
+    pub hidden: bool,
+    #[serde(default)]
+    pub solo: bool,
+    #[serde(default)]
+    pub locked: bool,
+    #[serde(default)]
+    pub gain_db: f64,
 }
 
 impl Track {
@@ -189,7 +219,20 @@ impl Track {
             clips: Vec::new(),
             volume: 1.0,
             muted: false,
+            hidden: false,
+            solo: false,
+            locked: false,
+            gain_db: 0.0,
         }
+    }
+
+    pub fn effective_gain(&self) -> f64 {
+        let db = if self.gain_db.is_finite() {
+            self.gain_db.clamp(-48.0, 24.0)
+        } else {
+            0.0
+        };
+        (self.volume * 10f64.powf(db / 20.0)).clamp(0.0, 4.0)
     }
 
     pub fn sort(&mut self) {
@@ -290,6 +333,10 @@ pub struct Project {
     pub narration: Track,
     #[serde(default = "overlays")]
     pub overlay: Vec<Track>,
+    #[serde(default = "default_visible_tracks")]
+    pub visible_video_tracks: u8,
+    #[serde(default = "default_visible_tracks")]
+    pub visible_audio_tracks: u8,
     #[serde(default)]
     pub captions: Vec<Caption>,
     #[serde(default)]
@@ -321,6 +368,8 @@ impl Default for Project {
                 .collect(),
             narration: Track::new("Narration"),
             overlay: overlays(),
+            visible_video_tracks: DEFAULT_VISIBLE_TRACKS,
+            visible_audio_tracks: DEFAULT_VISIBLE_TRACKS,
             captions: Vec::new(),
             caption_style: CaptionStyle::default(),
             next_id: 1,
@@ -399,6 +448,29 @@ impl Project {
     pub fn load(path: &std::path::Path) -> Result<Project, String> {
         let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         let mut p: Project = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        while p.audio.len() < MAX_AUDIO_TRACKS {
+            let i = p.audio.len();
+            p.audio.push(Track::new(&format!("Audio {}", i + 1)));
+        }
+        while p.overlay.len() < MAX_OVERLAYS {
+            let i = p.overlay.len();
+            p.overlay.push(Track::new(&format!("Overlay {}", i + 1)));
+        }
+        let max_v = (1 + MAX_OVERLAYS) as u8;
+        let max_a = MAX_AUDIO_TRACKS as u8;
+        p.visible_video_tracks = p.visible_video_tracks.clamp(1, max_v);
+        p.visible_audio_tracks = p.visible_audio_tracks.clamp(1, max_a);
+        // Ensure tracks with existing clips are always visible when loading older projects.
+        for (i, tr) in p.overlay.iter().enumerate() {
+            if !tr.clips.is_empty() {
+                p.visible_video_tracks = p.visible_video_tracks.max((i + 2).min(max_v as usize) as u8);
+            }
+        }
+        for (i, tr) in p.audio.iter().enumerate() {
+            if !tr.clips.is_empty() {
+                p.visible_audio_tracks = p.visible_audio_tracks.max((i + 1).min(max_a as usize) as u8);
+            }
+        }
         crate::edit::whole_frames(&mut p);
         if p.file_version > FILE_VERSION {
             return Err(format!(

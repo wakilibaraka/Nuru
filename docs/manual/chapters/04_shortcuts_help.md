@@ -32,6 +32,26 @@ Default: **DaVinci Resolve**. Switch from the `?` sheet or the right-rail gear m
 | Export | `⇧⌘E` / `⌘E` | `⌘E` | `⌘M` | `⌘E` |
 | Keyboard Shortcuts | `?` / `⌘?` | `?` / `⌘?` | `?` / `⌘?` | `?` / `⌘?` |
 
+## Universal macOS command shortcuts (Slice 8.5)
+
+Inherited across all 5 presets and routed natively to text inputs when typing in
+Rename, Titles, Search, or Local AI fields:
+
+| Keys | Action |
+|---|---|
+| `⌘C` / `⌘X` / `⌘V` | Copy / Cut / Paste selected clip(s) at playhead |
+| `⌘D` | Duplicate selected clip(s) |
+| `⌘A` / `⇧⌘A` | Select All / Deselect All clips |
+| `⌘Z` / `⇧⌘Z` (`⌘Y`) | Undo / Redo |
+| `⌘N` / `⌘O` / `⌘I` / `⌘E` | New Project / Open Project / Import Media / Export |
+| `⌘S` / `⇧⌘S` | Save / Save As (`.pfilm`) |
+| `⌘=` (`⌘+`) / `⌘-` / `⌘0` | Zoom Timeline In / Out / Fit |
+| `⌥⌘C` / `⌥⌘V` | Copy Grade / Paste Grade onto selected clip(s) |
+| `⇧⌘L` | Detach Audio from selected video clip onto `A1..A8` |
+| `⌃⌘G` | Close Gaps on selected track |
+| `⌫` / `⇧⌫` | Delete / Ripple Delete selected clip(s) |
+| `Esc` | Clear selection / exit Blade tool |
+
 **Custom** stores per-action overrides on top of your last chosen base preset.
 
 ## Additional mouse & menu actions

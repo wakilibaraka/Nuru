@@ -29,7 +29,7 @@ public final class ThumbnailCache: @unchecked Sendable {
     private var bytes = 0
     private let queue = DispatchQueue(label: "baraka.nuru.thumbnails", qos: .utility)
 
-    public init(capacity: Int = 24, maxPixelSize: Int = 160) {
+    public init(capacity: Int = 72, maxPixelSize: Int = 160) {
         self.capacity = max(1, capacity)
         self.maxPixelSize = max(16, maxPixelSize)
     }
@@ -114,6 +114,26 @@ public final class ThumbnailCache: @unchecked Sendable {
             let image = try? self.thumbnailSync(url: url, at: time)
             let result = image ?? self.cached(key)
             DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    /// Generate up to `count` evenly spaced filmstrip thumbnails reusing the bounded LRU cache.
+    public func filmstrip(
+        url: URL,
+        inpoint: Double,
+        duration: Double,
+        count: Int,
+        completion: @escaping @Sendable ([CGImage]) -> Void
+    ) {
+        let clampedCount = max(1, min(count, 6))
+        let times: [Double] = (0..<clampedCount).map { idx in
+            let frac = (Double(idx) + 0.5) / Double(clampedCount)
+            return max(0, inpoint + max(0, duration) * frac)
+        }
+        queue.async { [weak self] in
+            guard let self else { return }
+            let images = times.compactMap { try? self.thumbnailSync(url: url, at: $0) }
+            DispatchQueue.main.async { completion(images) }
         }
     }
 

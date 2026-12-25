@@ -337,76 +337,18 @@ private func runNativeWrite(
         }
     }
 
-    // Timeline composition: video plus audio where the source clips have it.
-    let composition = AVMutableComposition()
-    guard let videoTrack = composition.addMutableTrack(
-        withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid
-    ) else {
-        throw ExportError.setup("could not create a video track")
-    }
-    let audioTrack = composition.addMutableTrack(
-        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
-    )
+    // Timeline composition: fast single-track path or stacked multi-track V1/V2+ compositor.
     let timescale: CMTimeScale = 600
-    var end = 0.0
-    var sourceWidth = 0
-    var sourceHeight = 0
-    var sourceFPS = 0.0
-    var hasAudio = false
-    for clip in clips {
-        let asset = AVURLAsset(url: clip.url)
-        guard let sourceVideo = asset.tracks(withMediaType: .video).first else { continue }
-        let seconds = CMTimeGetSeconds(asset.duration)
-        let speed = max(clip.speed, 0.01)
-        let inpoint = max(0, min(clip.inpoint, seconds))
-        let length = min(clip.duration * speed, seconds - inpoint)
-        guard length > 1.0 / 240.0 else { continue }
-        let start = max(0, clip.start)
-        let at = CMTime(seconds: start, preferredTimescale: timescale)
-        let range = CMTimeRange(
-            start: CMTime(seconds: inpoint, preferredTimescale: timescale),
-            duration: CMTime(seconds: length, preferredTimescale: timescale)
-        )
-        try videoTrack.insertTimeRange(range, of: sourceVideo, at: at)
-        if abs(speed - 1.0) > 0.0001 {
-            videoTrack.scaleTimeRange(
-                CMTimeRange(start: at, duration: range.duration),
-                toDuration: CMTime(seconds: length / speed, preferredTimescale: timescale)
-            )
-        }
-        if let audioTrack, let sourceAudio = asset.tracks(withMediaType: .audio).first {
-            let audioRange = sourceAudio.timeRange
-            let audioStartSec = CMTimeGetSeconds(audioRange.start)
-            let audioDurSec = CMTimeGetSeconds(audioRange.duration)
-            let audioIn = audioStartSec + min(inpoint, max(audioDurSec - 0.02, 0))
-            let audioLen = min(length, audioStartSec + audioDurSec - audioIn)
-            if audioLen.isFinite, audioLen > 1.0 / 240.0 {
-                do {
-                    let aRange = CMTimeRange(
-                        start: CMTime(seconds: audioIn, preferredTimescale: timescale),
-                        duration: CMTime(seconds: audioLen, preferredTimescale: timescale)
-                    )
-                    try audioTrack.insertTimeRange(aRange, of: sourceAudio, at: at)
-                    if abs(speed - 1.0) > 0.0001 {
-                        audioTrack.scaleTimeRange(
-                            CMTimeRange(start: at, duration: aRange.duration),
-                            toDuration: CMTime(seconds: audioLen / speed, preferredTimescale: timescale)
-                        )
-                    }
-                    hasAudio = true
-                } catch {
-                    // Sound is optional: keep exporting picture if audio cannot be placed.
-                }
-            }
-        }
-        if sourceWidth == 0 {
-            let size = sourceVideo.naturalSize
-            sourceWidth = Int(size.width.rounded())
-            sourceHeight = Int(size.height.rounded())
-            sourceFPS = Double(sourceVideo.nominalFrameRate)
-        }
-        end = max(end, start + length / speed)
-    }
+    let useCompositor = clips.contains(where: \.needsCompositor)
+    let built = try VideoPlaybackEngine.buildVideoComposition(clips: clips, includeAudioTrack: true)
+    let composition = built.composition
+    let videoTrack = built.primaryVideoTrack
+    let audioTrack = composition.tracks(withMediaType: .audio).first
+    let end = built.duration
+    let sourceWidth = Int(built.naturalSize.width.rounded())
+    let sourceHeight = Int(built.naturalSize.height.rounded())
+    let sourceFPS = built.fps
+    var hasAudio = audioTrack.map { !$0.segments.isEmpty } ?? false
     guard sourceWidth > 0 else { throw ExportError.noVideo }
 
     let outSize = ExportGeometry.outputSize(
@@ -417,8 +359,8 @@ private func runNativeWrite(
     let outputHeight = request.targetHeight ?? outSize.height
     let fps = sourceFPS > 0 ? sourceFPS : 25.0
 
-    // Offline render of the live audio graph (camera + Audio 1–4 + narration,
-    // per-clip volume and pitch-preserved speed) when a mix was supplied.
+    // Offline render of the live audio graph (camera + Audio 1–8 + narration,
+    // per-clip volume, fades, and pitch-preserved speed) when a mix was supplied.
     var mixedAudioURL: URL?
     defer { if let mixedAudioURL { try? FileManager.default.removeItem(at: mixedAudioURL) } }
     if !request.settings.audioMix.isEmpty {
@@ -435,11 +377,24 @@ private func runNativeWrite(
 
     // Reader: 10-bit frames in, audio as LPCM.
     let reader = try AVAssetReader(asset: composition)
-    let videoOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: [
+    let readerSettings: [String: Any] = [
         kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange),
         kCVPixelBufferMetalCompatibilityKey as String: true,
-    ])
-    videoOutput.alwaysCopiesSampleData = false
+    ]
+    let videoOutput: AVAssetReaderOutput
+    if useCompositor, let videoComp = built.videoComposition {
+        let compOutput = AVAssetReaderVideoCompositionOutput(
+            videoTracks: composition.tracks(withMediaType: .video),
+            videoSettings: readerSettings
+        )
+        compOutput.videoComposition = videoComp
+        compOutput.alwaysCopiesSampleData = false
+        videoOutput = compOutput
+    } else {
+        let trackOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: readerSettings)
+        trackOutput.alwaysCopiesSampleData = false
+        videoOutput = trackOutput
+    }
     guard reader.canAdd(videoOutput) else {
         throw ExportError.setup("reader cannot add the video output")
     }

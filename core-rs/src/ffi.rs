@@ -134,10 +134,30 @@ pub struct ClipInfo {
     /// Saved mute and solo state.
     pub muted: bool,
     pub solo: bool,
+    pub fade_in: f64,
+    pub fade_out: f64,
+    pub sound_fade_in: f64,
+    pub sound_fade_out: f64,
+    pub transition: Option<String>,
     /// Per-clip look JSON saved in the .pfilm (empty = none).
     pub look_json: String,
     /// Present for Title clips; nil for media/images.
     pub title: Option<TitleInfo>,
+}
+
+/// Read-only state for one timeline track header (`V1`..`V6`, `A1`..`A8`, `N`).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct TrackInfo {
+    pub slot: TrackSlot,
+    pub label: String,
+    pub short_label: String,
+    /// "video" or "audio".
+    pub kind: String,
+    pub hidden: bool,
+    pub muted: bool,
+    pub solo: bool,
+    pub locked: bool,
+    pub gain_db: f64,
 }
 
 /// A read-only view of the timeline.
@@ -150,10 +170,58 @@ pub struct TimelineInfo {
     pub fps: f64,
     pub duration: f64,
     pub clips: Vec<ClipInfo>,
+    pub tracks: Vec<TrackInfo>,
+    pub visible_video_tracks: u32,
+    pub visible_audio_tracks: u32,
     pub can_undo: bool,
     pub can_redo: bool,
     pub undo_depth: u32,
     pub redo_depth: u32,
+}
+
+fn track_info(p: &Project, r: TrackRef) -> TrackInfo {
+    let tr = p.track(r);
+    TrackInfo {
+        slot: TrackSlot::from_ref(r),
+        label: r.label(),
+        short_label: r.short_label(),
+        kind: if r.is_video() { "video" } else { "audio" }.into(),
+        hidden: tr.hidden,
+        muted: tr.muted,
+        solo: tr.solo,
+        locked: tr.locked,
+        gain_db: tr.gain_db,
+    }
+}
+
+fn transition_name(kind: Option<crate::fx::TransitionKind>) -> Option<String> {
+    kind.map(|k| match k {
+        crate::fx::TransitionKind::Crossfade => "crossfade".into(),
+        crate::fx::TransitionKind::DipBlack => "dip_black".into(),
+        crate::fx::TransitionKind::SlideLeft => "slide_left".into(),
+        crate::fx::TransitionKind::SlideUp => "slide_up".into(),
+        crate::fx::TransitionKind::Push => "push".into(),
+        crate::fx::TransitionKind::Zoom => "zoom".into(),
+    })
+}
+
+fn parse_transition_name(s: &str) -> Result<crate::fx::TransitionKind, NuruError> {
+    match s {
+        "crossfade" => Ok(crate::fx::TransitionKind::Crossfade),
+        "dip_black" => Ok(crate::fx::TransitionKind::DipBlack),
+        "slide_left" => Ok(crate::fx::TransitionKind::SlideLeft),
+        "slide_up" => Ok(crate::fx::TransitionKind::SlideUp),
+        "push" => Ok(crate::fx::TransitionKind::Push),
+        "zoom" => Ok(crate::fx::TransitionKind::Zoom),
+        other => Err(err(format!("unknown transition '{other}'"))),
+    }
+}
+
+fn ensure_unlocked(p: &Project, track: TrackRef) -> Result<(), NuruError> {
+    if p.track(track).locked {
+        return Err(err(format!("{} is locked", track.short_label())));
+    }
+    Ok(())
 }
 
 fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
@@ -222,6 +290,11 @@ fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         has_audio,
         muted: c.muted,
         solo: c.solo,
+        fade_in: c.fx.fade_in,
+        fade_out: c.fx.fade_out,
+        sound_fade_in: c.fx.sound_fade_in,
+        sound_fade_out: c.fx.sound_fade_out,
+        transition: transition_name(c.fx.transition),
         look_json: c.look_json.clone(),
         title,
     }
@@ -372,6 +445,7 @@ impl ProjectHandle {
         }
         self.mutate(|p| {
             let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
             let speed = c.speed();
             let new_in = c.inpoint + (new_start - c.start) * speed;
             if new_in < -1e-6 {
@@ -403,6 +477,7 @@ impl ProjectHandle {
         }
         self.mutate(|p| {
             let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
             if at <= c.start + MIN_LEN || at >= c.end() - MIN_LEN {
                 return Err(err("the split point must be inside the clip"));
             }
@@ -450,7 +525,9 @@ impl ProjectHandle {
         let inner = self.lock();
         let p = &inner.project;
         let mut clips = Vec::new();
+        let mut tracks = Vec::new();
         for t in Project::all_tracks() {
+            tracks.push(track_info(p, t));
             for c in &p.track(t).clips {
                 clips.push(clip_info(t, c));
             }
@@ -463,6 +540,9 @@ impl ProjectHandle {
             fps: p.canvas.fps(),
             duration: p.duration(),
             clips,
+            tracks,
+            visible_video_tracks: p.visible_video_tracks as u32,
+            visible_audio_tracks: p.visible_audio_tracks as u32,
             can_undo: inner.history.can_undo(),
             can_redo: inner.history.can_redo(),
             undo_depth: inner.history.undo_depth() as u32,
@@ -495,7 +575,8 @@ impl ProjectHandle {
     /// Ripple-delete a clip: remove it and close the gap for later material.
     pub fn delete_clip(&self, id: u64) -> Result<(), NuruError> {
         self.mutate(|p| {
-            let (_, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
             let (start, end) = (c.start, c.end());
             edit::delete_range(p, start, end, Scope::All);
             Ok(())
@@ -507,6 +588,7 @@ impl ProjectHandle {
     pub fn remove_clip_only(&self, id: u64) -> Result<(), NuruError> {
         self.mutate(|p| {
             let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
             let (start, end) = (c.start, c.end());
             edit::delete_range(p, start, end, Scope::One(track));
             Ok(())
@@ -659,11 +741,241 @@ impl ProjectHandle {
     /// gap when the target is taken. One undo step.
     pub fn move_clip_to(&self, id: u64, at: f64) -> Result<ClipInfo, NuruError> {
         self.mutate(|p| {
+            let (track, _) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
             edit::relocate_clip(p, id, at).map_err(err)?;
             let (track, c) = p
                 .find(id)
                 .ok_or_else(|| err(format!("no clip with id {id}")))?;
             Ok(clip_info(track, c))
+        })
+    }
+
+    /// Move a clip across tracks and/or time with cross-track edge snapping. One undo step.
+    pub fn move_clip_to_track(
+        &self,
+        id: u64,
+        track: TrackSlot,
+        at: f64,
+    ) -> Result<ClipInfo, NuruError> {
+        let target = track.to_ref()?;
+        self.mutate(|p| {
+            edit::relocate_clip_to_track(p, id, target, at).map_err(err)?;
+            let (t, c) = p
+                .find(id)
+                .ok_or_else(|| err(format!("no clip with id {id}")))?;
+            Ok(clip_info(t, c))
+        })
+    }
+
+    /// Copy multiple clips to the project clipboard preserving relative timing.
+    pub fn copy_clips(&self, ids: Vec<u64>) -> Result<u32, NuruError> {
+        let mut inner = self.lock();
+        let cb = edit::copy_clips(&inner.project, &ids);
+        if cb.is_empty() {
+            return Err(err("select at least one clip to copy"));
+        }
+        let count = cb.items.len() as u32;
+        inner.clipboard = Some(cb);
+        Ok(count)
+    }
+
+    /// Cut multiple clips to the clipboard and remove them (one undo step).
+    pub fn cut_clips(&self, ids: Vec<u64>, ripple: bool) -> Result<u32, NuruError> {
+        let cb = self.mutate(|p| {
+            let removed = edit::delete_clips(p, &ids, ripple);
+            if removed.is_empty() {
+                return Err(err("no unlocked selected clips to cut"));
+            }
+            Ok(removed)
+        })?;
+        let count = cb.items.len() as u32;
+        self.lock().clipboard = Some(cb);
+        Ok(count)
+    }
+
+    /// Delete multiple clips (one undo step). Skips clips on locked tracks.
+    pub fn delete_clips(&self, ids: Vec<u64>, ripple: bool) -> Result<u32, NuruError> {
+        self.mutate(|p| {
+            let removed = edit::delete_clips(p, &ids, ripple);
+            if removed.is_empty() {
+                return Err(err("no unlocked selected clips to delete"));
+            }
+            Ok(removed.items.len() as u32)
+        })
+    }
+
+    /// Duplicate selected clips right after the selection's rightmost end (one undo step).
+    pub fn duplicate_clips(&self, ids: Vec<u64>) -> Result<Vec<u64>, NuruError> {
+        self.mutate(|p| {
+            let created = edit::duplicate_clips(p, &ids);
+            if created.is_empty() {
+                return Err(err("select at least one clip to duplicate"));
+            }
+            Ok(created)
+        })
+    }
+
+    /// Paste all clips currently in the project clipboard at `at` (one undo step).
+    pub fn paste_clips(&self, at: f64) -> Result<Vec<u64>, NuruError> {
+        if !at.is_finite() || at < 0.0 {
+            return Err(err("that isn't a start time"));
+        }
+        let cb = self
+            .lock()
+            .clipboard
+            .clone()
+            .ok_or_else(|| err("nothing to paste — copy a clip first"))?;
+        self.mutate(|p| {
+            let ids = edit::paste_at(p, &cb, at, true);
+            if ids.is_empty() {
+                return Err(err("nothing pasted (target tracks may be locked)"));
+            }
+            Ok(ids)
+        })
+    }
+
+    /// Detach a video clip's embedded audio onto the first free unlocked audio track.
+    pub fn detach_audio(&self, id: u64) -> Result<u64, NuruError> {
+        self.mutate(|p| edit::detach_audio(p, id).map_err(err))
+    }
+
+    /// Close empty gaps on one track (one undo step).
+    pub fn close_gaps(&self, track: TrackSlot) -> Result<u32, NuruError> {
+        let tr = track.to_ref()?;
+        self.mutate(|p| edit::close_gaps_on_track(p, tr).map(|n| n as u32).map_err(err))
+    }
+
+    /// Set picture fade-in / fade-out durations (seconds) on one clip.
+    pub fn set_clip_fades(
+        &self,
+        id: u64,
+        fade_in: f64,
+        fade_out: f64,
+    ) -> Result<ClipInfo, NuruError> {
+        if !fade_in.is_finite() || !fade_out.is_finite() {
+            return Err(err("fade durations must be finite"));
+        }
+        self.mutate(|p| {
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
+            let max_fade = c.duration.max(0.0);
+            let (track, c) = p.find_mut(id).expect("clip was found above");
+            c.fx.fade_in = fade_in.clamp(0.0, max_fade);
+            c.fx.fade_out = fade_out.clamp(0.0, max_fade);
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Set audio fade-in / fade-out durations (seconds) on one clip.
+    pub fn set_clip_sound_fades(
+        &self,
+        id: u64,
+        fade_in: f64,
+        fade_out: f64,
+    ) -> Result<ClipInfo, NuruError> {
+        if !fade_in.is_finite() || !fade_out.is_finite() {
+            return Err(err("fade durations must be finite"));
+        }
+        self.mutate(|p| {
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
+            let max_fade = c.duration.max(0.0);
+            let (track, c) = p.find_mut(id).expect("clip was found above");
+            c.fx.sound_fade_in = fade_in.clamp(0.0, max_fade);
+            c.fx.sound_fade_out = fade_out.clamp(0.0, max_fade);
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Set or clear a boundary transition entering `id` on the Video track.
+    pub fn set_clip_transition(
+        &self,
+        id: u64,
+        kind: Option<String>,
+        seconds: f64,
+    ) -> Result<ClipInfo, NuruError> {
+        if !seconds.is_finite() {
+            return Err(err("transition duration must be finite"));
+        }
+        let parsed = match kind.as_deref() {
+            Some(name) if !name.is_empty() => Some(parse_transition_name(name)?),
+            _ => None,
+        };
+        self.mutate(|p| {
+            let (track, _) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
+            if track == TrackRef::Video {
+                let i = p.video.clips.iter().position(|c| c.id == id).unwrap_or(0);
+                if i > 0 && (p.video.clips[i - 1].end() - p.video.clips[i].start) >= -0.05 {
+                    let _ = edit::set_transition(p, id, parsed, seconds);
+                } else {
+                    p.video.clips[i].fx.transition = parsed;
+                }
+            } else if let Some((_, c)) = p.find_mut(id) {
+                c.fx.transition = parsed;
+            }
+            let (t, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            Ok(clip_info(t, c))
+        })
+    }
+
+    /// Update per-track controls (hidden, muted, solo, locked, gain_db). One undo step.
+    pub fn set_track_state(
+        &self,
+        track: TrackSlot,
+        hidden: Option<bool>,
+        muted: Option<bool>,
+        solo: Option<bool>,
+        locked: Option<bool>,
+        gain_db: Option<f64>,
+    ) -> Result<TrackInfo, NuruError> {
+        let tr = track.to_ref()?;
+        self.mutate(|p| {
+            let target = p.track_mut(tr);
+            if let Some(v) = hidden {
+                target.hidden = v;
+            }
+            if let Some(v) = muted {
+                target.muted = v;
+            }
+            if let Some(v) = solo {
+                target.solo = v;
+            }
+            if let Some(v) = locked {
+                target.locked = v;
+            }
+            if let Some(db) = gain_db {
+                if !db.is_finite() {
+                    return Err(err("gain_db must be finite"));
+                }
+                target.gain_db = db.clamp(-48.0, 24.0);
+            }
+            Ok(track_info(p, tr))
+        })
+    }
+
+    /// Reveal one additional video stacking lane (up to `1 + MAX_OVERLAYS`).
+    pub fn add_video_track(&self) -> Result<u32, NuruError> {
+        let max_v = (1 + MAX_OVERLAYS) as u8;
+        self.mutate(|p| {
+            if p.visible_video_tracks >= max_v {
+                return Err(err(format!("maximum of {max_v} video tracks reached")));
+            }
+            p.visible_video_tracks += 1;
+            Ok(p.visible_video_tracks as u32)
+        })
+    }
+
+    /// Reveal one additional audio stacking lane (up to `MAX_AUDIO_TRACKS`).
+    pub fn add_audio_track(&self) -> Result<u32, NuruError> {
+        let max_a = MAX_AUDIO_TRACKS as u8;
+        self.mutate(|p| {
+            if p.visible_audio_tracks >= max_a {
+                return Err(err(format!("maximum of {max_a} audio tracks reached")));
+            }
+            p.visible_audio_tracks += 1;
+            Ok(p.visible_audio_tracks as u32)
         })
     }
 

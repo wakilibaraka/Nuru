@@ -27,11 +27,14 @@ public struct AudioMixClip: Equatable, Sendable {
     public var duration: Double
     public var speed: Double
     public var volume: Double
+    public var fadeIn: Double
+    public var fadeOut: Double
 
     public init(
         id: UInt64, role: Role, trackIndex: Int = 0, url: URL,
         start: Double, inpoint: Double, duration: Double,
-        speed: Double = 1.0, volume: Double = 1.0
+        speed: Double = 1.0, volume: Double = 1.0,
+        fadeIn: Double = 0.0, fadeOut: Double = 0.0
     ) {
         self.id = id
         self.role = role
@@ -42,9 +45,25 @@ public struct AudioMixClip: Equatable, Sendable {
         self.duration = duration
         self.speed = max(speed, 0.1)
         self.volume = volume
+        self.fadeIn = max(0, fadeIn)
+        self.fadeOut = max(0, fadeOut)
     }
 
     public var end: Double { start + duration }
+
+    /// Linear fade multiplier (`0.0...1.0`) at `localTime` seconds inside the clip.
+    public func fadeMultiplier(at localTime: Double) -> Float {
+        guard duration > 0 else { return 1.0 }
+        var gain: Float = 1.0
+        if fadeIn > 0.0005 && localTime < fadeIn {
+            gain *= Float(max(0, min(1, localTime / fadeIn)))
+        }
+        let rem = duration - localTime
+        if fadeOut > 0.0005 && rem < fadeOut {
+            gain *= Float(max(0, min(1, rem / fadeOut)))
+        }
+        return max(0, min(1, gain))
+    }
 }
 
 /// The mix graph. Voices are created per clip and removed on stop, so each
@@ -425,8 +444,10 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
                         let end = min(totalFrames, dest + count)
                         var i = 0
                         while dest + i < end {
-                            left[dest + i] += l[i] * Float(volume)
-                            right[dest + i] += r[i] * Float(volume)
+                            let localTime = Double(produced + i) / sampleRate
+                            let gain = Float(volume) * clip.fadeMultiplier(at: localTime)
+                            left[dest + i] += l[i] * gain
+                            right[dest + i] += r[i] * gain
                             i += 1
                         }
                     }

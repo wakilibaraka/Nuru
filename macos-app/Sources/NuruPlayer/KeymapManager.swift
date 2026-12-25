@@ -50,7 +50,18 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
     case markIn
     case markOut
     case split
+    case deleteClip
     case rippleDelete
+    case copy
+    case cut
+    case paste
+    case duplicate
+    case selectAll
+    case deselectAll
+    case detachAudio
+    case copyGrade
+    case pasteGrade
+    case closeGaps
     case groupClips
     case ungroupClips
     case undo
@@ -58,6 +69,7 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
     case addMarker
     case zoomIn
     case zoomOut
+    case zoomToFit
     case muteToggle
     case toggleBypass
     case toggleDesqueeze
@@ -82,7 +94,18 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .markIn: return "Mark In"
         case .markOut: return "Mark Out"
         case .split: return "Split / Blade at Playhead"
+        case .deleteClip: return "Delete Selected"
         case .rippleDelete: return "Ripple Delete"
+        case .copy: return "Copy"
+        case .cut: return "Cut"
+        case .paste: return "Paste"
+        case .duplicate: return "Duplicate"
+        case .selectAll: return "Select All"
+        case .deselectAll: return "Deselect All"
+        case .detachAudio: return "Detach Audio"
+        case .copyGrade: return "Copy Grade"
+        case .pasteGrade: return "Paste Grade"
+        case .closeGaps: return "Close Gaps"
         case .groupClips: return "Group Clips"
         case .ungroupClips: return "Ungroup Clips"
         case .undo: return "Undo"
@@ -90,6 +113,7 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .addMarker: return "Add Marker"
         case .zoomIn: return "Zoom Timeline In"
         case .zoomOut: return "Zoom Timeline Out"
+        case .zoomToFit: return "Zoom Timeline to Fit"
         case .muteToggle: return "Mute Toggle"
         case .toggleBypass: return "Color A/B Bypass"
         case .toggleDesqueeze: return "Desqueeze 1.6× Toggle"
@@ -104,9 +128,12 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .playPause, .shuttleReverse, .shuttleStop, .shuttleForward,
              .stepBack, .stepForward, .jumpBack5s, .jumpForward5s, .jumpStart, .jumpEnd:
             return "Transport"
-        case .markIn, .markOut, .split, .rippleDelete, .groupClips, .ungroupClips, .undo, .redo, .addMarker:
+        case .markIn, .markOut, .split, .deleteClip, .rippleDelete,
+             .copy, .cut, .paste, .duplicate, .selectAll, .deselectAll,
+             .detachAudio, .copyGrade, .pasteGrade, .closeGaps,
+             .groupClips, .ungroupClips, .undo, .redo, .addMarker:
             return "Editing"
-        case .zoomIn, .zoomOut, .muteToggle:
+        case .zoomIn, .zoomOut, .zoomToFit, .muteToggle:
             return "Timeline & Audio"
         case .toggleBypass, .toggleDesqueeze, .cycleGuides, .export, .showShortcuts:
             return "Color & Export"
@@ -179,7 +206,8 @@ public struct KeyChord: Codable, Hashable, Sendable {
 
         guard let raw = chars, !raw.isEmpty else { return nil }
         let lower = raw.lowercased()
-        // Normalize shifted punctuation so `?` and `+` match regardless of Shift flag.
+        // Normalize shifted punctuation so `?` and `+` match regardless of Shift flag,
+        // while keeping `=` distinct so both `⌘=` and `⌘+` resolve cleanly.
         if lower == "?" || (lower == "/" && mods.contains(.shift)) {
             mods.remove(.shift)
             return KeyChord("?", mods)
@@ -282,8 +310,21 @@ public final class KeymapManager: ObservableObject {
         .jumpEnd: KeyBinding(KeyChord("end")),
         .markIn: KeyBinding(KeyChord("i")),
         .markOut: KeyBinding(KeyChord("o")),
+        .copy: KeyBinding(KeyChord("c", .command)),
+        .cut: KeyBinding(KeyChord("x", .command)),
+        .paste: KeyBinding(KeyChord("v", .command)),
+        .duplicate: KeyBinding(KeyChord("d", .command)),
+        .selectAll: KeyBinding(KeyChord("a", .command)),
+        .deselectAll: KeyBinding(KeyChord("a", [.command, .shift])),
+        .detachAudio: KeyBinding(KeyChord("l", [.command, .shift])),
+        .copyGrade: KeyBinding(KeyChord("c", [.command, .option])),
+        .pasteGrade: KeyBinding(KeyChord("v", [.command, .option])),
+        .closeGaps: KeyBinding(KeyChord("g", [.command, .control])),
+        .deleteClip: KeyBinding(KeyChord("backspace")),
+        .rippleDelete: KeyBinding(KeyChord("backspace", .shift)),
         .undo: KeyBinding(KeyChord("z", .command)),
-        .redo: KeyBinding(KeyChord("z", [.command, .shift])),
+        .redo: KeyBinding(KeyChord("z", [.command, .shift]), alternates: [KeyChord("y", .command)]),
+        .zoomToFit: KeyBinding(KeyChord("0", .command), alternates: [KeyChord("z", .shift)]),
         .addMarker: KeyBinding(KeyChord("m")),
         .toggleBypass: KeyBinding(KeyChord("b", .option)),
         .toggleDesqueeze: KeyBinding(KeyChord("d")),
@@ -293,10 +334,9 @@ public final class KeymapManager: ObservableObject {
 
     public static let davinciResolveTable: [KeyAction: KeyBinding] = sharedBase.merging([
         .split: KeyBinding(KeyChord("b", .command), alternates: [KeyChord("b")]),
-        .rippleDelete: KeyBinding(KeyChord("backspace"), alternates: [KeyChord("backspace", .shift)]),
         .groupClips: KeyBinding(KeyChord("g", [.option, .command]), alternates: [KeyChord("g")]),
         .ungroupClips: KeyBinding(KeyChord("u", [.option, .command])),
-        .zoomIn: KeyBinding(KeyChord("+", .command)),
+        .zoomIn: KeyBinding(KeyChord("=", .command), alternates: [KeyChord("+", .command)]),
         .zoomOut: KeyBinding(KeyChord("-", .command)),
         .muteToggle: KeyBinding(KeyChord("m", .shift)),
         .export: KeyBinding(KeyChord("e", [.command, .shift]), alternates: [KeyChord("e", .command)]),
@@ -304,10 +344,10 @@ public final class KeymapManager: ObservableObject {
 
     public static let finalCutProTable: [KeyAction: KeyBinding] = sharedBase.merging([
         .split: KeyBinding(KeyChord("b", .command), alternates: [KeyChord("b")]),
-        .rippleDelete: KeyBinding(KeyChord("backspace")),
         .groupClips: KeyBinding(KeyChord("g", .option)),
         .ungroupClips: KeyBinding(KeyChord("g", [.command, .shift])),
-        .zoomIn: KeyBinding(KeyChord("+", .command)),
+        .cycleGuides: KeyBinding(KeyChord("g", [.option, .shift])),
+        .zoomIn: KeyBinding(KeyChord("=", .command), alternates: [KeyChord("+", .command)]),
         .zoomOut: KeyBinding(KeyChord("-", .command)),
         .muteToggle: KeyBinding(KeyChord("v")),
         .export: KeyBinding(KeyChord("e", .command)),
@@ -315,21 +355,19 @@ public final class KeymapManager: ObservableObject {
 
     public static let premiereProTable: [KeyAction: KeyBinding] = sharedBase.merging([
         .split: KeyBinding(KeyChord("k", .command), alternates: [KeyChord("c")]),
-        .rippleDelete: KeyBinding(KeyChord("backspace", .shift), alternates: [KeyChord("backspace")]),
         .groupClips: KeyBinding(KeyChord("g", .command)),
         .ungroupClips: KeyBinding(KeyChord("g", [.command, .shift])),
-        .zoomIn: KeyBinding(KeyChord("+")),
-        .zoomOut: KeyBinding(KeyChord("-")),
+        .zoomIn: KeyBinding(KeyChord("+"), alternates: [KeyChord("="), KeyChord("=", .command), KeyChord("+", .command)]),
+        .zoomOut: KeyBinding(KeyChord("-"), alternates: [KeyChord("-", .command)]),
         .muteToggle: KeyBinding(KeyChord("m", .shift)),
         .export: KeyBinding(KeyChord("m", .command)),
     ]) { _, new in new }
 
     public static let capCutTable: [KeyAction: KeyBinding] = sharedBase.merging([
         .split: KeyBinding(KeyChord("b", .command)),
-        .rippleDelete: KeyBinding(KeyChord("backspace")),
         .groupClips: KeyBinding(KeyChord("g", .command)),
         .ungroupClips: KeyBinding(KeyChord("g", [.command, .shift])),
-        .zoomIn: KeyBinding(KeyChord("+", .command)),
+        .zoomIn: KeyBinding(KeyChord("=", .command), alternates: [KeyChord("+", .command)]),
         .zoomOut: KeyBinding(KeyChord("-", .command)),
         .muteToggle: KeyBinding(KeyChord("m", .shift)),
         .export: KeyBinding(KeyChord("e", .command)),

@@ -12,10 +12,107 @@ extension Notification.Name {
     static let nuruSaveProject = Notification.Name("NuruSaveProject")
     static let nuruSaveProjectAs = Notification.Name("NuruSaveProjectAs")
     static let nuruOpenFile = Notification.Name("NuruOpenFile")
+    static let nuruImportMedia = Notification.Name("NuruImportMedia")
+    static let nuruExport = Notification.Name("NuruExport")
+    static let nuruUndo = Notification.Name("NuruUndo")
+    static let nuruRedo = Notification.Name("NuruRedo")
+    static let nuruCut = Notification.Name("NuruCut")
+    static let nuruCopy = Notification.Name("NuruCopy")
+    static let nuruPaste = Notification.Name("NuruPaste")
+    static let nuruDuplicate = Notification.Name("NuruDuplicate")
+    static let nuruSelectAll = Notification.Name("NuruSelectAll")
+    static let nuruDeselectAll = Notification.Name("NuruDeselectAll")
+    static let nuruDeleteSelected = Notification.Name("NuruDeleteSelected")
+    static let nuruRippleDelete = Notification.Name("NuruRippleDelete")
+    static let nuruSplit = Notification.Name("NuruSplit")
+    static let nuruDetachAudio = Notification.Name("NuruDetachAudio")
+    static let nuruCopyGrade = Notification.Name("NuruCopyGrade")
+    static let nuruPasteGrade = Notification.Name("NuruPasteGrade")
+    static let nuruCloseGaps = Notification.Name("NuruCloseGaps")
+    static let nuruZoomIn = Notification.Name("NuruZoomIn")
+    static let nuruZoomOut = Notification.Name("NuruZoomOut")
+    static let nuruZoomToFit = Notification.Name("NuruZoomToFit")
+    static let nuruAddVideoTrack = Notification.Name("NuruAddVideoTrack")
+    static let nuruAddAudioTrack = Notification.Name("NuruAddAudioTrack")
     static let nuruShowShortcuts = Notification.Name("NuruShowShortcuts")
     static let nuruSetTheme = Notification.Name("NuruSetTheme")
     static let nuruSetWorkspace = Notification.Name("NuruSetWorkspace")
     static let nuruSetMode = Notification.Name("NuruSetMode")
+}
+
+/// Routes universal Edit shortcuts (`⌘C`/`⌘X`/`⌘V`/`⌘A`/`⌘Z`/`⇧⌘Z`) to active
+/// text inputs natively when typing, and to Nuru's timeline otherwise.
+enum NuruTextResponderRouter {
+    @MainActor
+    static func isTextInputActive() -> Bool {
+        guard let window = NSApp.keyWindow else { return false }
+        if window.attachedSheet != nil { return true }
+        guard let responder = window.firstResponder else { return false }
+        return responder is NSTextView || responder is NSTextField
+    }
+
+    @MainActor
+    static func dispatch(selector: Selector, fallback: Notification.Name) {
+        if isTextInputActive() {
+            NSApp.sendAction(selector, to: nil, from: nil)
+        } else {
+            NotificationCenter.default.post(name: fallback, object: nil)
+        }
+    }
+}
+
+/// Consolidated notification receiver so PlayerScreen.body stays fast to type-check.
+struct EditCommandReceivers: ViewModifier {
+    let onAction: (Notification) -> Void
+
+    private static let names: [Notification.Name] = [
+        .nuruNewProject, .nuruOpenProject, .nuruSaveProject, .nuruSaveProjectAs,
+        .nuruOpenFile, .nuruImportMedia, .nuruExport,
+        .nuruUndo, .nuruRedo, .nuruCut, .nuruCopy, .nuruPaste, .nuruDuplicate,
+        .nuruSelectAll, .nuruDeselectAll, .nuruDeleteSelected, .nuruRippleDelete,
+        .nuruSplit, .nuruDetachAudio, .nuruCopyGrade, .nuruPasteGrade, .nuruCloseGaps,
+        .nuruZoomIn, .nuruZoomOut, .nuruZoomToFit,
+        .nuruAddVideoTrack, .nuruAddAudioTrack,
+        .nuruShowShortcuts, .nuruSetTheme, .nuruSetWorkspace, .nuruSetMode,
+    ]
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { }
+            .background(EditCommandObserverView(names: Self.names, onAction: onAction))
+    }
+}
+
+private struct EditCommandObserverView: NSViewRepresentable {
+    let names: [Notification.Name]
+    let onAction: (Notification) -> Void
+
+    final class Coordinator: NSObject {
+        var onAction: (Notification) -> Void
+        init(onAction: @escaping (Notification) -> Void) { self.onAction = onAction }
+        @objc func handle(_ note: Notification) {
+            onAction(note)
+        }
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(onAction: onAction) }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        let center = NotificationCenter.default
+        let coordinator = context.coordinator
+        for name in names {
+            center.addObserver(coordinator, selector: #selector(Coordinator.handle(_:)), name: name, object: nil)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.onAction = onAction
+    }
 }
 
 @main
@@ -61,7 +158,16 @@ struct NuruCommands: Commands {
             Button("Open Project…") {
                 NotificationCenter.default.post(name: .nuruOpenProject, object: nil)
             }
-            .keyboardShortcut("o", modifiers: [.command, .shift])
+            .keyboardShortcut("o", modifiers: [.command])
+            Button("Import Media…") {
+                NotificationCenter.default.post(name: .nuruImportMedia, object: nil)
+            }
+            .keyboardShortcut("i", modifiers: [.command])
+            Divider()
+            Button("Export…") {
+                NotificationCenter.default.post(name: .nuruExport, object: nil)
+            }
+            .keyboardShortcut("e", modifiers: [.command])
         }
         CommandGroup(replacing: .saveItem) {
             Button("Save") {
@@ -72,6 +178,95 @@ struct NuruCommands: Commands {
                 NotificationCenter.default.post(name: .nuruSaveProjectAs, object: nil)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .undoRedo) {
+            Button("Undo") {
+                NuruTextResponderRouter.dispatch(selector: Selector(("undo:")), fallback: .nuruUndo)
+            }
+            .keyboardShortcut("z", modifiers: [.command])
+            Button("Redo") {
+                NuruTextResponderRouter.dispatch(selector: Selector(("redo:")), fallback: .nuruRedo)
+            }
+            .keyboardShortcut("z", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .pasteboard) {
+            Button("Cut") {
+                NuruTextResponderRouter.dispatch(selector: #selector(NSText.cut(_:)), fallback: .nuruCut)
+            }
+            .keyboardShortcut("x", modifiers: [.command])
+            Button("Copy") {
+                NuruTextResponderRouter.dispatch(selector: #selector(NSText.copy(_:)), fallback: .nuruCopy)
+            }
+            .keyboardShortcut("c", modifiers: [.command])
+            Button("Paste") {
+                NuruTextResponderRouter.dispatch(selector: #selector(NSText.paste(_:)), fallback: .nuruPaste)
+            }
+            .keyboardShortcut("v", modifiers: [.command])
+            Button("Duplicate") {
+                NotificationCenter.default.post(name: .nuruDuplicate, object: nil)
+            }
+            .keyboardShortcut("d", modifiers: [.command])
+            Button("Delete") {
+                NuruTextResponderRouter.dispatch(selector: #selector(NSText.delete(_:)), fallback: .nuruDeleteSelected)
+            }
+            .keyboardShortcut(.delete, modifiers: [])
+            Divider()
+            Button("Select All") {
+                NuruTextResponderRouter.dispatch(selector: #selector(NSText.selectAll(_:)), fallback: .nuruSelectAll)
+            }
+            .keyboardShortcut("a", modifiers: [.command])
+            Button("Deselect All") {
+                NotificationCenter.default.post(name: .nuruDeselectAll, object: nil)
+            }
+            .keyboardShortcut("a", modifiers: [.command, .shift])
+        }
+        CommandMenu("Clip") {
+            Button("Split at Playhead") {
+                NotificationCenter.default.post(name: .nuruSplit, object: nil)
+            }
+            Button("Detach Audio") {
+                NotificationCenter.default.post(name: .nuruDetachAudio, object: nil)
+            }
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+            Divider()
+            Button("Copy Grade") {
+                NotificationCenter.default.post(name: .nuruCopyGrade, object: nil)
+            }
+            .keyboardShortcut("c", modifiers: [.command, .option])
+            Button("Paste Grade") {
+                NotificationCenter.default.post(name: .nuruPasteGrade, object: nil)
+            }
+            .keyboardShortcut("v", modifiers: [.command, .option])
+            Divider()
+            Button("Ripple Delete") {
+                NotificationCenter.default.post(name: .nuruRippleDelete, object: nil)
+            }
+            .keyboardShortcut(.delete, modifiers: [.shift])
+            Button("Close Gaps") {
+                NotificationCenter.default.post(name: .nuruCloseGaps, object: nil)
+            }
+            Divider()
+            Button("Add Video Track") {
+                NotificationCenter.default.post(name: .nuruAddVideoTrack, object: nil)
+            }
+            Button("Add Audio Track") {
+                NotificationCenter.default.post(name: .nuruAddAudioTrack, object: nil)
+            }
+        }
+        CommandGroup(after: .toolbar) {
+            Button("Zoom Timeline In") {
+                NotificationCenter.default.post(name: .nuruZoomIn, object: nil)
+            }
+            .keyboardShortcut("=", modifiers: [.command])
+            Button("Zoom Timeline Out") {
+                NotificationCenter.default.post(name: .nuruZoomOut, object: nil)
+            }
+            .keyboardShortcut("-", modifiers: [.command])
+            Button("Zoom Timeline to Fit") {
+                NotificationCenter.default.post(name: .nuruZoomToFit, object: nil)
+            }
+            .keyboardShortcut("0", modifiers: [.command])
+            Divider()
         }
         CommandGroup(after: .sidebar) {
             Menu("Theme") {

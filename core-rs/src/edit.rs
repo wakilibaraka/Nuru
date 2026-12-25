@@ -360,17 +360,16 @@ pub fn add_clip(p: &mut Project, track: TrackRef, mut clip: Clip, at: f64) -> u6
             insert_gap(p, at, clip.duration);
         } else {
             // Labels, music and effects never push the film apart: use a
-            // free neighbouring track, else the first free spot after.
-            let siblings: Vec<TrackRef> = Project::all_tracks()
-                .into_iter()
-                .filter(|t| {
-                    matches!(
-                        (t, track),
-                        (TrackRef::Audio(_), TrackRef::Audio(_))
-                            | (TrackRef::Overlay(_), TrackRef::Overlay(_))
-                    )
-                })
-                .collect();
+            // free neighbouring track (lowest index first), else the first free spot after.
+            let siblings: Vec<TrackRef> = match track {
+                TrackRef::Audio(_) => (0..crate::project::MAX_AUDIO_TRACKS as u8)
+                    .map(TrackRef::Audio)
+                    .collect(),
+                TrackRef::Overlay(_) => (0..crate::project::MAX_OVERLAYS as u8)
+                    .map(TrackRef::Overlay)
+                    .collect(),
+                _ => Vec::new(),
+            };
             if let Some(t) = siblings
                 .into_iter()
                 .find(|&t| is_free(p, t, at, at + clip.duration))
@@ -444,7 +443,12 @@ pub fn trim_start(p: &mut Project, id: u64, by: f64) -> Result<(), String> {
     } else {
         f64::NEG_INFINITY
     };
-    let mut by = by.max(lo).min(c.duration - MIN_LEN);
+    let min_keep = if track == TrackRef::Video {
+        MIN_LEN.max(p.canvas.frame()).min(c.duration)
+    } else {
+        MIN_LEN
+    };
+    let mut by = by.max(lo).min(c.duration - min_keep);
     if track != TrackRef::Video {
         let prev_end = p
             .track(track)
@@ -907,6 +911,365 @@ pub fn remove_clip(p: &mut Project, id: u64, ripple: bool) -> Result<Clip, Strin
         p.track_mut(t).clips.retain(|x| x.id != id);
     }
     Ok(c)
+}
+
+/// Check whether a track is locked against edits.
+pub fn is_track_locked(p: &Project, track: TrackRef) -> bool {
+    p.track(track).locked
+}
+
+/// Ensure a track index is visible when a clip is moved or added onto it.
+fn ensure_track_visible(p: &mut Project, track: TrackRef) {
+    let max_v = (1 + crate::project::MAX_OVERLAYS) as u8;
+    let max_a = crate::project::MAX_AUDIO_TRACKS as u8;
+    match track {
+        TrackRef::Video => p.visible_video_tracks = p.visible_video_tracks.max(1).min(max_v),
+        TrackRef::Overlay(i) => {
+            p.visible_video_tracks = p.visible_video_tracks.max(i.saturating_add(2)).min(max_v);
+        }
+        TrackRef::Audio(i) => {
+            p.visible_audio_tracks = p.visible_audio_tracks.max(i.saturating_add(1)).min(max_a);
+        }
+        TrackRef::Narration => {}
+    }
+}
+
+/// Return true if a clip kind can live on `target`.
+pub fn clip_compatible_with_track(clip: &Clip, target: TrackRef) -> bool {
+    match &clip.kind {
+        crate::project::ClipKind::Media { has_video, has_audio, .. } => {
+            if target.is_video() {
+                *has_video
+            } else {
+                *has_audio
+            }
+        }
+        crate::project::ClipKind::Image { .. } | crate::project::ClipKind::Title(_) => {
+            target.is_video()
+        }
+    }
+}
+
+/// Move a clip to `target_track` at timeline time `to`, snapping to edges across
+/// all tracks (0.25 s) when free, and landing in the nearest free gap if taken.
+pub fn relocate_clip_to_track(
+    p: &mut Project,
+    id: u64,
+    target_track: TrackRef,
+    to: f64,
+) -> Result<(TrackRef, f64), String> {
+    if !to.is_finite() || to < 0.0 {
+        return Err("that isn't a start time".into());
+    }
+    let (from_track, snapshot) = p
+        .find(id)
+        .map(|(t, c)| (t, c.clone()))
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, from_track) {
+        return Err(format!("{} is locked", from_track.short_label()));
+    }
+    if is_track_locked(p, target_track) {
+        return Err(format!("{} is locked", target_track.short_label()));
+    }
+    if !clip_compatible_with_track(&snapshot, target_track) {
+        return Err(format!(
+            "cannot place {} clip on {}",
+            snapshot.name(),
+            target_track.short_label()
+        ));
+    }
+    let duration = snapshot.duration;
+    if !duration.is_finite() || duration <= 0.0 {
+        return Err("that clip has no length".into());
+    }
+    let others_on_target: Vec<(f64, f64)> = p
+        .track(target_track)
+        .clips
+        .iter()
+        .filter(|c| c.id != id)
+        .map(|c| (c.start, c.end()))
+        .collect();
+    let overlaps = |a: f64| {
+        others_on_target
+            .iter()
+            .any(|(s, e)| a < *e - EPS && a + duration > *s + EPS)
+    };
+    let mut target = to.max(0.0);
+    // Gather snap edges from ALL tracks so V2 clips snap cleanly to V1/A1 cuts.
+    let mut all_edges: Vec<f64> = vec![0.0];
+    for t in Project::all_tracks() {
+        for c in &p.track(t).clips {
+            if c.id != id {
+                all_edges.push(c.start);
+                all_edges.push(c.end());
+            }
+        }
+    }
+    let mut snap: Option<(f64, f64)> = None;
+    for edge in all_edges {
+        for cand in [edge, edge - duration] {
+            if cand >= 0.0 && !overlaps(cand) {
+                let d = (cand - target).abs();
+                if d <= 0.25 && snap.map_or(true, |(bd, _)| d < bd) {
+                    snap = Some((d, cand));
+                }
+            }
+        }
+    }
+    if let Some((_, pos)) = snap {
+        target = pos;
+    }
+    let pos = if !overlaps(target) {
+        target
+    } else {
+        let mut occupied = others_on_target;
+        occupied.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let mut merged: Vec<(f64, f64)> = Vec::new();
+        for (s, e) in occupied {
+            if let Some(last) = merged.last_mut() {
+                if s <= last.1 + EPS {
+                    last.1 = last.1.max(e);
+                    continue;
+                }
+            }
+            merged.push((s, e));
+        }
+        let mut gaps: Vec<(f64, f64)> = Vec::new();
+        let mut cursor = 0.0;
+        for (s, e) in merged {
+            if s - cursor >= duration - EPS {
+                gaps.push((cursor, s));
+            }
+            cursor = cursor.max(e);
+        }
+        gaps.push((cursor, f64::INFINITY));
+        gaps.iter()
+            .map(|(a, b)| {
+                let lo = *a;
+                let hi = if b.is_infinite() {
+                    f64::INFINITY
+                } else {
+                    (*b - duration).max(lo)
+                };
+                let p = if target < lo {
+                    lo
+                } else if target > hi {
+                    hi
+                } else {
+                    target
+                };
+                (p, (p - target).abs())
+            })
+            .min_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal))
+            .expect("there is always a free gap after the last clip")
+            .0
+    };
+    if from_track == target_track {
+        if let Some((_, c)) = p.find_mut(id) {
+            c.start = pos;
+        }
+        p.track_mut(target_track).sort();
+    } else {
+        p.track_mut(from_track).clips.retain(|c| c.id != id);
+        let mut moved = snapshot;
+        moved.start = pos;
+        moved.fx.transition = None;
+        p.track_mut(target_track).clips.push(moved);
+        p.track_mut(target_track).sort();
+        ensure_track_visible(p, target_track);
+    }
+    Ok((target_track, pos))
+}
+
+/// Copy multiple clips preserving relative timing and track assignments.
+pub fn copy_clips(p: &Project, ids: &[u64]) -> Clipboard {
+    let wanted: std::collections::HashSet<u64> = ids.iter().copied().collect();
+    let mut found: Vec<(TrackRef, Clip)> = Vec::new();
+    for t in Project::all_tracks() {
+        for c in &p.track(t).clips {
+            if wanted.contains(&c.id) {
+                found.push((t, c.clone()));
+            }
+        }
+    }
+    if found.is_empty() {
+        return Clipboard::default();
+    }
+    let min_start = found
+        .iter()
+        .map(|(_, c)| c.start)
+        .fold(f64::INFINITY, f64::min);
+    let max_end = found
+        .iter()
+        .map(|(_, c)| c.end())
+        .fold(0.0, f64::max);
+    let items = found
+        .into_iter()
+        .map(|(t, mut c)| {
+            c.start = (c.start - min_start).max(0.0);
+            (t, c)
+        })
+        .collect();
+    Clipboard {
+        length: (max_end - min_start).max(0.0),
+        items,
+    }
+}
+
+/// Delete multiple clips (skipping locked tracks). Returns copied clipboard of removed clips.
+pub fn delete_clips(p: &mut Project, ids: &[u64], ripple: bool) -> Clipboard {
+    let unlocked_ids: Vec<u64> = ids
+        .iter()
+        .copied()
+        .filter(|&id| p.find(id).map_or(false, |(t, _)| !is_track_locked(p, t)))
+        .collect();
+    if unlocked_ids.is_empty() {
+        return Clipboard::default();
+    }
+    let removed = copy_clips(p, &unlocked_ids);
+    let id_set: std::collections::HashSet<u64> = unlocked_ids.into_iter().collect();
+    if ripple {
+        let mut video_spans: Vec<(f64, f64)> = p
+            .video
+            .clips
+            .iter()
+            .filter(|c| id_set.contains(&c.id))
+            .map(|c| (c.start, c.end()))
+            .collect();
+        // Remove non-video selected clips without shifting unrelated timelines first.
+        for t in Project::all_tracks() {
+            if t != TrackRef::Video && !is_track_locked(p, t) {
+                p.track_mut(t).clips.retain(|c| !id_set.contains(&c.id));
+            }
+        }
+        // Delete video spans in reverse order so earlier indices stay valid.
+        video_spans.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        for (a, b) in video_spans {
+            delete_range(p, a, b, Scope::All);
+        }
+    } else {
+        for t in Project::all_tracks() {
+            if !is_track_locked(p, t) {
+                p.track_mut(t).clips.retain(|c| !id_set.contains(&c.id));
+            }
+        }
+    }
+    removed
+}
+
+/// Paste clipboard at `at`. When `ripple` is true and clipboard holds `Video` clips,
+/// opens a gap on every track (preserving sync); otherwise places clips into free spots
+/// on their target tracks without disturbing V1.
+pub fn paste_at(p: &mut Project, cb: &Clipboard, at: f64, ripple: bool) -> Vec<u64> {
+    if cb.is_empty() {
+        return vec![];
+    }
+    let has_video = cb.items.iter().any(|(t, _)| *t == TrackRef::Video);
+    if ripple && has_video && !is_track_locked(p, TrackRef::Video) {
+        return paste(p, cb, at);
+    }
+    let mut ids = Vec::new();
+    for (t, c) in &cb.items {
+        if is_track_locked(p, *t) {
+            continue;
+        }
+        let mut copy = c.clone();
+        let target = (at + c.start).max(0.0);
+        copy.fx.transition = None;
+        let id = add_clip(p, *t, copy, target);
+        ensure_track_visible(p, *t);
+        ids.push(id);
+    }
+    ids
+}
+
+/// Duplicate selected clips immediately after the rightmost selected clip.
+pub fn duplicate_clips(p: &mut Project, ids: &[u64]) -> Vec<u64> {
+    let cb = copy_clips(p, ids);
+    if cb.is_empty() {
+        return vec![];
+    }
+    let wanted: std::collections::HashSet<u64> = ids.iter().copied().collect();
+    let max_end = Project::all_tracks()
+        .into_iter()
+        .flat_map(|t| p.track(t).clips.iter())
+        .filter(|c| wanted.contains(&c.id))
+        .map(|c| c.end())
+        .fold(0.0, f64::max);
+    paste_at(p, &cb, max_end, true)
+}
+
+/// Detach a video clip's audio onto the first unlocked free audio track (preferring A1).
+/// Mutes the source video clip so audio does not double-play.
+pub fn detach_audio(p: &mut Project, id: u64) -> Result<u64, String> {
+    let (track, c) = p
+        .find(id)
+        .map(|(t, c)| (t, c.clone()))
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if !track.is_video() {
+        return Err("only video clips can detach audio".into());
+    }
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    let crate::project::ClipKind::Media {
+        path,
+        has_video: true,
+        has_audio: true,
+        src_duration,
+        ..
+    } = c.kind.clone()
+    else {
+        return Err("this clip has no embedded audio to detach".into());
+    };
+    let target = (0..crate::project::MAX_AUDIO_TRACKS as u8)
+        .map(TrackRef::Audio)
+        .find(|&t| !is_track_locked(p, t) && is_free(p, t, c.start, c.end()))
+        .ok_or("all audio tracks are busy or locked here")?;
+    let mut audio_clip = c.clone();
+    audio_clip.kind = crate::project::ClipKind::Media {
+        path,
+        has_video: false,
+        has_audio: true,
+        src_w: 0,
+        src_h: 0,
+        src_duration,
+    };
+    audio_clip.muted = false;
+    audio_clip.solo = false;
+    audio_clip.fx.transition = None;
+    audio_clip.id = p.new_id();
+    let new_id = audio_clip.id;
+    p.track_mut(target).clips.push(audio_clip);
+    p.track_mut(target).sort();
+    ensure_track_visible(p, target);
+    if let Some((_, src)) = p.find_mut(id) {
+        src.muted = true;
+    }
+    Ok(new_id)
+}
+
+/// Close empty gaps on one track (rejects if locked).
+pub fn close_gaps_on_track(p: &mut Project, track: TrackRef) -> Result<usize, String> {
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if track == TrackRef::Video {
+        return Ok(close_gaps(p));
+    }
+    let tr = p.track_mut(track);
+    tr.sort();
+    let mut shifted = 0usize;
+    let mut cursor = 0.0;
+    for clip in &mut tr.clips {
+        let gap = clip.start - cursor;
+        if gap > 1e-3 {
+            clip.start = cursor;
+            shifted += 1;
+        }
+        cursor = clip.end().max(cursor);
+    }
+    Ok(shifted)
 }
 
 #[cfg(test)]
@@ -1386,7 +1749,8 @@ mod tests {
                             assert!(c.inpoint >= -1e-6, "op {what}: inpoint {}", c.inpoint);
                             assert!(
                                 c.inpoint + c.duration * c.speed() <= src_duration + 1e-3,
-                                "op {what}: past the end of the file"
+                                "op {what} step {step}: track={:?} inpoint={} dur={} speed={} src={}",
+                                t, c.inpoint, c.duration, c.speed(), src_duration
                             );
                         }
                     }

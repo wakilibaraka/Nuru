@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
+// Slice 8.6: Editroom-inspired stacked multi-track video & audio timeline.
+// Preserves effectRow, titleSheet, choosePiPImage, chooseAudio, addAudioFile,
+// and setClipSpeed extensions expected by PlayerScreen & ModularShellViews.
 
 import AppKit
 import AVFoundation
@@ -11,66 +14,55 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension PlayerScreen {
-    // MARK: - Timeline
+    // MARK: - Editroom-style Stacked Track List
+
+    /// Visible video tracks top-down (`Vn ... V2, V1`).
+    var visibleVideoTrackSlots: [TrackSlot] {
+        let count = max(1, Int(timeline?.visibleVideoTracks ?? 2))
+        var slots: [TrackSlot] = []
+        if count > 1 {
+            for idx in stride(from: count - 2, through: 0, by: -1) {
+                slots.append(.overlay(index: UInt32(idx)))
+            }
+        }
+        slots.append(.video)
+        return slots
+    }
+
+    /// Visible audio tracks top-down (`A1, A2, ...`, plus `N` when narration has clips).
+    var visibleAudioTrackSlots: [TrackSlot] {
+        let count = max(1, Int(timeline?.visibleAudioTracks ?? 2))
+        var slots: [TrackSlot] = (0..<count).map { .audio(index: UInt32($0)) }
+        let hasNarration = (timeline?.clips ?? []).contains { $0.track == .narration }
+        if hasNarration {
+            slots.append(.narration)
+        }
+        return slots
+    }
+
+    var allOrderedTrackSlots: [TrackSlot] {
+        visibleVideoTrackSlots + visibleAudioTrackSlots
+    }
+
+    // MARK: - Timeline Container
 
     var timelineBar: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 7) {
-                Text("TIMELINE")
-                    .font(NuruTypography.heading(size: 10, weight: .bold))
-                    .tracking(0.8)
-                    .foregroundStyle(palette.textSecondary)
-                Text(projectTitle)
-                    .font(NuruTypography.ui(size: 11, weight: .medium))
-                    .foregroundStyle(palette.textMuted)
-                    .lineLimit(1)
-                    .frame(maxWidth: 110, alignment: .leading)
-                Button("Add Clip…", action: chooseFile)
-                    .keyboardShortcut("o", modifiers: [.command])
-                Button("Split", action: splitAtPlayhead)
-                    .disabled(splitTarget == nil)
-                    .help("Split / Blade (\(keymap.binding(for: .split).primary.displayString))")
-                Button("Trim In", action: trimStartAtPlayhead)
-                    .disabled(trimTarget == nil)
-                    .help("Mark In / Trim Head (\(keymap.binding(for: .markIn).primary.displayString))")
-                Button("Trim Out", action: trimEndAtPlayhead)
-                    .disabled(trimTarget == nil)
-                    .help("Mark Out / Trim Tail (\(keymap.binding(for: .markOut).primary.displayString))")
-                Button("Delete", action: deleteSelectedClip)
-                    .disabled(selectedVideoClip == nil)
-                    .help("Ripple Delete (\(keymap.binding(for: .rippleDelete).primary.displayString))")
-                Button("Rename…", action: beginRenameSelected)
-                    .disabled(selectedVideoClip == nil)
-                Button("Copy", action: copySelectedClip)
-                    .keyboardShortcut("c", modifiers: [.command])
-                    .disabled(selectedVideoClip == nil)
-                Button("Paste", action: pasteAtPlayhead)
-                    .keyboardShortcut("v", modifiers: [.command])
-                    .disabled(!hasCopiedClip)
-                Button("Undo", action: undoEdit)
-                    .disabled(!(timeline?.canUndo ?? false))
-                    .help("Undo (\(keymap.binding(for: .undo).primary.displayString))")
-                Button("Redo", action: redoEdit)
-                    .disabled(!(timeline?.canRedo ?? false))
-                    .help("Redo (\(keymap.binding(for: .redo).primary.displayString))")
-                Button("Marker") { addMarkerAtPlayhead() }
-                    .disabled(!engine.hasMedia)
-                    .help("Add Marker (\(keymap.binding(for: .addMarker).primary.displayString))")
-                Spacer(minLength: 4)
-                if !markers.isEmpty {
-                    Text("\(markers.count) M")
-                        .font(NuruTypography.mono(size: 9, weight: .semibold))
-                        .foregroundStyle(palette.accentAmber)
-                }
-                Button("Export…") {
-                    exporter.clear()
-                    showExportSheet = true
-                }
-                .disabled(videoClips.isEmpty)
-                .tint(palette.accentAmber)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 12)
+        let videoSlots = visibleVideoTrackSlots
+        let audioSlots = visibleAudioTrackSlots
+        let videoRowH: CGFloat = 46
+        let audioRowH: CGFloat = 40
+        let rulerH: CGFloat = 18
+        let footerH: CGFloat = 22
+        let dividerH: CGFloat = 1
+        let tracksH = CGFloat(videoSlots.count) * videoRowH + dividerH + CGFloat(audioSlots.count) * audioRowH
+        let contentH = min(max(tracksH, 130), 210)
+        let total = max(timeline?.duration ?? 0, 0.01)
+        let playheadFrac = min(max(engine.currentTime / total, 0), 1)
+
+        return VStack(spacing: 0) {
+            timelineToolbar
+            NuruHairline(palette: palette)
+
             if let range = rangeSelection {
                 HStack(spacing: 8) {
                     Text(String(format: "Range %.2fs – %.2fs (%.2fs)", range.lowerBound, range.upperBound, range.upperBound - range.lowerBound))
@@ -86,187 +78,731 @@ extension PlayerScreen {
                 }
                 .controlSize(.small)
                 .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+                .background(palette.surfaceElevated)
+                NuruHairline(palette: palette)
             }
-            GeometryReader { geometry in
-                ScrollView(.horizontal, showsIndicators: true) {
-                let width = max(geometry.size.width * CGFloat(timelineZoom) - 32, 1)
-                let total = max(timeline?.duration ?? 0, 0.01)
-                let playhead = min(max(engine.currentTime / total, 0), 1)
-                ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(palette.surfaceElevated)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .strokeBorder(palette.borderHairline, lineWidth: 1)
-                        )
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 1)
-                                .onChanged { value in
-                                    let t = min(max(Double((value.location.x - 16) / width) * total, 0), total)
-                                    if NSEvent.modifierFlags.contains(.shift) {
-                                        let anchor = rangeAnchor ?? engine.currentTime
-                                        rangeAnchor = anchor
-                                        rangeSelection = min(anchor, t)...max(anchor, t)
-                                    } else {
-                                        engine.seek(to: t)
-                                    }
-                                }
-                                .onEnded { _ in
-                                    rangeAnchor = nil
-                                    if let r = rangeSelection, r.upperBound - r.lowerBound < 0.05 {
-                                        rangeSelection = nil
-                                    }
-                                }
-                        )
-                    ForEach(videoClips, id: \.id) { clip in
-                        let x = CGFloat(clip.start / total) * width
-                        let w = max(CGFloat(clip.duration / total) * width, 2)
-                        let dragging = clip.id == dragClipID
-                        clipBar(clip: clip, width: width, total: total)
-                            .frame(width: max(w - 1, 1), height: 36)
-                            .offset(x: 16 + x + (dragging ? dragOffsetX : 0), y: 8)
-                            .zIndex(dragging ? 2 : 1)
+
+            HStack(spacing: 0) {
+                // Fixed Left Track Headers (matches Editroom proportions)
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(projectTitle)
+                            .font(NuruTypography.mono(size: 9, weight: .semibold))
+                            .foregroundStyle(palette.textMuted)
+                            .lineLimit(1)
+                        Spacer()
                     }
-                    ForEach(audioTrackClips, id: \.clip.id) { entry in
-                        let x = CGFloat(entry.clip.start / total) * width
-                        let w = max(CGFloat(entry.clip.duration / total) * width, 2)
-                        audioLaneBar(clip: entry.clip, width: width, total: total)
-                            .frame(width: max(w - 1, 1), height: 7)
-                            .offset(x: 16 + x, y: 49 + CGFloat(entry.lane) * 8)
-                            .zIndex(1)
+                    .padding(.horizontal, 8)
+                    .frame(height: rulerH)
+                    .background(palette.surfacePanel)
+                    NuruHairline(palette: palette)
+
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(videoSlots.enumerated()), id: \.offset) { _, slot in
+                                videoTrackHeader(slot: slot)
+                                    .frame(height: videoRowH)
+                            }
+                            Rectangle().fill(palette.borderHairline).frame(height: dividerH)
+                            ForEach(Array(audioSlots.enumerated()), id: \.offset) { _, slot in
+                                audioTrackHeader(slot: slot)
+                                    .frame(height: audioRowH)
+                            }
+                        }
                     }
-                    ForEach(overlayTrackClips, id: \.clip.id) { entry in
-                        let x = CGFloat(entry.clip.start / total) * width
-                        let w = max(CGFloat(entry.clip.duration / total) * width, 2)
-                        overlayLaneBar(clip: entry.clip)
-                            .frame(width: max(w - 1, 1), height: 7)
-                            .offset(x: 16 + x, y: 84 + CGFloat(entry.lane) * 0)
-                            .zIndex(1)
+                    .frame(height: contentH)
+
+                    NuruHairline(palette: palette)
+                    HStack(spacing: 6) {
+                        Button { addVideoTrack() } label: {
+                            Label("Video", systemImage: "plus")
+                                .font(NuruTypography.ui(size: 9, weight: .semibold))
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(palette.textMuted)
+                        .help("Add video track")
+                        Spacer(minLength: 2)
+                        Button { addAudioTrack() } label: {
+                            Label("Audio", systemImage: "plus")
+                                .font(NuruTypography.ui(size: 9, weight: .semibold))
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(palette.textMuted)
+                        .help("Add audio track")
                     }
-                    if let range = rangeSelection {
-                        let rx = 16 + CGFloat(range.lowerBound / total) * width
-                        let rw = max(CGFloat((range.upperBound - range.lowerBound) / total) * width, 2)
-                        Rectangle()
-                            .fill(Color.orange.opacity(0.28))
-                            .overlay(Rectangle().strokeBorder(Color.orange, lineWidth: 1))
-                            .frame(width: rw, height: 52)
-                            .offset(x: rx, y: 0)
-                            .allowsHitTesting(false)
-                            .zIndex(1)
-                    }
-                    if let trim = trimDrag {
-                        let tx = 16 + CGFloat(min(max(trim.time, 0), total) / total) * width
-                        Rectangle()
-                            .fill(Color.white.opacity(0.9))
-                            .frame(width: 2, height: 93)
-                            .offset(x: tx - 1)
-                            .zIndex(3)
-                    }
-                    ForEach(markers) { marker in
-                        let mx = 16 + CGFloat(min(max(marker.time / total, 0), 1)) * width
-                        Rectangle()
-                            .fill(palette.accentAmber)
-                            .frame(width: 7, height: 7)
-                            .rotationEffect(.degrees(45))
-                            .offset(x: mx - 3.5, y: 1)
-                            .help("\(marker.label) @ \(VideoPlaybackEngine.format(seconds: marker.time, fps: timelineFPS))")
-                            .onTapGesture { engine.seek(to: marker.time) }
-                            .zIndex(3)
-                    }
-                    Rectangle()
-                        .fill(palette.textPrimary)
-                        .frame(width: 2, height: 93)
-                        .offset(x: 15 + CGFloat(playhead) * width)
-                        .zIndex(3)
-                        .allowsHitTesting(false)
+                    .padding(.horizontal, 8)
+                    .frame(height: footerH)
+                    .background(palette.surfacePanel)
                 }
-                .frame(width: width + 32, height: 100)
+                .frame(width: 138)
+                .background(palette.surfacePanel)
+
+                NuruHairline(palette: palette, vertical: true)
+
+                // Right: Ruler + Stacked Lanes + Bottom Range Bar
+                VStack(spacing: 0) {
+                    GeometryReader { geo in
+                        let viewW = max(geo.size.width, 1)
+                        let contentW = max(viewW * CGFloat(max(1.0, timelineZoom)), viewW)
+                        let maxScrollX = max(0, contentW - viewW)
+                        let scrollX = min(max(0, CGFloat(timelineScrollFraction) * contentW), maxScrollX)
+
+                        VStack(spacing: 0) {
+                            timelineRuler(contentW: contentW, total: total)
+                                .frame(height: rulerH)
+                                .offset(x: -scrollX)
+                                .clipped()
+                            NuruHairline(palette: palette)
+
+                            ScrollView(.vertical, showsIndicators: true) {
+                                ZStack(alignment: .topLeading) {
+                                    VStack(spacing: 0) {
+                                        ForEach(Array(videoSlots.enumerated()), id: \.offset) { _, slot in
+                                            trackLane(
+                                                slot: slot,
+                                                height: videoRowH,
+                                                contentW: contentW,
+                                                total: total,
+                                                isVideo: true,
+                                                videoSlots: videoSlots,
+                                                audioSlots: audioSlots
+                                            )
+                                        }
+                                        Rectangle().fill(palette.borderHairline).frame(height: dividerH)
+                                        ForEach(Array(audioSlots.enumerated()), id: \.offset) { _, slot in
+                                            trackLane(
+                                                slot: slot,
+                                                height: audioRowH,
+                                                contentW: contentW,
+                                                total: total,
+                                                isVideo: false,
+                                                videoSlots: videoSlots,
+                                                audioSlots: audioSlots
+                                            )
+                                        }
+                                    }
+
+                                    if let range = rangeSelection {
+                                        let rx = CGFloat(range.lowerBound / total) * contentW
+                                        let rw = max(CGFloat((range.upperBound - range.lowerBound) / total) * contentW, 2)
+                                        Rectangle()
+                                            .fill(palette.accentAmber.opacity(0.22))
+                                            .overlay(Rectangle().strokeBorder(palette.accentAmber, lineWidth: 1))
+                                            .frame(width: rw, height: tracksH)
+                                            .offset(x: rx, y: 0)
+                                            .allowsHitTesting(false)
+                                    }
+
+                                    if let snapT = snapGuideTime {
+                                        let sx = CGFloat(min(max(snapT / total, 0), 1)) * contentW
+                                        Rectangle()
+                                            .fill(palette.accentAmber)
+                                            .frame(width: 1.5, height: tracksH)
+                                            .offset(x: sx - 0.75, y: 0)
+                                            .allowsHitTesting(false)
+                                    }
+
+                                    if let trim = trimDrag {
+                                        let tx = CGFloat(min(max(trim.time / total, 0), 1)) * contentW
+                                        Rectangle()
+                                            .fill(Color.white.opacity(0.9))
+                                            .frame(width: 2, height: tracksH)
+                                            .offset(x: tx - 1, y: 0)
+                                            .allowsHitTesting(false)
+                                    }
+
+                                    // Playhead stem
+                                    Rectangle()
+                                        .fill(Color.white)
+                                        .frame(width: 1.5, height: tracksH)
+                                        .offset(x: CGFloat(playheadFrac) * contentW - 0.75, y: 0)
+                                        .allowsHitTesting(false)
+                                }
+                                .frame(width: contentW, height: tracksH, alignment: .topLeading)
+                                .offset(x: -scrollX)
+                            }
+                            .frame(height: contentH)
+                            .clipped()
+
+                            // Playhead cap overlaid cleanly at top of ruler
+                            NuruHairline(palette: palette)
+                            TimelineRangeBar(
+                                zoom: $timelineZoom,
+                                scrollFraction: $timelineScrollFraction,
+                                playheadFraction: playheadFrac,
+                                palette: palette
+                            )
+                            .frame(height: footerH)
+                        }
+                        .overlay(alignment: .topLeading) {
+                            let phX = CGFloat(playheadFrac) * contentW - scrollX
+                            if phX >= -8 && phX <= viewW + 8 {
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(palette.accentRed)
+                                    .frame(width: 9, height: 11)
+                                    .offset(x: phX - 4.5, y: 4)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                    }
+                    .frame(height: rulerH + 1 + contentH + 1 + footerH)
                 }
-                .frame(height: 100)
             }
-            .frame(height: 112)
         }
-        .padding(.vertical, 6)
+        .background(palette.canvasBg)
+    }
+
+    // MARK: - Toolbar
+
+    var timelineToolbar: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 2) {
+                Button { timelineTool = .select } label: {
+                    Image(systemName: "cursorarrow")
+                        .font(.system(size: 10, weight: .semibold))
+                        .frame(width: 22, height: 20)
+                        .background(timelineTool == .select ? palette.accentAmber.opacity(0.25) : Color.clear)
+                        .foregroundStyle(timelineTool == .select ? palette.accentAmber : palette.textSecondary)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                .buttonStyle(.plain)
+                .help("Select Tool (Esc)")
+
+                Button { timelineTool = .blade } label: {
+                    Image(systemName: "scissors")
+                        .font(.system(size: 10, weight: .semibold))
+                        .frame(width: 22, height: 20)
+                        .background(timelineTool == .blade ? palette.accentAmber.opacity(0.25) : Color.clear)
+                        .foregroundStyle(timelineTool == .blade ? palette.accentAmber : palette.textSecondary)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                .buttonStyle(.plain)
+                .help("Blade / Split Tool")
+            }
+            .padding(2)
+            .background(palette.surfaceElevated)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+
+            Button("Add Clip…", action: chooseFile)
+            Button("Split", action: splitAtPlayhead)
+                .disabled(splitTarget == nil)
+                .help("Split at Playhead (\(keymap.binding(for: .split).primary.displayString))")
+            Button("Detach Audio", action: detachAudioFromSelected)
+                .disabled(selectedVideoClip == nil)
+                .help("Detach Audio (⇧⌘L)")
+            Button("Delete", action: { deleteSelection(ripple: false) })
+                .disabled(activeSelectedIDs.isEmpty)
+                .help("Delete Selected (⌫ · Ripple ⇧⌫)")
+            Button("Close Gaps", action: closeGapsOnSelectedTrack)
+                .disabled(timeline == nil)
+            Divider().frame(height: 14)
+            Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward") }
+                .disabled(!(timeline?.canUndo ?? false))
+                .help("Undo (⌘Z)")
+            Button(action: redoEdit) { Image(systemName: "arrow.uturn.forward") }
+                .disabled(!(timeline?.canRedo ?? false))
+                .help("Redo (⇧⌘Z)")
+            Button("Marker") { addMarkerAtPlayhead() }
+                .disabled(!engine.hasMedia)
+                .help("Add Marker (\(keymap.binding(for: .addMarker).primary.displayString))")
+
+            if selectedClipIDs.count > 1 {
+                Text("\(selectedClipIDs.count) sel")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.accentAmber)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(palette.accentAmber.opacity(0.14))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+
+            Spacer(minLength: 4)
+
+            Toggle("Strip", isOn: $timelineShowFilmstrip)
+                .toggleStyle(.button)
+                .help("Toggle clip filmstrip thumbnails")
+            Toggle("Snap", isOn: $timelineSnapping)
+                .toggleStyle(.button)
+                .help("Toggle edge snapping while dragging")
+            Button("Fit", action: zoomTimelineToFit)
+                .help("Zoom Timeline to Fit (⌘0)")
+            if !markers.isEmpty {
+                Text("\(markers.count) M")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.accentAmber)
+            }
+            Button("Export…") {
+                exporter.clear()
+                showExportSheet = true
+            }
+            .disabled(videoClips.isEmpty)
+            .tint(palette.accentAmber)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
         .background(palette.surfacePanel)
     }
 
-    func clipBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
-        let selected = clip.id == selectedClipID
-        let barWidth = max(CGFloat(clip.duration / max(total, 0.01)) * width - 1, 1)
-        return ZStack {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(NuruClipColorTag.amber.color.opacity(selected ? 0.95 : 0.78))
-            if let thumb = thumbnails[clip.id] {
-                // Exact frame before .clipped(): scaledToFill otherwise grows
-                // to the full clip width and overflows the 36 pt timeline bar.
-                Image(decorative: thumb, scale: 1)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: barWidth, height: 36, alignment: .leading)
-                    .clipped()
-                    .opacity(selected ? 0.95 : 0.85)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.black.opacity(0.35))
+    // MARK: - Ruler
+
+    func timelineRuler(contentW: CGFloat, total: Double) -> some View {
+        ZStack(alignment: .topLeading) {
+            palette.surfacePanel
+            Canvas { ctx, size in
+                let targetTicks = max(4, Int(size.width / 80))
+                let rawStep = max(0.5, total / Double(targetTicks))
+                let niceSteps: [Double] = [0.5, 1, 2, 5, 10, 15, 30, 60, 120]
+                let step = niceSteps.first(where: { $0 >= rawStep }) ?? ceil(rawStep / 60) * 60
+                var t = 0.0
+                while t <= total {
+                    let x = CGFloat(t / max(total, 0.01)) * size.width
+                    ctx.fill(Path(CGRect(x: x, y: size.height - 5, width: 1, height: 5)), with: .color(palette.textMuted.opacity(0.6)))
+                    let label = String(format: "%d:%02d", Int(t) / 60, Int(t) % 60)
+                    ctx.draw(Text(label).font(.system(size: 8, design: .monospaced)).foregroundColor(palette.textMuted), at: CGPoint(x: x + 14, y: 6))
+                    t += step
+                }
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
-                Text(clip.speed == 1.0 ? clip.name : "\(clip.name)  \(String(format: "%g", clip.speed))×")
-                    .font(.system(size: 9))
+            ForEach(markers) { marker in
+                let mx = CGFloat(min(max(marker.time / total, 0), 1)) * contentW
+                Rectangle()
+                    .fill(palette.accentAmber)
+                    .frame(width: 6, height: 6)
+                    .rotationEffect(.degrees(45))
+                    .offset(x: mx - 3, y: 10)
+                    .help("\(marker.label) @ \(VideoPlaybackEngine.format(seconds: marker.time, fps: timelineFPS))")
+                    .onTapGesture { engine.seek(to: marker.time) }
+            }
+        }
+        .frame(width: contentW)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    let t = min(max(Double(value.location.x / max(contentW, 1)) * total, 0), total)
+                    if NSEvent.modifierFlags.contains(.shift) {
+                        let anchor = rangeAnchor ?? engine.currentTime
+                        rangeAnchor = anchor
+                        rangeSelection = min(anchor, t)...max(anchor, t)
+                    } else {
+                        engine.seek(to: t)
+                    }
+                }
+                .onEnded { _ in
+                    rangeAnchor = nil
+                    if let r = rangeSelection, r.upperBound - r.lowerBound < 0.05 {
+                        rangeSelection = nil
+                    }
+                }
+        )
+    }
+
+    // MARK: - Track Headers (Editroom-style V/A headers)
+
+    func videoTrackHeader(slot: TrackSlot) -> some View {
+        let info = trackInfo(for: slot)
+        let label = info?.shortLabel ?? (slot == .video ? "V1" : "V2")
+        let hidden = info?.hidden ?? false
+        let locked = info?.locked ?? false
+
+        return HStack(spacing: 4) {
+            Text(label)
+                .font(NuruTypography.mono(size: 11, weight: .bold))
+                .foregroundStyle((hidden || locked) ? palette.textMuted : palette.textPrimary)
+                .frame(width: 24, alignment: .leading)
+
+            Button { toggleTrackHidden(slot) } label: {
+                Image(systemName: hidden ? "eye.slash" : "eye")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(hidden ? palette.canvasBg : palette.textSecondary)
+                    .frame(width: 20, height: 20)
+                    .background(hidden ? palette.textPrimary : palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+            .buttonStyle(.plain)
+            .help(hidden ? "Show \(label)" : "Hide \(label)")
+
+            Button { toggleTrackLocked(slot) } label: {
+                Image(systemName: locked ? "lock.fill" : "lock.open")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(locked ? palette.canvasBg : palette.textSecondary)
+                    .frame(width: 20, height: 20)
+                    .background(locked ? palette.accentAmber : palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+            .buttonStyle(.plain)
+            .help(locked ? "Unlock \(label)" : "Lock \(label)")
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(palette.surfacePanel)
+        .overlay(NuruHairline(palette: palette), alignment: .bottom)
+        .contextMenu {
+            Button("Add Video Track") { addVideoTrack() }
+            Button("Close Gaps on \(label)") {
+                guard let project else { return }
+                _ = try? project.closeGaps(track: slot)
+                reloadTimeline(seekTo: engine.currentTime)
+                scheduleAutosave()
+            }
+        }
+    }
+
+    func audioTrackHeader(slot: TrackSlot) -> some View {
+        let info = trackInfo(for: slot)
+        let label = info?.shortLabel ?? "A1"
+        let muted = info?.muted ?? false
+        let solo = info?.solo ?? false
+        let locked = info?.locked ?? false
+        let db = info?.gainDb ?? 0.0
+
+        return HStack(spacing: 3) {
+            Text(label)
+                .font(NuruTypography.mono(size: 11, weight: .bold))
+                .foregroundStyle((muted || locked) ? palette.textMuted : palette.textPrimary)
+                .frame(width: 22, alignment: .leading)
+
+            Button { toggleTrackMuted(slot) } label: {
+                Text("M")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(muted ? palette.canvasBg : palette.textSecondary)
+                    .frame(width: 18, height: 18)
+                    .background(muted ? palette.accentRed : palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+            .buttonStyle(.plain)
+            .help(muted ? "Unmute \(label)" : "Mute \(label)")
+
+            Button { toggleTrackSolo(slot) } label: {
+                Text("S")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(solo ? Color.black : palette.textSecondary)
+                    .frame(width: 18, height: 18)
+                    .background(solo ? palette.accentAmber : palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+            .buttonStyle(.plain)
+            .help(solo ? "Unsolo \(label)" : "Solo \(label)")
+
+            Button { toggleTrackLocked(slot) } label: {
+                Image(systemName: locked ? "lock.fill" : "lock.open")
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundStyle(locked ? palette.canvasBg : palette.textSecondary)
+                    .frame(width: 18, height: 18)
+                    .background(locked ? palette.accentAmber : palette.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
+            .buttonStyle(.plain)
+            .help(locked ? "Unlock \(label)" : "Lock \(label)")
+
+            Text(String(format: "%.1f", db))
+                .font(NuruTypography.mono(size: 8.5, weight: .semibold))
+                .foregroundStyle(abs(db) < 0.05 ? palette.textMuted : palette.accentAmber)
+                .frame(width: 34, height: 18)
+                .background(palette.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .help("Drag vertically to adjust track gain (dB). Double-click to reset 0.0 dB.")
+                .onTapGesture(count: 2) { setTrackGainDb(slot, 0.0) }
+                .gesture(
+                    DragGesture(minimumDistance: 1)
+                        .onChanged { value in
+                            let delta = Double(-value.translation.height) * 0.15
+                            setTrackGainDb(slot, max(-24, min(12, db + delta * 0.25)))
+                        }
+                )
+        }
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(palette.surfacePanel)
+        .overlay(NuruHairline(palette: palette), alignment: .bottom)
+        .contextMenu {
+            Button("Add Audio File…") {
+                if case .audio(let idx) = slot {
+                    chooseAudio(trackIndex: Int(idx), narration: false)
+                } else {
+                    chooseAudio(trackIndex: 0, narration: true)
+                }
+            }
+            Button("Add Audio Track") { addAudioTrack() }
+            Button("Reset Gain (0.0 dB)") { setTrackGainDb(slot, 0.0) }
+            Button("Close Gaps on \(label)") {
+                guard let project else { return }
+                _ = try? project.closeGaps(track: slot)
+                reloadTimeline(seekTo: engine.currentTime)
+                scheduleAutosave()
+            }
+        }
+    }
+
+    // MARK: - Lanes & Clip Cards
+
+    func trackLane(
+        slot: TrackSlot,
+        height: CGFloat,
+        contentW: CGFloat,
+        total: Double,
+        isVideo: Bool,
+        videoSlots: [TrackSlot],
+        audioSlots: [TrackSlot]
+    ) -> some View {
+        let laneClips = (timeline?.clips ?? []).filter { $0.track == slot }
+        let locked = trackInfo(for: slot)?.locked ?? false
+        let isDropHighlight = dragTargetTrack == slot
+
+        return ZStack(alignment: .topLeading) {
+            Rectangle()
+                .fill(isDropHighlight ? palette.accentAmber.opacity(0.10) : palette.surfaceElevated.opacity(0.6))
+                .contentShape(Rectangle())
+                .onTapGesture { location in
+                    let t = min(max(Double(location.x / max(contentW, 1)) * total, 0), total)
+                    engine.seek(to: t)
+                    if !NSEvent.modifierFlags.contains(.command) {
+                        deselectAllClips()
+                    }
+                }
+
+            ForEach(laneClips, id: \.id) { clip in
+                let x = CGFloat(clip.start / total) * contentW
+                let w = max(CGFloat(clip.duration / total) * contentW, 4)
+                let dragging = clip.id == dragClipID
+                if isVideo {
+                    videoClipCard(
+                        clip: clip,
+                        barWidth: max(w - 1, 2),
+                        height: height - 4,
+                        contentW: contentW,
+                        total: total,
+                        locked: locked,
+                        videoSlots: videoSlots
+                    )
+                    .frame(width: max(w - 1, 2), height: height - 4)
+                    .offset(x: x + (dragging ? dragOffsetX : 0), y: 2)
+                    .zIndex(dragging ? 5 : 2)
+                } else {
+                    audioClipCard(
+                        clip: clip,
+                        barWidth: max(w - 1, 2),
+                        height: height - 4,
+                        contentW: contentW,
+                        total: total,
+                        locked: locked,
+                        audioSlots: audioSlots
+                    )
+                    .frame(width: max(w - 1, 2), height: height - 4)
+                    .offset(x: x + (dragging ? dragOffsetX : 0), y: 2)
+                    .zIndex(dragging ? 5 : 2)
+                }
+            }
+        }
+        .frame(width: contentW, height: height, alignment: .topLeading)
+        .overlay(NuruHairline(palette: palette), alignment: .bottom)
+        .opacity(locked ? 0.65 : 1.0)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard !locked, let url = urls.first else { return false }
+            if isVideo {
+                addClips(urls)
+            } else if case .audio(let idx) = slot {
+                addAudioFile(url, trackIndex: Int(idx), narration: false, at: engine.currentTime, inpoint: 0)
+            } else {
+                addAudioFile(url, trackIndex: 0, narration: true, at: engine.currentTime, inpoint: 0)
+            }
+            return true
+        }
+    }
+
+    func videoClipCard(
+        clip: ClipInfo,
+        barWidth: CGFloat,
+        height: CGFloat,
+        contentW: CGFloat,
+        total: Double,
+        locked: Bool,
+        videoSlots: [TrackSlot]
+    ) -> some View {
+        let selected = selectedClipIDs.contains(clip.id) || clip.id == selectedClipID
+        let graded = !clip.lookJson.isEmpty
+        let strip = filmstrips[clip.id] ?? []
+        let singleThumb = thumbnails[clip.id]
+        let fadeInW = min(barWidth * 0.45, CGFloat(clip.fadeIn / max(total, 0.01)) * contentW)
+        let fadeOutW = min(barWidth * 0.45, CGFloat(clip.fadeOut / max(total, 0.01)) * contentW)
+        let hidden = trackInfo(for: clip.track)?.hidden ?? false
+
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(clip.kind == "title" ? Color.yellow.opacity(0.28) : Color(red: 0.14, green: 0.14, blue: 0.15))
+
+            if timelineShowFilmstrip && clip.kind == "media" {
+                if !strip.isEmpty {
+                    let count = max(1, min(strip.count, Int((barWidth / 44).rounded(.up))))
+                    let tileW = barWidth / CGFloat(count)
+                    HStack(spacing: 0) {
+                        ForEach(0..<count, id: \.self) { i in
+                            let img = strip[min(i, strip.count - 1)]
+                            Image(decorative: img, scale: 1)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: tileW, height: height)
+                                .clipped()
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .opacity(hidden ? 0.35 : 0.92)
+                } else if let thumb = singleThumb {
+                    Image(decorative: thumb, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: barWidth, height: height)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .opacity(hidden ? 0.35 : 0.9)
+                }
+            }
+
+            // Diagonal transition hatch indicator on clip leading edge (Editroom-style)
+            if clip.transition != nil {
+                Canvas { ctx, size in
+                    let tw = min(size.width * 0.35, 22)
+                    var path = Path()
+                    var x: CGFloat = -size.height
+                    while x < tw {
+                        path.move(to: CGPoint(x: x, y: size.height))
+                        path.addLine(to: CGPoint(x: x + size.height, y: 0))
+                        x += 5
+                    }
+                    ctx.clip(to: Path(CGRect(x: 0, y: 0, width: tw, height: size.height)))
+                    ctx.stroke(path, with: .color(.white.opacity(0.55)), lineWidth: 1.5)
+                }
+                .allowsHitTesting(false)
+            }
+
+            // Diagonal fade-in / fade-out overlays
+            if fadeInW > 1 || fadeOutW > 1 {
+                Canvas { ctx, size in
+                    if fadeInW > 1 {
+                        var p = Path()
+                        p.move(to: CGPoint(x: 0, y: 0))
+                        p.addLine(to: CGPoint(x: fadeInW, y: 0))
+                        p.addLine(to: CGPoint(x: 0, y: size.height))
+                        p.closeSubpath()
+                        ctx.fill(p, with: .color(.black.opacity(0.45)))
+                        var line = Path()
+                        line.move(to: CGPoint(x: 0, y: size.height))
+                        line.addLine(to: CGPoint(x: fadeInW, y: 0))
+                        ctx.stroke(line, with: .color(.white.opacity(0.9)), lineWidth: 1.2)
+                    }
+                    if fadeOutW > 1 {
+                        var p = Path()
+                        p.move(to: CGPoint(x: size.width - fadeOutW, y: 0))
+                        p.addLine(to: CGPoint(x: size.width, y: 0))
+                        p.addLine(to: CGPoint(x: size.width, y: size.height))
+                        p.closeSubpath()
+                        ctx.fill(p, with: .color(.black.opacity(0.45)))
+                        var line = Path()
+                        line.move(to: CGPoint(x: size.width - fadeOutW, y: 0))
+                        line.addLine(to: CGPoint(x: size.width, y: size.height))
+                        ctx.stroke(line, with: .color(.white.opacity(0.9)), lineWidth: 1.2)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .allowsHitTesting(false)
+            }
+
+            // Translucent label + Graded badge (matches Editroom clip cards)
+            HStack(spacing: 4) {
+                Text(clip.speed == 1.0 ? clip.name : "\(clip.name) \(String(format: "%g", clip.speed))×")
+                    .font(.system(size: 9.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 1)
-                    .background(Color.black.opacity(0.45))
-                Spacer(minLength: 0)
+                if graded {
+                    HStack(spacing: 2) {
+                        Circle()
+                            .fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                            .frame(width: 7, height: 7)
+                        Text("Graded")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(selected ? palette.accentAmber : NuruClipColorTag.amber.color.opacity(0.6), lineWidth: selected ? 2 : 1)
-                )
-            if selected {
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(Color.black.opacity(0.55))
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .padding(4)
+
+            // Crisp selection outline
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(selected ? Color.white : Color.white.opacity(0.16), lineWidth: selected ? 2 : 1)
+                .allowsHitTesting(false)
+
+            // Trim edge handles + corner fade handles when selected & unlocked
+            if selected && !locked {
                 HStack(spacing: 0) {
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.white.opacity(0.45))
-                        .frame(width: 5, height: 22)
+                        .fill(Color.white.opacity(0.65))
+                        .frame(width: 4, height: height * 0.5)
                         .padding(.leading, 2)
                         .contentShape(Rectangle())
-                        .highPriorityGesture(trimGesture(for: clip, edge: .start, width: width, total: total))
-                        .help("Drag to trim the head (ripple)")
+                        .highPriorityGesture(trimGesture(for: clip, edge: .start, width: contentW, total: total))
                     Spacer(minLength: 0)
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.white.opacity(0.45))
-                        .frame(width: 5, height: 22)
+                        .fill(Color.white.opacity(0.65))
+                        .frame(width: 4, height: height * 0.5)
                         .padding(.trailing, 2)
                         .contentShape(Rectangle())
-                        .highPriorityGesture(trimGesture(for: clip, edge: .end, width: width, total: total))
-                        .help("Drag to trim the tail (ripple)")
+                        .highPriorityGesture(trimGesture(for: clip, edge: .end, width: contentW, total: total))
+                }
+                .frame(maxHeight: .infinity)
+
+                // Draggable white corner fade handles
+                if barWidth > 32 {
+                    Circle().fill(Color.white).frame(width: 7, height: 7)
+                        .offset(x: max(4, fadeInW - 3.5), y: 2)
+                        .highPriorityGesture(fadeGesture(for: clip, isAudio: false, isIn: true, contentW: contentW, total: total))
+                        .help("Drag to fade picture in")
+                    Circle().fill(Color.white).frame(width: 7, height: 7)
+                        .offset(x: min(barWidth - 11, barWidth - fadeOutW - 3.5), y: 2)
+                        .highPriorityGesture(fadeGesture(for: clip, isAudio: false, isIn: false, contentW: contentW, total: total))
+                        .help("Drag to fade picture out")
                 }
             }
         }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) {
-            selectedClipID = clip.id
+            selectClip(clip.id)
             beginRenameSelected()
         }
-        .onTapGesture {
-            selectedClipID = clip.id
+        .onTapGesture { location in
+            if timelineTool == .blade && !locked {
+                let splitT = clip.start + Double(location.x / max(barWidth, 1)) * clip.duration
+                guard let project else { return }
+                _ = try? project.splitClip(id: clip.id, at: splitT)
+                reloadTimeline(seekTo: splitT)
+                scheduleAutosave()
+                return
+            }
+            let flags = NSEvent.modifierFlags
+            selectClip(clip.id, extend: flags.contains(.command), range: flags.contains(.shift))
         }
         .contextMenu {
-            Button("Rename Clip…") {
-                selectedClipID = clip.id
-                beginRenameSelected()
-            }
-            Button("Copy Clip") {
-                selectedClipID = clip.id
-                copySelectedClip()
-            }
-            Button("Paste at Playhead") { pasteAtPlayhead() }
+            Button("Copy (⌘C)") { selectClip(clip.id); copySelection() }
+            Button("Cut (⌘X)") { selectClip(clip.id); cutSelection() }
+            Button("Paste at Playhead (⌘V)") { pasteAtPlayhead() }
+            Button("Duplicate (⌘D)") { selectClip(clip.id); duplicateSelection() }
             Divider()
-            Button("Move to Playhead") {
-                selectedClipID = clip.id
-                moveClip(id: clip.id, to: engine.currentTime)
+            if clip.kind == "media" && clip.hasAudio {
+                Button("Detach Audio (⇧⌘L)") { selectClip(clip.id); detachAudioFromSelected() }
+            }
+            Button("Copy Grade (⌥⌘C)") { selectClip(clip.id); copyGradeFromSelected() }
+            Button("Paste Grade (⌥⌘V)") { selectClip(clip.id); pasteGradeToSelected() }
+            Menu("Transition") {
+                Button("Crossfade (0.5 s)") { setClipTransition(clip.id, kind: "crossfade", seconds: 0.5) }
+                Button("Dip to Black (0.5 s)") { setClipTransition(clip.id, kind: "dip_black", seconds: 0.5) }
+                Divider()
+                Button("Clear Transition") { setClipTransition(clip.id, kind: nil, seconds: 0) }
             }
             Menu("Speed") {
                 Button("50% — slow motion") { setClipSpeed(clip.id, speed: 0.5) }
@@ -274,39 +810,246 @@ extension PlayerScreen {
                 Button("200% — fast") { setClipSpeed(clip.id, speed: 2.0) }
                 Button("400%") { setClipSpeed(clip.id, speed: 4.0) }
             }
-            Divider()
-            Button("Clap Sync with Audio…") { chooseBackupForClapSync(clip) }
-            Divider()
-            Button("Delete Clip") {
-                selectedClipID = clip.id
-                deleteSelectedClip()
+            Button("Rename Clip…") { selectClip(clip.id); beginRenameSelected() }
+            if clip.kind == "media" {
+                Button("Clap Sync with Audio…") { chooseBackupForClapSync(clip) }
             }
+            Divider()
+            Button("Delete (⌫)") { selectClip(clip.id); deleteSelection(ripple: false) }
+            Button("Ripple Delete (⇧⌫)") { selectClip(clip.id); deleteSelection(ripple: true) }
         }
         .gesture(
             DragGesture(minimumDistance: 6)
                 .onChanged { value in
+                    guard !locked else { return }
                     if dragClipID == nil {
                         engine.pause()
-                        selectedClipID = clip.id
+                        selectClip(clip.id)
                         dragClipID = clip.id
                     }
-                    dragOffsetX = value.translation.width
+                    let deltaSec = Double(value.translation.width / max(contentW, 1)) * total
+                    let rawTarget = max(0, clip.start + deltaSec)
+                    if timelineSnapping, let snapped = nearestSnapEdge(near: rawTarget, excluding: clip.id) {
+                        dragOffsetX = CGFloat((snapped - clip.start) / max(total, 0.01)) * contentW
+                        snapGuideTime = snapped
+                    } else {
+                        dragOffsetX = value.translation.width
+                        snapGuideTime = nil
+                    }
+                    if let idx = videoSlots.firstIndex(of: clip.track) {
+                        let rowShift = Int((value.translation.height / (height + 4)).rounded())
+                        let nextIdx = max(0, min(videoSlots.count - 1, idx + rowShift))
+                        dragTargetTrack = videoSlots[nextIdx]
+                    }
                 }
                 .onEnded { value in
+                    guard !locked else { return }
                     let id = dragClipID ?? clip.id
-                    let seconds = Double(value.translation.width / width) * total
+                    let targetSlot = dragTargetTrack ?? clip.track
+                    let finalTime = snapGuideTime ?? max(0, clip.start + Double(value.translation.width / max(contentW, 1)) * total)
                     dragClipID = nil
                     dragOffsetX = 0
-                    let target = max(clip.start + seconds, 0)
-                    moveClip(id: id, to: target)
+                    snapGuideTime = nil
+                    dragTargetTrack = nil
+                    moveClipToTrack(id: id, track: targetSlot, at: finalTime)
                 }
         )
+    }
+
+    func audioClipCard(
+        clip: ClipInfo,
+        barWidth: CGFloat,
+        height: CGFloat,
+        contentW: CGFloat,
+        total: Double,
+        locked: Bool,
+        audioSlots: [TrackSlot]
+    ) -> some View {
+        let selected = selectedClipIDs.contains(clip.id) || clip.id == selectedClipID
+        let audible = isClipAudible(clip)
+        let peaks = clip.path.flatMap { waveforms[$0] } ?? []
+        let clipDb = clip.volume > 0.001 ? 20.0 * log10(clip.volume) : -48.0
+        let fadeInW = min(barWidth * 0.48, CGFloat(clip.soundFadeIn / max(total, 0.01)) * contentW)
+        let fadeOutW = min(barWidth * 0.48, CGFloat(clip.soundFadeOut / max(total, 0.01)) * contentW)
+
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 5)
+                .fill(Color(red: 0.10, green: 0.11, blue: 0.12).opacity(audible ? 0.96 : 0.55))
+
+            // Dense filled waveform silhouette (Editroom style)
+            if !peaks.isEmpty {
+                Canvas { ctx, size in
+                    let count = peaks.count
+                    guard count > 0, size.width > 2 else { return }
+                    var path = Path()
+                    path.move(to: CGPoint(x: 0, y: size.height - 2))
+                    for (i, peak) in peaks.enumerated() {
+                        let x = CGFloat(i) / CGFloat(max(1, count - 1)) * size.width
+                        let y = size.height - 2 - CGFloat(min(1, max(0.05, peak))) * (size.height - 10)
+                        path.addLine(to: CGPoint(x: x, y: y))
+                    }
+                    path.addLine(to: CGPoint(x: size.width, y: size.height - 2))
+                    path.closeSubpath()
+                    ctx.fill(path, with: .color(Color.white.opacity(audible ? 0.36 : 0.14)))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .allowsHitTesting(false)
+            }
+
+            // Diagonal sound fade-in / fade-out lines
+            if fadeInW > 1 || fadeOutW > 1 {
+                Canvas { ctx, size in
+                    if fadeInW > 1 {
+                        var line = Path()
+                        line.move(to: CGPoint(x: 0, y: size.height))
+                        line.addLine(to: CGPoint(x: fadeInW, y: 0))
+                        ctx.stroke(line, with: .color(.white.opacity(0.9)), lineWidth: 1.2)
+                    }
+                    if fadeOutW > 1 {
+                        var line = Path()
+                        line.move(to: CGPoint(x: size.width - fadeOutW, y: 0))
+                        line.addLine(to: CGPoint(x: size.width, y: size.height))
+                        ctx.stroke(line, with: .color(.white.opacity(0.9)), lineWidth: 1.2)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+
+            // Inline name + dB gain
+            HStack(spacing: 4) {
+                Text(clip.name)
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.white.opacity(audible ? 0.92 : 0.45))
+                    .lineLimit(1)
+                if abs(clipDb) > 0.2 {
+                    Text(String(format: "%.1f dB", clipDb))
+                        .font(NuruTypography.mono(size: 8.5, weight: .medium))
+                        .foregroundStyle(palette.textMuted)
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 3)
+
+            // Crisp selection outline
+            RoundedRectangle(cornerRadius: 5)
+                .strokeBorder(selected ? Color.white : Color.white.opacity(0.14), lineWidth: selected ? 1.8 : 1)
+                .allowsHitTesting(false)
+
+            // Draggable white circular fade-in / fade-out dot handles (Editroom signature affordance)
+            if !locked && barWidth > 26 {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 6, height: 6)
+                    .offset(x: max(3, fadeInW - 3), y: 4)
+                    .highPriorityGesture(fadeGesture(for: clip, isAudio: true, isIn: true, contentW: contentW, total: total))
+                    .help("Drag to adjust audio fade-in")
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 6, height: 6)
+                    .offset(x: min(barWidth - 9, barWidth - fadeOutW - 3), y: 4)
+                    .highPriorityGesture(fadeGesture(for: clip, isAudio: true, isIn: false, contentW: contentW, total: total))
+                    .help("Drag to adjust audio fade-out")
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            let flags = NSEvent.modifierFlags
+            selectClip(clip.id, extend: flags.contains(.command), range: flags.contains(.shift))
+        }
+        .contextMenu {
+            Button(clip.muted ? "Unmute Clip" : "Mute Clip") { toggleMute(clip.id) }
+            Button(clip.solo ? "Clear Solo" : "Solo Clip") { toggleSolo(clip.id) }
+            Divider()
+            Button("Copy (⌘C)") { selectClip(clip.id); copySelection() }
+            Button("Cut (⌘X)") { selectClip(clip.id); cutSelection() }
+            Button("Duplicate (⌘D)") { selectClip(clip.id); duplicateSelection() }
+            Divider()
+            Button("Volume 50%") { setClipVolume(clip.id, volume: 0.5) }
+            Button("Volume 100%") { setClipVolume(clip.id, volume: 1.0) }
+            Button("Volume 150%") { setClipVolume(clip.id, volume: 1.5) }
+            Button("Delete (⌫)") { selectClip(clip.id); deleteSelection(ripple: false) }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { value in
+                    guard !locked else { return }
+                    if dragClipID == nil {
+                        engine.pause()
+                        selectClip(clip.id)
+                        dragClipID = clip.id
+                    }
+                    let deltaSec = Double(value.translation.width / max(contentW, 1)) * total
+                    let rawTarget = max(0, clip.start + deltaSec)
+                    if timelineSnapping, let snapped = nearestSnapEdge(near: rawTarget, excluding: clip.id) {
+                        dragOffsetX = CGFloat((snapped - clip.start) / max(total, 0.01)) * contentW
+                        snapGuideTime = snapped
+                    } else {
+                        dragOffsetX = value.translation.width
+                        snapGuideTime = nil
+                    }
+                    if let idx = audioSlots.firstIndex(of: clip.track) {
+                        let rowShift = Int((value.translation.height / (height + 4)).rounded())
+                        let nextIdx = max(0, min(audioSlots.count - 1, idx + rowShift))
+                        dragTargetTrack = audioSlots[nextIdx]
+                    }
+                }
+                .onEnded { value in
+                    guard !locked else { return }
+                    let id = dragClipID ?? clip.id
+                    let targetSlot = dragTargetTrack ?? clip.track
+                    let finalTime = snapGuideTime ?? max(0, clip.start + Double(value.translation.width / max(contentW, 1)) * total)
+                    dragClipID = nil
+                    dragOffsetX = 0
+                    snapGuideTime = nil
+                    dragTargetTrack = nil
+                    moveClipToTrack(id: id, track: targetSlot, at: finalTime)
+                }
+        )
+    }
+
+    func fadeGesture(for clip: ClipInfo, isAudio: Bool, isIn: Bool, contentW: CGFloat, total: Double) -> some Gesture {
+        DragGesture(minimumDistance: 1)
+            .onChanged { value in
+                let delta = Double(value.translation.width / max(contentW, 1)) * total
+                let current = isIn
+                    ? (isAudio ? clip.soundFadeIn : clip.fadeIn)
+                    : (isAudio ? clip.soundFadeOut : clip.fadeOut)
+                let next = max(0, min(clip.duration * 0.48, isIn ? current + delta : current - delta))
+                fadeDrag = FadeDrag(id: clip.id, isAudio: isAudio, isIn: isIn, seconds: next)
+            }
+            .onEnded { _ in
+                guard let drag = fadeDrag, drag.id == clip.id else {
+                    fadeDrag = nil
+                    return
+                }
+                fadeDrag = nil
+                let fIn = drag.isIn ? drag.seconds : (isAudio ? clip.soundFadeIn : clip.fadeIn)
+                let fOut = drag.isIn ? (isAudio ? clip.soundFadeOut : clip.fadeOut) : drag.seconds
+                setClipFade(clip.id, isAudio: isAudio, fadeIn: fIn, fadeOut: fOut)
+            }
+    }
+
+    func nearestSnapEdge(near time: Double, excluding id: UInt64) -> Double? {
+        let threshold = 0.25
+        var edges: [Double] = [0.0, engine.currentTime]
+        for clip in timeline?.clips ?? [] where clip.id != id {
+            edges.append(clip.start)
+            edges.append(clip.start + clip.duration)
+        }
+        var best: (Double, Double)?
+        for edge in edges {
+            let d = abs(edge - time)
+            if d <= threshold && (best == nil || d < best!.0) {
+                best = (d, edge)
+            }
+        }
+        return best?.1
     }
 
     func trimGesture(for clip: ClipInfo, edge: TrimEdge, width: CGFloat, total: Double) -> some Gesture {
         DragGesture(minimumDistance: 2)
             .onChanged { value in
-                let delta = Double(value.translation.width / width) * total
+                let delta = Double(value.translation.width / max(width, 1)) * total
                 let minLen = max(1.0 / max(timelineFPS, 1.0), 0.04)
                 let raw = edge == .start ? clip.start + delta : clip.start + clip.duration + delta
                 let lo = clip.start + minLen
@@ -324,6 +1067,8 @@ extension PlayerScreen {
             }
     }
 
+    // MARK: - Preserved Helpers (Inspector / Sheets / Media Pool)
+
     var overlayTrackClips: [(lane: Int, clip: ClipInfo)] {
         (timeline?.clips ?? []).compactMap { clip in
             guard clip.kind == "title" || clip.kind == "image" else { return nil }
@@ -332,23 +1077,6 @@ extension PlayerScreen {
             default: return nil
             }
         }
-    }
-
-    func overlayLaneBar(clip: ClipInfo) -> some View {
-        let color = clip.kind == "title" ? Color.yellow : Color.teal
-        return RoundedRectangle(cornerRadius: 2)
-            .fill(color.opacity(0.85))
-            .overlay(alignment: .leading) {
-                Text("\(clip.kind == "title" ? "T" : "PiP") \(clip.name)")
-                    .font(.system(size: 6))
-                    .foregroundStyle(.black)
-                    .lineLimit(1)
-                    .padding(.horizontal, 2)
-            }
-            .contextMenu {
-                Button("Remove Overlay Clip") { removeClipOnly(clip.id) }
-                Button("Rename…") { selectedClipID = clip.id; beginRenameSelected() }
-            }
     }
 
     var effectRow: some View {
@@ -445,9 +1173,9 @@ extension PlayerScreen {
                         Button("1080 × 1080") { setProjectCanvas(1080, 1080) }
                     }
                     Divider()
-                    Button("Zoom Timeline In") { timelineZoom = min(12, timelineZoom * 1.5) }
-                    Button("Zoom Timeline Out") { timelineZoom = max(1, timelineZoom / 1.5) }
-                    Button("Zoom Timeline 100%") { timelineZoom = 1 }
+                    Button("Zoom Timeline In") { timelineZoom = min(20, timelineZoom * 1.4) }
+                    Button("Zoom Timeline Out") { timelineZoom = max(1, timelineZoom / 1.4) }
+                    Button("Zoom Timeline Fit") { zoomTimelineToFit() }
                     Divider()
                     Button("Recovery Snapshots…") { showSnapshots = true }
                     Button("Kioo Session & LAN Handoff…") { showKiooSheet = true }
@@ -530,8 +1258,8 @@ extension PlayerScreen {
                 Text(String(format: "%.2f", titleSize)).monospacedDigit()
             }
             Picker("Track", selection: $titleOverlayIndex) {
-                Text("Overlay 1").tag(0)
-                Text("Overlay 2").tag(1)
+                Text("V2 (Overlay 1)").tag(0)
+                Text("V3 (Overlay 2)").tag(1)
             }
             .pickerStyle(.segmented)
             Toggle("Bold", isOn: $titleBold)
@@ -568,7 +1296,7 @@ extension PlayerScreen {
             )
             showTitleSheet = false
             reloadTimeline(seekTo: at)
-            statusMessage = "Added title on Overlay \(titleOverlayIndex + 1)"
+            statusMessage = "Added title on V\(titleOverlayIndex + 2)"
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -595,7 +1323,7 @@ extension PlayerScreen {
                 srcWidth: UInt32(width), srcHeight: UInt32(height)
             )
             reloadTimeline(seekTo: at)
-            statusMessage = "Added PiP \(url.lastPathComponent) on Overlay \(overlayIndex + 1)"
+            statusMessage = "Added PiP \(url.lastPathComponent) on V\(overlayIndex + 2)"
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -607,66 +1335,10 @@ extension PlayerScreen {
             guard clip.kind == "media", clip.hasAudio, clip.track != .video else { return nil }
             switch clip.track {
             case .audio(let index): return (Int(index), clip)
-            case .narration: return (4, clip)
+            case .narration: return (8, clip)
             default: return nil
             }
         }
-    }
-
-    func audioLaneBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
-        let narration = clip.track == .narration
-        let audible = isClipAudible(clip)
-        let selected = clip.id == selectedClipID
-        let peaks = clip.path.flatMap { waveforms[$0] } ?? []
-        return RoundedRectangle(cornerRadius: 2)
-            .fill((narration ? Color.purple : Color.blue).opacity(audible ? 0.8 : 0.25))
-            .overlay {
-                if !peaks.isEmpty {
-                    Canvas { context, size in
-                        let count = peaks.count
-                        guard count > 0, size.width > 2 else { return }
-                        let barW = max(size.width / CGFloat(count), 1)
-                        var path = Path()
-                        for (index, peak) in peaks.enumerated() {
-                            let h = max(CGFloat(peak) * size.height, 0.6)
-                            let x = CGFloat(index) * barW
-                            path.addRect(CGRect(x: x, y: (size.height - h) / 2, width: max(barW * 0.7, 0.7), height: h))
-                        }
-                        context.fill(path, with: .color(.white.opacity(audible ? 0.55 : 0.22)))
-                    }
-                }
-            }
-            .overlay(alignment: .leading) {
-                if peaks.isEmpty {
-                    Text(clip.name)
-                        .font(.system(size: 6))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 2)
-                }
-            }
-            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.white, lineWidth: selected ? 1.5 : 0))
-            .onTapGesture {
-                selectedClipID = clip.id
-            }
-            .contextMenu {
-                Button(clip.muted ? "Unmute Clip" : "Mute Clip") { toggleMute(clip.id) }
-                Button(clip.solo ? "Clear Solo" : "Solo Clip") { toggleSolo(clip.id) }
-                Divider()
-                Button("Volume 0%") { setClipVolume(clip.id, volume: 0.0) }
-                Button("Volume 50%") { setClipVolume(clip.id, volume: 0.5) }
-                Button("Volume 100%") { setClipVolume(clip.id, volume: 1.0) }
-                Button("Volume 150%") { setClipVolume(clip.id, volume: 1.5) }
-                Button("Volume 200%") { setClipVolume(clip.id, volume: 2.0) }
-                Menu("Speed") {
-                    Button("50%") { setClipSpeed(clip.id, speed: 0.5) }
-                    Button("100%") { setClipSpeed(clip.id, speed: 1.0) }
-                    Button("200%") { setClipSpeed(clip.id, speed: 2.0) }
-                }
-                Divider()
-                Button("Remove Audio Clip") { removeClipOnly(clip.id) }
-            }
-            .help("\(clip.name) — volume \(Int(clip.volume * 100))%\(audible ? "" : " (muted)")")
     }
 
     func chooseAudio(trackIndex: Int, narration: Bool) {
@@ -704,7 +1376,7 @@ extension PlayerScreen {
                 srcDuration: sourceDuration
             ))
             reloadTimeline(seekTo: engine.currentTime)
-            statusMessage = "Added \(url.lastPathComponent) to \(narration ? "Narration" : "Audio \(trackIndex + 1)")"
+            statusMessage = "Added \(url.lastPathComponent) to \(narration ? "Narration" : "A\(trackIndex + 1)")"
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -724,5 +1396,4 @@ extension PlayerScreen {
             engine.setError(error.localizedDescription)
         }
     }
-
 }

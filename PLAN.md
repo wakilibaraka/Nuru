@@ -44,6 +44,9 @@
 | **8** | 8.3 | **Use-Case Workspaces, 3 Experience Modes & Export Dropdown**: `YouTube 16:9` / `Social 9:16·4:5` / `Open Gate 3:2` / `Photo Studio`, `Essential`/`Creator`/`Cinema Pro`, clean Export dropdown | `[x]` | Slice 8.3 — `WorkspaceConfig.swift`, 1-click workspace switcher, 3 Kioo-matched modes, `Export ▾` popover (`480p`/`720p`/`1080p`/`4K UHD`/`GIF`/`10-bit Master`) |
 | **8** | 8.4 | **5 Selectable Keyboard Shortcut Presets**: `DaVinci Resolve` (default), `Final Cut Pro`, `Premiere Pro`, `CapCut`, `Custom` + searchable `?` cheat sheet | `[x]` | Slice 8.4 — `KeymapManager.swift`, `KeymapSheet.swift`, local `NSEvent` dispatcher, persisted custom overrides, `testKeymapPresetsResolutionAndCustomOverrides` |
 | **8** | **Gate** | **Phase 8 Gate — Paired Visual Sign-Off** (side-by-side macOS Nuru + S22+ Kioo screenshots in `Darkroom Film` & `Warm Paper Light`) | `[x]` | Passed 2026-12-25: `0.1%` idle CPU, `160.8 MB` RSS, verified both `Darkroom Film` & `Warm Paper Light` live screenshots + all workspace/mode/keymap transitions |
+| **8** | 8.5 | **Universal macOS Command Shortcuts & Multi-Clip Selection**: First-responder-safe `Edit`/`Clip`/`View` menus (`⌘C`/`⌘X`/`⌘V`/`⌘Z`/`⇧⌘Z`/`⌘A`/`⌘D`/`⌘I`/`⌘O`/`⌘S`/`⌘E`/`⌘=`/`⌘-`/`⌘0`, `⌥⌘C`/`⌥⌘V` Copy/Paste Grade, `⇧⌘L` Detach Audio), multi-select (`⌘`-click, `⇧`-click, `⌘A`) across all tracks | `[x]` | Slices 8.5–8.6 — `NuruTextResponderRouter`, `EditCommandReceivers`, `KeymapManager` (zero collisions across all 5 presets), `TimelineStackingAndShortcutsTests` |
+| **8** | 8.6 | **Editroom-Inspired Multi-Track Video & Audio Stacking Timeline**: `V2`/`V1` + `A1`/`A2` + `+ Video`/`+ Audio` dynamic stacking, Eye/Lock/`M`/`S`/dB track headers, drag-between-tracks with snapping, filmstrip tiles, `Graded` badge, dense waveforms, draggable on-clip fade handles, transition hatches, bottom zoom-scroll range bar, stacked `V2`-over-`V1` playback & export | `[x]` | Slices 8.5–8.6 — `core-rs` `MAX_OVERLAYS=5`/`MAX_AUDIO_TRACKS=8` + `127/127` Rust tests, `AVMutableVideoComposition` + occlusion culling, `60/60` Swift tests |
+| **9** | 9.0 | **Editroom Speed & Scrubbing Engine Pack**: `PlaybackGate` + bounded `BlockingWork` I/O queue, opaque occlusion culling, paged JPEG `ScrubCache`, hover Timeline Skimming + Audio Scrubbing, `keepAllTracks` live track toggle without player rebuild, `120,000`-tick NTSC grid alignment, `StallGuard` | `[ ]` | Slice commit |
 | **9** | 9.1 | **Power-User Media Pool Grouping**: auto-group by Time Session, Media Type, Kioo Rating (`Circle`/`Keep`/`NG`/`Outtake`), Lens/Aspect, 8 Color Tags, Smart Bins, batch rename, zero-copy APFS clone export | `[ ]` | Slice commit |
 | **9** | 9.2 | **Timeline Compound Groups & Multi-Item Editing**: `Group 1 [▶1 · 🖼1 · ↻1]` card in `core-rs` + UI, 8-color clip borders, smooth drag/drop, multi-select move/grade/delete, hover **Gap Removal** trash icon | `[ ]` | Slice commit |
 | **9** | 9.3 | **Basic Audio & Voiceover Recorder**: `AVAudioEngine` 48 kHz WAV straight onto `Narration` track at playhead or Media Pool Voice Note, live Peak/RMS VU, clip guard, `3-2-1` countdown, headphone guard | `[ ]` | Slice commit |
@@ -96,19 +99,39 @@
   - Data-driven `KeymapManager` with **DaVinci Resolve (default)**, **Final Cut Pro**, **Premiere Pro**, **CapCut**, and **Custom** overrides (see [`DESIGN_SYSTEM.md` §3](./docs/design/DESIGN_SYSTEM.md)), plus searchable `?` cheat sheet.
 - **Gate:** Side-by-side macOS Nuru + S22+ Kioo screenshots in both `Darkroom Film` and `Warm Paper Light`, verified keyboard preset switching.
 
+### Editroom Repository Analysis & Refinements (`robbietilton/Editroom`, MIT License)
+
+Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`166` files, native macOS 14+ Apple Silicon Swift, **MIT license**). Clean-room architectural patterns and timeline ergonomics are adopted inside Nuru's `GPL-3.0-or-later` Rust `core-rs` + SwiftUI/Metal stack (zero code touches `lumix_monitor`):
+
+- **8.5 — Universal macOS Command Shortcuts & Multi-Clip Selection**:
+  - Wire standard macOS menu commands (`⌘C`/`⌘X`/`⌘V`/`⌘Z`/`⇧⌘Z`/`⌘A`/`⌘D`/`⌘I`/`⌘O`/`⌘S`/`⌘E`/`⌘=`/`⌘-`/`⌘0`, `⌥⌘C`/`⌥⌘V` Copy/Paste Grade, `⇧⌘L` Detach Audio, `⇧⌫` Ripple Delete) into `NuruCommands` with first-responder routing so text inputs (`NSTextView`/`NSTextField`, Rename, Titles, Search, Local AI) always keep native text editing.
+  - Multi-clip selection (`⌘`-click, `⇧`-click, `⌘A`) backed by undoable Rust `core-rs` batch copy/cut/paste/duplicate/delete operations.
+- **8.6 — Editroom-Inspired Multi-Track Video & Audio Stacking Timeline**:
+  - Expand `core-rs` to `MAX_OVERLAYS = 5` (`V1..V6`) and `MAX_AUDIO_TRACKS = 8` (`A1..A8`) with per-track `hidden`, `muted`, `solo`, `locked`, and `gain_db` plus visible track counts (`V2`/`V1` and `A1`/`A2` by default, `+ Video`/`+ Audio` to grow).
+  - Track headers matching Editroom's layout: Eye + Lock for video tracks; `M` / `S` / Lock / draggable `0.0` dB gain pill for audio tracks.
+  - Filmstrip video clip cards with selection outline, `Graded` badge, diagonal transition hatches, corner fade-in/out handles, 2D drag-between-tracks with amber snap line, and dense waveform audio cards with inline dB + draggable fade-in/out dot handles.
+  - Bottom horizontal zoom-scroll range bar with circular left/right resize grips anchored on the playhead.
+  - Stacked `V2`-over-`V1` `AVMutableVideoComposition` playback & export with opaque occlusion culling (fast single-track path preserved when only `V1` without fades is active).
+
 ---
 
-## Phase 9 — Power-User Media Grouping, Timeline Groups, Voice Recorder & Multi-Display
+## Phase 9 — Editroom Speed Pack, Power-User Media Grouping, Timeline Groups, Voice Recorder & Multi-Display
 
-**Goal:** Make sorting hundreds of S5II photos/clips effortless, bring Clipchamp-style compound grouping and gap cleanup to the timeline, add direct voiceover recording, and unlock dual-monitor grading.
+**Goal:** Bring Editroom's scrubbing/playback speed architecture, make sorting hundreds of S5II photos/clips effortless, bring compound grouping and gap cleanup to the timeline, add direct voiceover recording, and unlock dual-monitor grading.
 
+- **9.0 — Editroom Speed & Scrubbing Engine Pack**:
+  - **`PlaybackGate` + bounded `BlockingWork` queue:** background thumbnails, waveforms, scene analysis, and AI yield hardware decoders/disk I/O while actively playing back.
+  - **Opaque occlusion culling & `keepAllTracks` live track toggles:** skip decoding hidden lower layers during stacked playback/export and toggle track hide/mute without rebuilding `AVMutableComposition`.
+  - **Paged JPEG `ScrubCache` & hover `ScrubStrips`:** fast timeline skimming with audio scrubbing (`⇧S`), layer-backed playhead/skim line, `120,000`-tick NTSC grid alignment (23.976/29.97/59.94/119.88), and `StallGuard` for external SD/SSD drives.
 - **9.1 — Power-User Media Pool Grouping**:
   - Auto-group by **Time Session**, **Media Type** (`Photo`/`Video`/`Audio`/`Proxy`), **Kioo Rating** (`Circle`/`Keep`/`NG`/`Outtake`), **Lens / Aspect**, **8 shared Color Tags**, and **Custom Smart Bins**.
   - Batch rename with pattern tokens and **zero-copy APFS clone (`clonefile`)** folder export for sharing Dual Views (`By_Time` + `By_Group`) without duplicating disk space.
+  - Optional future additions inspired by Editroom: on-device Vision **Scene Tags** (`beach`, `car`, `night`, `laughing`), searchable **Transcripts**, **FCPXML** export, and **`--mcp` AI agent bridge** with timeline cursor.
   - Tested on `/Users/baraka/Pictures/Lumix S5II/2026-12-19`.
 - **9.2 — Timeline Compound Groups & Multi-Item Editing**:
   - Add `ClipGroup` metadata in `core-rs` (undoable group/ungroup) rendered as Clipchamp-style `Group 1 [▶1 · 🖼1 · ↻1]` cards with 8-color clip borders and subtle track tinting.
-  - Multi-item selection for bulk move/grade/delete, smooth drag-and-drop snapping, and inline hover **Gap Removal** trash icon.
+  - Multi-item selection for bulk move/grade/delete, smooth drag-and-drop snapping, **Sticky Edges**, **Freeze Frame**, **Reverse Clip**, **Speed Ramps**, and inline hover **Gap Removal** trash icon.
+  - Audio polish inspired by Editroom: **Live Track VU Meters**, **Auto-Ducking** (duck music under voice/narration), **3-Band Clip EQ + Voice Isolation**, and **`-14 LUFS` Loudness Target Export**.
 - **9.3 — Basic Audio & Voiceover Recorder**:
   - Reuse `AudioEngineMixer` / `AVAudioEngine` to record 48 kHz mono/stereo WAV straight onto the existing **`Narration`** track at the playhead (or save as a Media Pool Voice Note).
   - Live Peak/RMS VU meter, clip warning, `3-2-1` countdown, and headphone feedback guard (auto-mute monitor unless headphones connected).
