@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dennis Walter Godowsky
+// Shared organizer state for Sidebar 1 and the detachable Media Pool window.
+
+import AppKit
+import Foundation
+import NuruPlayer
+
+extension Notification.Name {
+    static let nuruAddMediaURL = Notification.Name("nuru.addMediaURL")
+}
+
+@MainActor
+final class MediaOrganizerModel: ObservableObject {
+    @Published var items: [MediaItem] = []
+    @Published var dimension: MediaGroupDimension = .timeSession {
+        didSet { objectWillChange.send() }
+    }
+    @Published var pattern = "{session}_{n:03}"
+    @Published var status: String?
+    @Published var busy = false
+    @Published var scannedFolder: URL?
+    @Published var revision = 0
+
+    let tagStore: MediaTagStore
+
+    init(tagStore: MediaTagStore = MediaTagStore()) {
+        self.tagStore = tagStore
+    }
+
+    var groups: [MediaGroup] {
+        _ = revision
+        return MediaPoolOrganizer.groups(items: items, by: dimension, smartBins: tagStore.smartBins)
+    }
+
+    var smartBins: [SmartBin] { tagStore.smartBins }
+
+    func scan(folder: URL) {
+        guard !busy else { return }
+        busy = true
+        status = "Scanning \(folder.lastPathComponent)…"
+        scannedFolder = folder
+        let store = tagStore
+        Task.detached(priority: .userInitiated) {
+            let found = MediaPoolOrganizer.scan(folder: folder, tagStore: store)
+            await MainActor.run {
+                self.items = found
+                self.busy = false
+                self.revision += 1
+                self.status = "\(found.count) items in \(folder.lastPathComponent)"
+            }
+        }
+    }
+
+    func setTag(_ tag: NuruClipColorTag?, for item: MediaItem) {
+        tagStore.setColorTag(tag, for: item.url.path)
+        if let index = items.firstIndex(where: { $0.id == item.id }) {
+            items[index].colorTag = tag
+        }
+        revision += 1
+    }
+
+    func saveSmartBin(name: String, matching group: MediaGroup) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var bin = SmartBin(name: trimmed)
+        switch dimension {
+        case .timeSession: bin.sessionContains = group.title
+        case .mediaType: bin.kind = MediaKind(rawValue: group.id)
+        case .kiooRating: bin.rating = MediaRating(rawValue: group.id)
+        case .colorTag: bin.colorTag = NuruClipColorTag(rawValue: group.id)
+        case .lensAspect, .smartBin:
+            status = "Group by Session, Type, Rating, or Color Tag to save a Smart Bin."
+            return
+        }
+        tagStore.addSmartBin(bin)
+        revision += 1
+        status = "Saved Smart Bin “\(trimmed)”"
+    }
+
+    func removeSmartBin(id: String) {
+        guard let uuid = UUID(uuidString: id) else { return }
+        tagStore.removeSmartBin(id: uuid)
+        revision += 1
+    }
+
+    func renameAllInScan() {
+        guard !items.isEmpty else { return }
+        let plans = MediaPoolOrganizer.renamePlan(items: items, pattern: pattern)
+        guard !plans.isEmpty else {
+            status = "Names already match the pattern."
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = "Rename \(plans.count) file\(plans.count == 1 ? "" : "s")?"
+        alert.informativeText = "Pattern: \(pattern)\nExample: \(plans[0].destination.lastPathComponent)"
+        alert.addButton(withTitle: "Rename")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            let done = try MediaPoolOrganizer.applyRename(plans)
+            status = "Renamed \(done) file\(done == 1 ? "" : "s")"
+            if let folder = scannedFolder { scan(folder: folder) }
+        } catch {
+            status = error.localizedDescription
+        }
+    }
+
+    func exportClones(to root: URL) {
+        guard !items.isEmpty else { return }
+        busy = true
+        status = "Cloning grouped files…"
+        let copy = items, dim = dimension, pat = pattern, bins = smartBins
+        Task.detached(priority: .userInitiated) {
+            let result: Result<Int, Error> = Result {
+                try MediaPoolOrganizer.exportClones(
+                    items: copy, to: root, dimension: dim, pattern: pat, smartBins: bins
+                )
+            }
+            await MainActor.run {
+                self.busy = false
+                switch result {
+                case .success(let count): self.status = "Cloned \(count) files into \(root.lastPathComponent)"
+                case .failure(let error): self.status = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    func exportDualViews(to root: URL) {
+        guard !items.isEmpty else { return }
+        busy = true
+        status = "Cloning dual views…"
+        let copy = items, dim = dimension, pat = pattern, bins = smartBins
+        Task.detached(priority: .userInitiated) {
+            let result: Result<Int, Error> = Result {
+                try MediaPoolOrganizer.exportDualViews(
+                    items: copy, to: root, timeDimension: .timeSession,
+                    groupDimension: dim == .smartBin ? .kiooRating : dim,
+                    pattern: pat, smartBins: bins
+                )
+            }
+            await MainActor.run {
+                self.busy = false
+                switch result {
+                case .success(let count): self.status = "Cloned \(count) files into By_Time and By_Group"
+                case .failure(let error): self.status = error.localizedDescription
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+final class ScopeWindowModel: ObservableObject {
+    @Published var data: ScopeData?
+    @Published var mode: ScopeMode = .waveform
+}

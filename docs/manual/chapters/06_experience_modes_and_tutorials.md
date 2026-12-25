@@ -92,6 +92,9 @@ you use.
 2. Add your clips and audio. Creator has no 2-clip limit. Use **Import Clips…**
    for video and **Audio** on the left rail for Audio 1–4 or Narration. Click
    **+ Video** or **+ Audio** at the bottom of the timeline to show more lanes.
+   To find media in a large shoot folder, click **Scan Shoot Folder…** in the
+   Media Pool, pick a **Group by** dimension (session, type, rating, lens/aspect,
+   color tag or Smart Bin), and click a file name to add it to the timeline.
 3. Trim, split, move and delete clips as in Essential. Select one clip and click
    a clip edge or use **Close Gaps** to tidy the timeline.
 4. To group clips, select two or more clips on the timeline and click **Group**
@@ -128,13 +131,22 @@ you use.
 4. Connect a second display for review. Click **Clean Feed** in the timeline
    toolbar. Nuru opens a borderless full-screen 10-bit Metal picture on Display 2.
    Click **Clean Feed** again to close it. If you unplug Display 2, Clean Feed
-   closes and the picture returns to the main window.
+   closes and the picture returns to the main window. Open the **Color**
+   inspector to click **Detach Scopes Window** or **Detach Media Pool Window**
+   when you want either panel in its own window.
 5. Record a voiceover. Click **Audio** on the left rail. Click
    **Record VO (3-2-1)**. After the 3-2-1 countdown, speak into your microphone.
-   Watch the red level bar; the red **CLIP** label warns when the input is too
-   hot. Click **Stop VO**. The take lands on Narration at the playhead. Keep
+   Watch the level bar; the red **CLIP** label warns when the input is too hot.
+   Click **Stop VO**. The take lands on Narration at the playhead. Keep
    headphones connected to hear monitoring; Nuru mutes the monitor when it does
    not detect headphones.
+5a. Finish the cut with the **Tools** menu: **Freeze Frame at Playhead** puts a
+   2 s still on V2, **Reverse Clip** makes a reversed source file with ffmpeg,
+   **Speed Ramp** applies 0.5× → 1× → 2× to the selected video clip, and
+   **Auto-Duck Music Under Narration** lowers Audio 1–4 under speech. Select an
+   audio clip in the **Audio** sidebar to adjust **Low / Mid / High** EQ and
+   **Voice Isolation**. Turn on **Normalize to −14 LUFS** in the **Export**
+   inspector for loudness-matched export.
 6. Open **Kioo Ingest & LAN…** to load a Kioo session or receive one over the
    local network. Use **Local AI…** in the right-rail gear menu for captions,
    the assistant and the command bus.
@@ -156,7 +168,8 @@ you use.
 |---|---|
 | Cut 1–2 clips, grade, add a LUT, crop and export 1080p fast | **Essential** |
 | Make a multi-clip social or YouTube video with effects and titles | **Creator** |
-| Desqueeze anamorphic footage, check scopes, use Clean Feed, record a voiceover, export 10-bit Master | **Cinema Pro** |
+| Desqueeze anamorphic footage, check scopes, detach Scopes/Media Pool windows, use Clean Feed, record a voiceover, export 10-bit Master | **Cinema Pro** |
+| Sort a shoot folder by session/rating/tags, rename, clone by group | **Media Pool organizer** (sidebar in Creator/Cinema Pro; detached window in Cinema Pro) |
 | Edit on a busy Mac or keep the fan quiet | **Essential** with 2 picture and 2 audio clips |
 | Get more detail in the viewer | Switch to **Creator** or **Cinema Pro** and set Preview to Full |
 

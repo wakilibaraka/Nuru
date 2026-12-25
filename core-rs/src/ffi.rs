@@ -138,6 +138,11 @@ pub struct ClipInfo {
     pub fade_out: f64,
     pub sound_fade_in: f64,
     pub sound_fade_out: f64,
+    /// Clip audio EQ (dB) and voice isolation contour.
+    pub eq_low: f64,
+    pub eq_mid: f64,
+    pub eq_high: f64,
+    pub voice_isolation: bool,
     pub transition: Option<String>,
     /// Per-clip look JSON saved in the .pfilm (empty = none).
     pub look_json: String,
@@ -316,6 +321,10 @@ fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         fade_out: c.fx.fade_out,
         sound_fade_in: c.fx.sound_fade_in,
         sound_fade_out: c.fx.sound_fade_out,
+        eq_low: c.fx.eq_low,
+        eq_mid: c.fx.eq_mid,
+        eq_high: c.fx.eq_high,
+        voice_isolation: c.fx.voice_isolation,
         transition: transition_name(c.fx.transition),
         look_json: c.look_json.clone(),
         title,
@@ -1015,6 +1024,66 @@ impl ProjectHandle {
             let (track, c) = p.find_mut(id).expect("clip was found above");
             c.fx.sound_fade_in = fade_in.clamp(0.0, max_fade);
             c.fx.sound_fade_out = fade_out.clamp(0.0, max_fade);
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Set 3-band clip EQ (dB) and voice isolation contour (one undo step).
+    pub fn set_clip_audio_fx(
+        &self,
+        id: u64,
+        low: f64,
+        mid: f64,
+        high: f64,
+        voice_isolation: bool,
+    ) -> Result<ClipInfo, NuruError> {
+        if ![low, mid, high].iter().all(|v| v.is_finite()) {
+            return Err(err("EQ gains must be finite"));
+        }
+        self.mutate(|p| {
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
+            let (track, c) = p.find_mut(id).expect("clip was found above");
+            c.fx.eq_low = low.clamp(-12.0, 12.0);
+            c.fx.eq_mid = mid.clamp(-12.0, 12.0);
+            c.fx.eq_high = high.clamp(-12.0, 12.0);
+            c.fx.voice_isolation = voice_isolation;
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Point a media clip at a new source file (used by Reverse Clip).
+    pub fn replace_clip_media(
+        &self,
+        id: u64,
+        path: String,
+        src_duration: f64,
+        src_width: u32,
+        src_height: u32,
+        has_audio: bool,
+    ) -> Result<ClipInfo, NuruError> {
+        if path.trim().is_empty() {
+            return Err(err("a clip needs a file path"));
+        }
+        if !src_duration.is_finite() || src_duration < MIN_LEN {
+            return Err(err("that isn't a media duration"));
+        }
+        self.mutate(|p| {
+            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
+            let (track, c) = p.find_mut(id).expect("clip was found above");
+            match &mut c.kind {
+                ClipKind::Media { path: pth, src_duration: d, src_w, src_h, has_audio: ha, .. } => {
+                    *pth = path.clone();
+                    *d = src_duration;
+                    *src_w = src_width;
+                    *src_h = src_height;
+                    *ha = has_audio;
+                }
+                _ => return Err(err("only media clips can be reversed")),
+            }
+            c.inpoint = 0.0;
+            c.duration = c.duration.min((src_duration / c.fx.speed.max(0.1)).max(MIN_LEN));
             Ok(clip_info(track, c))
         })
     }

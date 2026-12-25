@@ -197,6 +197,11 @@ pub struct ClipFx {
     pub spatial: Spatial,
     /// Remove sound that is equal in both channels (usually the voice).
     pub remove_voice: bool,
+    /// Three-band clip EQ in dB (-12..=12) and voice isolation contour.
+    pub eq_low: f64,
+    pub eq_mid: f64,
+    pub eq_high: f64,
+    pub voice_isolation: bool,
     pub background: Option<Background>,
 }
 
@@ -232,6 +237,9 @@ impl ClipFx {
         n(&mut self.pos[0], -2.0, 2.0, 0.0);
         n(&mut self.pos[1], -2.0, 2.0, 0.0);
         n(&mut self.opacity, 0.0, 1.0, 1.0);
+        for v in [&mut self.eq_low, &mut self.eq_mid, &mut self.eq_high] {
+            n(v, -12.0, 12.0, 0.0);
+        }
         let s = &mut self.spatial;
         for v in [&mut s.blur, &mut s.vhs, &mut s.grain, &mut s.vignette] {
             *v = if v.is_finite() {
@@ -271,6 +279,10 @@ impl Default for ClipFx {
             motion: Motion::None,
             spatial: Spatial::default(),
             remove_voice: false,
+            eq_low: 0.0,
+            eq_mid: 0.0,
+            eq_high: 0.0,
+            voice_isolation: false,
             background: None,
         }
     }

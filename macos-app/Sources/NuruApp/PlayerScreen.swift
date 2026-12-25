@@ -166,6 +166,13 @@ struct PlayerScreen: View {
     @State var markers: [TimelineMarker] = []
     @State var shuttleSpeed: Float = 0
     @State var keyEventMonitor: Any?
+    @StateObject var mediaOrganizer = MediaOrganizerModel()
+    @StateObject var scopeWindowModel = ScopeWindowModel()
+    @State var autoDuckEnabled = false
+    @State var normalizeExportLUFS = false
+    @State var audioTrackLevels: [String: Float] = [:]
+    @State var clipToolBusy = false
+    @State var hoverGapTrack: TrackSlot?
 
     var themeID: NuruThemeID { shellLayout.themeID }
     var palette: NuruPalette { NuruDesignTokens.palette(for: themeID) }
@@ -288,8 +295,19 @@ struct PlayerScreen: View {
         .onChange(of: showScopes) { _, on in
             if on { refreshOverlayAnalysis(isPlaying: engine.isPlaying) }
         }
+        .onChange(of: shellLayout.experienceMode) { _, mode in
+            if mode != .cinemaPro {
+                UtilityWindowController.shared.closeScopes()
+            }
+        }
         .onChange(of: showWipe) { _, on in
             if on { refreshOverlayAnalysis(isPlaying: engine.isPlaying) }
+        }
+        .onReceive(engine.audioMixer.$trackLevels) { levels in
+            audioTrackLevels = levels
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruAddMediaURL)) { note in
+            if let url = note.object as? URL { addOrganizerMedia(url) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             saveRecoveryNow()
@@ -596,8 +614,9 @@ struct PlayerScreen: View {
 
     func refreshOverlayAnalysis(isPlaying: Bool) {
         guard shellLayout.experienceMode.showsAdvancedMonitoring else { return }
-        guard showScopes || showWipe, let buffer = analysisFrame() else { return }
-        let wantsScopes = showScopes
+        let detachedScopes = UtilityWindowController.shared.isScopesOpen
+        guard showScopes || showWipe || detachedScopes, let buffer = analysisFrame() else { return }
+        let wantsScopes = showScopes || detachedScopes
         let wantsWipe = showWipe
         Self.analysisWorker.request(
             pixelBuffer: buffer,
@@ -607,7 +626,10 @@ struct PlayerScreen: View {
             wantsScopes: wantsScopes,
             wantsWipe: wantsWipe
         ) { scope, wipe in
-            if wantsScopes, let scope { scopeData = scope }
+            if wantsScopes, let scope {
+                scopeData = scope
+                scopeWindowModel.data = scope
+            }
             if wantsWipe, let wipe { wipeImage = wipe }
         }
     }
@@ -1541,7 +1563,9 @@ struct PlayerScreen: View {
                 url: URL(fileURLWithPath: path), start: clip.start,
                 inpoint: clip.inpoint, duration: clip.duration,
                 speed: clip.speed, volume: effectiveVolume(for: clip),
-                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut
+                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut,
+                eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
+                voiceIsolation: clip.voiceIsolation
             )
         }
         let loadedOverlays: [OverlayItem] = info.clips.compactMap { clip in
@@ -2040,7 +2064,7 @@ struct PlayerScreen: View {
 
     func liveAudioMixClips() -> [AudioMixClip] {
         let hiddenSlots = Set((timeline?.tracks ?? []).filter(\.hidden).map(\.slot))
-        return (timeline?.clips ?? []).compactMap { clip in
+        let clips: [AudioMixClip] = (timeline?.clips ?? []).compactMap { clip in
             guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
             if hiddenSlots.contains(clip.track) {
                 if case .audio = clip.track {} else if case .narration = clip.track {} else { return nil }
@@ -2058,9 +2082,12 @@ struct PlayerScreen: View {
                 url: URL(fileURLWithPath: path), start: clip.start,
                 inpoint: clip.inpoint, duration: clip.duration,
                 speed: clip.speed, volume: effectiveVolume(for: clip),
-                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut
+                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut,
+                eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
+                voiceIsolation: clip.voiceIsolation
             )
         }
+        return autoDuckEnabled ? AudioDucking.apply(to: clips) : clips
     }
 
     func hiddenVideoTrackIndices() -> Set<Int> {
@@ -2297,7 +2324,9 @@ struct PlayerScreen: View {
                 id: clip.id, role: role, trackIndex: index,
                 url: URL(fileURLWithPath: path), start: clip.start,
                 inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed, volume: effectiveVolume(for: clip)
+                speed: clip.speed, volume: effectiveVolume(for: clip),
+                eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
+                voiceIsolation: clip.voiceIsolation
             )
         }
     }
@@ -2504,6 +2533,20 @@ struct PlayerScreen: View {
             ["cmd": "workspace.set", "fields": ["id"], "does": "set workspace (youtube_16_9 | social_vertical | open_gate_3_2 | photo_studio)"],
             ["cmd": "mode.set", "fields": ["id"], "does": "set experience mode (essential | creator | cinema_pro)"],
             ["cmd": "keymap.set", "fields": ["id"], "does": "set keymap preset (davinci_resolve | final_cut_pro | premiere_pro | capcut | custom)"],
+            ["cmd": "cleanfeed.toggle", "fields": [], "does": "open/close Clean Feed on Display 2"],
+            ["cmd": "vo.start", "fields": [], "does": "start 3-2-1 voiceover recording on Narration"],
+            ["cmd": "vo.stop", "fields": [], "does": "stop voiceover recording and add it to Narration"],
+            ["cmd": "vo.state", "fields": [], "does": "report voiceover recorder state"],
+            ["cmd": "utility.scopes", "fields": [], "does": "toggle the detached Scopes window"],
+            ["cmd": "utility.media", "fields": [], "does": "toggle the detached Media Pool window"],
+            ["cmd": "organizer.scan", "fields": ["path"], "does": "scan a shoot folder in the Media Pool organizer"],
+            ["cmd": "organizer.state", "fields": [], "does": "report organizer scan count, groups and status"],
+            ["cmd": "duck.set", "fields": ["enabled"], "does": "enable/disable narration auto-ducking"],
+            ["cmd": "loudness.set", "fields": ["enabled"], "does": "enable/disable -14 LUFS export normalization"],
+            ["cmd": "freeze", "fields": [], "does": "insert a freeze frame at the playhead on V2"],
+            ["cmd": "ramp", "fields": ["direction"], "does": "speed ramp selected clip (up | down)"],
+            ["cmd": "reverse", "fields": [], "does": "reverse the selected clip"],
+            ["cmd": "eq.set", "fields": ["id", "low", "mid", "high", "voice_isolation"], "does": "set clip 3-band EQ and voice isolation"],
         ]
     }
 
@@ -2617,6 +2660,69 @@ struct PlayerScreen: View {
             }
             keymap.activePreset = preset
             return reply(true, uiStatePayload())
+        case "cleanfeed.toggle":
+            toggleCleanFeed()
+            return reply(true, ["showing": CleanFeedController.shared.isShowing, "status": statusMessage ?? "",
+                                "display": CleanFeedController.shared.targetDisplayName ?? ""])
+        case "vo.start":
+            startVoiceover()
+            return reply(true, voStatusPayload())
+        case "vo.stop":
+            stopVoiceover()
+            return reply(true, voStatusPayload())
+        case "vo.state":
+            return reply(true, voStatusPayload())
+        case "utility.scopes":
+            toggleScopesUtility()
+            return reply(true, ["open": UtilityWindowController.shared.isScopesOpen])
+        case "utility.media":
+            toggleMediaPoolUtility()
+            return reply(true, ["open": UtilityWindowController.shared.isMediaPoolOpen])
+        case "organizer.scan":
+            guard let path = object["path"] as? String, !path.isEmpty else {
+                return reply(false, "organizer.scan needs path")
+            }
+            mediaOrganizer.scan(folder: URL(fileURLWithPath: path))
+            return reply(true, organizerStatePayload())
+        case "organizer.state":
+            return reply(true, organizerStatePayload())
+        case "duck.set", "loudness.set":
+            guard let enabled = object["enabled"] as? Bool else {
+                return reply(false, "\(cmd) needs enabled: true | false")
+            }
+            if cmd == "duck.set" {
+                autoDuckEnabled = enabled
+                refreshLiveAudioMix()
+                statusMessage = enabled ? "Auto-Duck on" : "Auto-Duck off"
+            } else {
+                normalizeExportLUFS = enabled
+                statusMessage = enabled ? "Export loudness: −14 LUFS" : "Export loudness: off"
+            }
+            return reply(true, ["auto_duck": autoDuckEnabled, "lufs_minus14": normalizeExportLUFS])
+        case "freeze":
+            freezeFrameAtPlayhead()
+            return reply(true, ["busy": clipToolBusy, "status": statusMessage ?? ""])
+        case "ramp":
+            guard let raw = object["direction"] as? String else { return reply(false, "ramp needs direction: up | down") }
+            applySpeedRamp(raw == "down" ? [2.0, 1.0, 0.5] : [0.5, 1.0, 2.0])
+            return reply(true, statusMessage ?? "")
+        case "reverse":
+            reverseSelectedClip()
+            return reply(true, ["busy": clipToolBusy, "status": statusMessage ?? ""])
+        case "eq.set":
+            guard let project, let id = object["id"] as? UInt64 else { return reply(false, "eq.set needs id") }
+            let low = (object["low"] as? Double) ?? 0
+            let mid = (object["mid"] as? Double) ?? 0
+            let high = (object["high"] as? Double) ?? 0
+            let iso = (object["voice_isolation"] as? Bool) ?? false
+            do {
+                _ = try project.setClipAudioFx(id: id, low: low, mid: mid, high: high, voiceIsolation: iso)
+                reloadTimeline(seekTo: engine.currentTime)
+                scheduleAutosave()
+                return reply(true, ["id": id, "low": low, "mid": mid, "high": high, "voice_isolation": iso])
+            } catch {
+                return reply(false, error.localizedDescription)
+            }
         default:
             return reply(false, "unknown command '\(cmd)'")
         }
@@ -3017,6 +3123,7 @@ struct PlayerScreen: View {
         }
 
         var settings = ExportRenderSettings()
+        settings.loudnessTargetLUFS = normalizeExportLUFS ? -14 : nil
         settings.grade = engine.renderParameters.grade
         if let loadedLutPath {
             do {
@@ -3044,7 +3151,7 @@ struct PlayerScreen: View {
                 if essential { look.desqueezeFactor = 1 }
                 return (clip.id, look)
             })
-            settings.audioMix = info.clips.compactMap { clip in
+            let exportMix: [AudioMixClip] = info.clips.compactMap { clip in
                 guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
                 let role: AudioMixClip.Role
                 let index: Int
@@ -3071,9 +3178,12 @@ struct PlayerScreen: View {
                     url: URL(fileURLWithPath: path), start: start,
                     inpoint: inpoint, duration: duration,
                     speed: clip.speed, volume: effectiveVolume(for: clip),
-                    fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut
+                    fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut,
+                    eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
+                    voiceIsolation: clip.voiceIsolation
                 )
             }
+            settings.audioMix = autoDuckEnabled ? AudioDucking.apply(to: exportMix) : exportMix
         }
         let batch = exportCodec.isFFmpeg ? [] : Array(exportBatchSizes).sorted()
         DiagnosticsLog.log("Export started: \(exportCodec.displayName) -> \(url.lastPathComponent) clips=\(exportClips.count) range=\(range.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "all")")

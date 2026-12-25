@@ -29,12 +29,18 @@ public struct AudioMixClip: Equatable, Sendable {
     public var volume: Double
     public var fadeIn: Double
     public var fadeOut: Double
+    public var eqLow: Double
+    public var eqMid: Double
+    public var eqHigh: Double
+    public var voiceIsolation: Bool
 
     public init(
         id: UInt64, role: Role, trackIndex: Int = 0, url: URL,
         start: Double, inpoint: Double, duration: Double,
         speed: Double = 1.0, volume: Double = 1.0,
-        fadeIn: Double = 0.0, fadeOut: Double = 0.0
+        fadeIn: Double = 0.0, fadeOut: Double = 0.0,
+        eqLow: Double = 0.0, eqMid: Double = 0.0, eqHigh: Double = 0.0,
+        voiceIsolation: Bool = false
     ) {
         self.id = id
         self.role = role
@@ -47,9 +53,22 @@ public struct AudioMixClip: Equatable, Sendable {
         self.volume = volume
         self.fadeIn = max(0, fadeIn)
         self.fadeOut = max(0, fadeOut)
+        self.eqLow = max(-12, min(12, eqLow))
+        self.eqMid = max(-12, min(12, eqMid))
+        self.eqHigh = max(-12, min(12, eqHigh))
+        self.voiceIsolation = voiceIsolation
     }
 
     public var end: Double { start + duration }
+
+    /// Stable track meter key: `camera0..`, `audio0..`, `narration`.
+    public var meterKey: String {
+        switch role {
+        case .camera: return "camera\(trackIndex)"
+        case .audio: return "audio\(trackIndex)"
+        case .narration: return "narration"
+        }
+    }
 
     /// Linear fade multiplier (`0.0...1.0`) at `localTime` seconds inside the clip.
     public func fadeMultiplier(at localTime: Double) -> Float {
@@ -74,6 +93,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
 
     public let engine = AVAudioEngine()
     @Published public private(set) var narrationLevel: Float = 0
+    /// Live RMS level (0..1) per track key, for track-header VU meters.
+    @Published public private(set) var trackLevels: [String: Float] = [:]
     @Published public private(set) var isRunning = false
     @Published public private(set) var lastError: String?
 
@@ -82,14 +103,18 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         let file: AVAudioFile
         let player: AVAudioPlayerNode
         let timePitch: AVAudioUnitTimePitch
+        let eq: AVAudioUnitEQ?
+        let meterNode: AVAudioNode
         let isNarration: Bool
 
         init(clip: AudioMixClip, file: AVAudioFile, player: AVAudioPlayerNode,
-             timePitch: AVAudioUnitTimePitch) {
+             timePitch: AVAudioUnitTimePitch, eq: AVAudioUnitEQ?) {
             self.clip = clip
             self.file = file
             self.player = player
             self.timePitch = timePitch
+            self.eq = eq
+            self.meterNode = eq ?? timePitch
             self.isNarration = clip.role == .narration
         }
     }
@@ -154,10 +179,17 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             timePitch.rate = Float(speed)
             timePitch.pitch = 0 // preserve pitch at every speed (10%..800%)
             timePitch.overlap = 8
+            let eq = Self.makeEQIfNeeded(for: clip)
             engine.attach(player)
             engine.attach(timePitch)
             engine.connect(player, to: timePitch, format: file.processingFormat)
-            engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+            if let eq {
+                engine.attach(eq)
+                engine.connect(timePitch, to: eq, format: file.processingFormat)
+                engine.connect(eq, to: engine.mainMixerNode, format: file.processingFormat)
+            } else {
+                engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+            }
             player.volume = masterMuted ? 0 : Float(max(0, min(clip.volume, 2.0)))
             let count = AVAudioFrameCount(min(frames, Double(UInt32.max - 1)))
             player.scheduleSegment(
@@ -167,10 +199,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
                 at: nil,
                 completionHandler: nil
             )
-            let voice = Voice(clip: clip, file: file, player: player, timePitch: timePitch)
-            if voice.isNarration {
-                installMeter(on: timePitch)
-            }
+            let voice = Voice(clip: clip, file: file, player: player, timePitch: timePitch, eq: eq)
+            installMeter(on: voice.meterNode, key: clip.meterKey, isNarration: voice.isNarration)
             voices.append(voice)
             pending.append((player, max(clip.start - time, 0) + 0.06))
         }
@@ -235,22 +265,54 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         }
         for voice in voices {
             voice.player.stop()
-            if voice.isNarration {
-                voice.timePitch.removeTap(onBus: 0)
-            }
+            voice.meterNode.removeTap(onBus: 0)
             engine.detach(voice.player)
             engine.detach(voice.timePitch)
+            if let eq = voice.eq { engine.detach(eq) }
         }
         voices.removeAll()
         if engine.isRunning { engine.stop() }
         isRunning = false
-        if narrationLevel != 0 {
-            DispatchQueue.main.async { [weak self] in self?.narrationLevel = 0 }
+        DispatchQueue.main.async { [weak self] in
+            self?.narrationLevel = 0
+            self?.trackLevels = [:]
         }
         if !keepError { lastError = nil }
     }
 
-    private func installMeter(on node: AVAudioUnitTimePitch) {
+    /// 3-band clip EQ plus optional voice-isolation contour (HP 90 Hz +
+    /// presence lift at 2.8 kHz), shared by live playback and export.
+    private static func makeEQIfNeeded(for clip: AudioMixClip) -> AVAudioUnitEQ? {
+        guard abs(clip.eqLow) > 0.001 || abs(clip.eqMid) > 0.001
+            || abs(clip.eqHigh) > 0.001 || clip.voiceIsolation else { return nil }
+        return makeEQ(for: clip)
+    }
+
+    public static func makeEQ(for clip: AudioMixClip) -> AVAudioUnitEQ {
+        let eq = AVAudioUnitEQ(numberOfBands: 5)
+        let bands = eq.bands
+        bands[0].filterType = .lowShelf
+        bands[0].frequency = 120
+        bands[0].gain = Float(clip.eqLow)
+        bands[1].filterType = .parametric
+        bands[1].frequency = 1_000
+        bands[1].bandwidth = 1.0
+        bands[1].gain = Float(clip.eqMid)
+        bands[2].filterType = .highShelf
+        bands[2].frequency = 7_000
+        bands[2].gain = Float(clip.eqHigh)
+        bands[3].filterType = .highPass
+        bands[3].frequency = 90
+        bands[3].bypass = !clip.voiceIsolation
+        bands[4].filterType = .parametric
+        bands[4].frequency = 2_800
+        bands[4].bandwidth = 0.8
+        bands[4].gain = clip.voiceIsolation ? 4 : 0
+        bands[4].bypass = !clip.voiceIsolation
+        return eq
+    }
+
+    private func installMeter(on node: AVAudioNode, key: String, isNarration: Bool) {
         meterGeneration &+= 1
         let generation = meterGeneration
         node.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
@@ -267,7 +329,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             let level = min(max(rms * 2.0, 0), 1)
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.meterGeneration == generation else { return }
-                self.narrationLevel = level
+                self.trackLevels[key] = level
+                if isNarration { self.narrationLevel = level }
             }
         }
     }
@@ -396,6 +459,7 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         public let timelineSeconds: Double
         public let frames: Int
         public let sampleRate: Double
+        public let loudnessGainDB: Double
     }
 
     /// Render the same per-clip voices as live playback (camera, Audio 1–4,
@@ -403,7 +467,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
     /// 48 kHz stereo float CAF for the exporter.
     /// shortcut: the whole mix sits in RAM, switch to block mixing if films pass ~30 min.
     public static func renderMixToFile(
-        clips: [AudioMixClip], duration: Double, outputURL: URL
+        clips: [AudioMixClip], duration: Double, outputURL: URL,
+        loudnessTargetLUFS: Double? = nil
     ) throws -> ExportAudioMix {
         let sampleRate = 48000.0
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2) else {
@@ -441,10 +506,17 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             timePitch.rate = speed
             timePitch.pitch = 0
             timePitch.overlap = 8
+            let eq = Self.makeEQIfNeeded(for: clip)
             engine.attach(player)
             engine.attach(timePitch)
             engine.connect(player, to: timePitch, format: file.processingFormat)
-            engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+            if let eq {
+                engine.attach(eq)
+                engine.connect(timePitch, to: eq, format: file.processingFormat)
+                engine.connect(eq, to: engine.mainMixerNode, format: file.processingFormat)
+            } else {
+                engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+            }
             do {
                 try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: outChunk)
                 engine.prepare()
@@ -503,6 +575,15 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             if produced > 0 { mixed += 1 } else { skipped += 1 }
         }
 
+        let loudnessGainDB: Double
+        if let target = loudnessTargetLUFS {
+            loudnessGainDB = AudioLoudness.normalize(
+                left: &left, right: &right, sampleRate: sampleRate, targetLUFS: target
+            )
+        } else {
+            loudnessGainDB = 0
+        }
+
         // Write 32-bit float stereo CAF in chunks.
         try? FileManager.default.removeItem(at: outputURL)
         let settings: [String: Any] = [
@@ -530,7 +611,103 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         }
         return ExportAudioMix(
             mixedClips: mixed, skippedClips: skipped, timelineSeconds: timeline,
-            frames: totalFrames, sampleRate: sampleRate
+            frames: totalFrames, sampleRate: sampleRate, loudnessGainDB: loudnessGainDB
         )
+    }
+}
+
+/// Automatic music-bed ducking under narration (pure testable helper).
+public enum AudioDucking {
+    public static let defaultReduction = 0.4
+
+    public static func apply(to clips: [AudioMixClip], reduction: Double = defaultReduction) -> [AudioMixClip] {
+        let gain = max(0.1, min(1.0, reduction))
+        let speech = clips.filter { $0.role == .narration && $0.volume > 0.0001 && $0.duration > 0.001 }
+        guard !speech.isEmpty else { return clips }
+        return clips.map { clip in
+            guard clip.role == .audio, clip.volume > 0.0001 else { return clip }
+            let underSpeech = speech.contains { $0.start < clip.end && $0.end > clip.start }
+            guard underSpeech else { return clip }
+            var ducked = clip
+            ducked.volume *= gain
+            return ducked
+        }
+    }
+}
+
+/// ITU-R BS.1770-style K-weighted loudness measurement and gain matching
+/// (48 kHz biquad coefficients), used by the -14 LUFS export option.
+public enum AudioLoudness {
+    public static func integratedLUFS(
+        left: [Float], right: [Float], sampleRate: Double = 48_000
+    ) -> Double {
+        let count = min(left.count, right.count)
+        guard count > 0 else { return -Double.infinity }
+        var shelfL = Biquad(1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585)
+        var shelfR = shelfL
+        var hpL = Biquad(1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621)
+        var hpR = hpL
+        var weightedL = [Double](repeating: 0, count: count)
+        var weightedR = [Double](repeating: 0, count: count)
+        for i in 0..<count {
+            weightedL[i] = hpL.process(shelfL.process(Double(left[i])))
+            weightedR[i] = hpR.process(shelfR.process(Double(right[i])))
+        }
+        let blockLen = max(1, Int(0.4 * sampleRate))
+        let step = max(1, Int(0.1 * sampleRate))
+        func blockEnergy(_ start: Int, _ length: Int) -> Double {
+            var sum = 0.0
+            for i in start..<(start + length) {
+                sum += weightedL[i] * weightedL[i] + weightedR[i] * weightedR[i]
+            }
+            return sum / Double(length)
+        }
+        var blocks: [Double] = []
+        if count < blockLen {
+            blocks.append(blockEnergy(0, count))
+        } else {
+            var start = 0
+            while start + blockLen <= count {
+                blocks.append(blockEnergy(start, blockLen))
+                start += step
+            }
+        }
+        let absoluteGate = pow(10.0, (-70.0 + 0.691) / 10.0)
+        let audible = blocks.filter { $0 > absoluteGate }
+        guard !audible.isEmpty else { return -Double.infinity }
+        let ungated = audible.reduce(0, +) / Double(audible.count)
+        let relativeGate = ungated * pow(10.0, -10.0 / 10.0)
+        let gated = audible.filter { $0 > relativeGate }
+        let mean = (gated.isEmpty ? audible : gated).reduce(0, +) / Double(gated.isEmpty ? audible.count : gated.count)
+        guard mean > 0 else { return -Double.infinity }
+        return -0.691 + 10.0 * log10(mean)
+    }
+
+    /// Scale the stereo mix so it measures `targetLUFS`. Returns gain in dB.
+    @discardableResult
+    public static func normalize(
+        left: inout [Float], right: inout [Float],
+        sampleRate: Double = 48_000, targetLUFS: Double, maxGainDB: Double = 36.0
+    ) -> Double {
+        let measured = integratedLUFS(left: left, right: right, sampleRate: sampleRate)
+        guard measured.isFinite else { return 0 }
+        let gainDB = max(-maxGainDB, min(maxGainDB, targetLUFS - measured))
+        let gain = Float(pow(10.0, gainDB / 20.0))
+        for i in left.indices { left[i] *= gain }
+        for i in right.indices { right[i] *= gain }
+        return gainDB
+    }
+
+    private struct Biquad {
+        let b0, b1, b2, a1, a2: Double
+        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+        init(_ b0: Double, _ b1: Double, _ b2: Double, _ a1: Double, _ a2: Double) {
+            self.b0 = b0; self.b1 = b1; self.b2 = b2; self.a1 = a1; self.a2 = a2
+        }
+        mutating func process(_ x: Double) -> Double {
+            let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+            x2 = x1; x1 = x; y2 = y1; y1 = y
+            return y
+        }
     }
 }

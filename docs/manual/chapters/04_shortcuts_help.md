@@ -90,6 +90,11 @@ Working today (Slices 3.2–3.5 + 5.1):
 | Effect row → Tools → Before/After Wipe, Scopes | Raw/graded drag divider and waveform / RGB parade / vectorscope panel on the paused frame | **Available** |
 | Effect row → Tools → Relink Missing Media… | Lists offline media; Relink Folder… or Save Copy with Media… | **Available** |
 | Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
+| Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse source, 3-step speed ramp (Phase 9.2) | **Available** |
+| Timeline toolbar → Tools | Freeze Frame, Reverse Clip, Speed Ramp, Auto-Duck, −14 LUFS toggle, Detach Scopes / Media Pool | **Available** (Cinema Pro) |
+| Media Pool → Scan Shoot Folder… / Group by / ⋯ | Organizer grouping, 8 color tags, Smart Bins, batch rename, APFS clone / Dual Views export | **Available** |
+| Hover gap between clips | Red trash button closes gaps on that track (Phase 9.2) | **Available** |
+| Audio sidebar → Record VO (3-2-1) | 48 kHz mono WAV take with countdown, peak/RMS meter, clip warning, headphone guard | **Available** (Cinema Pro) |
 | Terminal: `nuru --cmd '{"cmd":"status"}'` | Talk to the running app when the command bus is on (local 0600 socket) | **Available** |
 
 The rest are reserved and wired in later phases:

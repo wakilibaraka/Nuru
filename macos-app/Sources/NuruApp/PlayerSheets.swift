@@ -91,6 +91,11 @@ extension PlayerScreen {
                     .font(.caption)
                     .disabled(exporter.isExporting)
             }
+            if shellLayout.experienceMode != .essential {
+                Toggle("Normalize audio to −14 LUFS", isOn: $normalizeExportLUFS)
+                    .font(.caption)
+                    .disabled(exporter.isExporting)
+            }
             if let notice = exportNotice {
                 Text(notice)
                     .font(.caption)

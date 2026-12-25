@@ -407,6 +407,12 @@ extension PlayerScreen {
             }
         }
 
+        if shellLayout.experienceMode != .essential {
+            NuruHairline(palette: palette)
+            OrganizerBrowser(model: mediaOrganizer, palette: palette)
+            NuruHairline(palette: palette)
+        }
+
         if !missingMedia.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 4) {
@@ -655,6 +661,25 @@ extension PlayerScreen {
                         set: { setClipSolo(clip.id, $0) }
                     ))
                     .toggleStyle(.button)
+                    .controlSize(.small)
+                }
+                if shellLayout.experienceMode != .essential {
+                    Toggle("Auto-Duck Music Under Narration", isOn: Binding(
+                        get: { autoDuckEnabled },
+                        set: { _ in toggleAutoDuck() }
+                    ))
+                    .controlSize(.small)
+                    .help("Lower Audio 1–4 tracks by 8 dB while narration is speaking")
+                    Text("EQ (dB)")
+                        .font(NuruTypography.mono(size: 9, weight: .semibold))
+                        .foregroundStyle(palette.textMuted)
+                    audioEqSlider("Low", value: clip.eqLow) { setClipAudioFx(clip.id, low: $0, mid: clip.eqMid, high: clip.eqHigh, voiceIsolation: clip.voiceIsolation) }
+                    audioEqSlider("Mid", value: clip.eqMid) { setClipAudioFx(clip.id, low: clip.eqLow, mid: $0, high: clip.eqHigh, voiceIsolation: clip.voiceIsolation) }
+                    audioEqSlider("High", value: clip.eqHigh) { setClipAudioFx(clip.id, low: clip.eqLow, mid: clip.eqMid, high: $0, voiceIsolation: clip.voiceIsolation) }
+                    Toggle("Voice Isolation (HP 90 Hz + presence)", isOn: Binding(
+                        get: { clip.voiceIsolation },
+                        set: { setClipAudioFx(clip.id, low: clip.eqLow, mid: clip.eqMid, high: clip.eqHigh, voiceIsolation: $0) }
+                    ))
                     .controlSize(.small)
                 }
             }
@@ -1378,6 +1403,14 @@ extension PlayerScreen {
                 set: { on in showWipe = on; if on, let buffer = analysisFrame() { wipeImage = FrameAnalysis.image(from: buffer) } }
             ))
             .controlSize(.small)
+            Button(UtilityWindowController.shared.isScopesOpen ? "Close Detached Scopes" : "Detach Scopes Window") {
+                toggleScopesUtility()
+            }
+            .controlSize(.small)
+            Button(UtilityWindowController.shared.isMediaPoolOpen ? "Close Detached Media Pool" : "Detach Media Pool Window") {
+                toggleMediaPoolUtility()
+            }
+            .controlSize(.small)
             Menu("Reference Wipe") {
                 Button("Load Reference Still…") { chooseReferenceStill() }
                 Divider()
@@ -1485,6 +1518,22 @@ extension PlayerScreen {
         }
     }
 
+    func audioEqSlider(_ name: String, value: Double, onChange: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(name)
+                    .font(NuruTypography.ui(size: 10))
+                    .foregroundStyle(palette.textSecondary)
+                Spacer()
+                Text(String(format: "%+.1f dB", value))
+                    .font(NuruTypography.mono(size: 9.5, weight: .semibold))
+                    .foregroundStyle(abs(value) < 0.05 ? palette.textMuted : palette.accentAmber)
+            }
+            Slider(value: Binding(get: { value }, set: onChange), in: -12...12, step: 0.5)
+                .controlSize(.mini)
+        }
+    }
+
     @ViewBuilder
     var exportInspectorContent: some View {
         Text("QUICK EXPORT")
@@ -1517,6 +1566,11 @@ extension PlayerScreen {
                 .buttonStyle(.plain)
                 .disabled(videoClips.isEmpty || exporter.isExporting)
             }
+        }
+        if shellLayout.experienceMode != .essential {
+            Toggle("Normalize to −14 LUFS", isOn: $normalizeExportLUFS)
+                .controlSize(.small)
+                .help("Match the exported audio mix to −14 LUFS integrated loudness")
         }
         if let plan = exportPlan {
             DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", badge: "PLAN")

@@ -144,6 +144,8 @@ public struct ExportRenderSettings: Sendable {
     public var audioMix: [AudioMixClip] = []
     /// Optional per-clip saved looks (grade, crop, desqueeze factor).
     public var clipLooks: [UInt64: ClipLook] = [:]
+    /// Normalize the exported audio mix to this integrated loudness (e.g. -14 LUFS).
+    public var loudnessTargetLUFS: Double?
 
     public init() {}
 
@@ -369,7 +371,8 @@ private func runNativeWrite(
         // The mix is authoritative: if every voice is muted or unreadable,
         // export silence instead of falling back to the camera source track.
         _ = try AudioEngineMixer.renderMixToFile(
-            clips: request.settings.audioMix, duration: end, outputURL: mixURL
+            clips: request.settings.audioMix, duration: end, outputURL: mixURL,
+            loudnessTargetLUFS: request.settings.loudnessTargetLUFS
         )
         mixedAudioURL = mixURL
         hasAudio = true

@@ -131,11 +131,43 @@ checks the audio track, mute and end rewind.
 
 ## Phase 9 tools (Slices 9.0–9.4)
 
+![Phase 9 tools: freeze frame on V2, speed ramp on V1, reversed clip, VO on Narration and the Media Pool organizer](../images/04-phase9-editing-tools.png)
+
+### Speed, scrubbing and editing (9.0 + 9.2)
+
 - **Hover skimming & audio scrubbing (9.0):** rest the pointer on the timeline ruler to show an amber skim line and a small JPEG preview of the frame under the pointer (paged `ScrubCache`). Press **⇧S** to turn audible scrubbing on or off. While it is on, dragging on the ruler plays short sound snippets (use headphones). Background thumbnails, waveforms and scrub pages wait while playback runs and start again when it stops.
-- **Live track toggles (9.0):** the Eye button and audio **M** / **S** / gain controls now update the running player in place. They do not rebuild the timeline or stop playback.
+- **Live track toggles (9.0):** the Eye button and audio **M** / **S** / gain controls update the running player in place. They do not rebuild the timeline or stop playback.
 - **Clip groups (9.2):** select two or more clips and click **Group** in the timeline toolbar. The clips get a colored 2 pt border and a chip such as `Group 1 [▶1 · 🖼1 · ↻1]` shows in the toolbar; click the chip to select the group. **Ungroup** removes the group. Group and Ungroup are each one undo step and are saved in the `.pfilm` project.
-- **Voiceover recorder (9.3):** in the **Audio** sidebar, click **Record VO (3-2-1)**. After a 3-2-1 countdown, Nuru records a 48 kHz mono WAV with a live level bar and a red **CLIP** warning when the input is too hot. Click **Stop VO** to finish; the take is added to the **Narration** row at the playhead. The monitor stays muted unless headphones are detected (headphone guard).
-- **Clean Feed (9.4):** click **Clean Feed** in the timeline toolbar to open a borderless full-screen 10-bit Metal output on Display 2. It follows the main viewer while you play, scrub and grade. If Display 2 is unplugged, Clean Feed closes and the picture returns to the main window.
+- **Sticky Edges (9.2):** dragging a clip snaps to clip edges, the playhead and 0 s within 0.25 s. Once snapped, the clip stays on that edge until you drag more than 0.45 s past it, so small hand movements do not break the snap. Turn **Snap** off in the timeline toolbar when you want free placement.
+- **Hover Gap Removal (9.2):** move the pointer over a track with an empty gap between clips. A small red **trash** button appears in the gap. Click it to close the gaps on that track (**Close Gaps** does the same for the selected clip's track).
+- **Freeze Frame (9.2):** put the playhead over a video clip and choose **Tools → Freeze Frame at Playhead** (or right-click the clip → **Freeze Frame**). Nuru saves a PNG still of that exact frame and places it on **V2** for 2 seconds at the playhead. The still is an overlay clip: trim it, move it, rename it or delete it like any picture.
+- **Reverse Clip (9.2):** select a video or audio clip and choose **Tools → Reverse Selected Clip** (or right-click the video clip → **Reverse Clip**). Nuru reverses the whole source with local `ffmpeg` (`reverse` / `areverse`), stores a new file in `Application Support/Nuru/Reversed`, and points the clip at it. The clip keeps its timeline spot, trim, speed and grade. `ffmpeg` must be installed (`brew install ffmpeg`).
+- **Speed Ramps (9.2):** right-click a video clip → **Speed → Ramp 0.5× → 1× → 2×** (or **2× → 1× → 0.5×**), or use **Tools → Speed Ramp**. Nuru splits the clip into three equal parts and applies the speeds in order. A clip must be at least 0.6 s long. Undo steps back through the ramp parts.
+
+### Power-user Media Pool organizer (9.1)
+
+![Media Pool organizer with 551 S5II items grouped into 23 time sessions](../images/05-phase9-media-pool.png)
+
+- In the **Media Pool** sidebar, click **Scan Shoot Folder…** and pick a shoot folder (for example `Pictures/Lumix S5II/2026-12-19`). Nuru scans video, photo, audio and Kioo proxy files without moving them.
+- Pick a **Group by** dimension: **Time Session**, **Media Type**, **Kioo Rating** (`Circle`/`Keep`/`NG`/`Outtake`/`Unrated`), **Lens / Aspect**, **Color Tag** (8 tags) or **Smart Bins**. Each group shows its item count. Click a group to show its files, click a file to add it to the timeline, or click its color dot to set one of the 8 color tags.
+- **Smart Bins:** right-click a session, type, rating or color-tag group and choose **Save as Smart Bin…**. Give it a name. The bin updates as you tag or rate files. Open **Group by → Smart Bins** to see its matches; click the trash icon or right-click the bin to delete it.
+- **Batch rename:** type a pattern in the **Rename pattern** field. Tokens are `{name}`, `{session}`, `{type}`, `{rating}`, `{date}`, `{n}` and padded `{n:03}`. Open the **⋯** menu → **Apply Rename Pattern…**. Nuru shows a confirmation with an example before it renames any file.
+- **Zero-copy export:** the **⋯** menu offers **Export Grouped Clones…** (folders per group) and **Export Dual Views…** (`By_Time` and `By_Group` folders). On APFS these use `clonefile` so they take almost no extra disk space; on other volumes they fall back to a normal copy. Each clone uses the current rename pattern.
+- The organizer also opens in its own window from the **Color** inspector → **Detach Media Pool Window**, or **Tools → Detach Media Pool Window**.
+
+### Audio polish and voiceover (9.2 + 9.3)
+
+- **Live Track VU meters:** the bottom edge of every audio track header (`A1…A8` and `N`) shows a live green/amber/red level bar while audio plays. The Audio sidebar also shows the narration meter.
+- **3-band clip EQ + Voice Isolation:** select an audio clip (or a video clip with camera audio) in the **Audio** sidebar. Use the **Low**, **Mid** and **High** sliders (−12…+12 dB). Turn on **Voice Isolation** for a 90 Hz high-pass and a +4 dB presence lift at 2.8 kHz. EQ settings apply to live playback and to export, and save in the `.pfilm` project as one undo step per change.
+- **Auto-Duck Music Under Narration:** turn it on in the Audio sidebar, **Tools** menu, or with the command `duck.set`. Audio 1–4 tracks drop by 8 dB while a narration clip is speaking; overlapping music ducks and camera audio stays unchanged. Auto-Duck applies to live playback and export.
+- **−14 LUFS export:** turn on **Normalize to −14 LUFS** in the **Export** inspector, the **Tools** menu or the Advanced Export sheet. Export measures the stereo mix with K-weighted loudness (ITU-R BS.1770-style gates), scales it to −14 LUFS, then applies the master limiter.
+- **Voiceover recorder (9.3):** in the **Audio** sidebar, click **Record VO (3-2-1)**. After a 3-2-1 countdown, Nuru records a 48 kHz mono 16-bit WAV with a live Peak/RMS level bar and a red **CLIP** warning when the input is too hot. Click **Stop VO** to finish; the take is added to the **Narration** row at the playhead and saved under `Application Support/Nuru/Narration`. The monitor stays muted unless headphones are detected (headphone guard).
+
+### Multi-display and utility windows (9.4)
+
+- **Clean Feed:** click **Clean Feed** in the timeline toolbar to open a borderless full-screen 10-bit Metal output on Display 2. It follows the main viewer while you play, scrub and grade. If Display 2 is unplugged, Clean Feed closes and the picture returns to the main window.
+- **Detachable Scopes / Media Pool:** in the **Color** inspector or **Tools** menu, choose **Detach Scopes Window** or **Detach Media Pool Window**. The Scopes window shows the live Waveform / RGB Parade / Vectorscope from the current frame; the Media Pool window shows the same scan, groups, color tags, rename pattern and clone export as the sidebar. Close a utility window from its own Close button or the same menu item.
+- **Modes:** **Essential** keeps the light path: no scopes, Clean Feed, utility windows, organizer or audio polish. **Creator** adds Group, the Media Pool organizer, Auto-Duck, clip EQ/Voice Isolation, −14 LUFS export and right-click Freeze Frame / Reverse Clip / Speed Ramp. **Cinema Pro** adds the **Tools** menu, scopes, reference wipe, Clean Feed, desqueeze and detached Scopes / Media Pool windows. See the mode table in Chapter 6.
 
 ## Mode limits in the player (Phase 9 update)
 
@@ -143,8 +175,10 @@ checks the audio track, mute and end rewind.
 filmstrip thumbnails, waveforms, hover skimming, audio scrubbing, Effects,
 scopes, wipe, Clean Feed and extra track tools. It allows 2 picture clips and 2
 separate audio clips. **Creator** uses 1/2 preview by default and adds Effects,
-titles, templates and Group. **Cinema Pro** uses Full preview by default and has
-all tools. See [Experience modes and tutorials](06_experience_modes_and_tutorials.md)
+titles, templates, Group and the Media Pool organizer. **Cinema Pro** uses Full
+preview by default and has all tools, including Clean Feed, detachable Scopes /
+Media Pool windows, Freeze Frame, Reverse Clip, Speed Ramps and clip audio
+polish. See [Experience modes and tutorials](06_experience_modes_and_tutorials.md)
 for the warning table, screenshots and step-by-step tutorials.
 
 ## Crop (Slice 3.2)

@@ -312,7 +312,26 @@ extension PlayerScreen {
             }
             if shellLayout.experienceMode.showsProTools {
                 Button("Clean Feed") { toggleCleanFeed() }
+                    .foregroundStyle(CleanFeedController.shared.isShowing ? palette.accentAmber : palette.textPrimary)
                     .help("Send Clean Feed to Display 2")
+                Menu("Tools") {
+                    Button("Freeze Frame at Playhead") { freezeFrameAtPlayhead() }
+                    Button("Reverse Selected Clip") { reverseSelectedClip() }
+                    Menu("Speed Ramp") {
+                        Button("0.5× → 1× → 2×") { applySpeedRamp([0.5, 1.0, 2.0]) }
+                        Button("2× → 1× → 0.5×") { applySpeedRamp([2.0, 1.0, 0.5]) }
+                    }
+                    Toggle("Auto-Duck Music Under Narration", isOn: Binding(
+                        get: { autoDuckEnabled },
+                        set: { _ in toggleAutoDuck() }
+                    ))
+                    Toggle("Normalize Export to −14 LUFS", isOn: $normalizeExportLUFS)
+                    Divider()
+                    Button("Detach Scopes Window") { toggleScopesUtility() }
+                    Button("Detach Media Pool Window") { toggleMediaPoolUtility() }
+                }
+                .help("Clip tools, audio processing and utility windows")
+                .fixedSize()
             }
             Divider().frame(height: 14)
             Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward") }
@@ -527,6 +546,27 @@ extension PlayerScreen {
         }
     }
 
+    func audioMeterKey(_ slot: TrackSlot) -> String {
+        switch slot {
+        case .audio(let i): return "audio\(i)"
+        case .narration: return "narration"
+        default: return "camera0"
+        }
+    }
+
+    func laneGaps(_ clips: [ClipInfo], total: Double) -> [(start: Double, end: Double)] {
+        let sorted = clips.sorted { $0.start < $1.start }
+        var gaps: [(start: Double, end: Double)] = []
+        var cursor = 0.0
+        for clip in sorted {
+            if clip.start - cursor > 0.08 {
+                gaps.append((cursor, min(clip.start, total)))
+            }
+            cursor = max(cursor, clip.start + clip.duration)
+        }
+        return gaps
+    }
+
     func audioTrackHeader(slot: TrackSlot) -> some View {
         let info = trackInfo(for: slot)
         let label = info?.shortLabel ?? "A1"
@@ -593,6 +633,21 @@ extension PlayerScreen {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.surfacePanel)
+        .overlay(alignment: .bottom) {
+            GeometryReader { geo in
+                let level = CGFloat(min(max(audioTrackLevels[audioMeterKey(slot)] ?? 0, 0), 1))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.surfaceElevated)
+                    Capsule()
+                        .fill(level > 0.85 ? palette.accentRed : (level > 0.6 ? palette.accentAmber : palette.accentOk))
+                        .frame(width: max(1, geo.size.width * level))
+                }
+                .frame(height: 2)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 1)
+            }
+            .allowsHitTesting(false)
+        }
         .overlay(NuruHairline(palette: palette), alignment: .bottom)
         .contextMenu {
             Button("Add Audio File…") {
@@ -672,10 +727,41 @@ extension PlayerScreen {
                     .zIndex(dragging ? 5 : 2)
                 }
             }
+
+            if hoverGapTrack == slot && !locked {
+                ForEach(Array(laneGaps(laneClips, total: total).enumerated()), id: \.offset) { _, gap in
+                    let gx = CGFloat(gap.start / max(total, 0.01)) * contentW
+                    let gw = max(CGFloat((gap.end - gap.start) / max(total, 0.01)) * contentW, 12)
+                    let buttonW = min(max(gw - 4, 10), 22)
+                    Button {
+                        closeGap(on: slot)
+                        hoverGapTrack = nil
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 8.5, weight: .bold))
+                            .foregroundStyle(palette.accentRed)
+                            .frame(width: buttonW, height: min(height - 10, 18))
+                            .background(palette.surfacePanel.opacity(0.95))
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(palette.accentRed.opacity(0.55), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Remove gap (close gaps on this track)")
+                    .offset(x: gx + (gw - buttonW) / 2, y: (height - min(height - 10, 18)) / 2)
+                    .zIndex(6)
+                }
+            }
         }
         .frame(width: contentW, height: height, alignment: .topLeading)
         .overlay(NuruHairline(palette: palette), alignment: .bottom)
         .opacity(locked ? 0.65 : 1.0)
+        .onHover { inside in
+            if inside {
+                hoverGapTrack = slot
+            } else if hoverGapTrack == slot {
+                hoverGapTrack = nil
+            }
+        }
         .dropDestination(for: URL.self) { urls, _ in
             guard !locked, let url = urls.first else { return false }
             if isVideo {
@@ -894,6 +980,17 @@ extension PlayerScreen {
                 Button("100% — normal") { setClipSpeed(clip.id, speed: 1.0) }
                 Button("200% — fast") { setClipSpeed(clip.id, speed: 2.0) }
                 Button("400%") { setClipSpeed(clip.id, speed: 4.0) }
+                if shellLayout.experienceMode != .essential {
+                    Divider()
+                    Button("Ramp 0.5× → 1× → 2×") { selectClip(clip.id); applySpeedRamp([0.5, 1.0, 2.0]) }
+                    Button("Ramp 2× → 1× → 0.5×") { selectClip(clip.id); applySpeedRamp([2.0, 1.0, 0.5]) }
+                }
+            }
+            if shellLayout.experienceMode != .essential {
+                Button("Freeze Frame (2 s on V2)") { selectClip(clip.id); freezeFrameAtPlayhead() }
+                if clip.kind == "media" {
+                    Button("Reverse Clip") { selectClip(clip.id); reverseSelectedClip() }
+                }
             }
             Button("Rename Clip…") { selectClip(clip.id); beginRenameSelected() }
             if clip.kind == "media" {
@@ -914,7 +1011,7 @@ extension PlayerScreen {
                     }
                     let deltaSec = Double(value.translation.width / max(contentW, 1)) * total
                     let rawTarget = max(0, clip.start + deltaSec)
-                    if timelineSnapping, let snapped = nearestSnapEdge(near: rawTarget, excluding: clip.id) {
+                    if timelineSnapping, let snapped = nearestSnapEdge(near: rawTarget, excluding: clip.id, sticky: snapGuideTime) {
                         dragOffsetX = CGFloat((snapped - clip.start) / max(total, 0.01)) * contentW
                         snapGuideTime = snapped
                     } else {
@@ -1065,7 +1162,7 @@ extension PlayerScreen {
                     }
                     let deltaSec = Double(value.translation.width / max(contentW, 1)) * total
                     let rawTarget = max(0, clip.start + deltaSec)
-                    if timelineSnapping, let snapped = nearestSnapEdge(near: rawTarget, excluding: clip.id) {
+                    if timelineSnapping, let snapped = nearestSnapEdge(near: rawTarget, excluding: clip.id, sticky: snapGuideTime) {
                         dragOffsetX = CGFloat((snapped - clip.start) / max(total, 0.01)) * contentW
                         snapGuideTime = snapped
                     } else {
@@ -1114,21 +1211,13 @@ extension PlayerScreen {
             }
     }
 
-    func nearestSnapEdge(near time: Double, excluding id: UInt64) -> Double? {
-        let threshold = 0.25
+    func nearestSnapEdge(near time: Double, excluding id: UInt64, sticky: Double? = nil) -> Double? {
         var edges: [Double] = [0.0, engine.currentTime]
         for clip in timeline?.clips ?? [] where clip.id != id {
             edges.append(clip.start)
             edges.append(clip.start + clip.duration)
         }
-        var best: (Double, Double)?
-        for edge in edges {
-            let d = abs(edge - time)
-            if d <= threshold && (best == nil || d < best!.0) {
-                best = (d, edge)
-            }
-        }
-        return best?.1
+        return StickyEdgeSnap.snap(time: time, edges: edges, sticky: sticky)
     }
 
     func trimGesture(for clip: ClipInfo, edge: TrimEdge, width: CGFloat, total: Double) -> some Gesture {
