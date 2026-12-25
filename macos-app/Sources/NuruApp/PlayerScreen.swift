@@ -131,6 +131,18 @@ struct PlayerScreen: View {
     @State var kiooLanBonjour = false
     @State var kiooLanError: String?
     @State var receivedKiooSessions: [KiooSessionLoadResult] = []
+    @StateObject var keymap = KeymapManager()
+    @State var shellLayout = ShellLayoutPreferences.load()
+    @State var showShortcutsSheet = false
+    @State var showFramingPopover = false
+    @State var showExportPopover = false
+    @State var lutSearchText = ""
+    @State var markers: [TimelineMarker] = []
+    @State var shuttleSpeed: Float = 0
+    @State var keyEventMonitor: Any?
+
+    var themeID: NuruThemeID { shellLayout.themeID }
+    var palette: NuruPalette { NuruDesignTokens.palette(for: themeID) }
 
     static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
     static let analysisWorker = FrameAnalysisWorker(minInterval: 1.0 / 15.0)
@@ -151,59 +163,50 @@ struct PlayerScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Color.black
-                if engine.hasMedia, engine.renderer != nil {
-                    ZStack {
-                        PlayerSurface(engine: engine)
-                        if engine.renderParameters.referenceWipe.isActive {
-                            ReferenceWipeOverlay(
-                                aspect: pictureAspect,
-                                mode: engine.renderParameters.referenceWipe.mode,
-                                fraction: Binding(
-                                    get: { engine.renderParameters.referenceWipe.fraction },
-                                    set: { engine.renderParameters.referenceWipe.fraction = $0 }
-                                ),
-                                label: engine.renderParameters.referenceWipe.label,
-                                onModeChange: { setReferenceWipeMode($0) },
-                                onClear: { clearReferenceWipe() }
-                            )
-                        }
-                        if showWipe {
-                            WipeOverlay(rawImage: wipeImage, fraction: $wipeFraction)
-                        }
-                        if guideMode != .off && !showWipe {
-                            GuideOverlay(aspect: pictureAspect, mode: guideMode)
-                        }
-                    }
-                } else {
-                    emptyState
+            workspaceHeaderBar
+            NuruHairline(palette: palette)
+            HStack(spacing: 0) {
+                leftIconRail
+                NuruHairline(palette: palette, vertical: true)
+                if !shellLayout.sidebar1Collapsed {
+                    sidebar1Panel
+                    SidebarResizeHandle(
+                        palette: palette,
+                        direction: 1,
+                        width: $shellLayout.sidebar1Width,
+                        range: ShellLayoutPreferences.sidebar1Range,
+                        onCommit: persistShellLayout
+                    )
                 }
-                if showScopes, engine.hasMedia, engine.renderer != nil {
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            ScopesPanel(data: scopeData, mode: $scopeMode) { showScopes = false }
-                        }
-                    }
-                    .padding(12)
+                VStack(spacing: 0) {
+                    viewerStage
+                        .frame(minWidth: 540, minHeight: 360)
+                    NuruHairline(palette: palette)
+                    transportBar
                 }
-                if dropTargeted {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(Color.orange, lineWidth: 3)
-                        .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !shellLayout.sidebar2Collapsed {
+                    SidebarResizeHandle(
+                        palette: palette,
+                        direction: -1,
+                        width: $shellLayout.sidebar2Width,
+                        range: ShellLayoutPreferences.sidebar2Range,
+                        onCommit: persistShellLayout
+                    )
+                    sidebar2Panel
                 }
+                NuruHairline(palette: palette, vertical: true)
+                rightIconRail
             }
-            .frame(minWidth: 960, minHeight: 460)
-            gradeBar
-            controls
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            NuruHairline(palette: palette)
             timelineBar
+            NuruHairline(palette: palette)
+            detailsBar
         }
-        .background(Color.black)
-        // Keep the grade, transport and timeline rows on one line each; below
-        // ~1240 pt they clip and the time label wraps.
-        .frame(minWidth: 1240, idealWidth: 1440, minHeight: 760, idealHeight: 920, alignment: .top)
+        .background(palette.canvasBg)
+        .preferredColorScheme(themeID.isLight ? .light : .dark)
+        .frame(minWidth: 1200, idealWidth: 1440, minHeight: 760, idealHeight: 900, alignment: .top)
         .navigationTitle(windowTitle)
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty else { return false }
@@ -218,6 +221,7 @@ struct PlayerScreen: View {
             restoreSession()
             speechEngines = LocalEngines.speechEngines()
             syncCommandBus()
+            installKeyEventMonitor()
             if let argument = CommandLine.arguments.dropFirst().first {
                 let url = URL(fileURLWithPath: argument)
                 if FileManager.default.fileExists(atPath: url.path) {
@@ -265,12 +269,28 @@ struct PlayerScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .nuruOpenFile)) { note in
             if let url = note.object as? URL { openURLs([url]) }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruShowShortcuts)) { _ in
+            showShortcutsSheet = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruSetTheme)) { note in
+            if let id = note.object as? NuruThemeID { setTheme(id) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruSetWorkspace)) { note in
+            if let preset = note.object as? NuruWorkspacePreset { applyWorkspace(preset) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruSetMode)) { note in
+            if let mode = note.object as? NuruExperienceMode { applyExperienceMode(mode) }
+        }
         .onDisappear {
+            removeKeyEventMonitor()
             saveRecoveryNow()
             captionCancel?.cancel()
             LocalCommandServer.shared.stop()
             kiooLanServer.stop()
             localAssistant.eject()
+        }
+        .sheet(isPresented: $showShortcutsSheet) {
+            KeymapSheet(keymap: keymap, palette: palette, onClose: { showShortcutsSheet = false })
         }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
         .sheet(isPresented: $showTitleSheet) { titleSheet }
@@ -363,25 +383,36 @@ struct PlayerScreen: View {
 
     var emptyState: some View {
         VStack(spacing: 14) {
-            Image(systemName: "sun.max.fill")
+            Image(systemName: shellLayout.workspace == .photoStudio ? "camera.aperture" : "sun.max.fill")
                 .font(.system(size: 46, weight: .semibold))
-                .foregroundStyle(Color(red: 0.91, green: 0.64, blue: 0.24))
-            Text("Nuru")
-                .font(.title)
-                .foregroundStyle(.white)
-            Text("Add or drop Lumix S5II clips (.MOV / .MP4)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(nuruHex: "#E6A740"))
+            Text(shellLayout.workspace == .photoStudio ? "Nuru Photo Studio" : "Nuru")
+                .font(NuruTypography.heading(size: 26, weight: .bold))
+                .foregroundStyle(Color(nuruHex: "#F4F1EA"))
+            Text(shellLayout.workspace == .photoStudio
+                 ? "3:2 Open-Gate framing ready · Drop Lumix S5II clips or Kioo session JSON"
+                 : "Add or drop Lumix S5II clips (.MOV / .MP4) or a Kioo session")
+                .font(NuruTypography.ui(size: 13))
+                .foregroundStyle(Color(nuruHex: "#A8A298"))
             if let rendererError = engine.rendererError {
                 Text(rendererError)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                    .font(NuruTypography.mono(size: 11))
+                    .foregroundStyle(Color(nuruHex: "#FF5A4C"))
             }
             if let errorMessage = engine.errorMessage {
                 Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                    .font(NuruTypography.mono(size: 11))
+                    .foregroundStyle(Color(nuruHex: "#FF5A4C"))
             }
-            Button("Add Clip…", action: chooseFile)
+            HStack(spacing: 10) {
+                Button("Add Clip…", action: chooseFile)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(nuruHex: "#E6A740"))
+                    .foregroundStyle(Color(nuruHex: "#11100F"))
+                Button("Kioo Session…") { showKiooSheet = true }
+                    .buttonStyle(.bordered)
+                    .foregroundStyle(Color(nuruHex: "#F4F1EA"))
+            }
         }
         .padding(40)
     }
@@ -952,7 +983,8 @@ struct PlayerScreen: View {
             cropAspect: cropAspect,
             playhead: engine.currentTime,
             previewQuality: previewQuality.rawValue,
-            isMuted: engine.isMuted
+            isMuted: engine.isMuted,
+            markers: markers.isEmpty ? nil : markers
         )
     }
 
@@ -1024,6 +1056,7 @@ struct PlayerScreen: View {
                     engine.previewQuality = quality
                 }
                 engine.isMuted = snapshot.isMuted
+                markers = snapshot.markers ?? []
                 if let lutPath = snapshot.lutPath, fm.fileExists(atPath: lutPath) {
                     loadLUTFile(URL(fileURLWithPath: lutPath), schedule: false)
                 }
@@ -1937,6 +1970,11 @@ struct PlayerScreen: View {
             ["cmd": "kioo.lan.start", "fields": [], "does": "start opt-in _nuru._tcp Kioo LAN receiver"],
             ["cmd": "kioo.lan.status", "fields": [], "does": "report Kioo LAN receiver status, port, token, received sessions"],
             ["cmd": "kioo.lan.stop", "fields": [], "does": "stop Kioo LAN receiver"],
+            ["cmd": "ui.state", "fields": [], "does": "report theme, workspace, mode, keymap, sidebars, markers"],
+            ["cmd": "theme.set", "fields": ["id"], "does": "set theme (darkroom_film | warm_paper_light)"],
+            ["cmd": "workspace.set", "fields": ["id"], "does": "set workspace (youtube_16_9 | social_vertical | open_gate_3_2 | photo_studio)"],
+            ["cmd": "mode.set", "fields": ["id"], "does": "set experience mode (essential | creator | cinema_pro)"],
+            ["cmd": "keymap.set", "fields": ["id"], "does": "set keymap preset (davinci_resolve | final_cut_pro | premiere_pro | capcut | custom)"],
         ]
     }
 
@@ -2024,8 +2062,252 @@ struct PlayerScreen: View {
         case "kioo.lan.stop":
             toggleKiooLanServer(false)
             return reply(true, "stopped")
+        case "ui.state":
+            return reply(true, uiStatePayload())
+        case "theme.set":
+            guard let raw = object["id"] as? String, let id = NuruThemeID(rawValue: raw) else {
+                return reply(false, "theme.set needs id: darkroom_film | warm_paper_light")
+            }
+            setTheme(id)
+            return reply(true, uiStatePayload())
+        case "workspace.set":
+            guard let raw = object["id"] as? String, let preset = NuruWorkspacePreset(rawValue: raw) else {
+                return reply(false, "workspace.set needs id: youtube_16_9 | social_vertical | open_gate_3_2 | photo_studio")
+            }
+            applyWorkspace(preset)
+            return reply(true, uiStatePayload())
+        case "mode.set":
+            guard let raw = object["id"] as? String, let mode = NuruExperienceMode(rawValue: raw) else {
+                return reply(false, "mode.set needs id: essential | creator | cinema_pro")
+            }
+            applyExperienceMode(mode)
+            return reply(true, uiStatePayload())
+        case "keymap.set":
+            guard let raw = object["id"] as? String, let preset = KeymapPreset(rawValue: raw) else {
+                return reply(false, "keymap.set needs id: davinci_resolve | final_cut_pro | premiere_pro | capcut | custom")
+            }
+            keymap.activePreset = preset
+            return reply(true, uiStatePayload())
         default:
             return reply(false, "unknown command '\(cmd)'")
+        }
+    }
+
+    func uiStatePayload() -> [String: Any] {
+        [
+            "theme": themeID.rawValue,
+            "workspace": shellLayout.workspace.rawValue,
+            "mode": shellLayout.experienceMode.rawValue,
+            "keymap": keymap.activePreset.rawValue,
+            "sidebar1_collapsed": shellLayout.sidebar1Collapsed,
+            "sidebar1_width": shellLayout.sidebar1Width,
+            "sidebar1_tab": shellLayout.sidebar1Tab.rawValue,
+            "sidebar2_collapsed": shellLayout.sidebar2Collapsed,
+            "sidebar2_width": shellLayout.sidebar2Width,
+            "sidebar2_tab": shellLayout.sidebar2Tab.rawValue,
+            "markers": markers.count,
+            "clips": videoClips.count,
+            "has_media": engine.hasMedia,
+            "playhead": engine.currentTime,
+            "crop_aspect": cropAspect as Any,
+        ]
+    }
+
+    // MARK: - Phase 8: Theme, Workspaces, Modes, Quick Export, Keymap Dispatch
+
+    func persistShellLayout() {
+        shellLayout.clampWidths()
+        shellLayout.save()
+    }
+
+    func setTheme(_ id: NuruThemeID) {
+        shellLayout.themeID = id
+        persistShellLayout()
+        statusMessage = "Theme: \(id.label)"
+    }
+
+    func toggleTheme() {
+        setTheme(shellLayout.themeID.toggled)
+    }
+
+    func applyWorkspace(_ preset: NuruWorkspacePreset) {
+        shellLayout.workspace = preset
+        shellLayout.sidebar1Tab = preset.defaultLeftTab
+        shellLayout.sidebar2Tab = preset.defaultRightTab
+        shellLayout.sidebar1Collapsed = false
+        shellLayout.sidebar2Collapsed = false
+        ensureVisibleTabsForMode()
+        setCrop(preset.cropAspect)
+        if let canvas = preset.canvasSize {
+            setProjectCanvas(canvas.width, canvas.height)
+        } else {
+            setProjectCanvas(nil, nil)
+        }
+        if let guide = GuideMode(rawValue: preset.defaultGuideModeRaw) {
+            guideMode = guide
+        }
+        persistShellLayout()
+        statusMessage = "Workspace: \(preset.label)"
+    }
+
+    func applyExperienceMode(_ mode: NuruExperienceMode) {
+        shellLayout.experienceMode = mode
+        ensureVisibleTabsForMode()
+        persistShellLayout()
+        statusMessage = "Mode: \(mode.label)"
+    }
+
+    func ensureVisibleTabsForMode() {
+        let leftTabs = shellLayout.experienceMode.visibleLeftTabs
+        if !leftTabs.contains(shellLayout.sidebar1Tab), let first = leftTabs.first {
+            shellLayout.sidebar1Tab = first
+        }
+        let rightTabs = shellLayout.experienceMode.visibleRightTabs
+        if !rightTabs.contains(shellLayout.sidebar2Tab), let first = rightTabs.first {
+            shellLayout.sidebar2Tab = first
+        }
+    }
+
+    func jumpSeconds(_ delta: Double) {
+        guard engine.hasMedia else { return }
+        engine.seek(to: min(max(engine.currentTime + delta, 0), engine.duration))
+    }
+
+    func shuttleReverse() {
+        guard engine.hasMedia else { return }
+        engine.pause()
+        shuttleSpeed = max(shuttleSpeed <= -1 ? shuttleSpeed * 2 : -1, -4)
+        jumpSeconds(Double(shuttleSpeed) * 0.5)
+        statusMessage = String(format: "Shuttle %.0f×", shuttleSpeed)
+    }
+
+    func shuttleStop() {
+        shuttleSpeed = 0
+        engine.pause()
+        statusMessage = "Paused"
+    }
+
+    func shuttleForward() {
+        guard engine.hasMedia else { return }
+        shuttleSpeed = min(shuttleSpeed >= 1 ? shuttleSpeed * 2 : 1, 4)
+        if !engine.isPlaying { engine.play() }
+        engine.player.rate = shuttleSpeed
+        statusMessage = String(format: "Shuttle %.0f×", shuttleSpeed)
+    }
+
+    func addMarkerAtPlayhead() {
+        guard engine.hasMedia else { return }
+        let t = engine.currentTime
+        let label = "M\(markers.count + 1)"
+        markers.append(TimelineMarker(time: t, label: label))
+        statusMessage = "Marker \(label) at \(VideoPlaybackEngine.format(seconds: t, fps: timelineFPS))"
+        scheduleAutosave()
+    }
+
+    func beginQuickExport(_ preset: QuickExportPreset) {
+        guard !videoClips.isEmpty, !exporter.isExporting else { return }
+        exportCodec = preset.codec
+        exportPresetName = "Quick — \(preset.label)"
+        exporter.clear()
+        guard let size = exportOutputSize else {
+            showExportSheet = true
+            return
+        }
+        let duration = videoClips.map { $0.start + $0.duration }.max() ?? 0
+        let plan = try? ExportPlanner.plan(
+            codec: preset.codec, duration: duration,
+            canvasWidth: size.width, canvasHeight: size.height, sizeId: preset.sizeId
+        )
+        if let plan {
+            statusMessage = "Quick Export \(preset.label): \(plan.width)×\(plan.height)"
+        }
+        beginExport(
+            sizeId: preset.sizeId,
+            targetWidth: plan.map { Int($0.width) },
+            targetHeight: plan.map { Int($0.height) }
+        )
+    }
+
+    func installKeyEventMonitor() {
+        removeKeyEventMonitor()
+        keyEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Let text inputs and active modal sheets handle keystrokes natively.
+            if let window = NSApp.keyWindow {
+                if window.attachedSheet != nil { return event }
+                if let responder = window.firstResponder,
+                   responder is NSTextView || responder is NSTextField {
+                    return event
+                }
+            }
+            guard let chord = KeyChord.from(
+                charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                keyCode: event.keyCode,
+                modifierFlags: event.modifierFlags
+            ) else {
+                return event
+            }
+            // Only intercept Cmd+M when Premiere preset explicitly maps Export to Cmd+M.
+            if chord == KeyChord("m", .command) && keymap.activePreset != .premierePro {
+                return event
+            }
+            guard let action = keymap.resolve(chord: chord) else {
+                return event
+            }
+            dispatchKeyAction(action)
+            return nil
+        }
+    }
+
+    func removeKeyEventMonitor() {
+        if let monitor = keyEventMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyEventMonitor = nil
+        }
+    }
+
+    func dispatchKeyAction(_ action: KeyAction) {
+        switch action {
+        case .playPause:
+            shuttleSpeed = 0
+            engine.togglePlay()
+        case .shuttleReverse: shuttleReverse()
+        case .shuttleStop: shuttleStop()
+        case .shuttleForward: shuttleForward()
+        case .stepBack: stepFrames(-1)
+        case .stepForward: stepFrames(1)
+        case .jumpBack5s: jumpSeconds(-5.0)
+        case .jumpForward5s: jumpSeconds(5.0)
+        case .jumpStart: engine.pause(); engine.seek(to: 0)
+        case .jumpEnd: engine.pause(); engine.seek(to: engine.duration)
+        case .markIn: trimStartAtPlayhead()
+        case .markOut: trimEndAtPlayhead()
+        case .split: splitAtPlayhead()
+        case .rippleDelete: deleteSelectedClip()
+        case .groupClips:
+            statusMessage = "Compound clip grouping arrives in Phase 9.2"
+        case .ungroupClips:
+            statusMessage = "Compound clip ungrouping arrives in Phase 9.2"
+        case .undo: undoEdit()
+        case .redo: redoEdit()
+        case .addMarker: addMarkerAtPlayhead()
+        case .zoomIn: timelineZoom = min(12, timelineZoom * 1.5)
+        case .zoomOut: timelineZoom = max(1, timelineZoom / 1.5)
+        case .muteToggle:
+            engine.isMuted.toggle()
+            scheduleAutosave()
+        case .toggleBypass:
+            engine.renderParameters.grade.bypass.toggle()
+            scheduleAutosave()
+        case .toggleDesqueeze:
+            setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6)
+        case .cycleGuides:
+            guideMode = guideMode.next
+        case .export:
+            guard !videoClips.isEmpty else { return }
+            exporter.clear()
+            showExportSheet = true
+        case .showShortcuts:
+            showShortcutsSheet = true
         }
     }
 
@@ -2044,7 +2326,7 @@ struct PlayerScreen: View {
 
     // MARK: - Export
 
-    func beginExport() {
+    func beginExport(sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil) {
         guard let first = videoClips.first, !exporter.isExporting else { return }
         exportNotice = nil
         let clips = videoClips.compactMap { clip -> TimelineClip? in
@@ -2162,7 +2444,15 @@ struct PlayerScreen: View {
         DiagnosticsLog.log("Export started: \(exportCodec.displayName) -> \(url.lastPathComponent) clips=\(exportClips.count) range=\(range.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "all")")
         statusMessage = "Exporting \(url.lastPathComponent)…"
         exporter.export(
-            ExportRequest(clips: exportClips, codec: exportCodec, settings: settings, outputURL: url),
+            ExportRequest(
+                clips: exportClips,
+                codec: exportCodec,
+                settings: settings,
+                outputURL: url,
+                sizeId: sizeId,
+                targetWidth: targetWidth,
+                targetHeight: targetHeight
+            ),
             batchSizeIds: batch
         )
     }
@@ -2204,7 +2494,7 @@ struct PlayerSurface: NSViewRepresentable {
 
 /// Thirds grid / social safe-area guides drawn on the fitted picture area
 /// (idea from Kioo frame guides; works with crop and desqueeze).
-private struct GuideOverlay: View {
+struct GuideOverlay: View {
     let aspect: Double
     let mode: GuideMode
 

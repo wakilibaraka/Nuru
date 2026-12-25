@@ -45,7 +45,6 @@ extension PlayerScreen {
                     engine.renderParameters.grade.bypass.toggle()
                     scheduleAutosave()
                 }
-                .keyboardShortcut("b", modifiers: [])
                 .tint(engine.renderParameters.grade.bypass ? Color.orange : nil)
                 Spacer()
                 Button("Reset Grade", action: resetGrade)
@@ -85,7 +84,6 @@ extension PlayerScreen {
                 Button("D: 1.6× ↔ Off") {
                     setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6)
                 }
-                .keyboardShortcut("d", modifiers: [])
                 Divider().frame(height: 16)
                 Text("Crop")
                     .font(.caption)
@@ -295,31 +293,26 @@ extension PlayerScreen {
                 Button(action: { engine.pause(); engine.seek(to: 0) }) {
                     Image(systemName: "backward.end.fill")
                 }
-                .keyboardShortcut(.home, modifiers: [])
                 .help("Go to start (Home)")
                 .disabled(!engine.hasMedia)
                 Button(action: { stepFrames(-1) }) {
                     Image(systemName: "backward.frame.fill")
                 }
-                .keyboardShortcut(.leftArrow, modifiers: [])
                 .help("Previous frame (←)")
                 .disabled(!engine.hasMedia)
                 Button(action: { engine.togglePlay() }) {
                     Label(engine.isPlaying ? "Pause" : "Play",
                           systemImage: engine.isPlaying ? "pause.fill" : "play.fill")
                 }
-                .keyboardShortcut(.space, modifiers: [])
                 .disabled(!engine.hasMedia)
                 Button(action: { stepFrames(1) }) {
                     Image(systemName: "forward.frame.fill")
                 }
-                .keyboardShortcut(.rightArrow, modifiers: [])
                 .help("Next frame (→)")
                 .disabled(!engine.hasMedia)
                 Button(action: { engine.pause(); engine.seek(to: engine.duration) }) {
                     Image(systemName: "forward.end.fill")
                 }
-                .keyboardShortcut(.end, modifiers: [])
                 .help("Go to end (End)")
                 .disabled(!engine.hasMedia)
 
@@ -345,8 +338,7 @@ extension PlayerScreen {
                 } label: {
                     Image(systemName: engine.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 }
-                .keyboardShortcut("m", modifiers: [])
-                .help("Mute / unmute (M)")
+                .help("Mute / unmute")
                 .tint(engine.isMuted ? Color.orange : nil)
 
                 HStack(spacing: 4) {
@@ -373,8 +365,7 @@ extension PlayerScreen {
                 Button("Guides: \(guideMode.label)") {
                     guideMode = guideMode.next
                 }
-                .keyboardShortcut("g", modifiers: [])
-                .help("Picture guides: Off → Thirds → Social safe (G)")
+                .help("Picture guides: Off → Thirds → Social safe")
 
                 Menu("Preview: \(previewQuality.displayName)") {
                     ForEach(PreviewQuality.allCases, id: \.rawValue) { quality in

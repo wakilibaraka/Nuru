@@ -16,28 +16,29 @@ extension PlayerScreen {
     var timelineBar: some View {
         VStack(spacing: 4) {
             HStack(spacing: 7) {
-                Text("Timeline")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("TIMELINE")
+                    .font(NuruTypography.heading(size: 10, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(palette.textSecondary)
                 Text(projectTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(NuruTypography.ui(size: 11, weight: .medium))
+                    .foregroundStyle(palette.textMuted)
                     .lineLimit(1)
                     .frame(maxWidth: 110, alignment: .leading)
                 Button("Add Clip…", action: chooseFile)
                     .keyboardShortcut("o", modifiers: [.command])
-                Button("Split (S)", action: splitAtPlayhead)
-                    .keyboardShortcut("s", modifiers: [])
+                Button("Split", action: splitAtPlayhead)
                     .disabled(splitTarget == nil)
-                Button("Trim In (Q)", action: trimStartAtPlayhead)
-                    .keyboardShortcut("q", modifiers: [])
+                    .help("Split / Blade (\(keymap.binding(for: .split).primary.displayString))")
+                Button("Trim In", action: trimStartAtPlayhead)
                     .disabled(trimTarget == nil)
-                Button("Trim Out (W)", action: trimEndAtPlayhead)
-                    .keyboardShortcut("w", modifiers: [])
+                    .help("Mark In / Trim Head (\(keymap.binding(for: .markIn).primary.displayString))")
+                Button("Trim Out", action: trimEndAtPlayhead)
                     .disabled(trimTarget == nil)
+                    .help("Mark Out / Trim Tail (\(keymap.binding(for: .markOut).primary.displayString))")
                 Button("Delete", action: deleteSelectedClip)
-                    .keyboardShortcut(.delete, modifiers: [])
                     .disabled(selectedVideoClip == nil)
+                    .help("Ripple Delete (\(keymap.binding(for: .rippleDelete).primary.displayString))")
                 Button("Rename…", action: beginRenameSelected)
                     .disabled(selectedVideoClip == nil)
                 Button("Copy", action: copySelectedClip)
@@ -47,27 +48,34 @@ extension PlayerScreen {
                     .keyboardShortcut("v", modifiers: [.command])
                     .disabled(!hasCopiedClip)
                 Button("Undo", action: undoEdit)
-                    .keyboardShortcut("z", modifiers: [.command])
                     .disabled(!(timeline?.canUndo ?? false))
+                    .help("Undo (\(keymap.binding(for: .undo).primary.displayString))")
                 Button("Redo", action: redoEdit)
-                    .keyboardShortcut("z", modifiers: [.command, .shift])
                     .disabled(!(timeline?.canRedo ?? false))
+                    .help("Redo (\(keymap.binding(for: .redo).primary.displayString))")
+                Button("Marker") { addMarkerAtPlayhead() }
+                    .disabled(!engine.hasMedia)
+                    .help("Add Marker (\(keymap.binding(for: .addMarker).primary.displayString))")
                 Spacer(minLength: 4)
+                if !markers.isEmpty {
+                    Text("\(markers.count) M")
+                        .font(NuruTypography.mono(size: 9, weight: .semibold))
+                        .foregroundStyle(palette.accentAmber)
+                }
                 Button("Export…") {
                     exporter.clear()
                     showExportSheet = true
                 }
-                .keyboardShortcut("e", modifiers: [.command])
                 .disabled(videoClips.isEmpty)
-                .tint(Color.orange)
+                .tint(palette.accentAmber)
             }
             .controlSize(.small)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             if let range = rangeSelection {
                 HStack(spacing: 8) {
                     Text(String(format: "Range %.2fs – %.2fs (%.2fs)", range.lowerBound, range.upperBound, range.upperBound - range.lowerBound))
-                        .font(.caption)
-                        .foregroundStyle(Color.orange)
+                        .font(NuruTypography.mono(size: 10, weight: .semibold))
+                        .foregroundStyle(palette.accentAmber)
                     Button("Copy Range", action: applyRangeCopy)
                     Button("Cut Range", action: applyRangeCut)
                     Button("Delete Range", action: applyRangeDelete)
@@ -77,7 +85,7 @@ extension PlayerScreen {
                     Button("Clear") { rangeSelection = nil }
                 }
                 .controlSize(.small)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 12)
             }
             GeometryReader { geometry in
                 ScrollView(.horizontal, showsIndicators: true) {
@@ -86,7 +94,11 @@ extension PlayerScreen {
                 let playhead = min(max(engine.currentTime / total, 0), 1)
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(Color(white: 0.13))
+                        .fill(palette.surfaceElevated)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(palette.borderHairline, lineWidth: 1)
+                        )
                         .contentShape(Rectangle())
                         .gesture(
                             DragGesture(minimumDistance: 1)
@@ -151,8 +163,19 @@ extension PlayerScreen {
                             .offset(x: tx - 1)
                             .zIndex(3)
                     }
+                    ForEach(markers) { marker in
+                        let mx = 16 + CGFloat(min(max(marker.time / total, 0), 1)) * width
+                        Rectangle()
+                            .fill(palette.accentAmber)
+                            .frame(width: 7, height: 7)
+                            .rotationEffect(.degrees(45))
+                            .offset(x: mx - 3.5, y: 1)
+                            .help("\(marker.label) @ \(VideoPlaybackEngine.format(seconds: marker.time, fps: timelineFPS))")
+                            .onTapGesture { engine.seek(to: marker.time) }
+                            .zIndex(3)
+                    }
                     Rectangle()
-                        .fill(Color.white)
+                        .fill(palette.textPrimary)
                         .frame(width: 2, height: 93)
                         .offset(x: 15 + CGFloat(playhead) * width)
                         .zIndex(3)
@@ -165,7 +188,7 @@ extension PlayerScreen {
             .frame(height: 112)
         }
         .padding(.vertical, 6)
-        .background(Color(white: 0.05))
+        .background(palette.surfacePanel)
     }
 
     func clipBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
@@ -173,7 +196,7 @@ extension PlayerScreen {
         let barWidth = max(CGFloat(clip.duration / max(total, 0.01)) * width - 1, 1)
         return ZStack {
             RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 0.91, green: 0.64, blue: 0.24).opacity(selected ? 1.0 : 0.8))
+                .fill(NuruClipColorTag.amber.color.opacity(selected ? 0.95 : 0.78))
             if let thumb = thumbnails[clip.id] {
                 // Exact frame before .clipped(): scaledToFill otherwise grows
                 // to the full clip width and overflows the 36 pt timeline bar.
@@ -200,7 +223,7 @@ extension PlayerScreen {
             .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(
                     RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(Color.white, lineWidth: selected ? 2 : 0)
+                        .strokeBorder(selected ? palette.accentAmber : NuruClipColorTag.amber.color.opacity(0.6), lineWidth: selected ? 2 : 1)
                 )
             if selected {
                 HStack(spacing: 0) {

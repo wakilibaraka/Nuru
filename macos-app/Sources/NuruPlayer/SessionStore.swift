@@ -7,6 +7,20 @@
 
 import Foundation
 
+public struct TimelineMarker: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var time: Double
+    public var label: String
+    public var colorTag: String
+
+    public init(id: UUID = UUID(), time: Double, label: String, colorTag: String = NuruClipColorTag.amber.rawValue) {
+        self.id = id
+        self.time = time
+        self.label = label
+        self.colorTag = colorTag
+    }
+}
+
 public struct ViewerSnapshot: Codable, Equatable, Sendable {
     public var lutStrength: Float = 1.0
     public var temperature: Float = 0.0
@@ -23,6 +37,7 @@ public struct ViewerSnapshot: Codable, Equatable, Sendable {
     public var playhead: Double = 0
     public var previewQuality: String?
     public var isMuted: Bool = false
+    public var markers: [TimelineMarker]?
 
     public init() {}
 
@@ -33,7 +48,8 @@ public struct ViewerSnapshot: Codable, Equatable, Sendable {
         cropAspect: Double?,
         playhead: Double,
         previewQuality: String?,
-        isMuted: Bool
+        isMuted: Bool,
+        markers: [TimelineMarker]? = nil
     ) {
         lutStrength = grade.lutStrength
         temperature = grade.temperature
@@ -50,6 +66,7 @@ public struct ViewerSnapshot: Codable, Equatable, Sendable {
         self.playhead = playhead
         self.previewQuality = previewQuality
         self.isMuted = isMuted
+        self.markers = markers
     }
 
     public func gradeSettings() -> GradeSettings {

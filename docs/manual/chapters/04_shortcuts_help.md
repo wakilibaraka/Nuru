@@ -1,12 +1,40 @@
 # 4. Shortcuts & Help
 
-## Help → Nuru Quick Guide — **Available** (Slice 2.1)
+## Help → Keyboard Shortcuts (`?`) & Nuru Quick Guide — **Available** (Slices 2.1, 8.4)
 
-The macOS app has a **Help** menu with **Nuru Quick Guide** (⌘?). It opens a window
-with the quick-start text. **Help → Nuru User Manual on GitHub** opens this manual.
-**Nuru → About Nuru** shows the GPL credits.
+Press `?` (or **Help → Keyboard Shortcuts…** / `⌘?`) to open the searchable shortcut
+cheat sheet and preset switcher. Click any keycap to record a **Custom** override
+without mutating the built-in presets. **Help → Nuru Quick Guide** opens the quick-start
+window, **Help → Nuru User Manual on GitHub** opens this manual, and **Nuru → About Nuru**
+shows the GPL credits.
 
-## Keyboard shortcuts
+## 5 selectable keyboard shortcut presets (Slice 8.4)
+
+Default: **DaVinci Resolve**. Switch from the `?` sheet or the right-rail gear menu:
+
+| Action | DaVinci Resolve *(Default)* | Final Cut Pro | Premiere Pro | CapCut |
+|---|---|---|---|---|
+| Play / Pause | `Space` | `Space` | `Space` | `Space` |
+| Shuttle Rev / Stop / Fwd | `J` / `K` / `L` | `J` / `K` / `L` | `J` / `K` / `L` | `J` / `K` / `L` |
+| Frame Step Back / Fwd | `←` / `→` | `←` / `→` | `←` / `→` | `←` / `→` |
+| Jump ±5 s | `⇧←` / `⇧→` | `⇧←` / `⇧→` | `⇧←` / `⇧→` | `⇧←` / `⇧→` |
+| Mark In / Out | `I` / `O` | `I` / `O` | `I` / `O` | `I` / `O` |
+| Split / Blade at Playhead | `⌘B` / `B` | `⌘B` / `B` | `⌘K` / `C` | `⌘B` |
+| Ripple Delete | `⌫` / `⇧⌫` | `⌫` | `⇧⌫` / `⌫` | `⌫` |
+| Group / Ungroup Clips | `⌥⌘G` (`G`) / `⌥⌘U` | `⌥G` / `⇧⌘G` | `⌘G` / `⇧⌘G` | `⌘G` / `⇧⌘G` |
+| Undo / Redo | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` | `⌘Z` / `⇧⌘Z` |
+| Zoom Timeline In / Out | `⌘+` / `⌘-` | `⌘+` / `⌘-` | `+` / `-` | `⌘+` / `⌘-` |
+| Add Marker | `M` | `M` | `M` | `M` |
+| Mute Toggle | `⇧M` | `V` | `⇧M` | `⇧M` |
+| Color A/B Bypass | `⌥B` | `⌥B` | `⌥B` | `⌥B` |
+| Desqueeze 1.6× Toggle | `D` | `D` | `D` | `D` |
+| Cycle Frame Guides | `⌥G` | `⌥G` | `⌥G` | `⌥G` |
+| Export | `⇧⌘E` / `⌘E` | `⌘E` | `⌘M` | `⌘E` |
+| Keyboard Shortcuts | `?` / `⌘?` | `?` / `⌘?` | `?` / `⌘?` | `?` / `⌘?` |
+
+**Custom** stores per-action overrides on top of your last chosen base preset.
+
+## Additional mouse & menu actions
 
 Working today (Slices 3.2–3.5 + 5.1):
 

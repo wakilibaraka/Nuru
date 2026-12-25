@@ -12,6 +12,10 @@ extension Notification.Name {
     static let nuruSaveProject = Notification.Name("NuruSaveProject")
     static let nuruSaveProjectAs = Notification.Name("NuruSaveProjectAs")
     static let nuruOpenFile = Notification.Name("NuruOpenFile")
+    static let nuruShowShortcuts = Notification.Name("NuruShowShortcuts")
+    static let nuruSetTheme = Notification.Name("NuruSetTheme")
+    static let nuruSetWorkspace = Notification.Name("NuruSetWorkspace")
+    static let nuruSetMode = Notification.Name("NuruSetMode")
 }
 
 @main
@@ -69,9 +73,36 @@ struct NuruCommands: Commands {
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
         }
+        CommandGroup(after: .sidebar) {
+            Menu("Theme") {
+                ForEach(NuruThemeID.allCases) { id in
+                    Button(id.label) {
+                        NotificationCenter.default.post(name: .nuruSetTheme, object: id)
+                    }
+                }
+            }
+            Menu("Workspace") {
+                ForEach(NuruWorkspacePreset.allCases) { preset in
+                    Button(preset.label) {
+                        NotificationCenter.default.post(name: .nuruSetWorkspace, object: preset)
+                    }
+                }
+            }
+            Menu("Experience Mode") {
+                ForEach(NuruExperienceMode.allCases) { mode in
+                    Button(mode.label) {
+                        NotificationCenter.default.post(name: .nuruSetMode, object: mode)
+                    }
+                }
+            }
+            Divider()
+        }
         CommandGroup(replacing: .help) {
+            Button("Keyboard Shortcuts…") {
+                NotificationCenter.default.post(name: .nuruShowShortcuts, object: nil)
+            }
+            .keyboardShortcut("?", modifiers: [.command])
             Button("Nuru Quick Guide") { openWindow(id: "quick-guide") }
-                .keyboardShortcut("?", modifiers: [.command])
             Divider()
             Button("Nuru User Manual on GitHub") {
                 if let url = URL(string: "https://github.com/wakilibaraka/Nuru/blob/main/docs/manual/README.md") {

@@ -10,7 +10,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nuru Quick Guide")
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.5.1 (Phases 1–6 + workspace tools: per-clip LUT looks in playback and export, saved mute/solo, letterboxed mixed-size export, scopes, before/after wipe, relink sheet, export presets, Local AI).")
+                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.8 (Phases 1–8: Contact-Sheet themes, Clipchamp-inspired modular shell, 4 workspaces, 3 experience modes, Quick Export dropdown, 5 keyboard shortcut presets, Kioo handoff, Metal export, Local AI).")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -110,12 +110,19 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
-                    Text("Keys").font(.headline)
-                    Text("⌘O  Add clip(s)    ⇧⌘O  Open project    ⌘N  New    ⌘S  Save    ⇧⌘S  Save As")
-                    Text("Space  Play / Pause    ← / →  Step frame    Home / End  Start / End    M  Mute")
-                    Text("S  Split    Q  Trim In    W  Trim Out    ⌫  Delete clip    ⌘C  Copy    ⌘V  Paste")
-                    Text("⌘Z  Undo    ⇧⌘Z  Redo    G  Guides    ⌘E  Export")
-                    Text("B  A/B bypass    D  Desqueeze 1.6× / Off    ⌘?  Nuru Quick Guide")
+                    Text("Themes, modular shell, workspaces & modes (Phase 8)").font(.headline)
+                    Text("Themes: Darkroom Film (default) and Warm Paper Light toggle in the top header (or View → Theme). The Viewer stage stays Film Black in both themes so exposure and color judgment stay accurate.")
+                    Text("Modular shell: Dual vertical icon rails drive collapsible, resizable Media Pool / Audio / Templates (left) and LUTs / Desqueeze / Color / Effects / Crop / Export (right) sidebars. Drag the hairline dividers to resize; layout persists across launches.")
+                    Text("Workspaces & Modes: Switch YouTube 16:9, Social 9:16·4:5, Open Gate 3:2, or Photo Studio in one click, and choose Essential, Creator, or Cinema Pro mode to match Kioo.")
+                    Text("Export Dropdown: Top-right amber Export ▾ menu gives instant 480p, 720p, 1080p, 4K UHD, GIF, and 10-bit Master targets plus Advanced Export…. The floating corner pill on the Viewer switches framing, Open-Gate, desqueeze, guides, and preview quality.")
+                }
+
+                Divider()
+
+                Group {
+                    Text("Keys — 5 selectable presets").font(.headline)
+                    Text("Press ? (or Help → Keyboard Shortcuts…) to open the searchable cheat sheet, switch between DaVinci Resolve (default), Final Cut Pro, Premiere Pro, CapCut, and Custom, or click any keycap to assign a custom override.")
+                    Text("DaVinci Resolve defaults: Space Play/Pause · J/K/L Shuttle · ←/→ Frame step · ⇧←/⇧→ ±5 s · I/O Mark In/Out · ⌘B/B Split · ⌫ Ripple Delete · ⌥⌘G Group · M Marker · ⇧M Mute · ⌥B A/B Bypass · D Desqueeze 1.6× · ⇧⌘E/⌘E Export.")
                     Text("Tools → Local AI…  Captions, assistant, command bus (off by default)")
                 }
 

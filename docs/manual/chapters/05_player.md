@@ -1,4 +1,13 @@
-# 5. Player, timeline and export (Slices 2.1–4.2 + 5.1)
+# 5. Player, timeline and export (Slices 2.1–4.2 + 5.1 + Phase 8)
+
+## Contact-Sheet themes & modular workspace (Phase 8)
+
+Nuru pairs visually with Kioo via the shared `docs/design/design-tokens.json` contract:
+
+- **Themes (Slice 8.1):** **Darkroom Film** (default — Film Black `#11100F`, Matte Black stage `#080707`, Edge-Print Amber `#E6A740`, Grease-Pencil Red `#FF5A4C`) and **Warm Paper Light** (Warm Paper `#F2F2EE`, Developer Ink `#131312`). The Viewer stage stays **Film Black** in both themes so exposure and color judgment are never skewed.
+- **Modular Shell (Slice 8.2):** Dual vertical icon rails frame collapsible, resizable **Sidebar 1** (`Media Pool`, `Audio`, `Templates`) and **Sidebar 2** (`LUTs`, `Desqueeze`, `Color`, `Effects`, `Crop`, `Export`). Sidebar widths and collapsed states persist across launches. A floating opaque Framing/Open-Gate pill sits in the top-right corner of the Viewer; the compact `|< -5s ▶ +5s >|` transport bar and slim bottom **Details** bar frame the timeline.
+- **Workspaces, 3 Experience Modes & Export Dropdown (Slice 8.3):** One-click workspace switcher (`YouTube 16:9`, `Social 9:16·4:5`, `Open Gate 3:2`, `Photo Studio`), 3 experience modes matching Kioo (`Essential`, `Creator`, `Cinema Pro`), and the top-right amber **Export ▾** dropdown (`480p`, `720p`, `1080p`, `4K UHD`, `GIF`, `10-bit Master`, and `Advanced Export…`).
+- **Shortcut Presets (Slice 8.4):** 5 selectable presets (`DaVinci Resolve` default, `Final Cut Pro`, `Premiere Pro`, `CapCut`, `Custom`) with searchable `?` cheat sheet. See Chapter 4.
 
 The Nuru window is a 10-bit, zero-copy player and native timeline with a real-time
 3D LUT, colour grade, anamorphic desqueeze, crop, quick cut tools and hardware
