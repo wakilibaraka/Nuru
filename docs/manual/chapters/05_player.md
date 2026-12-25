@@ -116,8 +116,9 @@ checks the audio track, mute and end rewind.
 The **Crop** menu in the grade bar (next to Desqueeze) gives a centred crop of the
 picture: Off, 16:9, 9:16, 1:1, 4:5, 4:3, 2.39:1 and 2.76:1. The viewer shows the
 cropped picture at the chosen shape; desqueeze is applied first, then the crop.
-Export writes the cropped size. Crop, like grade and desqueeze, is viewer state for
-now, not yet stored per clip in `.pfilm`.
+Export writes the cropped size. Grade, desqueeze, crop and LUT path can also be
+saved per clip with **Tools → Save Current Look to Selected Clip**; otherwise the
+controls stay viewer-wide.
 
 ## Aspect ratio info and guides (Slice 3.5)
 
@@ -219,9 +220,14 @@ and background/queue export.
 **Export…** (⌘E, toolbar and Timeline bar) opens the sheet and saves the whole
 timeline to a new file. Export now runs through the **same shared Metal shader
 graph as the viewer**: grade, 33³ LUT, anamorphic desqueeze, crop, GPU effects
-(B&W, grain, vignette, blur, chroma key), CoreText titles and PiP overlays are
-all baked into the output. Each frame goes `AVAssetReader` (10-bit) → Metal →
-`AVAssetWriter` / VideoToolbox hardware encoder.
+(B&W, grain, vignette, blur, chroma key), CoreText titles, PiP overlays and
+captions are all baked into the output. Each frame goes `AVAssetReader` (10-bit) →
+Metal → `AVAssetWriter` / VideoToolbox hardware encoder. Per-clip looks saved with
+**Tools → Save Current Look to Selected Clip** are applied during export: each
+clip's distinct `.cube` LUT is loaded once and replaces the global LUT for that
+clip's frames (missing or invalid LUT files are logged and skipped). Clips with a
+different size or aspect ratio are fitted inside the project canvas with black
+bars; they are never stretched.
 
 **Planner (`nuru-core` `export.rs`).** The sheet asks the Rust planner
 (`plan_native_export`) for size, container, bitrate and an estimated file size.
@@ -318,10 +324,12 @@ with 0 dropped frames; passed.
   PCM in ProRes; ffmpeg formats get the same mix. If every voice is muted the
   export is silent instead of falling back to camera audio. Titles, PiP and GPU
   effects are included in export.
-- Clips of different frame sizes play (and export) at the first clip's natural
-  size; mixed sizes are not fitted to the canvas yet.
-- The grade, desqueeze and crop controls are viewer-wide; they are saved in the
-  recovery `viewer.json` but not per clip in `.pfilm` yet.
+- Clips of different frame sizes are fitted (letterboxed or pillarboxed, never
+  stretched) inside the project canvas in export.
+- The grade, desqueeze and crop controls are viewer-wide defaults; per-clip looks
+  (grade, LUT path, desqueeze, crop) are saved in `.pfilm` with **Tools → Save
+  Current Look to Selected Clip** and restored with **Restore Selected Clip Look**.
+- Per-clip mute and solo are saved in `.pfilm` and undo/redo with the other edits.
 - Crop is a centred aspect crop (presets). Freehand crop edges and move/zoom inside
   the crop come later. Size examples use even rounding for encoders.
 - Export skips empty timeline gaps rather than padding them with black (cut tools
@@ -462,3 +470,35 @@ machine.
   keep whisper.cpp segment timestamps, and the sheet lists captions rather than
   editing them word by word (edit an SRT file and import it). The assistant has
   no frame vision in this build.
+
+
+## Workspace tools, scopes, wipe, relink and export presets (0.5.1)
+
+- **Tools menu (effect row):** Before/After Wipe, Scopes, Auto-Reframe Subject
+  (crop), Save Current Look to Selected Clip / Restore Selected Clip Look (enabled
+  when a clip is selected), Project Canvas, Zoom Timeline In / Out / 100%,
+  Recovery Snapshots…, Relink Missing Media…, Save Copy with Media…, Diagnostics…
+  and Local AI.
+- **Scopes:** the Scopes panel shows Waveform, RGB Parade or Vectorscope traces
+  of the current frame. It now uses the last decoded frame when playback is
+  paused, so toggling or seeking while paused updates the scope; **Close** hides
+  the panel.
+- **Before/After Wipe:** drag anywhere on the viewer or drag the divider. The
+  left side shows the raw picture before the grade, the right side shows the
+  graded picture, with BEFORE / AFTER labels. It works together with Scopes.
+- **Mute / solo:** select a clip to show **M** and **S** next to **Vol**. Both are
+  stored in the `.pfilm` clip, survive save and reopen, and undo/redo with
+  **Undo** / **Redo**.
+- **Relink sheet:** when recovery or an opened project has offline media, Nuru
+  opens **Relink & Portable Project** automatically and lists each missing file.
+  **Relink Folder…** searches a chosen folder and its subfolders by file name;
+  **Save Copy with Media…** collects the project and media; otherwise the sheet
+  says all media files are online.
+- **Export presets:** the Preset menu updates Format, the planner line and the size
+  estimate. Choosing another Format by hand updates Preset too, showing
+  `Custom — <format>` for ffmpeg-only formats; multi-size batch buttons appear
+  only for native formats. Long planner notes wrap instead of clipping.
+- **Checks:** Rust `clip_audio_state` test covers mute/solo save, reopen, solo
+  replacement, undo/redo and invalid ids; Swift `ExportTests` cover a per-clip LUT
+  applied in export and a mixed-size timeline where the second clip is letterboxed
+  with black bars, not stretched.

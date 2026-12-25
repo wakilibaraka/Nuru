@@ -468,7 +468,8 @@ public final class MetalFrameRenderer {
         parameters: RenderParameters,
         geometry: FrameGeometry,
         targetSize: CGSize,
-        targetFormat: MTLPixelFormat
+        targetFormat: MTLPixelFormat,
+        overlayViewport: MTLViewport? = nil
     ) {
         var vertexUniforms = VertexUniforms(
             keepX: geometry.keepX,
@@ -490,7 +491,7 @@ public final class MetalFrameRenderer {
         if !parameters.overlays.isEmpty {
             encodeOverlays(
                 parameters.overlays, into: encoder,
-                pictureViewport: viewport,
+                pictureViewport: overlayViewport ?? viewport,
                 targetSize: targetSize,
                 pixelFormat: targetFormat
             )
@@ -622,11 +623,14 @@ public final class MetalFrameRenderer {
 
     /// Draw one pixel buffer into an IOSurface-backed CVPixelBuffer for export.
     /// Supports 32BGRA (H.264 8-bit) and 64RGBAHalf (HEVC 10-bit) targets.
+    /// With `fitToCanvas`, a picture whose aspect differs from the target is
+    /// aspect-fit with black bars (overlays stay on the full canvas).
     public func render(
         pixelBuffer: CVPixelBuffer,
         into target: CVPixelBuffer,
         parameters: RenderParameters = RenderParameters(),
-        wait: Bool = true
+        wait: Bool = true,
+        fitToCanvas: Bool = false
     ) throws {
         let width = CVPixelBufferGetWidth(target)
         let height = CVPixelBufferGetHeight(target)
@@ -655,16 +659,25 @@ public final class MetalFrameRenderer {
               let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
             throw MetalFrameError.noCommandQueue
         }
+        let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+        let fullViewport = MTLViewport(
+            originX: 0, originY: 0, width: Double(width), height: Double(height),
+            znear: 0, zfar: 1
+        )
+        let pictureViewport = fitToCanvas
+            ? Self.aspectFit(
+                source: CGSize(width: geometry.aspect, height: 1),
+                target: CGSize(width: width, height: height)
+            )
+            : fullViewport
         encode(
             bound, into: encoder,
-            viewport: MTLViewport(
-                originX: 0, originY: 0, width: Double(width), height: Double(height),
-                znear: 0, zfar: 1
-            ),
+            viewport: pictureViewport,
             parameters: parameters,
-            geometry: Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters),
+            geometry: geometry,
             targetSize: CGSize(width: width, height: height),
-            targetFormat: metalFormat
+            targetFormat: metalFormat,
+            overlayViewport: fitToCanvas ? fullViewport : nil
         )
         encoder.endEncoding()
         commandBuffer.commit()

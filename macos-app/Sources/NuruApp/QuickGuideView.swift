@@ -10,7 +10,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nuru Quick Guide")
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.8 (Slices 3.2–4.2 + 5.1: range edits with slow/fast stretch, bounded thumbnails, crash-safe autosave, multi-track audio mixer with pitch-preserved speed and Clap Sync, titles/PiP/FX/aspect presets, LUT Library, guides, fast preview and hardware export).")
+                Text("Nuru is a native macOS video editor for Lumix S5II / S5IIX footage. Version 0.5.1 (Phases 1–6 + workspace tools: per-clip LUT looks in playback and export, saved mute/solo, letterboxed mixed-size export, scopes, before/after wipe, relink sheet, export presets, Local AI).")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -77,6 +77,15 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
+                    Text("Tools and review").font(.headline)
+                    Text("Effect row → Tools: Before/After Wipe and Scopes (waveform, RGB parade, vectorscope) work on the paused frame; Auto-Reframe Subject; Save/Restore Current Look for the selected clip; Project Canvas; Timeline zoom; Recovery Snapshots; Relink Missing Media and Save Copy with Media; Diagnostics; Local AI.")
+                    Text("Select a clip to show M (mute) and S (solo) next to volume. Mute and solo are saved in the .pfilm, survive reopen and save, and undo/redo with ⌘Z / ⇧⌘Z.")
+                    Text("Relink Missing Media opens automatically when a project has offline files. Choose the folder that holds them (subfolders are searched by name) or save a portable copy with its Media folder.")
+                }
+
+                Divider()
+
+                Group {
                     Text("Fast preview").font(.headline)
                     Text("Preview menu: Full / 1/2 / 1/4 scales the viewer drawable only. Export always renders full quality. While paused the viewer stops redrawing after the frame settles, so idle CPU stays low (about 4 % instead of 40 %).")
                 }
@@ -85,7 +94,8 @@ struct QuickGuideView: View {
 
                 Group {
                     Text("Export").font(.headline)
-                    Text("Export… (⌘E) saves the timeline through the shared Metal graph: grade, LUT, desqueeze, crop, GPU effects, titles and PiP are baked in. nuru-core's export.rs planner picks width/height, bitrate and estimate; tick 1080p/720p/480p for a multi-size batch.")
+                    Text("Export… (⌘E) saves the timeline through the shared Metal graph: grade, per-clip LUT looks, desqueeze, crop, GPU effects, titles, PiP and captions are baked in. Clips of different sizes fit inside the project canvas with black bars; they are not stretched. nuru-core's export.rs planner picks width/height, bitrate and estimate; tick 1080p/720p/480p for a multi-size batch.")
+                    Text("Presets update the format, plan and estimate. If you pick another format by hand, the Preset menu follows it (Custom — … for ffmpeg-only formats, which hide multi-size batch).")
                     Text("Native VideoToolbox formats: MOV · HEVC 10-bit, MP4 · H.264, MOV · ProRes 422 with PCM audio. Exports write to an atomic .part file first. Optional ffmpeg fallback (auto-detected on PATH): AVI, MKV, GIF (480 px, max 20 s), FLAC and Opus audio.")
                 }
 
@@ -93,7 +103,7 @@ struct QuickGuideView: View {
 
                 Group {
                     Text("Status in this build").font(.headline)
-                    Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 / ProRes 422 + PCM export with audio, atomic .part writes, multi-size batch, optional ffmpeg fallback (AVI/MKV/GIF/FLAC/Opus), Nuru .icns app icon, and Local AI (captions with whisper.cpp / faster-whisper, GGUF assistant with llama.cpp, opt-in 0600 command bus).")
+                    Text("Works: zero-copy 10-bit playback, timeline audio with saved per-clip mute/solo, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, scopes, before/after wipe, relink sheet, per-clip looks in playback and export, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 / ProRes 422 + PCM export with audio, atomic .part writes, multi-size batch, optional ffmpeg fallback (AVI/MKV/GIF/FLAC/Opus), Nuru .icns app icon, and Local AI (captions with whisper.cpp / faster-whisper, GGUF assistant with llama.cpp, opt-in 0600 command bus).")
                     Text("Planned: transitions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phase 7).")
                 }
 

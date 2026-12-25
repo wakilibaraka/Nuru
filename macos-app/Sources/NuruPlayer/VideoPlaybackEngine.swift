@@ -476,7 +476,9 @@ public final class VideoPlaybackEngine: ObservableObject {
     public func copyPixelBuffer(at seconds: Double) -> CVPixelBuffer? {
         guard let output else { return nil }
         let time = CMTime(seconds: seconds, preferredTimescale: 600)
-        return output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil)
+        guard let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { return nil }
+        lastPixelBuffer = buffer
+        return buffer
     }
 
     public func latestPixelBuffer() -> CVPixelBuffer? {

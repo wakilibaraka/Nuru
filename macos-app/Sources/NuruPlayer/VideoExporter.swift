@@ -306,17 +306,35 @@ private func runNativeWrite(
     guard !clips.isEmpty else { throw ExportError.noClips }
 
     let renderer = try MetalFrameRenderer()
-    var parameters = RenderParameters()
-    parameters.grade = request.settings.grade
-    parameters.desqueeze = request.settings.desqueeze
-    parameters.crop = request.settings.crop
-    parameters.fx = request.settings.fx
+    var baseParameters = RenderParameters()
+    baseParameters.grade = request.settings.grade
+    baseParameters.desqueeze = request.settings.desqueeze
+    baseParameters.crop = request.settings.crop
+    baseParameters.fx = request.settings.fx
     let overlayCompositor = OverlayCompositor(device: renderer.device)
     if let lut = request.settings.lut {
-        parameters.lut = try renderer.makeLUTTexture(
+        baseParameters.lut = try renderer.makeLUTTexture(
             title: lut.title, size: lut.size,
             domainMin: lut.domainMin, domainMax: lut.domainMax, rgb: lut.rgb
         )
+    }
+    // Per-clip looks bring their own .cube LUT; load each distinct path once.
+    var clipLUTs: [String: Lut3DTexture] = [:]
+    let lookPaths = Set(request.settings.clipLooks.values.compactMap(\.lutPath).filter { !$0.isEmpty })
+    for path in lookPaths {
+        guard FileManager.default.fileExists(atPath: path) else {
+            DiagnosticsLog.log("Export: clip look LUT is missing: \(path)")
+            continue
+        }
+        do {
+            let info = try NuruCore.loadLut(path: path)
+            clipLUTs[path] = try renderer.makeLUTTexture(
+                title: info.title, size: Int(info.size),
+                domainMin: info.domainMin, domainMax: info.domainMax, rgb: info.data
+            )
+        } catch {
+            DiagnosticsLog.log("Export: clip look LUT failed for \(path): \(error.localizedDescription)")
+        }
     }
 
     // Timeline composition: video plus audio where the source clips have it.
@@ -613,6 +631,8 @@ private func runNativeWrite(
             throw ExportError.write("no pixel buffer from the writer pool")
         }
         let seconds = CMTimeGetSeconds(pts)
+        var parameters = baseParameters
+        parameters.time = seconds
         if let active = clips.last(where: { seconds >= $0.start && seconds < $0.start + $0.duration }),
            let look = request.settings.clipLooks[active.id] {
             parameters.grade = look.grade
@@ -622,6 +642,8 @@ private func runNativeWrite(
             var desqueeze = request.settings.desqueeze
             desqueeze.factor = look.desqueezeFactor
             parameters.desqueeze = desqueeze
+            // A saved look owns its LUT: nil clears the global LUT for this clip.
+            parameters.lut = look.lutPath.flatMap { clipLUTs[$0] }
         }
         if !request.settings.overlays.isEmpty {
             overlayCompositor.compose(
@@ -630,7 +652,10 @@ private func runNativeWrite(
                 into: &parameters
             )
         }
-        try renderer.render(pixelBuffer: sourceBuffer, into: targetBuffer, parameters: parameters, wait: true)
+        try renderer.render(
+            pixelBuffer: sourceBuffer, into: targetBuffer, parameters: parameters,
+            wait: true, fitToCanvas: true
+        )
         while !videoInput.isReadyForMoreMediaData {
             if let error = audioBox.get() { throw error }
             if writer.status == .failed {

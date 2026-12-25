@@ -29,6 +29,7 @@ Working today (Slices 3.2–3.5 + 5.1):
 | Drag clip edge | Trim handles: trim head (left) or tail (right), ripple | **Available** |
 | `Shift` + drag timeline | Select an orange time range; buttons copy, cut, ripple-delete, Slow 0.5×, Fast 2.0× | **Available** |
 | `M` | Mute / unmute audio playback (AVPlayer + AVAudioEngine mixer) | **Available** |
+| Selected clip → `M` / `S` | Mute or solo the selected clip; saved in `.pfilm` and undoable | **Available** |
 | Clip right-click → Speed | 50 / 100 / 200 / 400 %, pitch preserved by AVAudioUnitTimePitch | **Available** |
 | Clip right-click → Clap Sync with Audio… | 8 kHz decode + Rust cross-correlation, places backup on Audio 1 | **Available** |
 | `G` | Guides: Off → Thirds → Social safe | **Available** |
@@ -38,6 +39,8 @@ Working today (Slices 3.2–3.5 + 5.1):
 | `B` | A/B bypass: graded vs raw picture | **Available** |
 | `D` | Desqueeze 1.6× (Sirui Venus) on / off | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
+| Effect row → Tools → Before/After Wipe, Scopes | Raw/graded drag divider and waveform / RGB parade / vectorscope panel on the paused frame | **Available** |
+| Effect row → Tools → Relink Missing Media… | Lists offline media; Relink Folder… or Save Copy with Media… | **Available** |
 | Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
 | Terminal: `nuru --cmd '{"cmd":"status"}'` | Talk to the running app when the command bus is on (local 0600 socket) | **Available** |
 

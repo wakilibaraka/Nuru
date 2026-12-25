@@ -933,6 +933,7 @@ mod tests {
             look_json: String::new(),
             volume: 1.0,
             muted: false,
+            solo: false,
             fx: Default::default(),
             rename: None,
         }

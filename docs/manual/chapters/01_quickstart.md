@@ -26,11 +26,13 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 | Crop presets with aspect + social + output-size readout: 16:9, 9:16, 1:1, 4:5, 4:3, 2.39:1, 2.76:1 | **Available** | grade bar → Crop |
 | Guides (`G`): Off / Thirds / Social safe (90 %); Preview quality: Full / 1/2 / 1/4 (viewer only) | **Available** | Player controls |
 | Local AI: captions (`whisper.cpp` / faster-whisper), GGUF assistant (`llama.cpp`), command bus (`--cmd`) | **Available** (Phase 6) | Tools → Local AI… |
+| Workspace tools: scopes (waveform / RGB parade / vectorscope), before/after wipe, auto-reframe, per-clip Save/Restore Look, project canvas, timeline zoom, recovery snapshots, relink missing media, portable copy with Media, diagnostics | **Available** (0.5.1) | Effect row → Tools |
+| Per-clip mute/solo saved in `.pfilm` with undo/redo; per-clip LUT looks in export; letterboxed mixed-size export; export presets | **Available** (0.5.1) | M / S on selected clip, Tools, Export… |
 | LUT Library: 133 free LUTs in 12 categories (LUMIX V-Log, photo styles, cinematic, film stocks, …) | **Available** | grade bar → LUT Library + `scripts/fetch-luts.sh` |
 | Multi-track audio: camera + Audio 1–4 + Narration via AVAudioEngine; narration meter; pitch-preserved speed 10–800 % (`AVAudioUnitTimePitch`); 1-click Clap Sync (8 kHz decode + Rust `audiosync`) | **Available** | Add Audio menu, clip context menus, mixer |
 | Titles via CoreText + 2 overlay/PiP tracks; one-click aspect presets (16:9, 9:16 Short, 4:5, 1:1, Scope); GPU B&W, grain, vignette, blur, chroma key | **Available** | Effect row + `TitleRenderer`, `OverlayCompositor`, Metal shader |
 | Hardware export (⌘E): HEVC 10-bit MOV, H.264 MP4, ProRes 422 + PCM; title/PiP/FX/grade/LUT/desqueeze/crop baked; core planner sizes + multi-size batch; atomic `.part` files; ffmpeg fallback AVI/MKV/GIF/FLAC/Opus; Nuru `.icns` icon | **Available** | Export sheet + `scripts/export-benchmark.sh` |
-| Speed ramps, transitions, captions, side panels, freehand crop, Kioo import, local AI | **Planned** — Phases 6–7 | — |
+| Speed ramps, transitions, side panels, freehand crop, Kioo import | **Planned** — Phase 7 | — |
 
 ## Requirements
 
@@ -44,13 +46,13 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 git clone https://github.com/wakilibaraka/Nuru.git
 cd Nuru
 
-# 1. Rust core tests (expected: 109 passed)
+# 1. Rust core tests (expected: 121 passed)
 cargo test --manifest-path core-rs/Cargo.toml
 
 # 2. Build the Rust → Swift bridge (static library + XCFramework + NuruCore bindings)
 ./scripts/build-rust-macos.sh
 
-# 3. Swift tests: core bridge (2) + player pipeline (3)
+# 3. Swift tests: core bridge (2) + player pipeline (41)
 swift test --package-path macos-app
 
 # 4. Build the app bundle (macos-app/build/Nuru.app, bundle ID baraka.nuru.id)

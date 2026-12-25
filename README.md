@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 120, Swift 39 passing" src="https://img.shields.io/badge/tests-Rust%20120%20%C2%B7%20Swift%2039%20passing-1f9d55">
+  <img alt="Tests: Rust 121, Swift 43 passing" src="https://img.shields.io/badge/tests-Rust%20121%20%C2%B7%20Swift%2043%20passing-1f9d55">
   <img alt="Status: Phases 1–6 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%936%20on%20macOS-3b82f6">
 </p>
 
@@ -33,9 +33,11 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 > bounded thumbnails, autosave/recovery and `.pfilm` project files. Hardware export
 > writes HEVC 10-bit MOV, H.264 MP4 or ProRes 422 + PCM (plus optional ffmpeg
 > AVI/MKV/GIF/FLAC/Opus), driven by the Rust planner with atomic `.part` writes,
-> multi-size batch, and the Nuru `.icns` icon. Captions (whisper.cpp / faster-whisper)
-> stay in `.pfilm` and burn into the picture; the assistant proposes a fixed list of
-> undoable edits through `llama-server`. Local app bundle:
+> multi-size batch, and the Nuru `.icns` icon. Per-clip LUT looks apply in export,
+> mixed-size clips are letterboxed inside the canvas, and mute/solo persist in `.pfilm`
+> with undo/redo. Tools adds scopes, before/after wipe and relink. Captions
+> (whisper.cpp / faster-whisper) stay in `.pfilm` and burn into the picture; the
+> assistant proposes a fixed list of undoable edits through `llama-server`. Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI
@@ -87,7 +89,7 @@ cd Nuru
 cargo test --manifest-path core-rs/Cargo.toml
 ```
 
-Expected: `120 passed; 0 failed` (117 core tests + golden edit test + 2 local-AI tests).
+Expected: `121 passed; 0 failed` (117 core tests + golden edit test + 2 local-AI tests + clip audio state test).
 
 Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindings):
 
@@ -96,13 +98,14 @@ Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindi
 swift test --package-path macos-app
 ```
 
-Expected: `Executed 39 tests, with 0 failures` (2 core bridge tests + 37 player
-tests: zero-copy BGRA, 10-bit YUV shader, 10-bit playback, GPU-vs-core LUT/grade
+Expected: `NuruPlayerTests` 41 + `NuruCoreTests` 2 = 43 tests, 0 failures (2 core
+bridge tests + 41 player tests: zero-copy BGRA, 10-bit YUV shader, 10-bit playback, GPU-vs-core LUT/grade
 parity, anamorphic grid geometry, crop/export targets, 12-clip timeline playback +
-scrub + quick edits, export desqueeze/crop/10-bit, export grade + audio, audio
-track + end-of-play rewind, viewer snapshot recovery, LUT library scan, workspace
-tools, and local AI: SRT, caption grouping, whisper.cpp line parsing, 16 kHz speech
-WAV, command socket permissions, assistant schema/parse and fake-engine runs). Prepare
+scrub + quick edits, export desqueeze/crop/10-bit, export grade + audio, per-clip
+LUT export, mixed-size letterbox export, audio track + end-of-play rewind, viewer
+snapshot recovery, LUT library scan, workspace tools, and local AI: SRT, caption
+grouping, whisper.cpp line parsing, 16 kHz speech WAV, command socket permissions,
+assistant schema/parse and fake-engine runs). Prepare
 real test media, install the free LUT library and run the benchmarks:
 
 ```bash
@@ -179,9 +182,16 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
   Home/End, fps-aware timecode, centred Crop presets (16:9, 9:16, 1:1, 4:5, 4:3,
   2.39:1, 2.76:1). Every edit is undoable in `nuru-core`.
 - **Export (built, Slice 5.1):** Export… (⌘E) saves the timeline with the current
-  grade, LUT, desqueeze and crop baked in: MOV · HEVC 10-bit (Main 10) or MP4 ·
-  H.264 High 8-bit, plus AAC stereo 48 kHz source audio; hardware speed 1.68×–1.71×
-  realtime on 4K open gate on Apple M3.
+  grade, per-clip LUT looks, desqueeze and crop baked in: MOV · HEVC 10-bit (Main 10),
+  MP4 · H.264 High 8-bit or MOV · ProRes 422 + PCM, plus optional ffmpeg formats;
+  hardware speed 1.68×–1.71× realtime on 4K open gate on Apple M3. Clips of different
+  sizes fit inside the project canvas with black bars (never stretched).
+- **Workspace tools (built, follow-up):** Tools menu with scopes (waveform, RGB
+  parade, vectorscope), before/after wipe, auto-reframe, per-clip Save/Restore Look,
+  project canvas, timeline zoom, recovery snapshots, relink missing media, portable
+  project copy, diagnostics and Local AI. Mute/solo for the selected clip persist in
+  `.pfilm` across save, reopen and undo/redo. Export presets stay in sync with the
+  chosen format, and missing/bad per-clip LUTs are logged and skipped.
 - **Editing (planned, Phase 3+):** transitions, speed 0.1×–8× with pitch preserved,
   4 audio tracks + mixer + narration + overlays, titles, captions, side panels
   (left media/projects, right inspector; see `PORTING_PLAN.md` §9), freehand crop

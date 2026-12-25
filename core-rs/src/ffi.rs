@@ -131,6 +131,9 @@ pub struct ClipInfo {
     pub speed: f64,
     pub volume: f64,
     pub has_audio: bool,
+    /// Saved mute and solo state.
+    pub muted: bool,
+    pub solo: bool,
     /// Per-clip look JSON saved in the .pfilm (empty = none).
     pub look_json: String,
     /// Present for Title clips; nil for media/images.
@@ -217,6 +220,8 @@ fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         speed: c.speed(),
         volume: c.volume,
         has_audio,
+        muted: c.muted,
+        solo: c.solo,
         look_json: c.look_json.clone(),
         title,
     }
@@ -784,6 +789,35 @@ impl ProjectHandle {
                 .find_mut(id)
                 .ok_or_else(|| err(format!("no clip with id {id}")))?;
             c.volume = volume.clamp(0.0, 2.0);
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Mute or unmute one clip. One undo step.
+    pub fn set_clip_muted(&self, id: u64, muted: bool) -> Result<ClipInfo, NuruError> {
+        self.mutate(|p| {
+            let (track, c) = p
+                .find_mut(id)
+                .ok_or_else(|| err(format!("no clip with id {id}")))?;
+            c.muted = muted;
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Solo one clip, clearing solo on all other clips, or clear its solo.
+    /// One undo step.
+    pub fn set_clip_solo(&self, id: u64, solo: bool) -> Result<ClipInfo, NuruError> {
+        self.mutate(|p| {
+            if p.find(id).is_none() {
+                return Err(err(format!("no clip with id {id}")));
+            }
+            for t in Project::all_tracks() {
+                for c in &mut p.track_mut(t).clips {
+                    c.solo = false;
+                }
+            }
+            let (track, c) = p.find_mut(id).expect("clip was found above");
+            c.solo = solo;
             Ok(clip_info(track, c))
         })
     }

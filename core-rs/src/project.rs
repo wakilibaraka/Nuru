@@ -81,6 +81,9 @@ pub struct Clip {
     pub volume: f64,
     #[serde(default)]
     pub muted: bool,
+    /// Only one clip is solo at a time; set through `ProjectHandle.set_clip_solo`.
+    #[serde(default)]
+    pub solo: bool,
     #[serde(default)]
     pub fx: ClipFx,
     /// User-given name; None shows the file name (or title text).
@@ -132,6 +135,7 @@ impl Clip {
             look_json: String::new(),
             volume: 1.0,
             muted: false,
+            solo: false,
             fx: Default::default(),
             rename: None,
         }

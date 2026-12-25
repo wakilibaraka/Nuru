@@ -356,4 +356,173 @@ final class ExportTests: XCTestCase {
         XCTAssertGreaterThan(abs(titleMean - plainMean), 0.4, "CoreText title is composited into the export")
     }
 
+    // MARK: - Per-clip looks and mixed-size letterboxing
+
+    private func makeSolidMovie(
+        url: URL, width: Int, height: Int, red: UInt8, green: UInt8, blue: UInt8,
+        duration: Double, fps: Int32 = 25
+    ) throws {
+        try? FileManager.default.removeItem(at: url)
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+        ])
+        input.expectsMediaDataInRealTime = false
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA),
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height,
+        ])
+        XCTAssertTrue(writer.canAdd(input))
+        writer.add(input)
+        XCTAssertTrue(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        let frames = Int((duration * Double(fps)).rounded())
+        for index in 0..<frames {
+            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.002) }
+            var created: CVPixelBuffer?
+            if let pool = adaptor.pixelBufferPool {
+                CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &created)
+            }
+            let buffer = try XCTUnwrap(created)
+            CVPixelBufferLockBaseAddress(buffer, [])
+            let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+            let rowStride = CVPixelBufferGetBytesPerRow(buffer)
+            for y in 0..<height {
+                let row = base + y * rowStride
+                for x in 0..<width {
+                    let offset = x * 4
+                    row[offset] = blue
+                    row[offset + 1] = green
+                    row[offset + 2] = red
+                    row[offset + 3] = 255
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            XCTAssertTrue(adaptor.append(
+                buffer, withPresentationTime: CMTime(value: Int64(index), timescale: fps)
+            ))
+        }
+        input.markAsFinished()
+        let done = DispatchSemaphore(value: 0)
+        writer.finishWriting { done.signal() }
+        done.wait()
+        XCTAssertEqual(writer.status, .completed, writer.error?.localizedDescription ?? "")
+    }
+
+    private func frameMeanRGB(url: URL, frameIndex: Int) throws -> (r: Double, g: Double, b: Double) {
+        let asset = AVURLAsset(url: url)
+        let track = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA),
+        ])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var current = 0
+        while let sample = output.copyNextSampleBuffer() {
+            if current == frameIndex {
+                let buffer = try XCTUnwrap(CMSampleBufferGetImageBuffer(sample))
+                CVPixelBufferLockBaseAddress(buffer, [])
+                defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+                let width = CVPixelBufferGetWidth(buffer)
+                let height = CVPixelBufferGetHeight(buffer)
+                let rowStride = CVPixelBufferGetBytesPerRow(buffer)
+                let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+                var r = 0.0, g = 0.0, b = 0.0, count = 0.0
+                for y in stride(from: 0, to: height, by: 4) {
+                    for x in stride(from: 0, to: width, by: 4) {
+                        let offset = y * rowStride + x * 4
+                        b += Double(base[offset])
+                        g += Double(base[offset + 1])
+                        r += Double(base[offset + 2])
+                        count += 1
+                    }
+                }
+                reader.cancelReading()
+                return (r / count, g / count, b / count)
+            }
+            current += 1
+        }
+        XCTFail("frame \(frameIndex) not found in export")
+        return (0, 0, 0)
+    }
+
+    func testPerClipLookLUTAppliesDuringExport() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let gray = dir.appendingPathComponent("gray.mov")
+        try makeSolidMovie(url: gray, width: 320, height: 180, red: 128, green: 128, blue: 128, duration: 0.8)
+        let cube = dir.appendingPathComponent("green.cube")
+        let table = "TITLE \"Export Green\"\nLUT_3D_SIZE 2\n" + String(repeating: "0 0.85 0\n", count: 8)
+        try table.write(to: cube, atomically: true, encoding: .utf8)
+
+        let clips = [
+            TimelineClip(id: 1, url: gray, start: 0, inpoint: 0, duration: 0.4),
+            TimelineClip(id: 2, url: gray, start: 0.4, inpoint: 0, duration: 0.4),
+        ]
+        var settings = ExportRenderSettings()
+        let look = ClipLook(
+            grade: GradeSettings(), lutPath: cube.path,
+            desqueezeFactor: 1.0, cropAspect: nil
+        )
+        settings.clipLooks = [2: look]
+        let outURL = dir.appendingPathComponent("look.mp4")
+        let result = try runExport(ExportRequest(
+            clips: clips, codec: .h264MP4, settings: settings, outputURL: outURL
+        ))
+        XCTAssertEqual(result.width, 320)
+        XCTAssertEqual(result.height, 180)
+
+        let first = try frameMeanRGB(url: outURL, frameIndex: 2)
+        let second = try frameMeanRGB(url: outURL, frameIndex: 12)
+        print(String(format: "Per-clip LUT export: clip1 rgb %.0f/%.0f/%.0f, clip2 rgb %.0f/%.0f/%.0f",
+                     first.r, first.g, first.b, second.r, second.g, second.b))
+        XCTAssertGreaterThan(first.r, 90, "clip without a look keeps the neutral base grade")
+        XCTAssertLessThan(abs(first.r - first.g), 12)
+        XCTAssertLessThan(abs(first.g - first.b), 12)
+        XCTAssertGreaterThan(second.g, 140, "clip look LUT is baked into the export")
+        XCTAssertLessThan(second.r, 35)
+        XCTAssertLessThan(second.b, 35)
+    }
+
+    func testMixedSizeClipsLetterboxSecondClip() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let wide = dir.appendingPathComponent("wide.mov")
+        let tall = dir.appendingPathComponent("tall.mov")
+        try makeSolidMovie(url: wide, width: 320, height: 180, red: 210, green: 40, blue: 40, duration: 0.4)
+        try makeSolidMovie(url: tall, width: 180, height: 320, red: 40, green: 210, blue: 60, duration: 0.4)
+        let clips = [
+            TimelineClip(id: 1, url: wide, start: 0, inpoint: 0, duration: 0.4),
+            TimelineClip(id: 2, url: tall, start: 0.4, inpoint: 0, duration: 0.4),
+        ]
+        let outURL = dir.appendingPathComponent("mixed.mp4")
+        let result = try runExport(ExportRequest(
+            clips: clips, codec: .h264MP4, settings: ExportRenderSettings(), outputURL: outURL
+        ))
+        XCTAssertEqual(result.width, 320)
+        XCTAssertEqual(result.height, 180)
+
+        let first = try bgraFrame(url: outURL, frameIndex: 2)
+        let second = try bgraFrame(url: outURL, frameIndex: 12)
+        XCTAssertEqual(second.width, 320)
+        XCTAssertEqual(second.height, 180)
+        let firstLit = first.cols.filter { $0 > 20 }.count
+        XCTAssertGreaterThan(firstLit, 300, "16:9 first clip fills the 16:9 canvas")
+        let leftBar = second.cols[0..<20].reduce(0, +) / 20
+        let rightBar = second.cols[300..<320].reduce(0, +) / 20
+        let center = second.cols[140..<180].reduce(0, +) / 40
+        let lit = second.cols.enumerated().filter { $0.element > 30 }.map { $0.offset }
+        let span = (lit.last ?? 0) - (lit.first ?? 0) + 1
+        print(String(format: "Mixed-size export: first lit=%d, second bars %.1f/%.1f center %.1f width=%d",
+                     firstLit, leftBar, rightBar, center, span))
+        XCTAssertLessThan(leftBar, 15, "portrait second clip gets a black pillarbox")
+        XCTAssertLessThan(rightBar, 15, "portrait second clip gets a black pillarbox")
+        XCTAssertGreaterThan(center, 70, "portrait picture stays visible in the centre")
+        XCTAssertEqual(Double(span), 101.25, accuracy: 5, "picture keeps its aspect ratio instead of stretching")
+    }
+
 }

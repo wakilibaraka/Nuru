@@ -100,8 +100,6 @@ struct PlayerScreen: View {
     @State private var showSnapshots = false
     @State private var showRelink = false
     @State private var missingMedia: [String] = []
-    @State private var mutedClipIDs: Set<UInt64> = []
-    @State private var soloClipID: UInt64?
     @State private var waveforms: [String: [Float]] = [:]
     @State private var appliedLookClipID: UInt64?
     @State private var lastSnapshotAt: Date = .distantPast
@@ -207,11 +205,9 @@ struct PlayerScreen: View {
                 engine.syncClock()
                 if engine.isPlaying { engine.refreshDroppedFrames() }
                 applyScheduledClipLookIfNeeded()
-                if showScopes || showWipe {
-                    if let buffer = engine.copyCurrentPixelBuffer() {
-                        if showScopes { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) }
-                        if showWipe { wipeImage = FrameAnalysis.image(from: buffer) }
-                    }
+                if showScopes || showWipe, let buffer = analysisFrame() {
+                    if showScopes { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) }
+                    if showWipe { wipeImage = FrameAnalysis.image(from: buffer) }
                 }
             }
         }
@@ -1123,14 +1119,14 @@ struct PlayerScreen: View {
                     }
                     .fixedSize()
                     Toggle("M", isOn: Binding(
-                        get: { mutedClipIDs.contains(clip.id) },
-                        set: { on in if on { mutedClipIDs.insert(clip.id) } else { mutedClipIDs.remove(clip.id) }; reloadTimeline(seekTo: engine.currentTime) }
+                        get: { clip.muted },
+                        set: { setClipMuted(clip.id, $0) }
                     ))
                     .toggleStyle(.button).controlSize(.mini)
                     .help("Mute selected clip")
                     Toggle("S", isOn: Binding(
-                        get: { soloClipID == clip.id },
-                        set: { on in soloClipID = on ? clip.id : nil; reloadTimeline(seekTo: engine.currentTime) }
+                        get: { clip.solo },
+                        set: { setClipSolo(clip.id, $0) }
                     ))
                     .toggleStyle(.button).controlSize(.mini)
                     .help("Solo selected clip")
@@ -1138,11 +1134,11 @@ struct PlayerScreen: View {
                 Menu("Tools") {
                     Toggle("Before/After Wipe", isOn: Binding(
                         get: { showWipe },
-                        set: { on in showWipe = on; if on, let buffer = engine.copyCurrentPixelBuffer() { wipeImage = FrameAnalysis.image(from: buffer) } }
+                        set: { on in showWipe = on; if on, let buffer = analysisFrame() { wipeImage = FrameAnalysis.image(from: buffer) } }
                     ))
                     Toggle("Scopes", isOn: Binding(
                         get: { showScopes },
-                        set: { on in showScopes = on; if on, let buffer = engine.copyCurrentPixelBuffer() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }
+                        set: { on in showScopes = on; if on, let buffer = analysisFrame() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }
                     ))
                     Divider()
                     Button("Auto-Reframe Subject (crop)") { autoReframe() }
@@ -1362,8 +1358,8 @@ struct PlayerScreen: View {
                 selectedClipID = clip.id
             }
             .contextMenu {
-                Button(mutedClipIDs.contains(clip.id) ? "Unmute Clip" : "Mute Clip") { toggleMute(clip.id) }
-                Button(soloClipID == clip.id ? "Clear Solo" : "Solo Clip") { toggleSolo(clip.id) }
+                Button(clip.muted ? "Unmute Clip" : "Mute Clip") { toggleMute(clip.id) }
+                Button(clip.solo ? "Clear Solo" : "Solo Clip") { toggleSolo(clip.id) }
                 Divider()
                 Button("Volume 0%") { setClipVolume(clip.id, volume: 0.0) }
                 Button("Volume 50%") { setClipVolume(clip.id, volume: 0.5) }
@@ -1439,8 +1435,12 @@ struct PlayerScreen: View {
 
     // MARK: - Workspace: waveforms, mute/solo, looks, reframe, tools
 
+    private var soloClipID: UInt64? {
+        timeline?.clips.first(where: { $0.solo })?.id
+    }
+
     private func isClipAudible(_ clip: ClipInfo) -> Bool {
-        if mutedClipIDs.contains(clip.id) { return false }
+        if clip.muted { return false }
         if let solo = soloClipID, solo != clip.id { return false }
         return true
     }
@@ -1449,16 +1449,38 @@ struct PlayerScreen: View {
         isClipAudible(clip) ? clip.volume : 0
     }
 
+    private func setClipMuted(_ id: UInt64, _ muted: Bool) {
+        guard let project else { return }
+        do {
+            _ = try project.setClipMuted(id: id, muted: muted)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = muted ? "Clip muted" : "Clip unmuted"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func setClipSolo(_ id: UInt64, _ solo: Bool) {
+        guard let project else { return }
+        do {
+            _ = try project.setClipSolo(id: id, solo: solo)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = solo ? "Solo clip" : "Solo cleared"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
     private func toggleMute(_ id: UInt64) {
-        if mutedClipIDs.contains(id) { mutedClipIDs.remove(id) } else { mutedClipIDs.insert(id) }
-        reloadTimeline(seekTo: engine.currentTime)
-        statusMessage = mutedClipIDs.contains(id) ? "Clip muted" : "Clip unmuted"
+        let muted = timeline?.clips.first(where: { $0.id == id })?.muted ?? false
+        setClipMuted(id, !muted)
     }
 
     private func toggleSolo(_ id: UInt64) {
-        soloClipID = soloClipID == id ? nil : id
-        reloadTimeline(seekTo: engine.currentTime)
-        statusMessage = soloClipID == id ? "Solo clip" : "Solo cleared"
+        let solo = timeline?.clips.first(where: { $0.id == id })?.solo ?? false
+        setClipSolo(id, !solo)
     }
 
     private func requestWaveforms(for clips: [ClipInfo]) {
@@ -1542,8 +1564,12 @@ struct PlayerScreen: View {
         }
     }
 
+    private func analysisFrame() -> CVPixelBuffer? {
+        engine.copyCurrentPixelBuffer() ?? engine.latestPixelBuffer()
+    }
+
     private func autoReframe() {
-        guard let buffer = engine.copyCurrentPixelBuffer() else {
+        guard let buffer = analysisFrame() else {
             engine.setError("No frame at the playhead to analyze")
             return
         }
@@ -1690,19 +1716,35 @@ struct PlayerScreen: View {
     }
 
     private func applyExportPreset(_ name: String) {
-        exportPresetName = name
         switch name {
+        case "Master — HEVC 10-bit":
+            exportPresetName = name
+            exportCodec = .hevc10MOV
         case "Web — H.264 MP4":
+            exportPresetName = name
             exportCodec = .h264MP4
             exportBatchSizes = []
         case "Editing — ProRes 422":
+            exportPresetName = name
             exportCodec = .proRes422MOV
             exportBatchSizes = []
         case "Animation — GIF":
+            exportPresetName = name
             exportCodec = .gif
             exportBatchSizes = []
         default:
-            exportCodec = .hevc10MOV
+            break
+        }
+    }
+
+    private func applyExportFormat(_ codec: ExportCodec) {
+        exportCodec = codec
+        switch codec {
+        case .hevc10MOV: exportPresetName = "Master — HEVC 10-bit"
+        case .h264MP4: exportPresetName = "Web — H.264 MP4"
+        case .proRes422MOV: exportPresetName = "Editing — ProRes 422"
+        case .gif: exportPresetName = "Animation — GIF"
+        default: exportPresetName = "Custom — \(codec.shortName)"
         }
     }
 
@@ -1961,20 +2003,27 @@ struct PlayerScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Export Video")
                 .font(.headline)
-            Text("Bakes grade, LUT, desqueeze, crop, GPU effects, titles and PiP into the file.")
+            Text("Bakes the grade, per-clip LUT looks, desqueeze, crop, GPU effects, titles, PiP and captions into the file.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Picker("Preset", selection: Binding(
                 get: { exportPresetName },
                 set: { applyExportPreset($0) }
             )) {
+                if exportPresetName.hasPrefix("Custom") {
+                    Text(exportPresetName).tag(exportPresetName)
+                }
                 ForEach(["Master — HEVC 10-bit", "Web — H.264 MP4", "Editing — ProRes 422", "Animation — GIF"], id: \.self) { name in
                     Text(name).tag(name)
                 }
             }
             .pickerStyle(.menu)
             .disabled(exporter.isExporting)
-            Picker("Format", selection: $exportCodec) {
+            Picker("Format", selection: Binding(
+                get: { exportCodec },
+                set: { applyExportFormat($0) }
+            )) {
                 ForEach(ExportCodec.allCases) { codec in
                     Text(codec.displayName).tag(codec)
                 }
@@ -1995,14 +2044,17 @@ struct PlayerScreen: View {
                 Text("Planned by nuru-core export.rs: \(plan.width) × \(plan.height) · \(exportCodec.shortName)")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let estimate = plan.estimatedBytes {
                     Text("Estimated size: \(String(format: "%.1f", estimate / 1_048_576.0)) MB · \(plan.notes.joined(separator: "; "))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(plan.notes.joined(separator: "; "))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if plan.needsFfmpeg && FFmpeg.locate() == nil {
                     Text("ffmpeg was not found on PATH — install with: brew install ffmpeg")
@@ -2010,7 +2062,7 @@ struct PlayerScreen: View {
                         .foregroundStyle(.orange)
                 }
             }
-            if !exportCodec.isFFmpeg && exportCodec != .proRes422MOV || exportCodec == .proRes422MOV {
+            if !exportCodec.isFFmpeg {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Multi-size batch (also writes these next to the file):")
                         .font(.caption)
@@ -2054,6 +2106,7 @@ struct PlayerScreen: View {
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 if !exporter.isExporting, exporter.lastOutputURL != nil {
@@ -2570,6 +2623,7 @@ struct PlayerScreen: View {
         guard let project, project.undo() else { return }
         let time = engine.currentTime
         reloadTimeline(seekTo: time)
+        statusMessage = "Undid last edit"
         scheduleAutosave()
     }
 
@@ -2577,6 +2631,7 @@ struct PlayerScreen: View {
         guard let project, project.redo() else { return }
         let time = engine.currentTime
         reloadTimeline(seekTo: time)
+        statusMessage = "Redid last edit"
         scheduleAutosave()
     }
 

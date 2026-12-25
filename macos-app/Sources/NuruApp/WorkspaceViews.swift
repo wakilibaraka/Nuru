@@ -244,7 +244,7 @@ struct RelinkSheet: View {
                 Text("All media files are online.")
                     .font(.caption).foregroundStyle(.green)
             } else {
-                Text("\(missing.count) media file\(missing.count == 1 ? " is" : "s are") missing. Choose a folder that contains them (subfolders are searched by file name).")
+                Text("\(missing.count) media file\(missing.count == 1 ? " is" : "s are") missing. Choose a folder that contains \(missing.count == 1 ? "it" : "them") (subfolders are searched by file name).")
                     .font(.caption).foregroundStyle(.secondary)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 3) {
