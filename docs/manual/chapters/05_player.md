@@ -284,7 +284,9 @@ Nuru is a single-window editor. Open a movie with Finder **Open With → Nuru**,
 `.pfilm` projects open in the same window. Info.plist registers `public.movie`
 and the `baraka.nuru.pfilm` project type, and disables macOS window restoration so
 old windows do not come back. Timeline clip thumbnails are clipped to the 36 pt
-clip bar.
+clip bar. The main window minimum is 1240×760 pt, so the grade, transport and
+timeline rows stay on one line without clipping. The viewer redraws itself on
+load, on paused edits and during playback.
 
 ## Tested media and numbers
 
