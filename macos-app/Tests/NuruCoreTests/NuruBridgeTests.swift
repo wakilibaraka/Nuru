@@ -114,4 +114,36 @@ final class NuruBridgeTests: XCTestCase {
         XCTAssertThrowsError(try project.addClip(spec: bad))
         XCTAssertEqual(project.timeline().clips.count, 1)
     }
+
+    func testKiooSessionImportAndUndo() throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let repoRoot = testFile
+            .deletingLastPathComponent() // NuruCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // macos-app
+            .deletingLastPathComponent() // Nuru
+        let sampleURL = repoRoot.appendingPathComponent("core-rs/tests/data/kioo_session_v1_sample.json")
+        let session = try parseKiooSession(path: sampleURL.path)
+        XCTAssertEqual(session.schema, "kioo_session_v1")
+        XCTAssertEqual(session.sessionName, "Rome Event 2026")
+        XCTAssertEqual(session.takes.count, 3)
+        XCTAssertEqual(session.photoCullCount, 1)
+        XCTAssertEqual(session.lookRecipeCount, 1)
+
+        let project = createProject(name: "Kioo Import")
+        let report = try project.importKiooRoughCut(
+            sessionPath: sampleURL.path,
+            mediaDir: "/tmp/nonexistent-media",
+            includeKeep: true,
+            includeBcam: true
+        )
+        XCTAssertEqual(report.videoClipsAdded, 2)
+        XCTAssertEqual(report.overlayClipsAdded, 1)
+        XCTAssertEqual(report.skippedNg, 1)
+        XCTAssertEqual(project.timeline().clips.count, 3)
+
+        // Single undo reverts the entire rough cut.
+        XCTAssertTrue(project.undo())
+        XCTAssertEqual(project.timeline().clips.count, 0)
+    }
 }

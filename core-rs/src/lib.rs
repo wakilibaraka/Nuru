@@ -19,6 +19,7 @@ pub mod ffi;
 pub mod fx;
 pub mod grade;
 pub mod history;
+pub mod kioo_import;
 pub mod library;
 pub mod lut;
 pub mod project;

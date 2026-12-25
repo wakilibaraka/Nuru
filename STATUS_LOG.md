@@ -504,3 +504,9 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Replaced `PlayerScreen.swift`'s unconditional `250 ms` idle polling loop with `.task(id: engine.isPlaying)` (returns immediately when paused) + event-driven `refreshOverlayAnalysis(isPlaying:)` on `frameRevision`, `showScopes`, `showWipe`, and play/stop transitions.
 - Split `PlayerScreen.swift` (`3,208 → 1,949` lines) into `PlayerGradeBar.swift` (`444`), `PlayerTimelineView.swift` (`694`), and `PlayerSheets.swift` (`188`).
 - Added unit test `testFrameAnalysisWorkerRunsOffMainAndDeduplicatesPausedFrames` in `WorkspaceSupportTests.swift`.
+
+## 2026-12-25 — Slice 7.1 (`Nuru`): Kioo session parser & undoable rough-cut mapper in Rust core + UniFFI
+
+- Added `core-rs/src/kioo_import.rs` supporting both `kioo_session_v1.json` (snake_case, incl. optional `photo_culls`/`look_recipes`) and legacy `KIOO_takes_*.json` (camelCase), `match_proxy_to_camera` (exact basename then `KIOO_`/`_PXY` stem, never guesses on ambiguity), `parse_delivery_canvas`, and `build_rough_cut` (`Circle` / `Circle+Keep`, excludes `Ng`, chronological, `Desqueeze` clamped `1.0..=3.0`, Swift `ClipLook`-compatible `look_json`, optional `bcam_file` on `Overlay(0)`).
+- Wired `pub mod kioo_import` in `core-rs/src/lib.rs` and exported `KiooTakeInfo`, `KiooSessionInfo`, `KiooRoughCutInfo`, `parse_kioo_session`, and single-undo `ProjectHandle::import_kioo_rough_cut` in `core-rs/src/ffi.rs`.
+- Added fixtures (`core-rs/tests/data/{KIOO_takes_sample,kioo_session_v1_sample}.json`), `core-rs/tests/kioo.rs` (3 tests), rebuilt UniFFI Swift bindings & `NuruCoreFFI.xcframework` via `./scripts/build-rust-macos.sh`, and added `testKiooSessionImportAndUndo` in `NuruBridgeTests.swift`.

@@ -1901,3 +1901,119 @@ pub fn captions_from_srt(text: String) -> Result<String, NuruError> {
     let caps = crate::captions::from_srt(&text).map_err(err)?;
     serde_json::to_string(&caps).map_err(|e| err(e.to_string()))
 }
+
+// MARK: - Slice 7.1 Kioo session import & rough-cut mapping
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooTakeInfo {
+    pub id: String,
+    pub slate: String,
+    pub started_at: String,
+    pub duration_seconds: f64,
+    pub rating: String,
+    pub shoot_context: String,
+    pub proxy_file: Option<String>,
+    pub camera_file: Option<String>,
+    pub bcam_file: Option<String>,
+    pub audio_file: Option<String>,
+    pub audio_offset_ms: i64,
+    pub squeeze_factor: f64,
+    pub lut_name: Option<String>,
+    pub cube_file: Option<String>,
+    pub notes: String,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooSessionInfo {
+    pub schema: String,
+    pub session_name: String,
+    pub exported_at: String,
+    pub camera_model: String,
+    pub camera_firmware: String,
+    pub delivery_aspect: String,
+    pub takes: Vec<KiooTakeInfo>,
+    pub reference_stills: Vec<String>,
+    pub photo_cull_count: u32,
+    pub look_recipe_count: u32,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooRoughCutInfo {
+    pub video_clips_added: u32,
+    pub overlay_clips_added: u32,
+    pub skipped_ng: u32,
+    pub skipped_unrated: u32,
+    pub canvas_width: u32,
+    pub canvas_height: u32,
+}
+
+#[uniffi::export]
+pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
+    let session =
+        crate::kioo_import::parse_kioo_session_file(std::path::Path::new(&path)).map_err(err)?;
+    Ok(KiooSessionInfo {
+        schema: session.schema,
+        session_name: session.session_name,
+        exported_at: session.exported_at,
+        camera_model: session.camera_model,
+        camera_firmware: session.camera_firmware,
+        delivery_aspect: session.delivery_aspect,
+        takes: session
+            .takes
+            .into_iter()
+            .map(|t| KiooTakeInfo {
+                id: t.id,
+                slate: t.slate,
+                started_at: t.started_at,
+                duration_seconds: t.duration_seconds,
+                rating: t.rating.as_str().to_string(),
+                shoot_context: t.shoot_context,
+                proxy_file: t.proxy_file,
+                camera_file: t.camera_file,
+                bcam_file: t.bcam_file,
+                audio_file: t.audio_file,
+                audio_offset_ms: t.audio_offset_ms,
+                squeeze_factor: t.lens.squeeze_factor,
+                lut_name: t.lut.lut_name,
+                cube_file: t.lut.cube_file,
+                notes: t.notes,
+            })
+            .collect(),
+        reference_stills: session.reference_stills,
+        photo_cull_count: session.photo_cull_count,
+        look_recipe_count: session.look_recipe_count,
+    })
+}
+
+#[uniffi::export]
+impl ProjectHandle {
+    /// Import a Kioo session as a single undoable rough cut on the timeline.
+    pub fn import_kioo_rough_cut(
+        &self,
+        session_path: String,
+        media_dir: String,
+        include_keep: bool,
+        include_bcam: bool,
+    ) -> Result<KiooRoughCutInfo, NuruError> {
+        let session =
+            crate::kioo_import::parse_kioo_session_file(std::path::Path::new(&session_path))
+                .map_err(err)?;
+        let report = self.mutate(|p| {
+            Ok(crate::kioo_import::build_rough_cut(
+                p,
+                &session,
+                std::path::Path::new(&media_dir),
+                include_keep,
+                include_bcam,
+            ))
+        })?;
+        Ok(KiooRoughCutInfo {
+            video_clips_added: report.video_clips_added,
+            overlay_clips_added: report.overlay_clips_added,
+            skipped_ng: report.skipped_ng,
+            skipped_unrated: report.skipped_unrated,
+            canvas_width: report.canvas_width,
+            canvas_height: report.canvas_height,
+        })
+    }
+}

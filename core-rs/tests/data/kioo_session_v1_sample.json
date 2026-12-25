@@ -1,0 +1,126 @@
+{
+  "schema": "kioo_session_v1",
+  "exported_at": "2026-12-25T10:00:00Z",
+  "session_name": "Rome Event 2026",
+  "camera": {
+    "model": "DC-S5M2",
+    "firmware": "3.74"
+  },
+  "delivery_aspect": "2.39:1",
+  "anamorphic": {
+    "name": "Sirui 50mm 1.6x",
+    "focal_mm": 50.0,
+    "aperture": "T2.8",
+    "shot_in": "s35",
+    "lens_covers": "s35",
+    "squeeze_factor": 1.6,
+    "corner_trim_pct": 5.0,
+    "delivery_aspect": "2.39:1"
+  },
+  "active_lut": {
+    "lut_name": "GOLD200",
+    "cube_file": "Kioo_GOLD200.cube",
+    "lut_opacity": 85.0,
+    "lut_style_tag": "NAT"
+  },
+  "takes": [
+    {
+      "id": "take_1",
+      "scene": 1,
+      "shot": "A",
+      "take": 1,
+      "slate": "S01A-T01",
+      "started_at": "2026-12-25T10:01:00Z",
+      "duration_seconds": 12.5,
+      "rating": "circle",
+      "notes": "Hero opening",
+      "shoot_context": "Gimbal",
+      "proxy_file": "KIOO_S01A-T01_20261225_100100.mkv",
+      "camera_file": "P1010001.MOV",
+      "bcam_file": "BCam_001.mp4",
+      "audio_file": "KIOO_S01A-T01.wav",
+      "audio_offset_ms": 350,
+      "clap_sync_confidence": 0.91,
+      "lens": {
+        "name": "Sirui 50mm 1.6x",
+        "focal_mm": 50.0,
+        "aperture": "T2.8",
+        "shot_in": "s35",
+        "lens_covers": "s35",
+        "squeeze_factor": 1.6,
+        "corner_trim_pct": 5.0,
+        "delivery_aspect": "2.39:1"
+      },
+      "lut": {
+        "lut_name": "GOLD200",
+        "cube_file": "Kioo_GOLD200.cube",
+        "lut_opacity": 85.0,
+        "lut_style_tag": "NAT"
+      },
+      "framing": {
+        "f1_aspect": "2.39:1",
+        "delivery_aspect": "2.39:1"
+      },
+      "slate_markers_ms": [1200],
+      "setting_markers": [
+        { "offsetMs": 0, "field": "iso", "nextValue": "640" }
+      ],
+      "rig_metadata": {
+        "mic_rig": "Boya BY-MM1",
+        "lighting_rig": "Key LED 5600K"
+      }
+    },
+    {
+      "id": "take_2",
+      "scene": 1,
+      "shot": "A",
+      "take": 2,
+      "slate": "S01A-T02",
+      "started_at": "2026-12-25T10:02:00Z",
+      "duration_seconds": 8.0,
+      "rating": "keep",
+      "notes": "Alt angle",
+      "shoot_context": "Handheld",
+      "proxy_file": "KIOO_S01A-T02_20261225_100200.mkv",
+      "camera_file": "P1010002.MOV",
+      "lens": {
+        "name": "Helios 44-2 58mm",
+        "squeeze_factor": 4.2
+      },
+      "lut": {
+        "lut_name": "VLog_to_V709",
+        "cube_file": "VLog_to_V709.cube",
+        "lut_opacity": 100.0,
+        "lut_style_tag": "V-LOG"
+      }
+    },
+    {
+      "id": "take_3",
+      "scene": 1,
+      "shot": "B",
+      "take": 1,
+      "slate": "S01B-T01",
+      "started_at": "2026-12-25T10:03:00Z",
+      "duration_seconds": 4.0,
+      "rating": "ng",
+      "notes": "Focus miss",
+      "proxy_file": "KIOO_S01B-T01_20261225_100300.mkv",
+      "camera_file": "P1010003.MOV"
+    }
+  ],
+  "reference_stills": ["KIOO_ref_01.png"],
+  "luts": [
+    {
+      "lut_name": "GOLD200",
+      "cube_file": "Kioo_GOLD200.cube",
+      "lut_opacity": 85.0,
+      "lut_style_tag": "NAT"
+    }
+  ],
+  "photo_culls": [
+    { "file": "P1010010.JPG", "rating": "circle" }
+  ],
+  "look_recipes": [
+    { "name": "Warm Evening", "cube_file": "Kioo_GOLD200.cube" }
+  ]
+}
