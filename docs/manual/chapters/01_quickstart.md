@@ -6,6 +6,18 @@ Nuru (Swahili for *light*) is a native macOS video editor made for footage from 
 **Lumix S5II / S5IIX**: 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate and
 anamorphic lenses. It also receives shoot data from the **Kioo** Android field monitor.
 
+## Experience modes at a glance
+
+| Mode | Preview | Limits and tools | Performance warning |
+|---|---|---|---|
+| **Essential** | 1/4 (fixed) | Max 2 picture clips + 2 separate audio clips; grade, LUT, crop, basic cut and export; no desqueeze, effects or pro monitoring | Lightest; export still takes longer for long or 4K films |
+| **Creator** | 1/2 (adjustable) | More clips and tracks, titles, templates, effects, group, grade, crop, export | More tracks and effects can slow playback and export |
+| **Cinema Pro** | Full (adjustable) | All tools: desqueeze, scopes, wipe, Clean Feed, Kioo, Local AI, voiceover | Full preview and all tools use the most power |
+
+See [Experience modes and tutorials](06_experience_modes_and_tutorials.md) for the full
+comparison table, screenshots and step-by-step lessons. Hover a mode button in the
+top header to read its performance warning.
+
 ## What works today (Slices 3.2–3.5 + 5.1)
 
 | Part | Status | Where |

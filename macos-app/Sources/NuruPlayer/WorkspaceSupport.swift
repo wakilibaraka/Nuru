@@ -88,21 +88,24 @@ public final class WaveformCache: @unchecked Sendable {
             DispatchQueue.main.async { completion(hit) }
             return
         }
-        queue.async { [weak self] in
-            let result = Self.extractPeaks(url: url, buckets: buckets)
-            if !result.isEmpty, let self {
-                self.lock.lock()
-                if self.entries[url.path] == nil {
-                    self.order.append(url.path)
+        PlaybackGate.shared.enqueue(.waveform) { [weak self] in
+            guard let self else { return }
+            self.queue.async {
+                let result = Self.extractPeaks(url: url, buckets: buckets)
+                if !result.isEmpty {
+                    self.lock.lock()
+                    if self.entries[url.path] == nil {
+                        self.order.append(url.path)
+                    }
+                    self.entries[url.path] = result
+                    while self.order.count > self.capacity {
+                        let victim = self.order.removeFirst()
+                        self.entries.removeValue(forKey: victim)
+                    }
+                    self.lock.unlock()
                 }
-                self.entries[url.path] = result
-                while self.order.count > self.capacity {
-                    let victim = self.order.removeFirst()
-                    self.entries.removeValue(forKey: victim)
-                }
-                self.lock.unlock()
+                DispatchQueue.main.async { completion(result) }
             }
-            DispatchQueue.main.async { completion(result) }
         }
     }
 

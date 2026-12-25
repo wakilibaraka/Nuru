@@ -11,7 +11,7 @@ use crate::edit::{self, Scope};
 use crate::grade::{self, GradeParams};
 use crate::history::History;
 use crate::lut;
-use crate::project::{Clip, ClipKind, Project, TrackRef, MAX_AUDIO_TRACKS, MAX_OVERLAYS, MIN_LEN};
+use crate::project::{Clip, ClipGroup, ClipKind, Project, TrackRef, MAX_AUDIO_TRACKS, MAX_OVERLAYS, MIN_LEN};
 use crate::titles::{self, Animation, HAlign, TitleKind, TitleSpec, VAlign};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -160,6 +160,27 @@ pub struct TrackInfo {
     pub gain_db: f64,
 }
 
+/// A compound clip group (Slice 9.2).
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct GroupInfo {
+    pub id: u64,
+    pub name: String,
+    /// 0..=7 into the shared 8-color tag palette.
+    pub color: u32,
+    pub clip_ids: Vec<u64>,
+}
+
+impl From<&ClipGroup> for GroupInfo {
+    fn from(g: &ClipGroup) -> GroupInfo {
+        GroupInfo {
+            id: g.id,
+            name: g.name.clone(),
+            color: g.color,
+            clip_ids: g.clip_ids.clone(),
+        }
+    }
+}
+
 /// A read-only view of the timeline.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct TimelineInfo {
@@ -173,6 +194,7 @@ pub struct TimelineInfo {
     pub tracks: Vec<TrackInfo>,
     pub visible_video_tracks: u32,
     pub visible_audio_tracks: u32,
+    pub groups: Vec<GroupInfo>,
     pub can_undo: bool,
     pub can_redo: bool,
     pub undo_depth: u32,
@@ -317,6 +339,7 @@ struct Inner {
     path: Option<String>,
     clipboard: Option<edit::Clipboard>,
     autosave: Option<autosave::Session>,
+    essential_limits: bool,
 }
 
 /// A project with undo/redo. Holds the Rust `Project` and its history.
@@ -336,6 +359,10 @@ impl ProjectHandle {
         let mut inner = self.lock();
         let before = inner.project.clone();
         match f(&mut inner.project) {
+            Ok(_) if inner.essential_limits && !fits_essential(&inner.project) => {
+                inner.project = before;
+                Err(err(ESSENTIAL_LIMIT_MESSAGE))
+            }
             Ok(v) => {
                 inner.history.record(&before);
                 Ok(v)
@@ -362,6 +389,7 @@ pub fn create_project(name: String) -> Arc<ProjectHandle> {
             path: None,
             clipboard: None,
             autosave: None,
+            essential_limits: false,
         }),
     })
 }
@@ -377,12 +405,38 @@ pub fn load_pfilm(path: String) -> Result<Arc<ProjectHandle>, NuruError> {
             path: Some(path),
             clipboard: None,
             autosave: None,
+            essential_limits: false,
         }),
     }))
 }
 
+const ESSENTIAL_LIMIT_MESSAGE: &str =
+    "Essential allows 2 picture clips and 2 separate audio clips. Switch to Creator for more.";
+
+fn fits_essential(project: &Project) -> bool {
+    let (mut video, mut audio) = (0, 0);
+    for track in Project::all_tracks() {
+        if track.is_video() {
+            video += project.track(track).clips.len();
+        } else {
+            audio += project.track(track).clips.len();
+        }
+    }
+    video <= 2 && audio <= 2
+}
+
 #[uniffi::export]
 impl ProjectHandle {
+    /// Session-only limits. Never truncate an existing project to change modes.
+    pub fn set_essential_limits(&self, enabled: bool) -> Result<(), NuruError> {
+        let mut inner = self.lock();
+        if enabled && !fits_essential(&inner.project) {
+            return Err(err(ESSENTIAL_LIMIT_MESSAGE));
+        }
+        inner.essential_limits = enabled;
+        Ok(())
+    }
+
     /// Project name.
     pub fn name(&self) -> String {
         self.lock().project.name.clone()
@@ -495,6 +549,9 @@ impl ProjectHandle {
     /// Undo the last edit. False when there is nothing to undo.
     pub fn undo(&self) -> bool {
         let mut inner = self.lock();
+        if inner.essential_limits && inner.history.undo_target().is_some_and(|p| !fits_essential(p)) {
+            return false;
+        }
         let mut project = std::mem::take(&mut inner.project);
         // Project has no cheap Default swap trick for a failed undo; History
         // only touches the project when it steps back.
@@ -506,6 +563,9 @@ impl ProjectHandle {
     /// Redo the last undone edit. False when there is nothing to redo.
     pub fn redo(&self) -> bool {
         let mut inner = self.lock();
+        if inner.essential_limits && inner.history.redo_target().is_some_and(|p| !fits_essential(p)) {
+            return false;
+        }
         let mut project = std::mem::take(&mut inner.project);
         let changed = inner.history.redo(&mut project);
         inner.project = project;
@@ -532,6 +592,28 @@ impl ProjectHandle {
                 clips.push(clip_info(t, c));
             }
         }
+        let groups: Vec<GroupInfo> = p
+            .groups
+            .iter()
+            .filter_map(|g| {
+                let live: Vec<u64> = g
+                    .clip_ids
+                    .iter()
+                    .copied()
+                    .filter(|id| clips.iter().any(|c| c.id == *id))
+                    .collect();
+                if live.len() < 2 {
+                    None
+                } else {
+                    Some(GroupInfo {
+                        id: g.id,
+                        name: g.name.clone(),
+                        color: g.color,
+                        clip_ids: live,
+                    })
+                }
+            })
+            .collect();
         TimelineInfo {
             name: p.name.clone(),
             path: inner.path.clone(),
@@ -543,8 +625,9 @@ impl ProjectHandle {
             tracks,
             visible_video_tracks: p.visible_video_tracks as u32,
             visible_audio_tracks: p.visible_audio_tracks as u32,
-            can_undo: inner.history.can_undo(),
-            can_redo: inner.history.can_redo(),
+            groups,
+            can_undo: inner.history.undo_target().is_some_and(|p| !inner.essential_limits || fits_essential(p)),
+            can_redo: inner.history.redo_target().is_some_and(|p| !inner.essential_limits || fits_essential(p)),
             undo_depth: inner.history.undo_depth() as u32,
             redo_depth: inner.history.redo_depth() as u32,
         }
@@ -580,6 +663,54 @@ impl ProjectHandle {
             let (start, end) = (c.start, c.end());
             edit::delete_range(p, start, end, Scope::All);
             Ok(())
+        })
+    }
+
+    /// Group two or more clips into a compound clip (Slice 9.2). One undo step.
+    /// A clip belongs to one group at a time; existing groups it leaves with
+    /// fewer than two members are removed. `color` is 0..=7 (None = next color).
+    pub fn group_clips(&self, ids: Vec<u64>, color: Option<u32>) -> Result<GroupInfo, NuruError> {
+        self.mutate(|p| {
+            let mut valid: Vec<u64> = Vec::new();
+            for id in ids {
+                if p.find(id).is_some() && !valid.contains(&id) {
+                    valid.push(id);
+                }
+            }
+            if valid.len() < 2 {
+                return Err(err("select at least two clips to group"));
+            }
+            for g in &mut p.groups {
+                g.clip_ids.retain(|id| !valid.contains(id));
+            }
+            p.groups.retain(|g| g.clip_ids.len() >= 2);
+            let mut number = p.groups.len() + 1;
+            while p.groups.iter().any(|g| g.name == format!("Group {number}")) {
+                number += 1;
+            }
+            let gid = p.new_id();
+            let color = color.unwrap_or((number as u32 - 1) % 8).min(7);
+            let group = ClipGroup {
+                id: gid,
+                name: format!("Group {number}"),
+                color,
+                clip_ids: valid,
+            };
+            let info = GroupInfo::from(&group);
+            p.groups.push(group);
+            Ok(info)
+        })
+    }
+
+    /// Remove one group (Some id) or every group (None). Returns groups removed. One undo step.
+    pub fn ungroup_clips(&self, group_id: Option<u64>) -> Result<u32, NuruError> {
+        self.mutate(|p| {
+            let before = p.groups.len();
+            match group_id {
+                Some(id) => p.groups.retain(|g| g.id != id),
+                None => p.groups.clear(),
+            }
+            Ok((before - p.groups.len()) as u32)
         })
     }
 

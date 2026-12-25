@@ -84,6 +84,11 @@ struct PlayerScreen: View {
     @State var dragTargetTrack: TrackSlot?
     @State var fadeDrag: FadeDrag?
     @State var filmstrips: [UInt64: [CGImage]] = [:]
+    @State var skimTime: Double?
+    @State var skimImage: NSImage?
+    @State var audioScrubEnabled = false
+    @State var lastAudioScrubAt: TimeInterval = 0
+    @StateObject var voiceRecorder = VoiceRecorder()
     @State var guideMode: GuideMode = .off
     @State var previewQuality: PreviewQuality = .full
     @State var showRenameSheet = false
@@ -240,6 +245,7 @@ struct PlayerScreen: View {
             lutEntries = LutLibrary.scan()
             DiagnosticsLog.log("Nuru started")
             restoreSession()
+            configureModePlayback()
             speechEngines = LocalEngines.speechEngines()
             syncCommandBus()
             installKeyEventMonitor()
@@ -255,13 +261,22 @@ struct PlayerScreen: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 100_000_000)
                 engine.syncClock()
-                engine.refreshDroppedFrames()
                 applyScheduledClipLookIfNeeded()
-                refreshOverlayAnalysis(isPlaying: true)
+                if shellLayout.experienceMode.showsAdvancedMonitoring {
+                    engine.refreshDroppedFrames()
+                    refreshOverlayAnalysis(isPlaying: true)
+                }
             }
         }
         .onChange(of: engine.isPlaying) { _, playing in
-            if !playing {
+            if playing {
+                PlaybackGate.shared.beginPlayback()
+            } else {
+                PlaybackGate.shared.endPlayback()
+                if let clips = timeline?.clips {
+                    requestThumbnails(for: clips)
+                    requestWaveforms(for: clips)
+                }
                 engine.refreshDroppedFrames()
                 refreshOverlayAnalysis(isPlaying: false)
                 scheduleAutosave()
@@ -494,6 +509,7 @@ struct PlayerScreen: View {
     }
 
     func requestWaveforms(for clips: [ClipInfo]) {
+        guard shellLayout.experienceMode != .essential else { return }
         for clip in clips where clip.kind == "media" && clip.hasAudio {
             guard let path = clip.path, waveforms[path] == nil else { continue }
             if let cached = WaveformCache.shared.cachedPeaks(for: path) {
@@ -579,6 +595,7 @@ struct PlayerScreen: View {
     }
 
     func refreshOverlayAnalysis(isPlaying: Bool) {
+        guard shellLayout.experienceMode.showsAdvancedMonitoring else { return }
         guard showScopes || showWipe, let buffer = analysisFrame() else { return }
         let wantsScopes = showScopes
         let wantsWipe = showWipe
@@ -898,6 +915,7 @@ struct PlayerScreen: View {
     }
 
     func requestThumbnails(for clips: [ClipInfo]) {
+        guard shellLayout.experienceMode != .essential else { return }
         let videoClipsAll = clips.filter(isVideoLaneClip)
         let videoIDs = Set(videoClipsAll.map(\.id))
         thumbnails = thumbnails.filter { videoIDs.contains($0.key) }
@@ -1025,6 +1043,9 @@ struct PlayerScreen: View {
     }
 
     func startCoreAutosave(_ project: ProjectHandle) {
+        if shellLayout.experienceMode == .essential, project.timeline().clips.isEmpty {
+            try? project.setEssentialLimits(enabled: true)
+        }
         SessionStore.ensureDirectory(SessionStore.recoveryDirectory)
         do {
             try project.autosaveStart(dir: SessionStore.recoveryDirectory.path)
@@ -1140,6 +1161,7 @@ struct PlayerScreen: View {
         desqueezeFactor = 1.0
         engine.renderParameters.desqueeze = DesqueezeParameters()
         engine.unload()
+        configureModePlayback()
         SessionStore.clearRecovery()
         UserDefaults.standard.removeObject(forKey: "nuru.lastProjectPath")
         appliedLookClipID = nil
@@ -1317,6 +1339,7 @@ struct PlayerScreen: View {
     }
 
     func setReferenceWipeMode(_ mode: ReferenceWipeMode) {
+        guard shellLayout.experienceMode.showsAdvancedMonitoring else { return }
         if mode != .off && engine.renderParameters.referenceWipe.texture == nil {
             chooseReferenceStill()
             return
@@ -1464,14 +1487,29 @@ struct PlayerScreen: View {
 
     func reloadTimeline(seekTo time: Double? = nil) {
         guard let project else { return }
+        if !applyProjectModeLimits(shellLayout.experienceMode) {
+            shellLayout.experienceMode = .creator
+            ensureVisibleTabsForMode()
+            configureModePlayback()
+            persistShellLayout()
+        }
         let info = project.timeline()
         timeline = info
         loadCaptionsFromProject()
         requestThumbnails(for: info.clips)
         requestWaveforms(for: info.clips)
         let hiddenSlots = Set(info.tracks.filter(\.hidden).map(\.slot))
+        let hiddenTrackIndices: Set<Int> = Set(hiddenSlots.compactMap { slot in
+            switch slot {
+            case .video: return 0
+            case .overlay(let i): return Int(i) + 1
+            default: return nil
+            }
+        })
+        // keepAllTracks (Slice 9.0): hidden video clips stay in the composition;
+        // visibility is an instruction-layer toggle, not a player rebuild.
         let clips: [TimelineClip] = info.clips.compactMap { clip in
-            guard clip.kind == "media", let path = clip.path, !hiddenSlots.contains(clip.track) else { return nil }
+            guard clip.kind == "media", let path = clip.path else { return nil }
             let trackIndex: Int
             switch clip.track {
             case .video: trackIndex = 0
@@ -1487,7 +1525,9 @@ struct PlayerScreen: View {
         }
         let audioClips: [AudioMixClip] = info.clips.compactMap { clip in
             guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
-            if case .video = clip.track, hiddenSlots.contains(clip.track) { return nil }
+            if hiddenSlots.contains(clip.track) {
+                if case .audio = clip.track {} else if case .narration = clip.track {} else { return nil }
+            }
             let role: AudioMixClip.Role
             let index: Int
             switch clip.track {
@@ -1538,7 +1578,7 @@ struct PlayerScreen: View {
                 engine.unload()
             } else {
                 engine.pause()
-                try engine.loadTimelineSync(clips: clips, audioClips: audioClips)
+                try engine.loadTimelineSync(clips: clips, audioClips: audioClips, hiddenTracks: hiddenTrackIndices)
                 overlayItems = loadedOverlays
                 engine.setOverlays(loadedOverlays + captionOverlayItems())
                 if let time {
@@ -1563,7 +1603,13 @@ struct PlayerScreen: View {
         let project = ensureProject()
         var added = 0
         var firstStart: Double?
+        var importLimit: String?
         for url in urls {
+            if shellLayout.experienceMode == .essential,
+               project.timeline().clips.filter({ isVideoLaneClip($0) }).count >= 2 {
+                importLimit = "Essential allows 2 picture clips. Switch to Creator for more."
+                break
+            }
             let asset = AVURLAsset(url: url)
             guard let video = asset.tracks(withMediaType: .video).first else {
                 engine.setError("No video track in \(url.lastPathComponent)")
@@ -1590,11 +1636,14 @@ struct PlayerScreen: View {
                 engine.setError(error.localizedDescription)
             }
         }
-        guard added > 0 else { return }
+        guard added > 0 else {
+            if let importLimit { statusMessage = importLimit }
+            return
+        }
         selectedClipID = nil
         reloadTimeline(seekTo: firstStart ?? 0)
         applyDesqueeze(factor: desqueezeFactor)
-        statusMessage = "Added \(added) clip\(added == 1 ? "" : "s")"
+        statusMessage = importLimit ?? "Added \(added) clip\(added == 1 ? "" : "s")"
         scheduleAutosave()
     }
 
@@ -1882,11 +1931,156 @@ struct PlayerScreen: View {
         }
     }
 
+    /// Current audio mix derived from the loaded timeline state (no player rebuild).
+    // MARK: - Clip groups (Slice 9.2)
+
+    func groupFor(_ clipID: UInt64) -> GroupInfo? {
+        timeline?.groups.first { $0.clipIds.contains(clipID) }
+    }
+
+    func groupColor(_ group: GroupInfo) -> Color {
+        let tags = NuruClipColorTag.allCases
+        return tags[Int(group.color) % tags.count].color
+    }
+
+    func groupBadgeText(_ group: GroupInfo) -> String {
+        let clips = (timeline?.clips ?? []).filter { group.clipIds.contains($0.id) }
+        let video = clips.filter { clip in
+            guard clip.kind == "media" else { return false }
+            switch clip.track {
+            case .video, .overlay(_): return true
+            default: return false
+            }
+        }.count
+        let image = clips.filter { $0.kind == "image" }.count
+        let other = max(0, clips.count - video - image)
+        return "\(group.name) [▶\(video) · 🖼\(image) · ↻\(other)]"
+    }
+
+    func groupClipsSelection() {
+        guard let project else { return }
+        let ids = Array(selectedClipIDs).sorted()
+        guard ids.count >= 2 else {
+            statusMessage = "Select two or more clips to group"
+            return
+        }
+        do {
+            let info = try project.groupClips(ids: ids, color: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Grouped \(ids.count) clips as \(info.name)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func ungroupClipsForSelection() {
+        guard let project else { return }
+        let group = activeSelectedIDs.compactMap { groupFor($0) }.first
+        do {
+            let removed = try project.ungroupClips(groupId: group?.id)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = removed > 0 ? "Ungrouped \(removed) group(s)" : "No group to remove"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    // MARK: - Clean Feed & Voiceover (Slices 9.3–9.4)
+
+    func toggleCleanFeed() {
+        let controller = CleanFeedController.shared
+        if controller.isShowing {
+            controller.close()
+            statusMessage = "Clean Feed closed"
+            return
+        }
+        guard let screen = NSScreen.screens.dropFirst().first else {
+            statusMessage = "Clean Feed: connect a second display"
+            return
+        }
+        controller.show(engine: engine, on: screen)
+        statusMessage = "Clean Feed on \(screen.localizedName)"
+    }
+
+    func startVoiceover() {
+        if voiceRecorder.isRecording {
+            stopVoiceover()
+            return
+        }
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let folder = base.appendingPathComponent("Nuru/Narration", isDirectory: true)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let url = folder.appendingPathComponent("VO-\(formatter.string(from: Date())).wav")
+        voiceRecorder.startCountdown(seconds: 3, to: url)
+        statusMessage = "Voiceover: 3-2-1 countdown…"
+    }
+
+    func stopVoiceover() {
+        let playhead = engine.currentTime
+        voiceRecorder.stop()
+        if case .finished(let url, let duration) = voiceRecorder.state {
+            addAudioFile(url, trackIndex: 0, narration: true, at: playhead, inpoint: 0)
+            statusMessage = String(format: "Voiceover recorded %.1f s onto Narration", duration)
+        }
+    }
+
+    /// Audible scrub snippet while dragging the ruler (throttled ~18 Hz).
+    func scrubAudio(at time: Double) {
+        guard shellLayout.experienceMode != .essential, audioScrubEnabled, !engine.isPlaying else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastAudioScrubAt > 0.055 else { return }
+        lastAudioScrubAt = now
+        engine.audioMixer.scrubPreview(clips: liveAudioMixClips(), at: time)
+    }
+
+    func liveAudioMixClips() -> [AudioMixClip] {
+        let hiddenSlots = Set((timeline?.tracks ?? []).filter(\.hidden).map(\.slot))
+        return (timeline?.clips ?? []).compactMap { clip in
+            guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
+            if hiddenSlots.contains(clip.track) {
+                if case .audio = clip.track {} else if case .narration = clip.track {} else { return nil }
+            }
+            let role: AudioMixClip.Role
+            let index: Int
+            switch clip.track {
+            case .video: role = .camera; index = 0
+            case .overlay(let i): role = .camera; index = Int(i) + 1
+            case .audio(let i): role = .audio; index = Int(i)
+            case .narration: role = .narration; index = 0
+            }
+            return AudioMixClip(
+                id: clip.id, role: role, trackIndex: index,
+                url: URL(fileURLWithPath: path), start: clip.start,
+                inpoint: clip.inpoint, duration: clip.duration,
+                speed: clip.speed, volume: effectiveVolume(for: clip),
+                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut
+            )
+        }
+    }
+
+    func hiddenVideoTrackIndices() -> Set<Int> {
+        Set((timeline?.tracks ?? []).filter(\.hidden).compactMap { tr in
+            switch tr.slot {
+            case .video: return 0
+            case .overlay(let i): return Int(i) + 1
+            default: return nil
+            }
+        })
+    }
+
     func toggleTrackHidden(_ slot: TrackSlot) {
         guard let project, let tr = trackInfo(for: slot) else { return }
         do {
             _ = try project.setTrackState(track: slot, hidden: !tr.hidden, muted: nil, solo: nil, locked: nil, gainDb: nil)
-            reloadTimeline(seekTo: engine.currentTime)
+            // keepAllTracks (Slice 9.0): hide/show swaps video instructions only.
+            timeline = project.timeline()
+            engine.setHiddenVideoTracks(hiddenVideoTrackIndices())
+            engine.updateAudioMixClips(liveAudioMixClips())
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -1897,7 +2091,8 @@ struct PlayerScreen: View {
         guard let project, let tr = trackInfo(for: slot) else { return }
         do {
             _ = try project.setTrackState(track: slot, hidden: nil, muted: !tr.muted, solo: nil, locked: nil, gainDb: nil)
-            reloadTimeline(seekTo: engine.currentTime)
+            timeline = project.timeline()
+            engine.updateAudioMixClips(liveAudioMixClips())
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -1908,7 +2103,8 @@ struct PlayerScreen: View {
         guard let project, let tr = trackInfo(for: slot) else { return }
         do {
             _ = try project.setTrackState(track: slot, hidden: nil, muted: nil, solo: !tr.solo, locked: nil, gainDb: nil)
-            reloadTimeline(seekTo: engine.currentTime)
+            timeline = project.timeline()
+            engine.updateAudioMixClips(liveAudioMixClips())
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -1919,7 +2115,7 @@ struct PlayerScreen: View {
         guard let project, let tr = trackInfo(for: slot) else { return }
         do {
             _ = try project.setTrackState(track: slot, hidden: nil, muted: nil, solo: nil, locked: !tr.locked, gainDb: nil)
-            reloadTimeline(seekTo: engine.currentTime)
+            timeline = project.timeline()
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -1930,7 +2126,8 @@ struct PlayerScreen: View {
         guard let project else { return }
         do {
             _ = try project.setTrackState(track: slot, hidden: nil, muted: nil, solo: nil, locked: nil, gainDb: max(-24, min(12, db)))
-            reloadTimeline(seekTo: engine.currentTime)
+            timeline = project.timeline()
+            engine.updateAudioMixClips(liveAudioMixClips())
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
@@ -2412,7 +2609,7 @@ struct PlayerScreen: View {
             guard let raw = object["id"] as? String, let mode = NuruExperienceMode(rawValue: raw) else {
                 return reply(false, "mode.set needs id: essential | creator | cinema_pro")
             }
-            applyExperienceMode(mode)
+            guard applyExperienceMode(mode) else { return reply(false, statusMessage ?? "Mode unavailable") }
             return reply(true, uiStatePayload())
         case "keymap.set":
             guard let raw = object["id"] as? String, let preset = KeymapPreset(rawValue: raw) else {
@@ -2440,6 +2637,10 @@ struct PlayerScreen: View {
             "markers": markers.count,
             "clips": videoClips.count,
             "has_media": engine.hasMedia,
+            "preview": engine.previewQuality.rawValue,
+            "desqueeze": engine.renderParameters.desqueeze.factor,
+            "frames_rendered": engine.stats.framesRendered,
+            "dropped_frames": engine.stats.droppedFrames,
             "playhead": engine.currentTime,
             "crop_aspect": cropAspect as Any,
         ]
@@ -2482,11 +2683,54 @@ struct PlayerScreen: View {
         statusMessage = "Workspace: \(preset.label)"
     }
 
-    func applyExperienceMode(_ mode: NuruExperienceMode) {
+    func applyProjectModeLimits(_ mode: NuruExperienceMode) -> Bool {
+        do {
+            try project?.setEssentialLimits(enabled: mode == .essential)
+            return true
+        } catch {
+            statusMessage = "This project exceeds the Essential limit. Use Creator or Cinema Pro."
+            return false
+        }
+    }
+
+    func configureModePlayback() {
+        let mode = shellLayout.experienceMode
+        engine.previewQuality = mode == .essential ? .quarter : previewQuality
+        engine.compactPlaybackUpdates = mode == .essential
+        if !mode.showsAdvancedMonitoring {
+            showScopes = false
+            showWipe = false
+            if engine.renderParameters.referenceWipe.mode != .off {
+                engine.renderParameters.referenceWipe.mode = .off
+            }
+            CleanFeedController.shared.close()
+        }
+        if mode == .essential {
+            audioScrubEnabled = false
+            skimTime = nil
+            skimImage = nil
+            engine.renderParameters.fx = FXSettings()
+            if selectedClipIDs.count > 1, let keep = selectedClipID {
+                selectedClipIDs = [keep]
+            }
+        }
+        applyDesqueeze(factor: desqueezeFactor)
+    }
+
+    @discardableResult
+    func applyExperienceMode(_ mode: NuruExperienceMode) -> Bool {
+        guard applyProjectModeLimits(mode) else { return false }
         shellLayout.experienceMode = mode
+        previewQuality = mode.defaultPreviewQuality
         ensureVisibleTabsForMode()
+        configureModePlayback()
+        if mode != .essential, let clips = timeline?.clips {
+            requestThumbnails(for: clips)
+            requestWaveforms(for: clips)
+        }
         persistShellLayout()
         statusMessage = "Mode: \(mode.label)"
+        return true
     }
 
     func ensureVisibleTabsForMode() {
@@ -2536,6 +2780,10 @@ struct PlayerScreen: View {
         scheduleAutosave()
     }
 
+    var quickExportPresets: [QuickExportPreset] {
+        shellLayout.experienceMode == .essential ? [.p1080, .p720, .p480] : QuickExportPreset.allCases
+    }
+
     func beginQuickExport(_ preset: QuickExportPreset) {
         guard !videoClips.isEmpty, !exporter.isExporting else { return }
         exportCodec = preset.codec
@@ -2570,6 +2818,15 @@ struct PlayerScreen: View {
                    responder is NSTextView || responder is NSTextField {
                     return event
                 }
+            }
+            // Slice 9.0: ⇧S toggles audible drag scrubbing in every keymap preset.
+            if event.modifierFlags.contains(.shift), !event.modifierFlags.contains(.command),
+               !event.modifierFlags.contains(.option), !event.modifierFlags.contains(.control),
+               event.charactersIgnoringModifiers?.lowercased() == "s" {
+                guard shellLayout.experienceMode != .essential else { return nil }
+                audioScrubEnabled.toggle()
+                statusMessage = audioScrubEnabled ? "Audio scrubbing on (⇧S)" : "Audio scrubbing off"
+                return nil
             }
             guard let chord = KeyChord.from(
                 charactersIgnoringModifiers: event.charactersIgnoringModifiers,
@@ -2781,8 +3038,10 @@ struct PlayerScreen: View {
         // Export the same multi-track audio the live mixer plays: camera,
         // Audio 1–4 and narration, with clip volume, mute/solo and speed.
         if let info = project?.timeline() {
+            let essential = shellLayout.experienceMode == .essential
             settings.clipLooks = Dictionary(uniqueKeysWithValues: info.clips.compactMap { clip in
-                guard let look = ClipLook.decode(clip.lookJson) else { return nil }
+                guard var look = ClipLook.decode(clip.lookJson) else { return nil }
+                if essential { look.desqueezeFactor = 1 }
                 return (clip.id, look)
             })
             settings.audioMix = info.clips.compactMap { clip in

@@ -77,6 +77,22 @@ public enum NuruExperienceMode: String, CaseIterable, Codable, Identifiable, Sen
         }
     }
 
+    public var defaultPreviewQuality: PreviewQuality {
+        switch self {
+        case .essential: return .quarter
+        case .creator: return .half
+        case .cinemaPro: return .full
+        }
+    }
+
+    public var performanceNote: String {
+        switch self {
+        case .essential: return "Lightest preview · 2 picture + 2 audio clips · no desqueeze"
+        case .creator: return "Balanced preview · more tracks and effects can slow playback"
+        case .cinemaPro: return "All tools · full preview uses more power"
+        }
+    }
+
     public var visibleLeftTabs: [LeftRailTab] {
         switch self {
         case .essential: return [.mediaPool, .audio]
@@ -86,14 +102,14 @@ public enum NuruExperienceMode: String, CaseIterable, Codable, Identifiable, Sen
 
     public var visibleRightTabs: [RightRailTab] {
         switch self {
-        case .essential: return [.luts, .crop, .export]
+        case .essential: return [.color, .luts, .crop, .export]
         case .creator: return [.luts, .color, .effects, .crop, .export]
         case .cinemaPro: return [.luts, .desqueeze, .color, .effects, .crop, .export]
         }
     }
 
     public var showsAdvancedMonitoring: Bool {
-        self == .cinemaPro || self == .creator
+        self == .cinemaPro
     }
 
     public var showsProTools: Bool {

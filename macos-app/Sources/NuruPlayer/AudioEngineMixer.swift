@@ -95,6 +95,7 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
     }
 
     private var voices: [Voice] = []
+    private var scrubVoice: AVAudioPlayerNode?
     private var masterMuted = false
     private var meterGeneration = 0
 
@@ -191,8 +192,47 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         isRunning = true
     }
 
+    /// Short audible snippet at a timeline time for drag scrub (Slice 9.0 ⇧S).
+    /// Reuses the main mixer; silent when master-muted or no clip is under `time`.
+    public func scrubPreview(clips: [AudioMixClip], at time: Double, seconds: Double = 0.07) {
+        if let old = scrubVoice {
+            old.stop()
+            engine.detach(old)
+            scrubVoice = nil
+        }
+        guard !masterMuted,
+              let clip = clips.first(where: { time >= $0.start && time < $0.end && $0.volume > 0.0001 }),
+              let file = try? AVAudioFile(forReading: clip.url) else { return }
+        let rate = file.processingFormat.sampleRate
+        let speed = max(Float(Self.minSpeed), min(Float(Self.maxSpeed), Float(clip.speed)))
+        let skip = time - clip.start
+        let sourceStart = (clip.inpoint + skip * Double(speed)) * rate
+        let frames = min(Double(file.length) - sourceStart, seconds * Double(speed) * rate)
+        guard frames > 16, sourceStart >= 0 else { return }
+        let player = AVAudioPlayerNode()
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: file.processingFormat)
+        player.volume = Float(max(0, min(clip.volume * 0.65, 2.0)))
+        player.scheduleSegment(
+            file, startingFrame: AVAudioFramePosition(sourceStart.rounded()),
+            frameCount: AVAudioFrameCount(frames), at: nil, completionHandler: nil
+        )
+        if !engine.isRunning {
+            engine.prepare()
+            try? engine.start()
+        }
+        player.play()
+        scrubVoice = player
+        isRunning = engine.isRunning
+    }
+
     public func stop(keepError: Bool = false) {
         meterGeneration &+= 1
+        if let scrub = scrubVoice {
+            scrub.stop()
+            engine.detach(scrub)
+            scrubVoice = nil
+        }
         for voice in voices {
             voice.player.stop()
             if voice.isNarration {

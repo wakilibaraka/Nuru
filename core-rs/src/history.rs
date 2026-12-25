@@ -61,6 +61,14 @@ impl History {
         true
     }
 
+    pub fn undo_target(&self) -> Option<&Project> {
+        self.past.last()
+    }
+
+    pub fn redo_target(&self) -> Option<&Project> {
+        self.future.last()
+    }
+
     pub fn can_undo(&self) -> bool {
         !self.past.is_empty()
     }

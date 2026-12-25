@@ -1,0 +1,508 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dennis Walter Godowsky
+// Slice 9.1: power-user Media Pool grouping.
+// Auto-groups S5II shoots by Time Session, Media Type, Kioo Rating, Lens/Aspect,
+// 8 shared Color Tags and custom Smart Bins; batch-renames with pattern tokens;
+// exports folders with zero-copy APFS clones (clonefile).
+
+import AVFoundation
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+public enum MediaKind: String, CaseIterable, Codable, Sendable {
+    case video, photo, audio, proxy
+
+    public var title: String { rawValue.capitalized }
+}
+
+public enum MediaRating: String, CaseIterable, Codable, Sendable {
+    case circle, keep, ng, outtake, unrated
+
+    public var title: String {
+        switch self {
+        case .circle: return "Circle"
+        case .keep: return "Keep"
+        case .ng: return "NG"
+        case .outtake: return "Outtake"
+        case .unrated: return "Unrated"
+        }
+    }
+}
+
+public struct MediaItem: Equatable, Sendable, Identifiable {
+    public var id: String { url.path }
+    public let url: URL
+    public let kind: MediaKind
+    public let captureDate: Date?
+    public let session: String
+    public let aspect: String
+    public let lens: String?
+    public let rating: MediaRating
+    public var colorTag: NuruClipColorTag?
+
+    public var name: String { url.lastPathComponent }
+    public var baseName: String { url.deletingPathExtension().lastPathComponent }
+}
+
+public struct SmartBin: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var name: String
+    public var kind: MediaKind?
+    public var rating: MediaRating?
+    public var colorTag: NuruClipColorTag?
+    public var sessionContains: String?
+
+    public init(
+        id: UUID = UUID(), name: String, kind: MediaKind? = nil,
+        rating: MediaRating? = nil, colorTag: NuruClipColorTag? = nil,
+        sessionContains: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.rating = rating
+        self.colorTag = colorTag
+        self.sessionContains = sessionContains
+    }
+
+    public func matches(_ item: MediaItem) -> Bool {
+        if let kind, item.kind != kind { return false }
+        if let rating, item.rating != rating { return false }
+        if let colorTag, item.colorTag != colorTag { return false }
+        if let sessionContains, !sessionContains.isEmpty {
+            let needle = sessionContains.lowercased()
+            if !item.session.lowercased().contains(needle) && !item.name.lowercased().contains(needle) {
+                return false
+            }
+        }
+        return true
+    }
+}
+
+public enum MediaGroupDimension: String, CaseIterable, Identifiable, Sendable {
+    case timeSession, mediaType, kiooRating, lensAspect, colorTag, smartBin
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .timeSession: return "Time Session"
+        case .mediaType: return "Media Type"
+        case .kiooRating: return "Kioo Rating"
+        case .lensAspect: return "Lens / Aspect"
+        case .colorTag: return "Color Tag"
+        case .smartBin: return "Smart Bins"
+        }
+    }
+}
+
+public struct MediaGroup: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let items: [MediaItem]
+}
+
+/// Shared color tags + smart bins saved next to the rest of Nuru's support files.
+public final class MediaTagStore: @unchecked Sendable {
+    public let url: URL
+    private let lock = NSLock()
+    private var tagMap: [String: NuruClipColorTag] = [:]
+    private var bins: [SmartBin] = []
+
+    private struct Payload: Codable {
+        var tags: [String: NuruClipColorTag]
+        var smartBins: [SmartBin]
+    }
+
+    public static var defaultURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("Nuru/media-pool-tags.json")
+    }
+
+    public init(url: URL = MediaTagStore.defaultURL) {
+        self.url = url
+        load()
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: url),
+              let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return }
+        tagMap = payload.tags
+        bins = payload.smartBins
+    }
+
+    private func saveLocked() {
+        let payload = Payload(tags: tagMap, smartBins: bins)
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try? data.write(to: url, options: .atomic)
+    }
+
+    public func colorTag(for path: String) -> NuruClipColorTag? {
+        lock.lock(); defer { lock.unlock() }
+        return tagMap[path]
+    }
+
+    public func setColorTag(_ tag: NuruClipColorTag?, for path: String) {
+        lock.lock()
+        if let tag { tagMap[path] = tag } else { tagMap.removeValue(forKey: path) }
+        saveLocked()
+        lock.unlock()
+    }
+
+    public var smartBins: [SmartBin] {
+        lock.lock(); defer { lock.unlock() }
+        return bins
+    }
+
+    public func addSmartBin(_ bin: SmartBin) {
+        lock.lock()
+        bins.removeAll { $0.id == bin.id }
+        bins.append(bin)
+        saveLocked()
+        lock.unlock()
+    }
+
+    public func removeSmartBin(id: UUID) {
+        lock.lock()
+        bins.removeAll { $0.id == id }
+        saveLocked()
+        lock.unlock()
+    }
+}
+
+public struct RenamePlan: Equatable, Sendable {
+    public let source: URL
+    public let destination: URL
+}
+
+public enum MediaPoolOrganizer {
+    private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v", "mkv", "avi", "mts", "m2ts"]
+    private static let photoExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "rw2", "raw", "dng", "cr3", "arw", "nef"]
+    private static let audioExtensions: Set<String> = ["wav", "mp3", "m4a", "aif", "aiff", "flac", "opus", "caf"]
+
+    public static func kind(for url: URL) -> MediaKind? {
+        let ext = url.pathExtension.lowercased()
+        let name = url.lastPathComponent.lowercased()
+        let parent = url.deletingLastPathComponent().lastPathComponent.lowercased()
+        if videoExtensions.contains(ext) {
+            if name.hasPrefix("kioo_") || name.contains("proxy") || parent.contains("proxy") || parent.contains("proxies") {
+                return .proxy
+            }
+            return .video
+        }
+        if photoExtensions.contains(ext) { return .photo }
+        if audioExtensions.contains(ext) { return .audio }
+        return nil
+    }
+
+    public static func rating(for url: URL) -> MediaRating {
+        let lowerPath = url.path.lowercased()
+        let name = url.lastPathComponent.lowercased()
+        if lowerPath.contains("outtake") { return .outtake }
+        if name.contains("circle") { return .circle }
+        if name.contains("keep") { return .keep }
+        if lowerPath.contains("/ng/") || name.contains("_ng") || name.contains("ng_") { return .ng }
+        return .unrated
+    }
+
+    public static func session(for url: URL, date: Date?) -> String {
+        let parent = url.deletingLastPathComponent().lastPathComponent
+        let parts = parent.split(separator: "_")
+        if parent.contains("_"), let first = parts.first, Int(first) != nil {
+            return parent
+        }
+        if parent.lowercased().contains("session") || parent.lowercased().contains("shoot") {
+            return parent
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date ?? Date(timeIntervalSince1970: 0))
+    }
+
+    /// Probe dimensions and lens (ImageIO for stills, AVFoundation for video).
+    public static func probe(url: URL, kind: MediaKind) -> (aspect: String, lens: String?) {
+        if kind == .photo, let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+            let w = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue ?? 0
+            let h = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0
+            let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any]
+            let lens = (exif?[kCGImagePropertyExifLensModel] as? String)
+                ?? (props[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] as? String
+            let cleanedLens = lens?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (aspectLabel(width: w, height: h), (cleanedLens?.isEmpty ?? true) ? nil : cleanedLens)
+        }
+        if kind == .video || kind == .proxy {
+            let asset = AVURLAsset(url: url)
+            if let track = asset.tracks(withMediaType: .video).first {
+                let size = track.naturalSize
+                return (aspectLabel(width: Double(size.width), height: Double(size.height)), nil)
+            }
+        }
+        return ("Unknown", nil)
+    }
+
+    public static func aspectLabel(width: Double, height: Double) -> String {
+        guard width > 0, height > 0 else { return "Unknown" }
+        let ratio = width / height
+        let known: [(String, Double)] = [
+            ("3:2 Open Gate", 1.5), ("16:9", 16.0 / 9.0), ("4:3", 4.0 / 3.0),
+            ("1:1", 1.0), ("4:5", 0.8), ("9:16", 9.0 / 16.0), ("21:9", 21.0 / 9.0),
+        ]
+        if let hit = known.first(where: { abs($0.1 - ratio) < 0.03 }) { return hit.0 }
+        return String(format: "%.2f:1", ratio)
+    }
+
+    public static func item(for url: URL, tagStore: MediaTagStore? = nil) -> MediaItem? {
+        guard let kind = kind(for: url) else { return nil }
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let date = (attrs?[.creationDate] as? Date) ?? (attrs?[.modificationDate] as? Date)
+        let (aspect, lens) = probe(url: url, kind: kind)
+        return MediaItem(
+            url: url, kind: kind, captureDate: date,
+            session: session(for: url, date: date), aspect: aspect, lens: lens,
+            rating: rating(for: url), colorTag: tagStore?.colorTag(for: url.path)
+        )
+    }
+
+    /// Recursively scan a shoot folder (skips hidden files and `.pfilm`/sidecars).
+    public static func scan(folder: URL, tagStore: MediaTagStore? = nil, limit: Int = 5000) -> [MediaItem] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: folder,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return [] }
+        var items: [MediaItem] = []
+        for case let url as URL in enumerator {
+            if items.count >= limit { break }
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+            if let item = item(for: url, tagStore: tagStore) { items.append(item) }
+        }
+        return items.sorted { $0.url.path.localizedStandardCompare($1.url.path) == .orderedAscending }
+    }
+
+    private static func safeName(_ value: String) -> String {
+        let cleaned = value
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? "Untagged" : cleaned
+    }
+
+    public static func groups(
+        items: [MediaItem], by dimension: MediaGroupDimension, smartBins: [SmartBin] = []
+    ) -> [MediaGroup] {
+        switch dimension {
+        case .timeSession:
+            return bucket(items, key: { $0.session }) { $0 }
+        case .mediaType:
+            let order = MediaKind.allCases
+            return order.compactMap { kind in
+                let hit = items.filter { $0.kind == kind }
+                guard !hit.isEmpty else { return nil }
+                return MediaGroup(id: "\(order.firstIndex(of: kind) ?? 0)", title: kind.title, items: hit)
+            }
+        case .kiooRating:
+            let order: [MediaRating] = [.circle, .keep, .ng, .outtake, .unrated]
+            return order.compactMap { rating in
+                let hit = items.filter { $0.rating == rating }
+                guard !hit.isEmpty else { return nil }
+                return MediaGroup(id: rating.rawValue, title: rating.title, items: hit)
+            }
+        case .lensAspect:
+            return bucket(items, key: { item in
+                let lens = item.lens.map { " · \($0)" } ?? ""
+                return "\(item.aspect)\(lens)"
+            }) { $0 }
+        case .colorTag:
+            var out: [MediaGroup] = []
+            for tag in NuruClipColorTag.allCases {
+                let hit = items.filter { $0.colorTag == tag }
+                if !hit.isEmpty {
+                    out.append(MediaGroup(id: tag.rawValue, title: "\(tag.label) (\(tag.rawValue))", items: hit))
+                }
+            }
+            let untagged = items.filter { $0.colorTag == nil }
+            if !untagged.isEmpty {
+                out.append(MediaGroup(id: "untagged", title: "Untagged", items: untagged))
+            }
+            return out
+        case .smartBin:
+            return smartBins.compactMap { bin in
+                let hit = items.filter { bin.matches($0) }
+                guard !hit.isEmpty else { return nil }
+                return MediaGroup(id: bin.id.uuidString, title: bin.name, items: hit)
+            }
+        }
+    }
+
+    private static func bucket(
+        _ items: [MediaItem], key: (MediaItem) -> String, sortKey: (MediaItem) -> MediaItem
+    ) -> [MediaGroup] {
+        var map: [String: [MediaItem]] = [:]
+        for item in items { map[key(item), default: []].append(item) }
+        return map.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { k in
+            MediaGroup(id: k, title: k, items: map[k] ?? [])
+        }
+    }
+
+    // MARK: - Batch rename
+
+    /// Render a filename (without extension) from pattern tokens:
+    /// `{name}`, `{session}`, `{type}`, `{rating}`, `{date}` (yyyyMMdd),
+    /// `{n}` or `{n:03}` (zero-padded sequence number starting at 1).
+    public static func renderName(
+        pattern: String, item: MediaItem, index: Int, date: Date? = nil
+    ) -> String {
+        var out = pattern
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd"
+        let dateText = formatter.string(from: item.captureDate ?? date ?? Date(timeIntervalSince1970: 0))
+        out = out.replacingOccurrences(of: "{name}", with: item.baseName)
+        out = out.replacingOccurrences(of: "{session}", with: safeName(item.session))
+        out = out.replacingOccurrences(of: "{type}", with: item.kind.rawValue)
+        out = out.replacingOccurrences(of: "{rating}", with: item.rating.rawValue)
+        out = out.replacingOccurrences(of: "{date}", with: dateText)
+        // {n} / {n:03}
+        var result = ""
+        var rest = out[...]
+        while let open = rest.firstIndex(of: "{") {
+            result += rest[..<open]
+            let afterOpen = rest.index(after: open)
+            guard let close = rest[afterOpen...].firstIndex(of: "}") else {
+                result += rest[open...]
+                rest = rest[rest.endIndex...]
+                break
+            }
+            let token = rest[afterOpen..<close]
+            if token == "n" {
+                result += "\(index)"
+            } else if token.hasPrefix("n:") {
+                let width = Int(token.dropFirst(2)) ?? 0
+                result += width > 0 ? String(format: "%0\(width)d", index) : "\(index)"
+            } else {
+                result += "{\(token)}"
+            }
+            rest = rest[rest.index(after: close)...]
+        }
+        result += rest
+        let cleaned = safeName(result)
+        return cleaned.isEmpty ? item.baseName : cleaned
+    }
+
+    public static func renamePlan(
+        items: [MediaItem], pattern: String, destinationFolder: URL? = nil
+    ) -> [RenamePlan] {
+        var used: Set<String> = []
+        var plans: [RenamePlan] = []
+        for (offset, item) in items.enumerated() {
+            let ext = item.url.pathExtension
+            let base = renderName(pattern: pattern, item: item, index: offset + 1)
+            let folder = destinationFolder ?? item.url.deletingLastPathComponent()
+            var candidate = folder.appendingPathComponent(ext.isEmpty ? base : "\(base).\(ext)")
+            var suffix = 2
+            while used.contains(candidate.path.lowercased())
+                || (FileManager.default.fileExists(atPath: candidate.path) && candidate != item.url) {
+                candidate = folder.appendingPathComponent(
+                    ext.isEmpty ? "\(base)-\(suffix)" : "\(base)-\(suffix).\(ext)"
+                )
+                suffix += 1
+            }
+            used.insert(candidate.path.lowercased())
+            if candidate != item.url {
+                plans.append(RenamePlan(source: item.url, destination: candidate))
+            }
+        }
+        return plans
+    }
+
+    @discardableResult
+    public static func applyRename(_ plans: [RenamePlan]) throws -> Int {
+        var done = 0
+        for plan in plans {
+            try FileManager.default.createDirectory(
+                at: plan.destination.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: plan.destination.path) { continue }
+            try FileManager.default.moveItem(at: plan.source, to: plan.destination)
+            done += 1
+        }
+        return done
+    }
+
+    // MARK: - Zero-copy APFS clone export
+
+    /// Clone one file with `clonefile(2)` (copy-on-write, no extra disk blocks on
+    /// APFS); falls back to a normal copy across volumes or non-APFS targets.
+    @discardableResult
+    public static func cloneFile(from source: URL, to destination: URL) -> Bool {
+        try? FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try? FileManager.default.removeItem(at: destination)
+        }
+        if clonefile(source.path, destination.path, 0) == 0 { return true }
+        do {
+            try FileManager.default.copyItem(at: source, to: destination)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Export items into `root/<group title>/<renamed files>` using APFS clones.
+    @discardableResult
+    public static func exportClones(
+        items: [MediaItem], to root: URL, dimension: MediaGroupDimension,
+        pattern: String = "{name}", smartBins: [SmartBin] = []
+    ) throws -> Int {
+        let grouped = groups(items: items, by: dimension, smartBins: smartBins)
+        var exported = 0
+        for group in grouped {
+            let folder = root.appendingPathComponent(safeName(group.title), isDirectory: true)
+            var used: Set<String> = []
+            for (offset, item) in group.items.enumerated() {
+                let ext = item.url.pathExtension
+                let base = renderName(pattern: pattern, item: item, index: offset + 1)
+                var candidate = folder.appendingPathComponent(ext.isEmpty ? base : "\(base).\(ext)")
+                var suffix = 2
+                while used.contains(candidate.path.lowercased()) {
+                    candidate = folder.appendingPathComponent(
+                        ext.isEmpty ? "\(base)-\(suffix)" : "\(base)-\(suffix).\(ext)"
+                    )
+                    suffix += 1
+                }
+                used.insert(candidate.path.lowercased())
+                if cloneFile(from: item.url, to: candidate) { exported += 1 }
+            }
+        }
+        return exported
+    }
+
+    /// Dual Views: the same shoot cloned into `By_Time` and `By_Group` folders.
+    @discardableResult
+    public static func exportDualViews(
+        items: [MediaItem], to root: URL,
+        timeDimension: MediaGroupDimension = .timeSession,
+        groupDimension: MediaGroupDimension = .kiooRating,
+        pattern: String = "{session}_{name}", smartBins: [SmartBin] = []
+    ) throws -> Int {
+        let byTime = try exportClones(
+            items: items, to: root.appendingPathComponent("By_Time", isDirectory: true),
+            dimension: timeDimension, pattern: pattern, smartBins: smartBins
+        )
+        let byGroup = try exportClones(
+            items: items, to: root.appendingPathComponent("By_Group", isDirectory: true),
+            dimension: groupDimension, pattern: pattern, smartBins: smartBins
+        )
+        return byTime + byGroup
+    }
+}

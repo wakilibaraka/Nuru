@@ -26,7 +26,7 @@ REPO = ROOT.parents[1]                           # repo root
 CHAPTERS = ROOT / "chapters"
 BUILD = ROOT / "build"
 VERSION = "v1.0"
-EDITION = "Phases 1–8 (Contact-Sheet themes, modular shell, workspaces, modes, Export dropdown, 5 keymap presets, Kioo handoff, Local AI)"
+EDITION = "Phases 1–9 (Essential / Creator / Cinema Pro, step-by-step tutorials, real app screenshots)"
 TITLE = "Nuru — Living User Manual"
 LOGO = REPO / "docs" / "media" / "logo.png"
 OUT_STEM = "Nuru-User-Manual-v1"
@@ -41,6 +41,15 @@ def git(*args: str) -> str:
         return "unknown"
 
 
+def image_tag(alt: str, target: str) -> str:
+    path = (CHAPTERS / target).resolve()
+    if ROOT.resolve() not in path.parents or not path.is_file():
+        return f'<em>[missing screenshot: {html.escape(alt)}]</em>'
+    mime = "image/jpeg" if path.suffix.lower() in (".jpg", ".jpeg") else "image/png"
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f'<img class="shot" alt="{html.escape(alt)}" src="data:{mime};base64,{data}">'
+
+
 def inline(text: str) -> str:
     parts = re.split(r"(`[^`]+`)", text)
     out = []
@@ -48,10 +57,15 @@ def inline(text: str) -> str:
         if part.startswith("`") and part.endswith("`") and len(part) >= 2:
             out.append("<code>" + html.escape(part[1:-1]) + "</code>")
             continue
-        s = html.escape(part)
-        s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', s)
-        s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
-        out.append(s)
+        for piece in re.split(r"(!\[[^\]]*\]\([^)]+\))", part):
+            img = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", piece)
+            if img:
+                out.append(image_tag(img.group(1), img.group(2)))
+                continue
+            s = html.escape(piece)
+            s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', s)
+            s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+            out.append(s)
     return "".join(out)
 
 
@@ -186,6 +200,9 @@ ul, ol { margin: 6px 0 10px; padding-left: 22px; }
 li { margin: 2px 0; }
 hr { border: 0; border-top: 1px solid #d9dde3; margin: 18px 0; }
 a { color: #a1590b; }
+img.shot { display: block; max-width: 100%; max-height: 118mm; width: auto; height: auto;
+           margin: 9px auto 13px; border: 1px solid #cfd4dc; border-radius: 8px;
+           page-break-inside: avoid; object-fit: contain; }
 @media print { a { color: #1b1d22; text-decoration: none; } }
 """
 

@@ -44,20 +44,41 @@ extension Notification.Name {
 /// text inputs natively when typing, and to Nuru's timeline otherwise.
 enum NuruTextResponderRouter {
     @MainActor
+    private static func textResponder() -> NSResponder? {
+        guard let key = NSApp.keyWindow else { return nil }
+        let host = key.attachedSheet ?? key
+        guard let responder = host.firstResponder else { return nil }
+        return (responder is NSTextView || responder is NSTextField) ? responder : nil
+    }
+
+    @MainActor
+    private static func hasSheetOpen() -> Bool {
+        guard let key = NSApp.keyWindow else { return false }
+        return key.attachedSheet != nil || key.sheetParent != nil
+    }
+
+    @MainActor
     static func isTextInputActive() -> Bool {
-        guard let window = NSApp.keyWindow else { return false }
-        if window.attachedSheet != nil { return true }
-        guard let responder = window.firstResponder else { return false }
-        return responder is NSTextView || responder is NSTextField
+        hasSheetOpen() || textResponder() != nil
     }
 
     @MainActor
     static func dispatch(selector: Selector, fallback: Notification.Name) {
-        if isTextInputActive() {
-            NSApp.sendAction(selector, to: nil, from: nil)
-        } else {
-            NotificationCenter.default.post(name: fallback, object: nil)
+        if let responder = textResponder() {
+            // Field editors answer undo through their undo manager, not an `undo:` action.
+            let undoSelector = Selector(("undo:"))
+            let redoSelector = Selector(("redo:"))
+            if selector == undoSelector || selector == redoSelector,
+               let manager = responder.undoManager {
+                if selector == undoSelector { manager.undo() } else { manager.redo() }
+                return
+            }
+            NSApp.sendAction(selector, to: responder, from: nil)
+            return
         }
+        // A sheet is open without a focused text field: never edit the timeline behind it.
+        if hasSheetOpen() { return }
+        NotificationCenter.default.post(name: fallback, object: nil)
     }
 }
 

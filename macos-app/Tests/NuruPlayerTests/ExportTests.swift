@@ -525,4 +525,71 @@ final class ExportTests: XCTestCase {
         XCTAssertEqual(Double(span), 101.25, accuracy: 5, "picture keeps its aspect ratio instead of stretching")
     }
 
+    /// Read one pixel of the first frame at or after `time` (BGRA decode).
+    private func pixelRGB(url: URL, at time: Double, x: Int, y: Int) throws -> (r: Double, g: Double, b: Double) {
+        let asset = AVURLAsset(url: url)
+        let track = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA),
+        ])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        let target = CMTime(seconds: time, preferredTimescale: 600)
+        while let sample = output.copyNextSampleBuffer() {
+            if CMTimeCompare(CMSampleBufferGetPresentationTimeStamp(sample), target) >= 0 {
+                let buffer = try XCTUnwrap(CMSampleBufferGetImageBuffer(sample))
+                CVPixelBufferLockBaseAddress(buffer, [])
+                defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+                let rowStride = CVPixelBufferGetBytesPerRow(buffer)
+                let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+                let off = y * rowStride + x * 4
+                reader.cancelReading()
+                return (Double(base[off + 2]), Double(base[off + 1]), Double(base[off]))
+            }
+        }
+        XCTFail("frame at \(time) not found in export")
+        return (0, 0, 0)
+    }
+
+    func testStackedOverlayAndAudioMixExport() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let redWide = dir.appendingPathComponent("v1-red.mov")
+        let blueTall = dir.appendingPathComponent("v2-blue.mov")
+        try makeSolidMovie(url: redWide, width: 320, height: 180, red: 210, green: 40, blue: 40, duration: 0.8)
+        try makeSolidMovie(url: blueTall, width: 180, height: 320, red: 40, green: 50, blue: 210, duration: 0.4)
+        let clips = [
+            TimelineClip(id: 1, url: redWide, start: 0, inpoint: 0, duration: 0.8, trackIndex: 0),
+            TimelineClip(id: 2, url: blueTall, start: 0.2, inpoint: 0, duration: 0.4, trackIndex: 1),
+        ]
+        let wav = repoRoot().appendingPathComponent("test-media/synthetic/Kioo_backup_clap_offset_350ms.wav")
+        var settings = ExportRenderSettings()
+        settings.audioMix = [AudioMixClip(
+            id: 3, role: .audio, trackIndex: 0, url: wav,
+            start: 0.1, inpoint: 0, duration: 0.5, volume: 1.0
+        )]
+        let outURL = dir.appendingPathComponent("stacked.mp4")
+        let result = try runExport(ExportRequest(
+            clips: clips, codec: .h264MP4, settings: settings, outputURL: outURL
+        ))
+        XCTAssertEqual(result.width, 320)
+        XCTAssertEqual(result.height, 180)
+        XCTAssertTrue(result.audioIncluded, "stacked export keeps the mixed audio track")
+        let before = try pixelRGB(url: outURL, at: 0.04, x: 160, y: 90)
+        XCTAssertGreaterThan(before.r, 150, "V1 red shows before the overlay starts")
+        XCTAssertLessThan(before.b, 100)
+        let center = try pixelRGB(url: outURL, at: 0.4, x: 160, y: 90)
+        XCTAssertGreaterThan(center.b, 140, "V2 overlay composites over V1 in the export")
+        XCTAssertLessThan(center.r, 100)
+        let side = try pixelRGB(url: outURL, at: 0.4, x: 40, y: 90)
+        XCTAssertGreaterThan(side.r, 150, "aspect-fitted overlay leaves V1 visible at the sides")
+        XCTAssertLessThan(side.b, 110)
+        let after = try pixelRGB(url: outURL, at: 0.68, x: 160, y: 90)
+        XCTAssertGreaterThan(after.r, 150, "V1 returns after the overlay ends")
+        print(String(format: "Stacked export: %.2fx realtime, audio=%d, V1 %.0f/%.0f/%.0f, V2 %.0f/%.0f/%.0f, side %.0f/%.0f/%.0f",
+                     result.realtimeFactor, result.audioIncluded ? 1 : 0,
+                     before.r, before.g, before.b, center.r, center.g, center.b, side.r, side.g, side.b))
+    }
+
 }

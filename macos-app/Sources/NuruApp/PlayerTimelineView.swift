@@ -115,21 +115,27 @@ extension PlayerScreen {
 
                     NuruHairline(palette: palette)
                     HStack(spacing: 6) {
-                        Button { addVideoTrack() } label: {
-                            Label("Video", systemImage: "plus")
-                                .font(NuruTypography.ui(size: 9, weight: .semibold))
+                        if shellLayout.experienceMode != .essential {
+                            Button { addVideoTrack() } label: {
+                                Label("Video", systemImage: "plus")
+                                    .font(NuruTypography.ui(size: 9, weight: .semibold))
+                            }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(palette.textMuted)
+                            .help("Add video track")
+                            Spacer(minLength: 2)
+                            Button { addAudioTrack() } label: {
+                                Label("Audio", systemImage: "plus")
+                                    .font(NuruTypography.ui(size: 9, weight: .semibold))
+                            }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(palette.textMuted)
+                            .help("Add audio track")
+                        } else {
+                            Text("2 picture · 2 audio max")
+                                .font(NuruTypography.ui(size: 9, weight: .medium))
+                                .foregroundStyle(palette.textMuted)
                         }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(palette.textMuted)
-                        .help("Add video track")
-                        Spacer(minLength: 2)
-                        Button { addAudioTrack() } label: {
-                            Label("Audio", systemImage: "plus")
-                                .font(NuruTypography.ui(size: 9, weight: .semibold))
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(palette.textMuted)
-                        .help("Add audio track")
                     }
                     .padding(.horizontal, 8)
                     .frame(height: footerH)
@@ -296,6 +302,18 @@ extension PlayerScreen {
                 .help("Delete Selected (⌫ · Ripple ⇧⌫)")
             Button("Close Gaps", action: closeGapsOnSelectedTrack)
                 .disabled(timeline == nil)
+            if shellLayout.experienceMode != .essential {
+            Button("Group", action: groupClipsSelection)
+                .disabled(selectedClipIDs.count < 2)
+                .help("Group selected clips (compound clip)")
+            Button("Ungroup", action: ungroupClipsForSelection)
+                .disabled((timeline?.groups ?? []).isEmpty)
+                .help("Ungroup clips")
+            }
+            if shellLayout.experienceMode.showsProTools {
+                Button("Clean Feed") { toggleCleanFeed() }
+                    .help("Send Clean Feed to Display 2")
+            }
             Divider().frame(height: 14)
             Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward") }
                 .disabled(!(timeline?.canUndo ?? false))
@@ -316,12 +334,30 @@ extension PlayerScreen {
                     .background(palette.accentAmber.opacity(0.14))
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
+            ForEach(timeline?.groups ?? [], id: \.id) { group in
+                Button {
+                    selectedClipIDs = Set(group.clipIds)
+                    selectedClipID = group.clipIds.first
+                } label: {
+                    Text(groupBadgeText(group))
+                        .font(NuruTypography.mono(size: 9, weight: .semibold))
+                        .foregroundStyle(groupColor(group))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(groupColor(group).opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+                .buttonStyle(.plain)
+                .help("Select \(group.name)")
+            }
 
             Spacer(minLength: 4)
 
-            Toggle("Strip", isOn: $timelineShowFilmstrip)
-                .toggleStyle(.button)
-                .help("Toggle clip filmstrip thumbnails")
+            if shellLayout.experienceMode != .essential {
+                Toggle("Strip", isOn: $timelineShowFilmstrip)
+                    .toggleStyle(.button)
+                    .help("Toggle clip filmstrip thumbnails")
+            }
             Toggle("Snap", isOn: $timelineSnapping)
                 .toggleStyle(.button)
                 .help("Toggle edge snapping while dragging")
@@ -374,19 +410,59 @@ extension PlayerScreen {
                     .help("\(marker.label) @ \(VideoPlaybackEngine.format(seconds: marker.time, fps: timelineFPS))")
                     .onTapGesture { engine.seek(to: marker.time) }
             }
+            // Hover skimming (Slice 9.0): amber skim line + paged JPEG sketch.
+            if let skim = skimTime, total > 0 {
+                let sx = CGFloat(min(max(skim / total, 0), 1)) * contentW
+                Rectangle()
+                    .fill(palette.accentAmber.opacity(0.85))
+                    .frame(width: 1, height: 18)
+                    .offset(x: sx, y: 0)
+                    .allowsHitTesting(false)
+                if let img = skimImage {
+                    Image(nsImage: img)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 96, height: 54)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
+                        .offset(x: min(max(sx - 48, 0), max(contentW - 96, 0)), y: 20)
+                        .allowsHitTesting(false)
+                }
+            }
         }
         .frame(width: contentW)
         .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            guard shellLayout.experienceMode != .essential else { return }
+            switch phase {
+            case .active(let loc):
+                let t = min(max(Double(loc.x / max(contentW, 1)) * total, 0), total)
+                skimTime = t
+                guard let clip = videoClips.first(where: { t >= $0.start && t < $0.start + $0.duration }),
+                      let path = clip.path else { return }
+                let sourceTime = clip.inpoint + (t - clip.start) * clip.speed
+                ScrubCache.shared.nearestJPEG(url: URL(fileURLWithPath: path), at: sourceTime) { data in
+                    guard let data, let image = NSImage(data: data) else { return }
+                    DispatchQueue.main.async {
+                        if let st = skimTime, abs(st - t) < 0.2 { skimImage = image }
+                    }
+                }
+            case .ended:
+                skimTime = nil
+                skimImage = nil
+            }
+        }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
                     let t = min(max(Double(value.location.x / max(contentW, 1)) * total, 0), total)
-                    if NSEvent.modifierFlags.contains(.shift) {
+                    if (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift) {
                         let anchor = rangeAnchor ?? engine.currentTime
                         rangeAnchor = anchor
                         rangeSelection = min(anchor, t)...max(anchor, t)
                     } else {
                         engine.seek(to: t)
+                        scrubAudio(at: t)
                     }
                 }
                 .onEnded { _ in
@@ -559,7 +635,7 @@ extension PlayerScreen {
                 .onTapGesture { location in
                     let t = min(max(Double(location.x / max(contentW, 1)) * total, 0), total)
                     engine.seek(to: t)
-                    if !NSEvent.modifierFlags.contains(.command) {
+                    if !(NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.command) {
                         deselectAllClips()
                     }
                 }
@@ -623,6 +699,7 @@ extension PlayerScreen {
         videoSlots: [TrackSlot]
     ) -> some View {
         let selected = selectedClipIDs.contains(clip.id) || clip.id == selectedClipID
+        let group = groupFor(clip.id)
         let graded = !clip.lookJson.isEmpty
         let strip = filmstrips[clip.id] ?? []
         let singleThumb = thumbnails[clip.id]
@@ -634,7 +711,7 @@ extension PlayerScreen {
             RoundedRectangle(cornerRadius: 6)
                 .fill(clip.kind == "title" ? Color.yellow.opacity(0.28) : Color(red: 0.14, green: 0.14, blue: 0.15))
 
-            if timelineShowFilmstrip && clip.kind == "media" {
+            if shellLayout.experienceMode != .essential && timelineShowFilmstrip && clip.kind == "media" {
                 if !strip.isEmpty {
                     let count = max(1, min(strip.count, Int((barWidth / 44).rounded(.up))))
                     let tileW = barWidth / CGFloat(count)
@@ -735,7 +812,10 @@ extension PlayerScreen {
 
             // Crisp selection outline
             RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(selected ? Color.white : Color.white.opacity(0.16), lineWidth: selected ? 2 : 1)
+                .strokeBorder(
+                    selected ? Color.white : (group.map { groupColor($0) } ?? Color.white.opacity(0.16)),
+                    lineWidth: selected || group != nil ? 2 : 1
+                )
                 .allowsHitTesting(false)
 
             // Trim edge handles + corner fade handles when selected & unlocked
@@ -779,12 +859,17 @@ extension PlayerScreen {
             if timelineTool == .blade && !locked {
                 let splitT = clip.start + Double(location.x / max(barWidth, 1)) * clip.duration
                 guard let project else { return }
-                _ = try? project.splitClip(id: clip.id, at: splitT)
+                do {
+                    _ = try project.splitClip(id: clip.id, at: splitT)
+                } catch {
+                    engine.setError(error.localizedDescription)
+                    return
+                }
                 reloadTimeline(seekTo: splitT)
                 scheduleAutosave()
                 return
             }
-            let flags = NSEvent.modifierFlags
+            let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
             selectClip(clip.id, extend: flags.contains(.command), range: flags.contains(.shift))
         }
         .contextMenu {
@@ -867,7 +952,7 @@ extension PlayerScreen {
     ) -> some View {
         let selected = selectedClipIDs.contains(clip.id) || clip.id == selectedClipID
         let audible = isClipAudible(clip)
-        let peaks = clip.path.flatMap { waveforms[$0] } ?? []
+        let peaks = shellLayout.experienceMode == .essential ? [] : (clip.path.flatMap { waveforms[$0] } ?? [])
         let clipDb = clip.volume > 0.001 ? 20.0 * log10(clip.volume) : -48.0
         let fadeInW = min(barWidth * 0.48, CGFloat(clip.soundFadeIn / max(total, 0.01)) * contentW)
         let fadeOutW = min(barWidth * 0.48, CGFloat(clip.soundFadeOut / max(total, 0.01)) * contentW)
@@ -953,7 +1038,7 @@ extension PlayerScreen {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            let flags = NSEvent.modifierFlags
+            let flags = NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags
             selectClip(clip.id, extend: flags.contains(.command), range: flags.contains(.shift))
         }
         .contextMenu {

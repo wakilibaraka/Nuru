@@ -99,6 +99,15 @@ The rest are reserved and wired in later phases:
 | `F` | Fit viewer to window | 2–3 |
 | `1` / `2` | A/B: graded vs as recorded (desqueeze) | later |
 
+## Modes and shortcuts
+
+Essential keeps basic shortcuts (Split, trim, delete, undo/redo, copy/paste, A/B
+Bypass, grade and export). Desqueeze (`D`), audio scrubbing (`⇧S`), scopes, wipe,
+Group, Clean Feed and extra tracks are off in Essential. Creator keeps Group and
+Effects; Cinema Pro adds desqueeze, scopes, wipe, Clean Feed, Kioo, Local AI and
+voiceover. Switch modes in the top header. See
+[Experience modes and tutorials](06_experience_modes_and_tutorials.md).
+
 ## The manual itself
 
 - Source: `docs/manual/chapters/*.md`

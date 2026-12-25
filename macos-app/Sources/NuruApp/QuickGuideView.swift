@@ -113,8 +113,12 @@ struct QuickGuideView: View {
                     Text("Themes, modular shell, workspaces & modes (Phase 8)").font(.headline)
                     Text("Themes: Darkroom Film (default) and Warm Paper Light toggle in the top header (or View → Theme). The Viewer stage stays Film Black in both themes so exposure and color judgment stay accurate.")
                     Text("Modular shell: Dual vertical icon rails drive collapsible, resizable Media Pool / Audio / Templates (left) and LUTs / Desqueeze / Color / Effects / Crop / Export (right) sidebars. Drag the hairline dividers to resize; layout persists across launches.")
-                    Text("Workspaces & Modes: Switch YouTube 16:9, Social 9:16·4:5, Open Gate 3:2, or Photo Studio in one click, and choose Essential, Creator, or Cinema Pro mode to match Kioo.")
-                    Text("Export Dropdown: Top-right amber Export ▾ menu gives instant 480p, 720p, 1080p, 4K UHD, GIF, and 10-bit Master targets plus Advanced Export…. The floating corner pill on the Viewer switches framing, Open-Gate, desqueeze, guides, and preview quality.")
+                    Text("Workspaces: Switch YouTube 16:9, Social 9:16·4:5, Open Gate 3:2, or Photo Studio in one click.")
+                    Text("Essential — fastest preview (1/4), basic edits, colour grade and LUTs, crop, and export. Up to 2 picture clips and 2 separate audio clips. No desqueeze, effects, scopes, wipe or Clean Feed. Performance: lightest; best for quick cuts and exports on any Mac.")
+                    Text("Creator — balanced preview (1/2, can be changed), more clips and tracks, titles, templates, effects, grouping, grade, crop and export. No desqueeze or pro monitoring. Performance: more tracks and effects can slow playback and export.")
+                    Text("Cinema Pro — full preview. All tools: Anam. desqueeze, effects, scopes, wipe, Clean Feed, Kioo, Local AI and voiceover. Performance: full preview and all tools use the most power; lower Preview if playback stutters.")
+                    Text("Switching modes never deletes clips. If a project has more than 2 picture or 2 audio clips, Essential refuses the switch and stays in the current mode. Hover a mode button to see its performance warning.")
+                    Text("Export Dropdown: Top-right amber Export ▾ menu gives instant 480p, 720p, 1080p, 4K UHD, GIF, and 10-bit Master targets plus Advanced Export…. Essential lists 1080p, 720p and 480p first. The floating corner pill on the Viewer switches framing, Open-Gate, desqueeze, guides, and preview quality (Essential locks framing to crop and guides and preview to 1/4).")
                 }
 
                 Divider()

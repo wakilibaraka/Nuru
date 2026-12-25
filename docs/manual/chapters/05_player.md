@@ -1,4 +1,4 @@
-# 5. Player, timeline and export (Slices 2.1–4.2 + 5.1 + Phase 8)
+# 5. Player, timeline and export (Slices 2.1–4.2 + 5.1 + Phases 8–9)
 
 ## Contact-Sheet themes & modular workspace (Phase 8)
 
@@ -119,6 +119,33 @@ Apple M3): 12 clips of `P1011097.MP4` (4.80 s) two passes: **119–120 frames, 0
 RAM**. The automated test (`testTimelinePlaysTwelveClipsAndScrubs`) checks split,
 trim in/out, ripple delete, rename and undo; `testTimelinePlaysAudioAndRewindsAtEnd`
 checks the audio track, mute and end rewind.
+
+## Multi-track stacking and multi-clip editing (Slices 8.5–8.6)
+
+- **Universal shortcuts & multi-select (8.5):** `⌘C` / `⌘X` / `⌘V` / `⌘D` / `⌘A` / `⇧⌘A` / `⌘Z` / `⇧⌘Z`, `⌥⌘C` / `⌥⌘V` (Copy/Paste Grade), `⇧⌘L` (Detach Audio), `⇧⌫` (Ripple Delete), `⌘=` / `⌘-` / `⌘0` (timeline zoom), and `⌫` (delete) run through the **Edit** menu in every keymap preset. When a text field is focused (Rename, Add Custom Title, the `?` search, Local AI), the same chords edit text natively and never touch the timeline. `⌘`-click and `⇧`-click add clips to the selection; **3 sel** shows in the toolbar. Copy, cut, paste, duplicate and delete act on the whole selection in one undo step.
+- **Stacked video & audio tracks (8.6):** video rows **V2…V6** (overlays) stack above **V1**, and audio rows **A1…A8** plus **Narration** sit below. Use **+ Video** / **+ Audio** to show more rows. Drag a clip up or down to another row to move it between tracks; amber snap guides appear while dragging.
+- **Track headers:** video tracks have **Eye** (hide/show — hidden tracks are skipped in playback) and **Lock**. Audio tracks have **M** (mute), **S** (solo), **Lock**, and a **dB gain** pill (−24…+12 dB): drag it vertically, double-click to reset to `0.0`. All track states persist in the `.pfilm` project.
+- **Clip cards:** video clips show filmstrip thumbnails, a `Graded` badge when a look is attached, diagonal transition hatches, and corner **fade-in / fade-out handles**. Audio clips show dense waveforms with draggable fade-in / fade-out dots and an inline dB readout. **Blade** (scissors) splits a clip exactly where you click; press `Esc` to return to Select.
+- **Cleanup & range:** **Close Gaps** removes blank space on the selected clip's track. The bottom range bar shows the visible timeline window with circular grips for zoom and pan.
+- **Stacked playback & export:** when more than one video track is active (or a clip has fades), Nuru builds an `AVMutableVideoComposition` with top-down layers and opaque occlusion culling; single-track projects keep the fast path. Layers are aspect-fitted to the V1 canvas, and the same composition drives **Export** (overlay over V1 plus mixed audio verified by `testStackedOverlayAndAudioMixExport`).
+
+## Phase 9 tools (Slices 9.0–9.4)
+
+- **Hover skimming & audio scrubbing (9.0):** rest the pointer on the timeline ruler to show an amber skim line and a small JPEG preview of the frame under the pointer (paged `ScrubCache`). Press **⇧S** to turn audible scrubbing on or off. While it is on, dragging on the ruler plays short sound snippets (use headphones). Background thumbnails, waveforms and scrub pages wait while playback runs and start again when it stops.
+- **Live track toggles (9.0):** the Eye button and audio **M** / **S** / gain controls now update the running player in place. They do not rebuild the timeline or stop playback.
+- **Clip groups (9.2):** select two or more clips and click **Group** in the timeline toolbar. The clips get a colored 2 pt border and a chip such as `Group 1 [▶1 · 🖼1 · ↻1]` shows in the toolbar; click the chip to select the group. **Ungroup** removes the group. Group and Ungroup are each one undo step and are saved in the `.pfilm` project.
+- **Voiceover recorder (9.3):** in the **Audio** sidebar, click **Record VO (3-2-1)**. After a 3-2-1 countdown, Nuru records a 48 kHz mono WAV with a live level bar and a red **CLIP** warning when the input is too hot. Click **Stop VO** to finish; the take is added to the **Narration** row at the playhead. The monitor stays muted unless headphones are detected (headphone guard).
+- **Clean Feed (9.4):** click **Clean Feed** in the timeline toolbar to open a borderless full-screen 10-bit Metal output on Display 2. It follows the main viewer while you play, scrub and grade. If Display 2 is unplugged, Clean Feed closes and the picture returns to the main window.
+
+## Mode limits in the player (Phase 9 update)
+
+**Essential** locks the viewer to 1/4 preview, turns off desqueeze and hides
+filmstrip thumbnails, waveforms, hover skimming, audio scrubbing, Effects,
+scopes, wipe, Clean Feed and extra track tools. It allows 2 picture clips and 2
+separate audio clips. **Creator** uses 1/2 preview by default and adds Effects,
+titles, templates and Group. **Cinema Pro** uses Full preview by default and has
+all tools. See [Experience modes and tutorials](06_experience_modes_and_tutorials.md)
+for the warning table, screenshots and step-by-step tutorials.
 
 ## Crop (Slice 3.2)
 

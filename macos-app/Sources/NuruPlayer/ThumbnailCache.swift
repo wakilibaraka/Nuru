@@ -109,11 +109,13 @@ public final class ThumbnailCache: @unchecked Sendable {
             DispatchQueue.main.async { completion(hit) }
             return
         }
-        queue.async { [weak self] in
+        PlaybackGate.shared.enqueue(.thumbnail) { [weak self] in
             guard let self else { return }
-            let image = try? self.thumbnailSync(url: url, at: time)
-            let result = image ?? self.cached(key)
-            DispatchQueue.main.async { completion(result) }
+            self.queue.async {
+                let image = try? self.thumbnailSync(url: url, at: time)
+                let result = image ?? self.cached(key)
+                DispatchQueue.main.async { completion(result) }
+            }
         }
     }
 
@@ -130,10 +132,12 @@ public final class ThumbnailCache: @unchecked Sendable {
             let frac = (Double(idx) + 0.5) / Double(clampedCount)
             return max(0, inpoint + max(0, duration) * frac)
         }
-        queue.async { [weak self] in
+        PlaybackGate.shared.enqueue(.thumbnail) { [weak self] in
             guard let self else { return }
-            let images = times.compactMap { try? self.thumbnailSync(url: url, at: $0) }
-            DispatchQueue.main.async { completion(images) }
+            self.queue.async {
+                let images = times.compactMap { try? self.thumbnailSync(url: url, at: $0) }
+                DispatchQueue.main.async { completion(images) }
+            }
         }
     }
 

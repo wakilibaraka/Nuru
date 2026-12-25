@@ -194,6 +194,16 @@ impl Clip {
     }
 }
 
+/// Compound clips edited together (Slice 9.2). `color` is 0..=7 into the
+/// shared 8-color tag palette.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ClipGroup {
+    pub id: u64,
+    pub name: String,
+    pub color: u32,
+    pub clip_ids: Vec<u64>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Track {
     pub name: String,
@@ -341,6 +351,9 @@ pub struct Project {
     pub captions: Vec<Caption>,
     #[serde(default)]
     pub caption_style: CaptionStyle,
+    /// Compound clip groups (Slice 9.2).
+    #[serde(default)]
+    pub groups: Vec<ClipGroup>,
     next_id: u64,
 }
 
@@ -372,6 +385,7 @@ impl Default for Project {
             visible_audio_tracks: DEFAULT_VISIBLE_TRACKS,
             captions: Vec::new(),
             caption_style: CaptionStyle::default(),
+            groups: Vec::new(),
             next_id: 1,
         }
     }
@@ -419,6 +433,18 @@ impl Project {
             .into_iter()
             .map(|t| self.track(t).end())
             .fold(0.0, f64::max)
+    }
+
+    /// Drop deleted clips from groups; a group with fewer than two live clips disappears.
+    pub fn prune_groups(&mut self) {
+        let live: Vec<u64> = Project::all_tracks()
+            .into_iter()
+            .flat_map(|t| self.track(t).clips.iter().map(|c| c.id))
+            .collect();
+        for g in &mut self.groups {
+            g.clip_ids.retain(|id| live.contains(id));
+        }
+        self.groups.retain(|g| g.clip_ids.len() >= 2);
     }
 
     pub fn find(&self, id: u64) -> Option<(TrackRef, &Clip)> {

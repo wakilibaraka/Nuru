@@ -143,7 +143,9 @@ extension PlayerScreen {
                                 )
                         }
                         .buttonStyle(.plain)
-                        .help("Experience mode: \(mode.label)")
+                        .help(mode.performanceNote)
+                        .accessibilityHint(mode.performanceNote)
+                        .accessibilityAddTraits(active ? .isSelected : [])
                     }
                 }
                 .padding(2)
@@ -236,7 +238,7 @@ extension PlayerScreen {
                 Text("QUICK EXPORT")
                     .font(NuruTypography.mono(size: 9, weight: .bold))
                     .foregroundStyle(palette.textMuted)
-                ForEach(QuickExportPreset.allCases) { preset in
+                ForEach(quickExportPresets) { preset in
                     Button {
                         showExportPopover = false
                         beginQuickExport(preset)
@@ -535,6 +537,51 @@ extension PlayerScreen {
                     .frame(maxWidth: .infinity)
             }
             .controlSize(.small)
+
+            NuruHairline(palette: palette)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("VOICEOVER · 48 kHz WAV")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.textMuted)
+                if voiceRecorder.isRecording {
+                    HStack(spacing: 6) {
+                        Button("Stop VO", action: stopVoiceover)
+                            .buttonStyle(.borderedProminent)
+                            .tint(palette.accentRed)
+                            .controlSize(.mini)
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(palette.surfaceElevated)
+                                Capsule().fill(palette.accentRed)
+                                    .frame(width: max(2, geo.size.width * CGFloat(min(max(voiceRecorder.peak, 0), 1))))
+                            }
+                        }
+                        .frame(height: 6)
+                        if voiceRecorder.clipped {
+                            Text("CLIP")
+                                .font(NuruTypography.mono(size: 8, weight: .bold))
+                                .foregroundStyle(palette.accentRed)
+                        }
+                    }
+                } else if case .countdown(let n) = voiceRecorder.state {
+                    HStack(spacing: 6) {
+                        Text("Recording in \(n)…")
+                            .font(NuruTypography.mono(size: 10, weight: .bold))
+                            .foregroundStyle(palette.accentAmber)
+                        Button("Cancel") { voiceRecorder.cancel() }
+                            .controlSize(.mini)
+                    }
+                } else {
+                    Button(action: startVoiceover) {
+                        Label("Record VO (3-2-1)", systemImage: "mic.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+                }
+                Text(voiceRecorder.monitorMuted ? "Monitor muted (headphone guard)" : "Headphones — monitor on")
+                    .font(NuruTypography.ui(size: 9))
+                    .foregroundStyle(palette.textMuted)
+            }
         }
 
         NuruHairline(palette: palette)
@@ -764,7 +811,7 @@ extension PlayerScreen {
 
     var floatingFramingPill: some View {
         let aspectLabel = currentCropPreset?.label ?? (cropAspect.map { String(format: "%.2f:1", $0) } ?? "Open Gate")
-        let desqueezeText = desqueezeFactor > 1.01 ? String(format: " · %.2f×", desqueezeFactor) : ""
+        let desqueezeText = shellLayout.experienceMode != .essential && desqueezeFactor > 1.01 ? String(format: " · %.2f×", desqueezeFactor) : ""
         return Button {
             showFramingPopover.toggle()
         } label: {
@@ -787,7 +834,7 @@ extension PlayerScreen {
             )
         }
         .buttonStyle(.plain)
-        .help("Framing, Open-Gate, Desqueeze, Guides & Preview Quality")
+        .help(shellLayout.experienceMode == .essential ? "Crop and guides" : "Framing, Open Gate, desqueeze, guides and preview quality")
         .popover(isPresented: $showFramingPopover, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("FRAMING & OPEN GATE")
@@ -807,6 +854,7 @@ extension PlayerScreen {
                         }
                     }
                 }
+                if shellLayout.experienceMode != .essential {
                 Divider()
                 Text("DESQUEEZE")
                     .font(NuruTypography.mono(size: 9, weight: .bold))
@@ -820,6 +868,7 @@ extension PlayerScreen {
                         .tint(abs(desqueezeFactor - factor) < 0.01 ? palette.accentAmber : nil)
                         .controlSize(.mini)
                     }
+                }
                 }
                 Divider()
                 HStack {
@@ -835,6 +884,7 @@ extension PlayerScreen {
                     .controlSize(.mini)
                     .frame(width: 120)
                 }
+                if shellLayout.experienceMode != .essential {
                 HStack {
                     Text("Preview")
                         .font(NuruTypography.ui(size: 11))
@@ -860,6 +910,7 @@ extension PlayerScreen {
                 }
                 .controlSize(.small)
                 .disabled(!engine.hasMedia)
+                }
             }
             .padding(12)
             .frame(width: 280)
@@ -1440,7 +1491,7 @@ extension PlayerScreen {
             .font(NuruTypography.mono(size: 9, weight: .semibold))
             .foregroundStyle(palette.textMuted)
         VStack(spacing: 5) {
-            ForEach(QuickExportPreset.allCases) { preset in
+            ForEach(quickExportPresets) { preset in
                 Button {
                     beginQuickExport(preset)
                 } label: {
@@ -1530,7 +1581,7 @@ extension PlayerScreen {
     var detailsBar: some View {
         HStack(spacing: 10) {
             DarkroomStatBand(text: statsLine, badge: shellLayout.workspace.shortLabel)
-            Text("\(shellLayout.experienceMode.label) · \(keymap.activePreset.shortLabel)")
+            Text(shellLayout.experienceMode.performanceNote)
                 .font(NuruTypography.mono(size: 9, weight: .medium))
                 .foregroundStyle(palette.textSecondary)
                 .lineLimit(1)

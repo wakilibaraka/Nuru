@@ -212,6 +212,10 @@ extension PlayerScreen {
     }
 
     func setDesqueeze(_ factor: Double) {
+        guard shellLayout.experienceMode != .essential else {
+            statusMessage = "Desqueeze is off in Essential. Switch to Creator or Cinema Pro."
+            return
+        }
         let clean = factor <= 1.0
             ? 1.0
             : min(max(factor, NuruCore.desqueezeMinFactor()), NuruCore.desqueezeMaxFactor())
@@ -253,7 +257,7 @@ extension PlayerScreen {
     func applyDesqueeze(factor: Double) {
         let width = engine.stats.videoWidth
         let height = engine.stats.videoHeight
-        guard factor > 1.0, width > 0, height > 0 else {
+        guard shellLayout.experienceMode != .essential, factor > 1.0, width > 0, height > 0 else {
             engine.renderParameters.desqueeze = DesqueezeParameters()
             return
         }
@@ -367,15 +371,21 @@ extension PlayerScreen {
                 }
                 .help("Picture guides: Off → Thirds → Social safe")
 
-                Menu("Preview: \(previewQuality.displayName)") {
-                    ForEach(PreviewQuality.allCases, id: \.rawValue) { quality in
-                        Button(quality == .full ? "Full quality" : "\(quality.displayName) — faster preview") {
-                            setPreviewQuality(quality)
+                if shellLayout.experienceMode != .essential {
+                    Menu("Preview: \(previewQuality.displayName)") {
+                        ForEach(PreviewQuality.allCases, id: \.rawValue) { quality in
+                            Button(quality == .full ? "Full quality" : "\(quality.displayName) — faster preview") {
+                                setPreviewQuality(quality)
+                            }
                         }
                     }
+                    .fixedSize()
+                    .help("Viewer preview quality. Export always renders full quality.")
+                } else {
+                    Text("Preview: 1/4 · fast")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
                 }
-                .fixedSize()
-                .help("Viewer preview quality. Export always renders full quality.")
                 Spacer()
             }
             HStack(spacing: 12) {
@@ -416,6 +426,7 @@ extension PlayerScreen {
     }
 
     func setPreviewQuality(_ quality: PreviewQuality) {
+        guard shellLayout.experienceMode != .essential else { return }
         previewQuality = quality
         engine.previewQuality = quality
         scheduleAutosave()
@@ -425,9 +436,17 @@ extension PlayerScreen {
         let s = engine.stats
         guard engine.hasMedia else { return "No clip loaded" }
         let tenBit = s.isTenBit ? "10-bit" : "8-bit"
-        let clipText = videoClips.isEmpty ? "" : "\(videoClips.count) clip\(videoClips.count == 1 ? "" : "s") · "
-        let previewText = previewQuality == .full ? "" : " · preview \(previewQuality.displayName)"
-        return clipText + "\(s.videoWidth)×\(s.videoHeight) · \(s.pixelFormatName) (\(tenBit)) · "
+        let onTimeline = (timeline?.clips ?? []).filter { clip in
+            guard clip.kind == "media" else { return false }
+            if clip.track == .video { return true }
+            if case .overlay = clip.track { return true }
+            return false
+        }.count
+        let clipText = onTimeline == 0 ? "" : "\(onTimeline) clip\(onTimeline == 1 ? "" : "s") · "
+        let quality = engine.previewQuality
+        let previewText = quality == .full ? "" : " · preview \(quality.displayName)"
+        let formatText = s.pixelFormatName.contains("bit") ? s.pixelFormatName : "\(s.pixelFormatName) (\(tenBit))"
+        return clipText + "\(s.videoWidth)×\(s.videoHeight) · \(formatText) · "
             + "\(String(format: "%.1f", s.averageRenderMs)) ms/frame · "
             + "frames \(s.framesRendered) · dropped \(s.droppedFrames)\(previewText)"
     }
