@@ -524,7 +524,13 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - Added `macos-app/Tests/NuruPlayerTests/KiooLanAndWipeTests.swift` (GPU readback tests for `splitLR`/`splitTB`/`diff`/`renderCurrentPNG` + loopback HTTP tests for auth, session POST, LUT list/download/traversal guard, reference PNG GET/404).
 - Verified: `cargo test` **124/124 passed**, `swift test` **49/49 passed** (`46` `NuruPlayerTests` + `3` `NuruCoreTests`), `swift build` clean.
 
-## 2026-12-25 — Phase 7 Gate partial check (`Nuru`): idle perf passed, live LAN pending S22+ reconnect
+## 2026-12-25 — Phase 7 Gate PASSED (`Nuru` `7.3` ↔ live S22+ `Kioo` `6.11`)
 
-- Real S5II 10-bit HEVC clip (`105241_video_05.MP4`) paused idle samples in built `nuru`: **`0.0%` CPU**, **`134,976 KB` / `134,208 KB` (`~131 MB`) RSS** (passes `< 2%` idle CPU and `< 300 MB` RAM gates).
-- Phase 7 Gate remains `[ ]` because `R3CT30SFQKM` disconnected before the live S22+ Kioo `6.11` ↔ macOS Nuru `7.3` LAN push/pull check could run.
+- Added local `0600` command-bus hooks `kioo.lan.start`, `kioo.lan.status`, and `kioo.lan.stop` in `macos-app/Sources/NuruApp/PlayerScreen.swift` (`swift build` clean, `KiooLanAndWipeTests` **2/2 passed**).
+- **Idle Perf (real S5II 10-bit HEVC Open-Gate clip `105241_video_05.MP4`)**: **`0.0%` CPU** (gate `< 2%`), **`134,976 KB` / `134,208 KB` (`~131 MB`) RSS** (gate `< 300 MB`).
+- **Live Bonjour / LAN Round-Trip over S22+ `swlan0` hotspot (`10.226.232.197` ↔ macOS `10.226.232.138:49200`, Firewall disabled, token-paired)**:
+  - **Bonjour `_nuru._tcp` discovery**: `dns-sd -B _nuru._tcp` resolved `Emmanuel’s MacBook Air` on `local.` (`if 1`, `if 11`); Kioo **`Scan LAN (_nuru._tcp)`** discovered **`Emmanuel’s MacBook Air · 10.226.232.138:49200`** live and auto-filled host/port.
+  - **`POST /kioo/session`**: Kioo **`Send to Nuru`** delivered `kioo_session_v1.json` (`753 B`) → Nuru `kioo.lan.status` reported `received_count: 1` in `KiooInbox/`.
+  - **`GET /kioo/luts` + download**: Kioo **`Fetch Nuru LUTs`** populated all **133 `.cube` LUTs**; tapping **`Apply mono-soft`** downloaded `mono-soft.cube` (`~970 KB`) and rendered live soft monochrome on the `DC-S5M2` feed (`21–28 FPS`).
+  - **`GET /kioo/reference`**: Kioo **`Pull Reference Still`** downloaded Nuru's clean Metal-rendered PNG of `105241_video_05.MP4` (**`3,876,110 B`**, magic `89504e47`) and activated the `REF` ghost overlay live on the `DC-S5M2` feed.
+  - **Stability**: **`ZERO_KIOO_CRASHES`** (only one unrelated Samsung `screencap` linker abort at `13:45:42` while screen was asleep). Cleaned up test inbox, temp files, `REF` overlay, and stopped `nuru`.

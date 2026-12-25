@@ -1934,6 +1934,9 @@ struct PlayerScreen: View {
             ["cmd": "undo", "fields": [], "does": "undo the last edit"],
             ["cmd": "redo", "fields": [], "does": "redo the last undone edit"],
             ["cmd": "save", "fields": [], "does": "save the project"],
+            ["cmd": "kioo.lan.start", "fields": [], "does": "start opt-in _nuru._tcp Kioo LAN receiver"],
+            ["cmd": "kioo.lan.status", "fields": [], "does": "report Kioo LAN receiver status, port, token, received sessions"],
+            ["cmd": "kioo.lan.stop", "fields": [], "does": "stop Kioo LAN receiver"],
         ]
     }
 
@@ -2012,9 +2015,31 @@ struct PlayerScreen: View {
             guard project != nil else { return reply(false, "no project is open") }
             saveProject()
             return reply(true, projectURL?.path ?? "saved")
+        case "kioo.lan.start":
+            toggleKiooLanServer(true)
+            return reply(true, kiooLanStatusPayload())
+        case "kioo.lan.status":
+            syncKiooLanState()
+            return reply(true, kiooLanStatusPayload())
+        case "kioo.lan.stop":
+            toggleKiooLanServer(false)
+            return reply(true, "stopped")
         default:
             return reply(false, "unknown command '\(cmd)'")
         }
+    }
+
+    func kiooLanStatusPayload() -> [String: Any] {
+        [
+            "running": kiooLanRunning,
+            "port": Int(kiooLanPort),
+            "token": kiooLanToken,
+            "bonjour": kiooLanBonjour,
+            "addresses": kiooLanAddresses,
+            "received_count": receivedKiooSessions.count,
+            "latest_session": receivedKiooSessions.first?.sessionURL.path ?? "",
+            "error": kiooLanError ?? "",
+        ]
     }
 
     // MARK: - Export
