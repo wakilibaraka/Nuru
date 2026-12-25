@@ -119,6 +119,47 @@ public struct OverlayLayer {
     }
 }
 
+/// GPU reference wipe mode against a still loaded from Kioo or disk (Slice 7.3).
+public enum ReferenceWipeMode: String, CaseIterable, Sendable, Equatable {
+    case off
+    case splitLR
+    case splitTB
+    case diff
+
+    public var displayName: String {
+        switch self {
+        case .off: return "Off"
+        case .splitLR: return "Split L/R"
+        case .splitTB: return "Split T/B"
+        case .diff: return "Diff ×2"
+        }
+    }
+
+    var shaderValue: Float {
+        switch self {
+        case .off: return 0
+        case .splitLR: return 1
+        case .splitTB: return 2
+        case .diff: return 3
+        }
+    }
+}
+
+/// GPU reference wipe inputs. Export paths keep `mode == .off`.
+public struct ReferenceWipeParameters: @unchecked Sendable {
+    public var mode: ReferenceWipeMode = .off
+    public var fraction: Float = 0.5
+    public var texture: MTLTexture?
+    public var label: String?
+    public var revision: Int = 0
+
+    public init() {}
+
+    public var isActive: Bool {
+        mode != .off && texture != nil
+    }
+}
+
 /// Per-frame render inputs. Defaults show the raw decoded picture.
 public struct RenderParameters {
     public var grade = GradeSettings()
@@ -126,6 +167,7 @@ public struct RenderParameters {
     public var desqueeze = DesqueezeParameters()
     public var crop = CropParameters()
     public var fx = FXSettings()
+    public var referenceWipe = ReferenceWipeParameters()
     /// Title / PiP textures, drawn in order after the picture.
     public var overlays: [OverlayLayer] = []
     /// Timeline time in seconds, used for grain animation.

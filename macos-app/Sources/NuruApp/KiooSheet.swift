@@ -27,10 +27,22 @@ struct KiooSheet: View {
     @Binding var includeBCam: Bool
     let hasProjectClips: Bool
 
+    let lanRunning: Bool
+    let lanPort: UInt16
+    let lanToken: String
+    let lanAddresses: [String]
+    let lanBonjourActive: Bool
+    let lanError: String?
+    let receivedSessions: [KiooSessionLoadResult]
+
     var onChooseSession: () -> Void
     var onBuildRoughCut: (KiooSessionLoadResult, Bool, Bool) -> Void
     var onRelinkProxies: () -> Void
     var onLoadReferenceStill: (URL) -> Void
+    var onToggleLanServer: (Bool) -> Void
+    var onRegenerateToken: () -> Void
+    var onCopyToken: () -> Void
+    var onSelectReceivedSession: (KiooSessionLoadResult) -> Void
     var onClose: () -> Void
 
     @State private var tab: Tab = .ingest
@@ -200,14 +212,103 @@ struct KiooSheet: View {
     }
 
     private var lanPlaceholderTab: some View {
-        VStack(spacing: 8) {
-            Spacer()
-            Text("LAN Handoff (`_nuru._tcp`) will be enabled in Slice 7.3.")
-                .font(.caption)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Toggle("Enable LAN Receiver (_nuru._tcp)", isOn: Binding(
+                    get: { lanRunning },
+                    set: { onToggleLanServer($0) }
+                ))
+                .toggleStyle(.switch)
+                Spacer()
+                if lanRunning {
+                    Text(lanBonjourActive ? "Bonjour ON · :\(lanPort)" : "Listening :\(lanPort)")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.green)
+                } else {
+                    Text("OFF")
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if let lanError, !lanError.isEmpty {
+                Text(lanError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("PAIRING TOKEN")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Text(lanToken)
+                            .font(.system(size: 24, weight: .bold, design: .monospaced))
+                            .tracking(3)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.black.opacity(0.28))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        Button("Copy", action: onCopyToken).controlSize(.small)
+                        Button("New Token", action: onRegenerateToken).controlSize(.small)
+                    }
+                }
+                Divider().frame(height: 44)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("LOCAL ENDPOINT(S)")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.secondary)
+                    if lanAddresses.isEmpty {
+                        Text("127.0.0.1:\(lanPort > 0 ? lanPort : KiooLanServer.defaultPort)")
+                            .font(.system(.caption, design: .monospaced))
+                    } else {
+                        ForEach(lanAddresses, id: \.self) { ip in
+                            Text("\(ip):\(lanPort > 0 ? lanPort : KiooLanServer.defaultPort)")
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+                Spacer()
+            }
+            .padding(10)
+            .background(Color.black.opacity(0.18))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            Text("Accepts LAN/loopback only with X-Nuru-Token: POST /kioo/session · GET /kioo/luts · GET /kioo/reference.")
+                .font(.caption2)
                 .foregroundStyle(.secondary)
-            Spacer()
+
+            Divider()
+
+            Text("Received Sessions (\(receivedSessions.count))")
+                .font(.caption.bold())
+            if receivedSessions.isEmpty {
+                Text("No sessions pushed yet. Pair Kioo on S22+ via Tools → Nuru Handoff.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                List(receivedSessions, id: \.sessionURL) { item in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.session.sessionName).font(.caption.bold())
+                            Text("\(item.session.takes.count) take(s) · \(item.sessionURL.lastPathComponent)")
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Load in Ingest") {
+                            onSelectReceivedSession(item)
+                            tab = .ingest
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                .listStyle(.inset)
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func filteredTakes(_ takes: [KiooTakeInfo]) -> [KiooTakeInfo] {

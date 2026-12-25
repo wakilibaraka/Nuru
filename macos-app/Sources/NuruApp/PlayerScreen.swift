@@ -123,6 +123,14 @@ struct PlayerScreen: View {
     @State var kiooStatusMessage: String?
     @State var kiooIncludeKeep = false
     @State var kiooIncludeBCam = true
+    @State var kiooLanServer = KiooLanServer(advertiseBonjour: true)
+    @State var kiooLanRunning = false
+    @State var kiooLanPort: UInt16 = 0
+    @State var kiooLanToken = ""
+    @State var kiooLanAddresses: [String] = []
+    @State var kiooLanBonjour = false
+    @State var kiooLanError: String?
+    @State var receivedKiooSessions: [KiooSessionLoadResult] = []
 
     static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
     static let analysisWorker = FrameAnalysisWorker(minInterval: 1.0 / 15.0)
@@ -148,6 +156,19 @@ struct PlayerScreen: View {
                 if engine.hasMedia, engine.renderer != nil {
                     ZStack {
                         PlayerSurface(engine: engine)
+                        if engine.renderParameters.referenceWipe.isActive {
+                            ReferenceWipeOverlay(
+                                aspect: pictureAspect,
+                                mode: engine.renderParameters.referenceWipe.mode,
+                                fraction: Binding(
+                                    get: { engine.renderParameters.referenceWipe.fraction },
+                                    set: { engine.renderParameters.referenceWipe.fraction = $0 }
+                                ),
+                                label: engine.renderParameters.referenceWipe.label,
+                                onModeChange: { setReferenceWipeMode($0) },
+                                onClear: { clearReferenceWipe() }
+                            )
+                        }
                         if showWipe {
                             WipeOverlay(rawImage: wipeImage, fraction: $wipeFraction)
                         }
@@ -234,6 +255,7 @@ struct PlayerScreen: View {
             saveRecoveryNow()
             project?.autosaveEnd()
             LocalCommandServer.shared.stop()
+            kiooLanServer.stop()
             localAssistant.eject()
         }
         .onReceive(NotificationCenter.default.publisher(for: .nuruNewProject)) { _ in newProject() }
@@ -247,6 +269,7 @@ struct PlayerScreen: View {
             saveRecoveryNow()
             captionCancel?.cancel()
             LocalCommandServer.shared.stop()
+            kiooLanServer.stop()
             localAssistant.eject()
         }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
@@ -279,11 +302,31 @@ struct PlayerScreen: View {
                 includeKeep: $kiooIncludeKeep,
                 includeBCam: $kiooIncludeBCam,
                 hasProjectClips: !videoClips.isEmpty,
+                lanRunning: kiooLanRunning,
+                lanPort: kiooLanPort,
+                lanToken: kiooLanToken.isEmpty ? kiooLanServer.token : kiooLanToken,
+                lanAddresses: kiooLanAddresses.isEmpty ? KiooLanServer.localIPv4Addresses() : kiooLanAddresses,
+                lanBonjourActive: kiooLanBonjour,
+                lanError: kiooLanError,
+                receivedSessions: receivedKiooSessions,
                 onChooseSession: chooseKiooSession,
                 onBuildRoughCut: buildKiooRoughCut,
                 onRelinkProxies: relinkKiooProxies,
-                onLoadReferenceStill: { url in
-                    kiooStatusMessage = "Reference still selected: \(url.lastPathComponent)"
+                onLoadReferenceStill: loadReferenceStill,
+                onToggleLanServer: toggleKiooLanServer,
+                onRegenerateToken: {
+                    kiooLanToken = kiooLanServer.regenerateToken()
+                    kiooStatusMessage = "Generated new 6-digit pairing token."
+                },
+                onCopyToken: {
+                    let t = kiooLanServer.token
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(t, forType: .string)
+                    kiooStatusMessage = "Copied pairing token \(t)."
+                },
+                onSelectReceivedSession: { item in
+                    kiooSession = item
+                    kiooStatusMessage = "Selected received session: \(item.session.sessionName)"
                 },
                 onClose: { showKiooSheet = false }
             )
@@ -1158,6 +1201,126 @@ struct PlayerScreen: View {
             kiooStatusMessage = error.localizedDescription
             engine.setError(error.localizedDescription)
         }
+    }
+
+    // MARK: - Slice 7.3 Reference Wipe & LAN Handoff
+
+    func chooseReferenceStill() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png, .jpeg, .image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.message = "Choose a Kioo reference still for GPU Split/Diff wipe"
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        loadReferenceStill(url)
+    }
+
+    func loadReferenceStill(_ url: URL) {
+        guard let renderer = engine.renderer else {
+            kiooStatusMessage = "Metal renderer not ready."
+            return
+        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cg = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            let msg = "Could not decode reference image: \(url.lastPathComponent)"
+            kiooStatusMessage = msg
+            engine.setError(msg)
+            return
+        }
+        do {
+            let tex = try renderer.makeTexture(cgImage: cg)
+            var wipe = engine.renderParameters.referenceWipe
+            wipe.texture = tex
+            wipe.label = url.lastPathComponent
+            if wipe.mode == .off { wipe.mode = .splitLR }
+            wipe.revision &+= 1
+            engine.renderParameters.referenceWipe = wipe
+            kiooStatusMessage = "Reference wipe active: \(url.lastPathComponent)"
+            statusMessage = kiooStatusMessage
+        } catch {
+            kiooStatusMessage = error.localizedDescription
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func setReferenceWipeMode(_ mode: ReferenceWipeMode) {
+        if mode != .off && engine.renderParameters.referenceWipe.texture == nil {
+            chooseReferenceStill()
+            return
+        }
+        var wipe = engine.renderParameters.referenceWipe
+        wipe.mode = mode
+        wipe.revision &+= 1
+        engine.renderParameters.referenceWipe = wipe
+    }
+
+    func clearReferenceWipe() {
+        var wipe = ReferenceWipeParameters()
+        wipe.revision = engine.renderParameters.referenceWipe.revision &+ 1
+        engine.renderParameters.referenceWipe = wipe
+        statusMessage = "Reference wipe cleared"
+    }
+
+    func toggleKiooLanServer(_ enabled: Bool) {
+        if !enabled {
+            kiooLanServer.stop()
+            syncKiooLanState()
+            kiooStatusMessage = "LAN receiver stopped."
+            return
+        }
+        kiooLanServer.lutProvider = { LutLibrary.scan() }
+        kiooLanServer.referencePNGProvider = {
+            final class DataBox: @unchecked Sendable { var data: Data? }
+            let box = DataBox()
+            let run: @MainActor @Sendable () -> Void = {
+                guard let renderer = engine.renderer, let buffer = analysisFrame() else { return }
+                box.data = try? renderer.renderCurrentPNG(pixelBuffer: buffer, parameters: engine.renderParameters)
+            }
+            if Thread.isMainThread {
+                MainActor.assumeIsolated(run)
+            } else {
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated(run)
+                }
+            }
+            return box.data
+        }
+        kiooLanServer.onSessionReceived = { loaded in
+            MainActor.assumeIsolated {
+                receivedKiooSessions.removeAll { $0.sessionURL == loaded.sessionURL }
+                receivedKiooSessions.insert(loaded, at: 0)
+                kiooSession = loaded
+                kiooStatusMessage = "Received \(loaded.session.sessionName) (\(loaded.session.takes.count) takes) via LAN."
+                statusMessage = kiooStatusMessage
+                DiagnosticsLog.log("Kioo LAN session received: \(loaded.session.sessionName)")
+            }
+        }
+        kiooLanServer.onStateChanged = {
+            MainActor.assumeIsolated { syncKiooLanState() }
+        }
+        do {
+            try kiooLanServer.start(port: KiooLanServer.defaultPort)
+            syncKiooLanState()
+            kiooStatusMessage = "LAN receiver active on port \(kiooLanServer.port)."
+            DiagnosticsLog.log("Kioo LAN server started on :\(kiooLanServer.port)")
+        } catch {
+            kiooLanError = error.localizedDescription
+            kiooLanRunning = false
+            kiooStatusMessage = "LAN server failed: \(error.localizedDescription)"
+        }
+    }
+
+    func syncKiooLanState() {
+        kiooLanRunning = kiooLanServer.isRunning
+        kiooLanPort = kiooLanServer.port
+        kiooLanToken = kiooLanServer.token
+        kiooLanBonjour = kiooLanServer.bonjourActive
+        kiooLanError = kiooLanServer.lastError
+        kiooLanAddresses = KiooLanServer.localIPv4Addresses()
     }
 
     func loadProjectFile(_ url: URL) {

@@ -45,8 +45,11 @@ Planned session file: `kioo_session_v1.json` with `lens.desqueeze`, `lut_name`,
 6. **Export (Planned, Phase 5).** Hardware VideoToolbox export (H.264 / HEVC / ProRes)
    with the same Metal grade and desqueeze. "Keep recorded pixels" stores squeezed
    pixels with a pixel-aspect flag, no resampling.
-7. **Wireless drop (Planned, Slice 7.3).** Optional local Bonjour `_nuru._tcp` HTTP
-   receiver. Off by default; needs a per-session token; accepts only JSON/PNG/MP4/MOV.
+7. **Wireless drop (Slice 7.3 — Available).** Open `Tools → Kioo Session & LAN Handoff… → LAN Handoff`
+   and toggle **Enable LAN Receiver (`_nuru._tcp`)** (OFF by default). Pair Kioo
+   with the displayed local IP/port (`49200`) and 6-digit `X-Nuru-Token` to accept
+   LAN/loopback-only `POST /kioo/session`, `GET /kioo/luts`, `GET /kioo/luts?name=<file>.cube`,
+   and `GET /kioo/reference` (clean graded PNG of the current frame).
 
 ## End-to-End Creative Workflow Benchmark (Planned)
 

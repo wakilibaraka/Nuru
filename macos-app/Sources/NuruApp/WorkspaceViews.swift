@@ -121,6 +121,114 @@ struct ScopesPanel: View {
     }
 }
 
+/// Interactive divider and mode pill for GPU Metal Reference Wipe (Slice 7.3).
+/// The reference texture is composited directly on the GPU in `MetalFrameRenderer`.
+struct ReferenceWipeOverlay: View {
+    let aspect: Double
+    let mode: ReferenceWipeMode
+    @Binding var fraction: Float
+    let label: String?
+    var onModeChange: (ReferenceWipeMode) -> Void
+    var onClear: () -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let rect = fittedRect(in: geo.size)
+            ZStack {
+                if mode == .splitLR {
+                    let x = rect.minX + rect.width * CGFloat(min(max(fraction, 0), 1))
+                    Rectangle()
+                        .fill(Color(red: 0.90, green: 0.65, blue: 0.25))
+                        .frame(width: 2, height: rect.height)
+                        .position(x: x, y: rect.midY)
+                } else if mode == .splitTB {
+                    let y = rect.minY + rect.height * CGFloat(min(max(fraction, 0), 1))
+                    Rectangle()
+                        .fill(Color(red: 0.90, green: 0.65, blue: 0.25))
+                        .frame(width: rect.width, height: 2)
+                        .position(x: rect.midX, y: y)
+                }
+
+                VStack {
+                    HStack(spacing: 6) {
+                        if mode == .diff {
+                            badge("DIFF ×2")
+                        } else {
+                            badge("REF")
+                        }
+                        if let label, !label.isEmpty {
+                            badge(label)
+                        }
+                        Spacer()
+                        HStack(spacing: 4) {
+                            ForEach([ReferenceWipeMode.splitLR, .splitTB, .diff], id: \.rawValue) { item in
+                                Button(item.displayName) { onModeChange(item) }
+                                    .buttonStyle(.borderless)
+                                    .font(.system(size: 10, weight: .bold))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(mode == item ? Color(red: 0.90, green: 0.65, blue: 0.25) : Color.black.opacity(0.65))
+                                    .foregroundStyle(mode == item ? Color.black : Color.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                            }
+                            Button("Clear", action: onClear)
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 10, weight: .bold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(Color.black.opacity(0.65))
+                                .foregroundStyle(Color(red: 1.0, green: 0.35, blue: 0.30))
+                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                    .padding(10)
+                    Spacer()
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard mode == .splitLR || mode == .splitTB else { return }
+                        if mode == .splitLR {
+                            let norm = (value.location.x - rect.minX) / max(rect.width, 1)
+                            fraction = Float(min(max(norm, 0), 1))
+                        } else {
+                            let norm = (value.location.y - rect.minY) / max(rect.height, 1)
+                            fraction = Float(min(max(norm, 0), 1))
+                        }
+                    }
+            )
+        }
+        .allowsHitTesting(true)
+    }
+
+    private func badge(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .bold, design: .monospaced))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(Color.black.opacity(0.68))
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+
+    private func fittedRect(in size: CGSize) -> CGRect {
+        guard aspect > 0, size.width > 0, size.height > 0 else { return .zero }
+        let containerAspect = size.width / size.height
+        let width: CGFloat
+        let height: CGFloat
+        if containerAspect > CGFloat(aspect) {
+            height = size.height
+            width = height * CGFloat(aspect)
+        } else {
+            width = size.width
+            height = width / CGFloat(aspect)
+        }
+        return CGRect(x: (size.width - width) / 2, y: (size.height - height) / 2, width: width, height: height)
+    }
+}
+
 /// Raw source frame clipped to `fraction` over the graded viewer.
 struct WipeOverlay: View {
     let rawImage: CGImage?

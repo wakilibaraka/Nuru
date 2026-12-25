@@ -394,6 +394,16 @@ extension PlayerScreen {
                         get: { showWipe },
                         set: { on in showWipe = on; if on, let buffer = analysisFrame() { wipeImage = FrameAnalysis.image(from: buffer) } }
                     ))
+                    Menu("Reference Wipe") {
+                        Button("Load Reference Still…") { chooseReferenceStill() }
+                        Divider()
+                        Button("Split L/R") { setReferenceWipeMode(.splitLR) }
+                        Button("Split T/B") { setReferenceWipeMode(.splitTB) }
+                        Button("Diff ×2") { setReferenceWipeMode(.diff) }
+                        Divider()
+                        Button("Clear Reference") { clearReferenceWipe() }
+                            .disabled(engine.renderParameters.referenceWipe.texture == nil)
+                    }
                     Toggle("Scopes", isOn: Binding(
                         get: { showScopes },
                         set: { on in showScopes = on; if on, let buffer = analysisFrame() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }

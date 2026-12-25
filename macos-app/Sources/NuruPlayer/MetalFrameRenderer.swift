@@ -10,9 +10,12 @@
 // `grade_reference` is the test oracle.
 
 import AVFoundation
+import CoreGraphics
 import CoreVideo
+import ImageIO
 import Metal
 import MetalKit
+import UniformTypeIdentifiers
 
 public enum MetalFrameError: Error, LocalizedError, Equatable {
     case noDevice
@@ -160,6 +163,14 @@ struct OverlayUniforms {
     var opacity: Float = 1
 }
 
+/// GPU reference wipe uniforms (Slice 7.3).
+struct ReferenceUniforms {
+    var mode: Float = 0
+    var fraction: Float = 0.5
+    var hasRef: Float = 0
+    var pad: Float = 0
+}
+
 /// Source keep rect and display aspect after desqueeze and crop. The vertex
 /// shader maps the frame through `keep*`; the viewer and export use `aspect`.
 public struct FrameGeometry: Equatable, Sendable {
@@ -179,6 +190,7 @@ public final class MetalFrameRenderer {
     private let pipelines: [String: MTLRenderPipelineState]
     private let overlayPipelines: [MTLPixelFormat: MTLRenderPipelineState]
     private let fallbackLUT: MTLTexture
+    private let fallbackReferenceTexture: MTLTexture
 
     public init(device: MTLDevice? = nil) throws {
         guard let dev = device ?? MTLCreateSystemDefaultDevice() else {
@@ -239,6 +251,21 @@ public final class MetalFrameRenderer {
             withBytes: &clear, bytesPerRow: 8, bytesPerImage: 8
         )
         fallbackLUT = fallback
+
+        let refDesc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm, width: 1, height: 1, mipmapped: false
+        )
+        refDesc.usage = [.shaderRead]
+        refDesc.storageMode = .shared
+        guard let fallbackRef = dev.makeTexture(descriptor: refDesc) else {
+            throw MetalFrameError.textureCreationFailed(-2, 0)
+        }
+        var blackPixel: [UInt8] = [0, 0, 0, 255]
+        fallbackRef.replace(
+            region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0,
+            withBytes: &blackPixel, bytesPerRow: 4
+        )
+        fallbackReferenceTexture = fallbackRef
     }
 
     private static func pipelineKey(_ fragment: String, _ format: MTLPixelFormat) -> String {
@@ -332,6 +359,88 @@ public final class MetalFrameRenderer {
         return Lut3DTexture(
             title: title, size: size, domainMin: domainMin, domainMax: domainMax, texture: texture
         )
+    }
+
+    /// Upload a `CGImage` as a `.bgra8Unorm` 2D Metal texture for Reference Wipe (Slice 7.3).
+    public func makeTexture(cgImage: CGImage) throws -> MTLTexture {
+        let w = max(1, cgImage.width)
+        let h = max(1, cgImage.height)
+        let bytesPerRow = w * 4
+        var pixels = [UInt8](repeating: 0, count: bytesPerRow * h)
+        let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        let ok = pixels.withUnsafeMutableBytes { buf -> Bool in
+            guard let ctx = CGContext(
+                data: buf.baseAddress, width: w, height: h,
+                bitsPerComponent: 8, bytesPerRow: bytesPerRow,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: bitmapInfo
+            ) else { return false }
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard ok else { throw MetalFrameError.renderFailed("Could not rasterize reference image") }
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false
+        )
+        desc.usage = [.shaderRead]
+        desc.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: desc) else {
+            throw MetalFrameError.textureCreationFailed(-3, 0)
+        }
+        pixels.withUnsafeBytes { raw in
+            texture.replace(
+                region: MTLRegionMake2D(0, 0, w, h),
+                mipmapLevel: 0,
+                withBytes: raw.baseAddress!,
+                bytesPerRow: bytesPerRow
+            )
+        }
+        return texture
+    }
+
+    /// Render the current graded frame (without reference wipe) to PNG bytes for `GET /kioo/reference`.
+    public func renderCurrentPNG(
+        pixelBuffer: CVPixelBuffer,
+        parameters: RenderParameters,
+        maxWidth: Int = 1920
+    ) throws -> Data {
+        let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+        let srcW = max(1, CVPixelBufferGetWidth(pixelBuffer))
+        let outW = min(srcW, max(64, maxWidth))
+        let outH = max(64, Int((Double(outW) / max(geometry.aspect, 0.1)).rounded()))
+        let target = try makeOffscreenTexture(width: outW, height: outH)
+        var cleanParams = parameters
+        cleanParams.referenceWipe = ReferenceWipeParameters()
+        try render(pixelBuffer: pixelBuffer, into: target, parameters: cleanParams, wait: true)
+
+        let bytesPerRow = outW * 4
+        var bgra = [UInt8](repeating: 0, count: bytesPerRow * outH)
+        bgra.withUnsafeMutableBytes { raw in
+            target.getBytes(
+                raw.baseAddress!,
+                bytesPerRow: bytesPerRow,
+                from: MTLRegionMake2D(0, 0, outW, outH),
+                mipmapLevel: 0
+            )
+        }
+        let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let provider = CGDataProvider(data: Data(bgra) as CFData),
+              let cg = CGImage(
+                  width: outW, height: outH, bitsPerComponent: 8, bitsPerPixel: 32,
+                  bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+              ) else {
+            throw MetalFrameError.renderFailed("Could not construct PNG image")
+        }
+        let data = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
+            throw MetalFrameError.renderFailed("Could not create PNG encoder")
+        }
+        CGImageDestinationAddImage(dest, cg, nil)
+        guard CGImageDestinationFinalize(dest) else {
+            throw MetalFrameError.renderFailed("Could not finalize PNG")
+        }
+        return data as Data
     }
 
     // MARK: Render targets
@@ -478,14 +587,22 @@ public final class MetalFrameRenderer {
             keepH: geometry.keepH
         )
         var uniforms = makeUniforms(bound: bound, parameters: parameters)
+        var refUniforms = ReferenceUniforms(
+            mode: parameters.referenceWipe.isActive ? parameters.referenceWipe.mode.shaderValue : 0,
+            fraction: min(max(parameters.referenceWipe.fraction, 0), 1),
+            hasRef: parameters.referenceWipe.texture != nil ? 1 : 0,
+            pad: 0
+        )
         encoder.setRenderPipelineState(bound.pipeline)
         encoder.setVertexBytes(&vertexUniforms, length: MemoryLayout<VertexUniforms>.stride, index: 0)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<GradeUniforms>.stride, index: 0)
+        encoder.setFragmentBytes(&refUniforms, length: MemoryLayout<ReferenceUniforms>.stride, index: 1)
         encoder.setFragmentTexture(bound.plane0, index: 0)
         if let plane1 = bound.plane1 {
             encoder.setFragmentTexture(plane1, index: 1)
         }
         encoder.setFragmentTexture(parameters.lut?.texture ?? fallbackLUT, index: 2)
+        encoder.setFragmentTexture(parameters.referenceWipe.texture ?? fallbackReferenceTexture, index: 3)
         encoder.setViewport(viewport)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         if !parameters.overlays.isEmpty {
@@ -758,6 +875,7 @@ public final class MetalFrameRenderer {
     struct VertexOut {
         float4 position [[position]];
         float2 uv;
+        float2 picUV;
     };
 
     struct GradeUniforms {
@@ -794,6 +912,29 @@ public final class MetalFrameRenderer {
         float keepH;
     };
 
+    struct ReferenceUniforms {
+        float mode;
+        float fraction;
+        float hasRef;
+        float pad;
+    };
+
+    static inline float4 apply_reference_wipe(float4 live, float2 picUV,
+                                              texture2d<float> refTex,
+                                              constant ReferenceUniforms &r) {
+        if (r.hasRef < 0.5 || r.mode < 0.5) {
+            return live;
+        }
+        constexpr sampler rs(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        float4 ref = refTex.sample(rs, clamp(picUV, 0.0, 1.0));
+        if (r.mode < 1.5) {
+            return picUV.x < r.fraction ? float4(ref.rgb, 1.0) : live;
+        } else if (r.mode < 2.5) {
+            return picUV.y < r.fraction ? float4(ref.rgb, 1.0) : live;
+        }
+        return float4(clamp(abs(live.rgb - ref.rgb) * 2.0, 0.0, 1.0), 1.0);
+    }
+
     vertex VertexOut frame_vertex(uint vid [[vertex_id]],
                                   constant VertexUniforms &v [[buffer(0)]]) {
         float2 pos[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
@@ -802,6 +943,7 @@ public final class MetalFrameRenderer {
         VertexOut o;
         o.position = float4(pos[vid], 0.0, 1.0);
         o.uv = float2(v.keepX + base.x * v.keepW, v.keepY + base.y * v.keepH);
+        o.picUV = base;
         return o;
     }
 
@@ -934,61 +1076,67 @@ public final class MetalFrameRenderer {
     fragment float4 bgra_fragment(VertexOut in [[stage_in]],
                                   texture2d<float> tex [[texture(0)]],
                                   texture3d<float> lutTex [[texture(2)]],
-                                  constant GradeUniforms &u [[buffer(0)]]) {
+                                  texture2d<float> refTex [[texture(3)]],
+                                  constant GradeUniforms &u [[buffer(0)]],
+                                  constant ReferenceUniforms &r [[buffer(1)]]) {
         constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
         float blur = clamp(u.pad3, 0.0, 1.0);
         float3 rgb;
         if (blur > 0.001) {
-            float r = 0.0035 * blur;
+            float rad = 0.0035 * blur;
             rgb = tex.sample(s, in.uv).rgb * 0.36
-                + (tex.sample(s, in.uv + float2(r, 0.0)).rgb + tex.sample(s, in.uv - float2(r, 0.0)).rgb
-                   + tex.sample(s, in.uv + float2(0.0, r)).rgb + tex.sample(s, in.uv - float2(0.0, r)).rgb) * 0.16;
+                + (tex.sample(s, in.uv + float2(rad, 0.0)).rgb + tex.sample(s, in.uv - float2(rad, 0.0)).rgb
+                   + tex.sample(s, in.uv + float2(0.0, rad)).rgb + tex.sample(s, in.uv - float2(0.0, rad)).rgb) * 0.16;
         } else {
             rgb = tex.sample(s, in.uv).rgb;
         }
-        return apply_fx(grade_color(rgb, u, lutTex), in.uv, u);
+        return apply_reference_wipe(apply_fx(grade_color(rgb, u, lutTex), in.uv, u), in.picUV, refTex, r);
     }
 
     fragment float4 yuv8_fragment(VertexOut in [[stage_in]],
                                   texture2d<float> yTex [[texture(0)]],
                                   texture2d<float> cbcTex [[texture(1)]],
                                   texture3d<float> lutTex [[texture(2)]],
-                                  constant GradeUniforms &u [[buffer(0)]]) {
+                                  texture2d<float> refTex [[texture(3)]],
+                                  constant GradeUniforms &u [[buffer(0)]],
+                                  constant ReferenceUniforms &r [[buffer(1)]]) {
         constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
         float blur = clamp(u.pad3, 0.0, 1.0);
         float3 rgb;
         if (blur > 0.001) {
-            float r = 0.0035 * blur;
+            float rad = 0.0035 * blur;
             rgb = sample_yuv8(yTex, cbcTex, in.uv, u.fullRange, s) * 0.36
-                + (sample_yuv8(yTex, cbcTex, in.uv + float2(r, 0.0), u.fullRange, s)
-                   + sample_yuv8(yTex, cbcTex, in.uv - float2(r, 0.0), u.fullRange, s)
-                   + sample_yuv8(yTex, cbcTex, in.uv + float2(0.0, r), u.fullRange, s)
-                   + sample_yuv8(yTex, cbcTex, in.uv - float2(0.0, r), u.fullRange, s)) * 0.16;
+                + (sample_yuv8(yTex, cbcTex, in.uv + float2(rad, 0.0), u.fullRange, s)
+                   + sample_yuv8(yTex, cbcTex, in.uv - float2(rad, 0.0), u.fullRange, s)
+                   + sample_yuv8(yTex, cbcTex, in.uv + float2(0.0, rad), u.fullRange, s)
+                   + sample_yuv8(yTex, cbcTex, in.uv - float2(0.0, rad), u.fullRange, s)) * 0.16;
         } else {
             rgb = sample_yuv8(yTex, cbcTex, in.uv, u.fullRange, s);
         }
-        return apply_fx(grade_color(rgb, u, lutTex), in.uv, u);
+        return apply_reference_wipe(apply_fx(grade_color(rgb, u, lutTex), in.uv, u), in.picUV, refTex, r);
     }
 
     fragment float4 yuv10_fragment(VertexOut in [[stage_in]],
                                    texture2d<float> yTex [[texture(0)]],
                                    texture2d<float> cbcTex [[texture(1)]],
                                    texture3d<float> lutTex [[texture(2)]],
-                                   constant GradeUniforms &u [[buffer(0)]]) {
+                                   texture2d<float> refTex [[texture(3)]],
+                                   constant GradeUniforms &u [[buffer(0)]],
+                                   constant ReferenceUniforms &r [[buffer(1)]]) {
         constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
         float blur = clamp(u.pad3, 0.0, 1.0);
         float3 rgb;
         if (blur > 0.001) {
-            float r = 0.0035 * blur;
+            float rad = 0.0035 * blur;
             rgb = sample_yuv10(yTex, cbcTex, in.uv, u.fullRange, s) * 0.36
-                + (sample_yuv10(yTex, cbcTex, in.uv + float2(r, 0.0), u.fullRange, s)
-                   + sample_yuv10(yTex, cbcTex, in.uv - float2(r, 0.0), u.fullRange, s)
-                   + sample_yuv10(yTex, cbcTex, in.uv + float2(0.0, r), u.fullRange, s)
-                   + sample_yuv10(yTex, cbcTex, in.uv - float2(0.0, r), u.fullRange, s)) * 0.16;
+                + (sample_yuv10(yTex, cbcTex, in.uv + float2(rad, 0.0), u.fullRange, s)
+                   + sample_yuv10(yTex, cbcTex, in.uv - float2(rad, 0.0), u.fullRange, s)
+                   + sample_yuv10(yTex, cbcTex, in.uv + float2(0.0, rad), u.fullRange, s)
+                   + sample_yuv10(yTex, cbcTex, in.uv - float2(0.0, rad), u.fullRange, s)) * 0.16;
         } else {
             rgb = sample_yuv10(yTex, cbcTex, in.uv, u.fullRange, s);
         }
-        return apply_fx(grade_color(rgb, u, lutTex), in.uv, u);
+        return apply_reference_wipe(apply_fx(grade_color(rgb, u, lutTex), in.uv, u), in.picUV, refTex, r);
     }
     """
 }
