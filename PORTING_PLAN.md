@@ -1,5 +1,9 @@
 # Nuru — Phase 0: Porting Plan (audit and architecture)
 
+> **Roadmap Pointer (2026-12-25):** This file is preserved as the **Phase 0–6 historical archive**.
+> The ordered master roadmap from **Phase 7 onward** (aligned with Kioo Phase 7, Clipchamp modular UI, grouping, Photo Studio, Voice Recorder, Multi-Display, and Manual `v2.0`) lives in [`PLAN.md`](./PLAN.md).
+> Shared visual tokens & parity specs live in [`docs/design/DESIGN_SYSTEM.md`](./docs/design/DESIGN_SYSTEM.md) and [`docs/design/design-tokens.json`](./docs/design/design-tokens.json).
+
 Target: native macOS (Apple Silicon first) editor for Lumix S5II / S5IIX footage.
 Upstream source: `The-Cate-Tech/phosphor-film` v0.2.1 (commit `d110846`), `GPL-3.0-or-later`,
 copyright Dennis Walter Godowsky. This repository is a git fork of upstream:

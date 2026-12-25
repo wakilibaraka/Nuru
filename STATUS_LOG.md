@@ -491,3 +491,9 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 | 2026-12-24 | 3.5 | Preview quality, 4K LUT + grade (120 frames, 0 dropped) | full 4.45 ms avg; 1/2 (1920×1280) 2.00 ms; 1/4 (960×640) 1.77 ms; RAM 51–53 MB |
 | 2026-12-24 | 5.1 | 4K export speed (× realtime) | 1.68× HEVC 10-bit (2.85 s) / 1.73× H.264 (2.78 s) |
 | — | 7.4 | E2E Kioo → Nuru shoot workflow | pending |
+
+## 2026-12-25 — Master roadmap restructured (`PLAN.md`), shared Kioo design tokens & parity blueprint (docs only)
+
+- Created `PLAN.md` ordering Phases `0–6` (`[x]` archive pointers) through Phases `7–11`: `7` Kioo handoff + `PlayerScreen.swift` perf split, `8` shared Contact-Sheet theme + Clipchamp dual-rail modular workspace + 5 keymap presets (`DaVinci Resolve` default), `9` Power-User Media Pool grouping + Timeline Compound Groups + Voiceover Recorder + Multi-Display, `10` lightweight Photo Studio (`MetalFrameRenderer` reuse) + Kioo monitoring/photo parity, `11` Kioo-matched 8-chapter A4 Living Manual `v2.0` + 15-min real S5II soak (`/Users/baraka/Pictures/Lumix S5II/2026-12-19`).
+- Added header pointer to `PORTING_PLAN.md` (Phase 0–6 historical archive).
+- Added identical clean-room `docs/design/design-tokens.json` (`v1.0.0`) and `docs/design/DESIGN_SYSTEM.md` matching Kioo. Zero app source code touched; `cargo`/`swift` tests unchanged.

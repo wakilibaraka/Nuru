@@ -1,0 +1,148 @@
+# Nuru — Master Roadmap (`PLAN.md`)
+
+**Nuru** (`baraka.nuru.id`) is a native macOS (**Apple Silicon**, SwiftUI + Metal + VideoToolbox + Rust `core-rs`) video & photo companion editor for the **Panasonic Lumix S5II / S5IIX**, paired with **Kioo** (`wakilibaraka/kioo-lumix-monitor`).
+
+- **License & Clean-Room Boundary:** Nuru is `GPL-3.0-or-later` (fork of `The-Cate-Tech/phosphor-film`, commit `d110846`, copyright Dennis Walter Godowsky). Kioo is clean-room (**zero GPL-3.0 code**). Interop is **data-only** (`docs/design/design-tokens.json`, `kioo_session_v1.json`, `.cube` LUTs, `.kioo_photo.json` recipes).
+- **Historical Archive:** Phases `0–6` architecture, dependency audit, and detailed porting notes live in [`PORTING_PLAN.md`](./PORTING_PLAN.md). This file is the **ordered master roadmap from Phase 7 onward**.
+- **Shared Design & Parity Spec:** [`docs/design/DESIGN_SYSTEM.md`](./docs/design/DESIGN_SYSTEM.md) · [`docs/design/design-tokens.json`](./docs/design/design-tokens.json).
+- **Real Test Media Corpus:** `/Users/baraka/Pictures/Lumix S5II/2026-12-19` (`249` S5II `6000×4000` JPGs + `27` `3840×2560` 10-bit HEVC Open-Gate `.MP4`/`.MOV` clips across 9 time sessions, Individuals/Groups/Scenes, 14 Outtakes, and 4 `Instagram_Ready` carousels).
+
+## Operating Rules
+1. **Run all builds, tests, and benchmarks directly** (`cargo test`, `swift test`, live app checks) and log measured numbers in `STATUS_LOG.md`.
+2. **Minimal, cohesive slices (`/ponytail`):** Reuse `core-rs`, `MetalFrameRenderer`, `LutLibrary`, `AudioEngineMixer`, and `stills.rs` first; zero speculative abstractions or duplicate GPU pipelines.
+3. **Commit & push each verified slice immediately** with Conventional Commits (explicit file paths only) and keep `STATUS_LOG.md` updated.
+4. **Living Manual Rule:** Every user-facing slice updates the affected chapter in `docs/manual/` and rebuilds `Nuru-User-Manual-v1.{html,pdf}` (upgrading to Kioo-matched 8-chapter `v2.0` in Slice `11.1`).
+5. **Phase Gates:** Every phase closes with a live hardware/real-media verification pass (screenshots + CPU/RAM/FPS/export benchmarks) before starting the next phase.
+
+---
+
+## Slice Status Checklist
+
+| Phase | Slice | Feature | Status | Commit / Evidence |
+| --- | --- | --- | --- | --- |
+| **0** | 0.1 | Upstream clone, dependency audit, reuse check & branding blueprint | `[x]` | `39f8cf7` |
+| **1** | 1.1 | Pure Rust core extracted into `core-rs` (102 tests) | `[x]` | `5dd00ba` |
+| **1** | 1.2 | `EditHistory` undo/redo, UniFFI bridge (`NuruCore`), macOS build script (109 Rust + 2 Swift tests) | `[x]` | `bdd74ac` |
+| **2** | 2.1 | Zero-copy VideoToolbox → Metal 10-bit player + app shell (`5.04 ms` avg, 0 dropped, `49.9 MB`) | `[x]` | `ea25d71` |
+| **2** | 2.2 | Real-time 3D `.cube` LUT + colour grade (GPU parity `0.0031`, `3.61 ms` avg, 0 dropped) | `[x]` | `626fdb8` |
+| **2** | 2.3 | Anamorphic desqueeze vertex/viewport (`160×160` ratio `1.000`, `2.17 ms` avg, 0 dropped) | `[x]` | `eeb885a` |
+| **3** | 3.1 | Native multi-clip timeline, scrub (`19.0 ms` avg), split, undo/redo (`7.4%` CPU) | `[x]` | `668c0be` |
+| **3** | 3.2 | Quick edits: rename, trim In/Out, ripple delete, crop presets, frame step | `[x]` | Logged in `PORTING_PLAN.md` §8 |
+| **3** | 3.3 | Audio playback, autosave/recovery, `.pfilm` New/Open/Save, trim handles, drag move, copy/paste | `[x]` | Logged in `PORTING_PLAN.md` §9 |
+| **3** | 3.4 | LUT Library (`133` LUTs in `12` categories, Panasonic official V-Log + free packs) | `[x]` | Logged in `PORTING_PLAN.md` §9 |
+| **3** | 3.5 | Aspect/social info, guides, end-of-play rewind, preview quality (Full/1/2/1/4) | `[x]` | `7afc3a2` |
+| **4** | 4.1–4.2 | Multi-track audio mixer, titles/PiP/FX, aspect presets, workspace follow-ups | `[x]` | `526a6b9` / `554a746` / `996d4ec` |
+| **5** | 5.1 | Hardware VideoToolbox export (`1.68×` HEVC 10-bit MOV, `1.71–1.73×` H.264 MP4, baked LUT/audio) | `[x]` | `203269b` / `4acade2` / `3491e70` |
+| **6** | 6.1–6.3 | Local AI: `whisper.cpp` captions, `llama.cpp` GGUF assistant, `0600` Unix command bus + CLI (120 Rust + 39 Swift tests) | `[x]` | `423857c` |
+| **7** | 7.0 | **Performance Foundation**: Split `PlayerScreen.swift` (`3,208` lines) into focused stores, off-`MainActor` `15 Hz` scope/wipe worker, true `<2%`-CPU idle pause | `[ ]` | Slice commit |
+| **7** | 7.1 | **Kioo Session Parser (`core-rs`)**: `kioo_session_v1.json` (incl. Photo Cull & Look Recipes) + legacy `KIOO_takes_*.json`, UniFFI bindings | `[ ]` | Slice commit |
+| **7** | 7.2 | **1-Click Kioo Ingest, Circle Rough Cut & Proxy Relink** (`KIOO_*.{mkv,mp4}` → S5II originals, zero drift) | `[ ]` | Slice commit |
+| **7** | 7.3 | **Metal Reference Wipe (`Split L/R`, `Diff`) & Bonjour `_nuru._tcp` LAN Push/Pull** (`GET /kioo/luts`, `GET /kioo/reference`) | `[ ]` | Slice commit |
+| **7** | **Gate** | **Phase 7 Gate — Kioo ↔ Nuru Handoff & Idle Perf Sign-Off** (live S22+ Kioo `6.11` LAN round-trip + `7.0` CPU/RAM pass) | `[ ]` | Required before P8 |
+| **8** | 8.1 | **Shared Contact-Sheet Theme Engine** *(paired with Kioo `7.1`)*: `Darkroom Film` default + `Warm Paper Light` toggle (`design-tokens.json`), `Archivo` `tnum`, *Pencil Points Rule*, NLE naming | `[ ]` | Slice commit |
+| **8** | 8.2 | **Clipchamp-Inspired Modular Shell** *(paired with Kioo `7.2`)*: dual vertical icon rails, collapsible/resizable Sidebar 1 & Sidebar 2, floating Framing/Open-Gate icon, `|< -5s ▶ +5s >|` transport, `Details` bar | `[ ]` | Slice commit |
+| **8** | 8.3 | **Use-Case Workspaces, 3 Experience Modes & Export Dropdown**: `YouTube 16:9` / `Social 9:16·4:5` / `Open Gate 3:2` / `Photo Studio`, `Essential`/`Creator`/`Cinema Pro`, clean Export dropdown | `[ ]` | Slice commit |
+| **8** | 8.4 | **5 Selectable Keyboard Shortcut Presets**: `DaVinci Resolve` (default), `Final Cut Pro`, `Premiere Pro`, `CapCut`, `Custom` + searchable `?` cheat sheet | `[ ]` | Slice commit |
+| **8** | **Gate** | **Phase 8 Gate — Paired Visual Sign-Off** (side-by-side macOS Nuru + S22+ Kioo screenshots in `Darkroom Film` & `Warm Paper Light`) | `[ ]` | Required before P9 |
+| **9** | 9.1 | **Power-User Media Pool Grouping**: auto-group by Time Session, Media Type, Kioo Rating (`Circle`/`Keep`/`NG`/`Outtake`), Lens/Aspect, 8 Color Tags, Smart Bins, batch rename, zero-copy APFS clone export | `[ ]` | Slice commit |
+| **9** | 9.2 | **Timeline Compound Groups & Multi-Item Editing**: `Group 1 [▶1 · 🖼1 · ↻1]` card in `core-rs` + UI, 8-color clip borders, smooth drag/drop, multi-select move/grade/delete, hover **Gap Removal** trash icon | `[ ]` | Slice commit |
+| **9** | 9.3 | **Basic Audio & Voiceover Recorder**: `AVAudioEngine` 48 kHz WAV straight onto `Narration` track at playhead or Media Pool Voice Note, live Peak/RMS VU, clip guard, `3-2-1` countdown, headphone guard | `[ ]` | Slice commit |
+| **9** | 9.4 | **Multi-Display Support**: full-screen 10-bit Metal **Clean Feed Output** on Display 2 (optional LUT/guides) + detachable **Scopes / Media Pool** utility window + unplug recovery | `[ ]` | Slice commit |
+| **9** | **Gate** | **Phase 9 Gate — Real S5II Shoot Sorting & Multi-Display Pass** (`/Users/baraka/Pictures/Lumix S5II/2026-12-19` video+photo sorting, VO take, Display 2 clean feed) | `[ ]` | Required before P10 |
+| **10** | 10.1 | **Lightweight Photo Studio (Field-to-Delivery)**: reuses `MetalFrameRenderer`/`LutLibrary`/`grade.rs`/`stills.rs` — fast Cull (`P`/`K`/`X`, Compare, `.RW2` preview), Edit (LUT/Grade/Crop/Rotate/Straighten/Wipe/Batch Copy-Paste), Carousel/EXIF-Frame/APFS Export, Kioo `kioo_session_v1` sync | `[ ]` | Slice commit |
+| **10** | 10.2 | **Kioo Pro Monitoring & Photo Parity Pack**: Histogram, EL Zone (`-6..+6`), Dual Zebras, Clipping Map, Pre/Post-LUT scopes, Vectorscope Skin-Tone I-Line, EXIF Health Audit + Gray-World Auto-WB, `#LUMIXPHOTOSTYLE NAT` `.cube` export, Linear-Light Double Exposure, Camera/Rig Card | `[ ]` | Slice commit |
+| **10** | **Gate** | **Phase 10 Gate — 249-Photo Real S5II Workflow Pass** (`/Users/baraka/Pictures/Lumix S5II/2026-12-19/Photos`: cull, batch grade, carousels, EXIF audit, zero UI jank) | `[ ]` | Required before P11 |
+| **11** | 11.1 | **Kioo-Matched Living User Manual (`v2.0`) & Screenshot Automation**: 8-chapter structure matching Kioo, `capture_screenshots.py` on real S5II media (`Darkroom Film` + `Warm Paper Light`), Contact-Sheet A4 PDF build, synced `Help → Nuru Quick Guide` | `[ ]` | Slice commit |
+| **11** | 11.2 | **Final Mixed Photo+Video Stress & Efficiency Soak**: 15-min soak on `2026-12-19` verifying idle CPU `<2%`, playback CPU `<10%`, RAM `<300 MB`, 0 dropped frames, `>1.5×` 4K export, and rebuilt A4 PDF | `[ ]` | Slice commit |
+| **11** | **Gate** | **Phase 11 Final Release Gate** | `[ ]` | Release sign-off |
+
+---
+
+## Phase 7 — Kioo Shoot-to-Edit Handoff & Performance Foundation
+
+**Goal:** Eliminate the `PlayerScreen.swift` render bottleneck first, then connect Kioo (`6.11`) and Nuru cleanly through the data-only `kioo_session_v1.json` + Bonjour `_nuru._tcp` contract.
+
+- **7.0 — Performance Foundation**:
+  - Target: `macos-app/Sources/NuruApp/PlayerScreen.swift` (`3,208` lines), new stores (`TimelineStore`, `ViewerStore`, `InspectorStore`, `MediaPoolStore`), `macos-app/Sources/NuruPlayer/WorkspaceSupport.swift`.
+  - Extract ~55 `@State` fields so 100 ms playhead ticks redraw only the playhead/timecode leaf view.
+  - Move `FrameAnalysis.analyze` and `WipeOverlay` `CGImage` generation off `MainActor` onto a single `.utility` `DispatchQueue`, capped at `15 Hz` playing / `0 Hz` paused or hidden.
+  - Keep `MTKView` strictly paused while idle (`< 2%` CPU, `0%` GPU).
+- **7.1 — Kioo Session Parser (`core-rs`)**:
+  - Target: `core-rs/src/kioo_import.rs`, `core-rs/src/lib.rs`, `core-rs/src/ffi.rs`, `core-rs/tests/kioo.rs`.
+  - Accept both `kioo_session_v1.json` (snake_case, incl. Photo Cull & Look Recipes) and current `KIOO_takes_*.json` (camelCase). Map takes, `CIRCLE`/`KEEP`/`NG` ratings, `6.8` anamorphic geometry, `.cube` LUTs + opacity + `NAT`/`V-LOG` tags, `bcam_file`, backup audio + Clap-Sync offset/confidence, markers, shot list, rig metadata, and reference stills.
+- **7.2 — 1-Click Kioo Ingest, Circle Rough Cut & Proxy Relink**:
+  - Target: `macos-app/Sources/Nuru/Kioo/{KiooIngest,KiooMediaBinModel,KiooRoughCut,KiooRelink}.swift`.
+  - 1-click folder/JSON import, `CIRCLE` / `CIRCLE + KEEP` rough cut assembly with LUT/desqueeze pre-applied, and frame-accurate proxy (`KIOO_*.{mkv,mp4}`) → S5II original relink with duration/fps guard and zero timeline drift.
+- **7.3 — Reference Wipe & Bonjour `_nuru._tcp` Receiver**:
+  - Target: `macos-app/Sources/Nuru/Reference/{ReferenceWipe.metal,ReferenceOverlay.swift}`, `macos-app/Sources/Nuru/Handoff/{BonjourReceiver,HandoffServer}.swift`.
+  - Split L/R, Split T/B, and Diff wipe against Kioo reference stills. Opt-in LAN-only HTTP server with 6-digit/QR session token, strict extension/size/path guards, plus read-only `GET /kioo/luts` and `GET /kioo/reference`.
+- **Gate:** Live paired transfer with S22+ Kioo `6.11`, zero dropped frames, idle CPU `< 2%`.
+
+---
+
+## Phase 8 — Shared Contact-Sheet Theme, Clipchamp Modular Workspace & Keymap Presets
+
+**Goal:** Ship the visual matching pair alongside **Kioo Phase `7.1–7.2`**, combining the Contact-Sheet design tokens with Clipchamp's clean modular layout and industry-standard NLE naming/shortcuts.
+
+- **8.1 — Shared Contact-Sheet Theme Engine**:
+  - Load/mirror `docs/design/design-tokens.json` (`Darkroom Film` default, `Warm Paper Light` optional toggle with Film-Black viewer stage). Bundle/configure `Archivo` (`tnum`) + fallback fonts, apply *The Pencil Points Rule*, and standardize labels (`Media Pool`, `Viewer`, `Inspector`, `Timeline`, `Color`, `Audio`, `Export`, `Details`).
+- **8.2 — Clipchamp-Inspired Modular Shell**:
+  - Dual vertical icon rails framing collapsible, resizable **Sidebar 1** (`Import & Sort Media`, Audio, Templates) and **Sidebar 2** (`LUTs`, `Desqueeze`, `Color`, `Effects`, `Crop`, `Export`).
+  - Persist widths/collapsed states; add floating viewer **Framing / Resolution / Open-Gate** icon, compact `|< -5s ▶ +5s >|` transport bar, and slim bottom `Details` bar.
+- **8.3 — Modular Use-Case Workspaces, 3 Experience Modes & Export Dropdown**:
+  - 1-click workspace switcher: `YouTube 16:9`, `Social 9:16 / 4:5`, `Open Gate 3:2 Reframe`, `Photo Studio` (auto-sets canvas framing + active sidebar tabs).
+  - 3 Experience Modes matching Kioo (`Essential` / `Creator` / `Cinema Pro`) and clean Clipchamp-style **Export Dropdown** (`480p`, `720p`, `1080p`, `4K UHD`, `GIF`, plus `10-bit Master`).
+- **8.4 — 5 Selectable Keyboard Shortcut Presets**:
+  - Data-driven `KeymapManager` with **DaVinci Resolve (default)**, **Final Cut Pro**, **Premiere Pro**, **CapCut**, and **Custom** overrides (see [`DESIGN_SYSTEM.md` §3](./docs/design/DESIGN_SYSTEM.md)), plus searchable `?` cheat sheet.
+- **Gate:** Side-by-side macOS Nuru + S22+ Kioo screenshots in both `Darkroom Film` and `Warm Paper Light`, verified keyboard preset switching.
+
+---
+
+## Phase 9 — Power-User Media Grouping, Timeline Groups, Voice Recorder & Multi-Display
+
+**Goal:** Make sorting hundreds of S5II photos/clips effortless, bring Clipchamp-style compound grouping and gap cleanup to the timeline, add direct voiceover recording, and unlock dual-monitor grading.
+
+- **9.1 — Power-User Media Pool Grouping**:
+  - Auto-group by **Time Session**, **Media Type** (`Photo`/`Video`/`Audio`/`Proxy`), **Kioo Rating** (`Circle`/`Keep`/`NG`/`Outtake`), **Lens / Aspect**, **8 shared Color Tags**, and **Custom Smart Bins**.
+  - Batch rename with pattern tokens and **zero-copy APFS clone (`clonefile`)** folder export for sharing Dual Views (`By_Time` + `By_Group`) without duplicating disk space.
+  - Tested on `/Users/baraka/Pictures/Lumix S5II/2026-12-19`.
+- **9.2 — Timeline Compound Groups & Multi-Item Editing**:
+  - Add `ClipGroup` metadata in `core-rs` (undoable group/ungroup) rendered as Clipchamp-style `Group 1 [▶1 · 🖼1 · ↻1]` cards with 8-color clip borders and subtle track tinting.
+  - Multi-item selection for bulk move/grade/delete, smooth drag-and-drop snapping, and inline hover **Gap Removal** trash icon.
+- **9.3 — Basic Audio & Voiceover Recorder**:
+  - Reuse `AudioEngineMixer` / `AVAudioEngine` to record 48 kHz mono/stereo WAV straight onto the existing **`Narration`** track at the playhead (or save as a Media Pool Voice Note).
+  - Live Peak/RMS VU meter, clip warning, `3-2-1` countdown, and headphone feedback guard (auto-mute monitor unless headphones connected).
+- **9.4 — Multi-Display Support**:
+  - Full-screen 10-bit Metal **Clean Feed Output** window on Display 2 (external monitor, TV, or iPad Sidecar) with optional LUT/guides toggle, reusing `MetalFrameRenderer`.
+  - Detachable **Scopes** and **Media Pool** utility windows; graceful fallback on display disconnect.
+- **Gate:** Real S5II `2026-12-19` video + photo sorting pass, compound group undo/redo, live VO recording, Display 2 clean-feed check.
+
+---
+
+## Phase 10 — Lightweight Photo Studio (Field-to-Delivery) & Full Kioo Parity
+
+**Goal:** Deliver the lightest, fastest photographer field-to-delivery workflow inside Nuru by reusing the existing GPU/LUT stack, and close remaining Kioo ↔ Nuru parity gaps.
+
+- **10.1 — Lightweight Photo Studio (Reusing `MetalFrameRenderer`)**:
+  - **Import & Cull:** `LazyVGrid` + `CGImageSourceCreateThumbnailAtIndex` + `core-rs/src/stills.rs` instant `.RW2` preview. Keyboard culling: `P` (Pick/Circle), `K` (Keep), `X` (Reject/Outtake), side-by-side Compare.
+  - **Edit:** Zero new GPU pipeline — drives `MetalFrameRenderer` with `LutLibrary`, `grade.rs` sliders, Crop/Rotate/Straighten, Split L/R Wipe, and **Copy/Paste Batch Grade** across selected photos.
+  - **Delivery Export:** Batch JPEG/HEIF/PNG, Social **Carousels** (`4:5`, `1:1`, `9:16`, `3:2`), **EXIF Border Frames**, and APFS-cloned album folders. Syncs Cull & Look Recipes bidirectionally with Kioo via `kioo_session_v1.json`.
+  - Tested on all `249` S5II JPGs in `/Users/baraka/Pictures/Lumix S5II/2026-12-19/Photos`.
+- **10.2 — Kioo Pro Monitoring & Photo Parity Pack**:
+  - Scopes: Histogram, **EL Zone (`-6..+6`)**, **Dual Zebras**, **Clipping Map**, **Pre/Post-LUT** toggle, Vectorscope **Skin-Tone I-Line**.
+  - Photo/Color tools: **EXIF Health Audit** (stuck WB, slow shutter, high ISO + stopped-down aperture, non-3:2) + **1-tap Gray-World Auto-WB**, `#LUMIXPHOTOSTYLE NAT` `.cube` export, **Linear-Light Double Exposure**, and **S5II Camera/Rig Metadata Card**.
+- **Gate:** End-to-end 249-photo cull → batch grade → carousel export + scope accuracy check on real S5II media.
+
+---
+
+## Phase 11 — Kioo-Matched Living User Manual (`v2.0`), Screenshot Automation & Final Stress Gate
+
+- **11.1 — Living User Manual `v2.0`**:
+  - Restructure `docs/manual/chapters/` to mirror Kioo's 8-chapter format:
+    `01_quickstart.md`, `02_essential.md`, `03_creator.md`, `04_cinema_pro.md`, `05_feature_reference.md`, `06_scenario_recipes.md`, `07_shortcuts_cheat_sheets.md`, `08_troubleshooting_glossary.md`.
+  - Add `docs/manual/scripts/capture_screenshots.py` automating macOS window captures using real S5II media in both `Darkroom Film` and `Warm Paper Light`.
+  - Upgrade `build_manual.py` to embed screenshots as data URIs with matching Contact-Sheet A4 PDF styling and version/commit stamp; sync **Help → Nuru Quick Guide**.
+- **11.2 — Final Mixed Photo+Video Stress & Efficiency Soak**:
+  - 15-minute mixed Photo + 4K Open-Gate Video workflow soak on `/Users/baraka/Pictures/Lumix S5II/2026-12-19`.
+  - Verify gates: **idle CPU `< 2%`**, **playback CPU `< 10%`**, **RAM `< 300 MB`**, **0 dropped frames**, **4K export `> 1.5×` realtime**, clean rebuilt A4 PDF, `cargo test` + `swift test` green.
+- **Gate:** Final Phase 11 Release Sign-Off.

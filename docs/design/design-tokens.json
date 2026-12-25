@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Kioo & Nuru Shared Contact-Sheet Design Tokens",
+  "version": "1.0.0",
+  "license_note": "Clean-room pure data spec authored for both Kioo (clean-room) and Nuru (GPL-3.0-or-later). Zero upstream GPL code.",
+  "themes": {
+    "darkroom_film": {
+      "label": "Darkroom Film",
+      "role": "default",
+      "applies_to": ["kioo", "nuru"],
+      "canvas_bg": "#11100F",
+      "stage_bg": "#080707",
+      "surface_rail": "#171614",
+      "surface_panel": "#1D1B18",
+      "surface_elevated": "#26231F",
+      "border_hairline": "#2F2C27",
+      "border_active": "#E6A740",
+      "text_primary": "#F4F1EA",
+      "text_secondary": "#A8A298",
+      "text_muted": "#736E66",
+      "accent_amber": "#E6A740",
+      "accent_amber_soft": "#FFF3DC",
+      "accent_red": "#FF5A4C",
+      "accent_ok": "#34D399",
+      "accent_cyan": "#42E3FF",
+      "note": "Amber lives on film. Grease-Pencil Red is reserved strictly for actionable fixes, REC, alerts, and the active pointer."
+    },
+    "warm_paper_light": {
+      "label": "Warm Paper Light",
+      "role": "optional_toggle",
+      "applies_to": ["kioo", "nuru"],
+      "canvas_bg": "#F2F2EE",
+      "stage_bg": "#11100F",
+      "surface_rail": "#E8E7E1",
+      "surface_panel": "#ECECE6",
+      "surface_elevated": "#F9F9F6",
+      "border_hairline": "#CFCEC7",
+      "border_active": "#131312",
+      "text_primary": "#131312",
+      "text_secondary": "#54524C",
+      "text_muted": "#827F77",
+      "accent_amber": "#B47B1B",
+      "accent_amber_soft": "#E6A740",
+      "accent_red": "#C4261F",
+      "accent_ok": "#15803D",
+      "accent_cyan": "#0E7490",
+      "note": "Viewer stage stays Film Black so exposure and color judgment are never skewed. Use #E6A740 inside Film-Black stat bands."
+    },
+    "refined_classic": {
+      "label": "Refined Classic",
+      "role": "preserved_fallback",
+      "applies_to": ["kioo"],
+      "canvas_bg": "#050709",
+      "stage_bg": "#050709",
+      "surface_rail": "#0C0F14",
+      "surface_panel": "#F010141A",
+      "surface_elevated": "#151921",
+      "border_hairline": "#1F252E",
+      "border_active": "#FFD84D",
+      "text_primary": "#FFFFFF",
+      "text_secondary": "#B3FFFFFF",
+      "text_muted": "#80FFFFFF",
+      "accent_amber": "#FFD84D",
+      "accent_amber_soft": "#28FFD84D",
+      "accent_red": "#FF3B30",
+      "accent_ok": "#34D399",
+      "accent_cyan": "#42E3FF",
+      "note": "Preserved 1-tap selectable fallback from Kioo Phase 6 (lib/ui/drawers/drawer_widgets.dart). Never delete its tokens or rail chrome."
+    }
+  },
+  "clip_color_tags": {
+    "amber": { "hex": "#E6A740", "label": "Circle / Hero" },
+    "teal": { "hex": "#2DD4BF", "label": "A-Cam" },
+    "violet": { "hex": "#A78BFA", "label": "B-Cam" },
+    "rose": { "hex": "#FB7185", "label": "Interview / Portrait" },
+    "emerald": { "hex": "#34D399", "label": "B-Roll / Scene" },
+    "sky": { "hex": "#38BDF8", "label": "Audio / Voiceover" },
+    "orange": { "hex": "#FB923C", "label": "Title / Graphic" },
+    "slate": { "hex": "#94A3B8", "label": "Outtake / NG" }
+  },
+  "typography": {
+    "display_ui": {
+      "family": "Archivo",
+      "fallback": ["SF Pro Text", "SF Pro Display", "Roboto", "sans-serif"],
+      "variable_widths": {
+        "condensed_rail_pill": 62,
+        "ui_default": 100,
+        "display_heading": 125
+      },
+      "numeric_features": ["tnum"]
+    },
+    "callout_pencil": {
+      "family": "Permanent Marker",
+      "fallback": ["Marker Felt", "cursive"],
+      "usage": "Optional print/callout voice strictly under The Pencil Points Rule."
+    },
+    "mono": {
+      "family": "JetBrains Mono",
+      "fallback": ["SF Mono", "Menlo", "monospace"],
+      "numeric_features": ["tnum"]
+    }
+  },
+  "layout": {
+    "spacing_unit_px": 4,
+    "spacing_scale_px": [4, 8, 12, 16, 24, 32],
+    "radii_px": {
+      "xs": 4,
+      "sm": 6,
+      "md": 8,
+      "lg": 12
+    },
+    "border_hairline_px": 1,
+    "backdrop_blur_over_video": false
+  }
+}
