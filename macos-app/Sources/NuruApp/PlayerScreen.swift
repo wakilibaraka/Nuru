@@ -88,6 +88,27 @@ struct PlayerScreen: View {
     @State private var rangeAnchor: Double?
     @State private var thumbnails: [UInt64: CGImage] = [:]
     @State private var thumbnailOrder: [UInt64] = []
+    @State private var timelineZoom: Double = 1.0
+    @State private var showScopes = false
+    @State private var scopeMode: ScopeMode = .waveform
+    @State private var scopeData: ScopeData?
+    @State private var showWipe = false
+    @State private var wipeFraction: Double = 0.5
+    @State private var wipeImage: CGImage?
+    @State private var showDiagnostics = false
+    @State private var diagnosticsText = ""
+    @State private var showSnapshots = false
+    @State private var showRelink = false
+    @State private var missingMedia: [String] = []
+    @State private var mutedClipIDs: Set<UInt64> = []
+    @State private var soloClipID: UInt64?
+    @State private var waveforms: [String: [Float]] = [:]
+    @State private var appliedLookClipID: UInt64?
+    @State private var lastSnapshotAt: Date = .distantPast
+    @State private var exportPresetName = "Master — HEVC 10-bit"
+    @State private var exportRangeOnly = false
+    @State private var exportNotice: String?
+    @State private var hasUnsavedChanges = false
 
     private static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
 
@@ -112,12 +133,25 @@ struct PlayerScreen: View {
                 if engine.hasMedia, engine.renderer != nil {
                     ZStack {
                         PlayerSurface(engine: engine)
-                        if guideMode != .off {
+                        if showWipe {
+                            WipeOverlay(rawImage: wipeImage, fraction: $wipeFraction)
+                        }
+                        if guideMode != .off && !showWipe {
                             GuideOverlay(aspect: pictureAspect, mode: guideMode)
                         }
                     }
                 } else {
                     emptyState
+                }
+                if showScopes, engine.hasMedia, engine.renderer != nil {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Spacer()
+                            ScopesPanel(data: scopeData, mode: $scopeMode) { showScopes = false }
+                        }
+                    }
+                    .padding(12)
                 }
                 if dropTargeted {
                     RoundedRectangle(cornerRadius: 10)
@@ -144,6 +178,7 @@ struct PlayerScreen: View {
         .task {
             engine.rewindsAtEnd = true
             lutEntries = LutLibrary.scan()
+            DiagnosticsLog.log("Nuru started")
             restoreSession()
             if let argument = CommandLine.arguments.dropFirst().first {
                 let url = URL(fileURLWithPath: argument)
@@ -158,6 +193,13 @@ struct PlayerScreen: View {
                 try? await Task.sleep(nanoseconds: playing ? 100_000_000 : 250_000_000)
                 engine.syncClock()
                 if engine.isPlaying { engine.refreshDroppedFrames() }
+                applyScheduledClipLookIfNeeded()
+                if showScopes || showWipe {
+                    if let buffer = engine.copyCurrentPixelBuffer() {
+                        if showScopes { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) }
+                        if showWipe { wipeImage = FrameAnalysis.image(from: buffer) }
+                    }
+                }
             }
         }
         .onChange(of: engine.isPlaying) { _, playing in
@@ -181,6 +223,26 @@ struct PlayerScreen: View {
         .sheet(isPresented: $showRenameSheet) { renameSheet }
         .sheet(isPresented: $showTitleSheet) { titleSheet }
         .sheet(isPresented: $showExportSheet) { exportSheet }
+        .sheet(isPresented: $showDiagnostics) {
+            DiagnosticsSheet(text: diagnosticsText, onCopy: copyDiagnostics, onClose: { showDiagnostics = false })
+        }
+        .sheet(isPresented: $showSnapshots) {
+            SnapshotsSheet(
+                snapshots: SessionStore.snapshotFiles(),
+                onSave: { saveRecoveryNow(); lastSnapshotAt = Date(); statusMessage = "Snapshot saved" },
+                onRestore: { restoreSnapshot($0) },
+                onClose: { showSnapshots = false }
+            )
+        }
+        .sheet(isPresented: $showRelink) {
+            RelinkSheet(
+                missing: missingMedia,
+                projectAvailable: project != nil,
+                onRelink: relinkFromFolder,
+                onCollect: collectProjectWithMedia,
+                onClose: { showRelink = false }
+            )
+        }
     }
 
     // MARK: - Viewer
@@ -718,7 +780,8 @@ struct PlayerScreen: View {
                 .padding(.horizontal, 16)
             }
             GeometryReader { geometry in
-                let width = max(geometry.size.width - 32, 1)
+                ScrollView(.horizontal, showsIndicators: true) {
+                let width = max(geometry.size.width * CGFloat(timelineZoom) - 32, 1)
                 let total = max(timeline?.duration ?? 0, 0.01)
                 let playhead = min(max(engine.currentTime / total, 0), 1)
                 ZStack(alignment: .topLeading) {
@@ -757,8 +820,8 @@ struct PlayerScreen: View {
                         let x = CGFloat(entry.clip.start / total) * width
                         let w = max(CGFloat(entry.clip.duration / total) * width, 2)
                         audioLaneBar(clip: entry.clip, width: width, total: total)
-                            .frame(width: max(w - 1, 1), height: 6)
-                            .offset(x: 16 + x, y: 49 + CGFloat(entry.lane) * 7)
+                            .frame(width: max(w - 1, 1), height: 7)
+                            .offset(x: 16 + x, y: 49 + CGFloat(entry.lane) * 8)
                             .zIndex(1)
                     }
                     ForEach(overlayTrackClips, id: \.clip.id) { entry in
@@ -795,9 +858,11 @@ struct PlayerScreen: View {
                         .zIndex(3)
                         .allowsHitTesting(false)
                 }
+                .frame(width: width + 32, height: 100)
+                }
+                .frame(height: 100)
             }
-            .frame(height: 100)
-            .padding(.horizontal, 16)
+            .frame(height: 112)
         }
         .padding(.vertical, 6)
         .background(Color(white: 0.05))
@@ -1002,9 +1067,59 @@ struct PlayerScreen: View {
                     showTitleSheet = true
                 }
                 .controlSize(.small)
-                Menu("Add PiP Image") {
-                    Button("on Overlay 1 (bottom-right)") { choosePiPImage(overlayIndex: 0) }
-                    Button("on Overlay 2 (top-right)") { choosePiPImage(overlayIndex: 1) }
+                .fixedSize()
+                Divider().frame(height: 14)
+                if let clip = selectedAudioClip {
+                    Menu("Vol \(Int(clip.volume * 100))%") {
+                        ForEach([0.0, 0.5, 1.0, 1.5, 2.0], id: \.self) { value in
+                            Button("\(Int(value * 100))%") { setClipVolume(clip.id, volume: value) }
+                        }
+                    }
+                    .fixedSize()
+                    Toggle("M", isOn: Binding(
+                        get: { mutedClipIDs.contains(clip.id) },
+                        set: { on in if on { mutedClipIDs.insert(clip.id) } else { mutedClipIDs.remove(clip.id) }; reloadTimeline(seekTo: engine.currentTime) }
+                    ))
+                    .toggleStyle(.button).controlSize(.mini)
+                    .help("Mute selected clip")
+                    Toggle("S", isOn: Binding(
+                        get: { soloClipID == clip.id },
+                        set: { on in soloClipID = on ? clip.id : nil; reloadTimeline(seekTo: engine.currentTime) }
+                    ))
+                    .toggleStyle(.button).controlSize(.mini)
+                    .help("Solo selected clip")
+                }
+                Menu("Tools") {
+                    Toggle("Before/After Wipe", isOn: Binding(
+                        get: { showWipe },
+                        set: { on in showWipe = on; if on, let buffer = engine.copyCurrentPixelBuffer() { wipeImage = FrameAnalysis.image(from: buffer) } }
+                    ))
+                    Toggle("Scopes", isOn: Binding(
+                        get: { showScopes },
+                        set: { on in showScopes = on; if on, let buffer = engine.copyCurrentPixelBuffer() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }
+                    ))
+                    Divider()
+                    Button("Auto-Reframe Subject (crop)") { autoReframe() }
+                        .disabled(!engine.hasMedia)
+                    Button("Save Current Look to Selected Clip") { saveLookToSelected() }
+                        .disabled(selectedVideoClip == nil)
+                    Button("Restore Selected Clip Look") { restoreLookForSelected() }
+                        .disabled(selectedVideoClip == nil)
+                    Menu("Project Canvas") {
+                        Button("Auto (follow first clip)") { setProjectCanvas(nil, nil) }
+                        Button("1920 × 1080") { setProjectCanvas(1920, 1080) }
+                        Button("1080 × 1920") { setProjectCanvas(1080, 1920) }
+                        Button("1080 × 1080") { setProjectCanvas(1080, 1080) }
+                    }
+                    Divider()
+                    Button("Zoom Timeline In") { timelineZoom = min(12, timelineZoom * 1.5) }
+                    Button("Zoom Timeline Out") { timelineZoom = max(1, timelineZoom / 1.5) }
+                    Button("Zoom Timeline 100%") { timelineZoom = 1 }
+                    Divider()
+                    Button("Recovery Snapshots…") { showSnapshots = true }
+                    Button("Relink Missing Media…") { refreshMissingMedia(); showRelink = true }
+                    Button("Save Copy with Media…") { collectProjectWithMedia() }
+                    Button("Diagnostics…") { openDiagnostics() }
                 }
                 .fixedSize()
                 .controlSize(.small)
@@ -1161,19 +1276,49 @@ struct PlayerScreen: View {
 
     private func audioLaneBar(clip: ClipInfo, width: CGFloat, total: Double) -> some View {
         let narration = clip.track == .narration
+        let audible = isClipAudible(clip)
+        let selected = clip.id == selectedClipID
+        let peaks = clip.path.flatMap { waveforms[$0] } ?? []
         return RoundedRectangle(cornerRadius: 2)
-            .fill((narration ? Color.purple : Color.blue).opacity(clip.volume <= 0.001 ? 0.3 : 0.8))
+            .fill((narration ? Color.purple : Color.blue).opacity(audible ? 0.8 : 0.25))
+            .overlay {
+                if !peaks.isEmpty {
+                    Canvas { context, size in
+                        let count = peaks.count
+                        guard count > 0, size.width > 2 else { return }
+                        let barW = max(size.width / CGFloat(count), 1)
+                        var path = Path()
+                        for (index, peak) in peaks.enumerated() {
+                            let h = max(CGFloat(peak) * size.height, 0.6)
+                            let x = CGFloat(index) * barW
+                            path.addRect(CGRect(x: x, y: (size.height - h) / 2, width: max(barW * 0.7, 0.7), height: h))
+                        }
+                        context.fill(path, with: .color(.white.opacity(audible ? 0.55 : 0.22)))
+                    }
+                }
+            }
             .overlay(alignment: .leading) {
-                Text(clip.name)
-                    .font(.system(size: 6))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .padding(.horizontal, 2)
+                if peaks.isEmpty {
+                    Text(clip.name)
+                        .font(.system(size: 6))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .padding(.horizontal, 2)
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.white, lineWidth: selected ? 1.5 : 0))
+            .onTapGesture {
+                selectedClipID = clip.id
             }
             .contextMenu {
+                Button(mutedClipIDs.contains(clip.id) ? "Unmute Clip" : "Mute Clip") { toggleMute(clip.id) }
+                Button(soloClipID == clip.id ? "Clear Solo" : "Solo Clip") { toggleSolo(clip.id) }
+                Divider()
+                Button("Volume 0%") { setClipVolume(clip.id, volume: 0.0) }
                 Button("Volume 50%") { setClipVolume(clip.id, volume: 0.5) }
                 Button("Volume 100%") { setClipVolume(clip.id, volume: 1.0) }
                 Button("Volume 150%") { setClipVolume(clip.id, volume: 1.5) }
+                Button("Volume 200%") { setClipVolume(clip.id, volume: 2.0) }
                 Menu("Speed") {
                     Button("50%") { setClipSpeed(clip.id, speed: 0.5) }
                     Button("100%") { setClipSpeed(clip.id, speed: 1.0) }
@@ -1182,7 +1327,7 @@ struct PlayerScreen: View {
                 Divider()
                 Button("Remove Audio Clip") { removeClipOnly(clip.id) }
             }
-            .help("\(clip.name) — volume \(Int(clip.volume * 100))%")
+            .help("\(clip.name) — volume \(Int(clip.volume * 100))%\(audible ? "" : " (muted)")")
     }
 
     private func chooseAudio(trackIndex: Int, narration: Bool) {
@@ -1238,6 +1383,283 @@ struct PlayerScreen: View {
             scheduleAutosave()
         } catch {
             engine.setError(error.localizedDescription)
+        }
+    }
+
+    // MARK: - Workspace: waveforms, mute/solo, looks, reframe, tools
+
+    private func isClipAudible(_ clip: ClipInfo) -> Bool {
+        if mutedClipIDs.contains(clip.id) { return false }
+        if let solo = soloClipID, solo != clip.id { return false }
+        return true
+    }
+
+    private func effectiveVolume(for clip: ClipInfo) -> Double {
+        isClipAudible(clip) ? clip.volume : 0
+    }
+
+    private func toggleMute(_ id: UInt64) {
+        if mutedClipIDs.contains(id) { mutedClipIDs.remove(id) } else { mutedClipIDs.insert(id) }
+        reloadTimeline(seekTo: engine.currentTime)
+        statusMessage = mutedClipIDs.contains(id) ? "Clip muted" : "Clip unmuted"
+    }
+
+    private func toggleSolo(_ id: UInt64) {
+        soloClipID = soloClipID == id ? nil : id
+        reloadTimeline(seekTo: engine.currentTime)
+        statusMessage = soloClipID == id ? "Solo clip" : "Solo cleared"
+    }
+
+    private func requestWaveforms(for clips: [ClipInfo]) {
+        for clip in clips where clip.kind == "media" && clip.hasAudio {
+            guard let path = clip.path, waveforms[path] == nil else { continue }
+            if let cached = WaveformCache.shared.cachedPeaks(for: path) {
+                waveforms[path] = cached
+                continue
+            }
+            let url = URL(fileURLWithPath: path)
+            WaveformCache.shared.peaks(for: url) { peaks in
+                guard !peaks.isEmpty else { return }
+                waveforms[path] = peaks
+            }
+        }
+    }
+
+    private func currentLook() -> ClipLook {
+        ClipLook(
+            grade: engine.renderParameters.grade,
+            lutPath: loadedLutPath?.path,
+            desqueezeFactor: desqueezeFactor,
+            cropAspect: cropAspect,
+            cropCenterX: engine.renderParameters.crop.centerX,
+            cropCenterY: engine.renderParameters.crop.centerY
+        )
+    }
+
+    private func saveLookToSelected() {
+        guard let project, let clip = selectedVideoClip else { return }
+        do {
+            _ = try project.setClipLook(id: clip.id, json: currentLook().encoded())
+            appliedLookClipID = clip.id
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Saved look to \(clip.name)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func restoreLookForSelected() {
+        guard let clip = selectedVideoClip, let look = ClipLook.decode(clip.lookJson) else {
+            statusMessage = "No saved look on this clip"
+            return
+        }
+        applyLook(look, clipID: clip.id)
+        statusMessage = "Restored look on \(clip.name)"
+    }
+
+    private func applyLook(_ look: ClipLook, clipID: UInt64? = nil, autosave: Bool = true) {
+        engine.renderParameters.grade = look.grade
+        desqueezeFactor = look.desqueezeFactor
+        applyDesqueeze(factor: look.desqueezeFactor)
+        cropAspect = look.cropAspect
+        engine.renderParameters.crop = CropParameters(
+            aspect: look.cropAspect, centerX: look.cropCenterX, centerY: look.cropCenterY
+        )
+        if let path = look.lutPath, FileManager.default.fileExists(atPath: path) {
+            loadLUTFile(URL(fileURLWithPath: path), schedule: false)
+        } else if look.lutPath == nil {
+            loadedLutPath = nil
+            engine.renderParameters.lut = nil
+        }
+        engine.refreshOverlays()
+        if let clipID { appliedLookClipID = clipID }
+        if autosave { scheduleAutosave() }
+    }
+
+    /// When playback enters a clip with a saved look, apply that look once.
+    private func applyScheduledClipLookIfNeeded() {
+        guard let info = timeline else { return }
+        let t = engine.currentTime
+        guard let clip = info.clips.first(where: {
+            $0.track == .video && $0.kind == "media" && t >= $0.start && t < $0.start + $0.duration
+        }) else { return }
+        guard clip.id != appliedLookClipID else { return }
+        appliedLookClipID = clip.id
+        if let look = ClipLook.decode(clip.lookJson) {
+            applyLook(look, clipID: clip.id, autosave: false)
+        }
+    }
+
+    private func autoReframe() {
+        guard let buffer = engine.copyCurrentPixelBuffer() else {
+            engine.setError("No frame at the playhead to analyze")
+            return
+        }
+        guard let subject = VisionReframer.subjectCenter(in: buffer) else {
+            statusMessage = "No face or subject found in this frame"
+            return
+        }
+        let target = cropAspect ?? pictureAspect
+        let center = VisionReframer.cropCenter(
+            subjectX: subject.x, subjectY: subject.y,
+            targetAspect: target, currentAspect: pictureAspect
+        )
+        engine.renderParameters.crop = CropParameters(
+            aspect: cropAspect, centerX: center.x, centerY: center.y
+        )
+        engine.refreshOverlays()
+        statusMessage = String(format: "Auto-reframed subject (%.0f%%, %.0f%%)", center.x * 100, center.y * 100)
+        scheduleAutosave()
+    }
+
+    private func setProjectCanvas(_ width: UInt32?, _ height: UInt32?) {
+        guard let project else { return }
+        do {
+            try project.setCanvas(width: width, height: height)
+            reloadTimeline(seekTo: engine.currentTime)
+            applyDesqueeze(factor: desqueezeFactor)
+            statusMessage = width == nil ? "Canvas follows first clip" : "Canvas \(width ?? 0) × \(height ?? 0)"
+            scheduleAutosave()
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func refreshMissingMedia() {
+        let url: URL? = projectURL ?? (FileManager.default.fileExists(atPath: SessionStore.recoveryProjectURL.path) ? SessionStore.recoveryProjectURL : nil)
+        if let url {
+            missingMedia = MediaRelink.missingPaths(pfilmAt: url)
+        } else {
+            missingMedia = []
+        }
+    }
+
+    private func openDiagnostics() {
+        diagnosticsText = DiagnosticsLog.exportText()
+        showDiagnostics = true
+    }
+
+    private func copyDiagnostics() {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(DiagnosticsLog.exportText(), forType: .string)
+        statusMessage = "Diagnostics copied"
+        showDiagnostics = false
+    }
+
+    private func relinkFromFolder() {
+        guard project != nil else { return }
+        saveRecoveryNow()
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Relink"
+        panel.message = "Choose the folder that contains the missing media"
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        let source = SessionStore.recoveryProjectURL
+        let temp = SessionStore.supportDirectory.appendingPathComponent("relinked-\(UUID().uuidString).pfilm")
+        do {
+            let fixed = try MediaRelink.relink(pfilmAt: source, folder: folder, outputAt: temp)
+            let remaining = MediaRelink.missingPaths(pfilmAt: temp)
+            let loaded = try NuruCore.loadPfilm(path: temp.path)
+            project?.autosaveEnd()
+            project = loaded
+            do { try loaded.savePfilm(path: source.path) } catch { DiagnosticsLog.log("Relink save failed: \(error.localizedDescription)") }
+            startCoreAutosave(loaded)
+            if let url = projectURL { try? loaded.savePfilm(path: url.path) }
+            missingMedia = remaining
+            showRelink = !remaining.isEmpty
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = fixed > 0 ? "Relinked \(fixed) media file\(fixed == 1 ? "" : "s")" : "No matching media found in that folder"
+            DiagnosticsLog.log("Relink: fixed=\(fixed) remaining=\(remaining.count)")
+            scheduleAutosave()
+            try? FileManager.default.removeItem(at: temp)
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            engine.setError(error.localizedDescription)
+            DiagnosticsLog.log("Relink failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func collectProjectWithMedia() {
+        guard project != nil else { return }
+        saveRecoveryNow()
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Save Copy"
+        panel.message = "Choose a folder for the portable project and its Media folder"
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do {
+            let target = try MediaRelink.collect(pfilmAt: SessionStore.recoveryProjectURL, to: folder)
+            statusMessage = "Portable project saved: \(target.lastPathComponent) with Media folder"
+            DiagnosticsLog.log("Collected project to \(folder.path)")
+        } catch {
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    private func restoreSnapshot(_ url: URL) {
+        engine.pause()
+        guard let loaded = try? NuruCore.loadPfilm(path: url.path) else {
+            engine.setError("Could not load that snapshot")
+            return
+        }
+        project?.autosaveEnd()
+        project = loaded
+        try? loaded.savePfilm(path: SessionStore.recoveryProjectURL.path)
+        startCoreAutosave(loaded)
+        let viewerURL = url.deletingLastPathComponent()
+            .appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".json")
+        var playhead = engine.currentTime
+        if let snapshot = SessionStore.loadViewer(from: viewerURL) {
+            engine.renderParameters.grade = snapshot.gradeSettings()
+            desqueezeFactor = snapshot.desqueezeFactor
+            cropAspect = snapshot.cropAspect
+            engine.renderParameters.crop = CropParameters(aspect: snapshot.cropAspect)
+            if let lutPath = snapshot.lutPath, FileManager.default.fileExists(atPath: lutPath) {
+                loadLUTFile(URL(fileURLWithPath: lutPath), schedule: false)
+            } else {
+                loadedLutPath = nil
+                engine.renderParameters.lut = nil
+            }
+            playhead = snapshot.playhead
+        }
+        appliedLookClipID = nil
+        showSnapshots = false
+        reloadTimeline(seekTo: playhead)
+        applyDesqueeze(factor: desqueezeFactor)
+        statusMessage = "Restored snapshot"
+        DiagnosticsLog.log("Restored snapshot \(url.lastPathComponent)")
+        scheduleAutosave()
+    }
+
+    private func applyExportPreset(_ name: String) {
+        exportPresetName = name
+        switch name {
+        case "Web — H.264 MP4":
+            exportCodec = .h264MP4
+            exportBatchSizes = []
+        case "Editing — ProRes 422":
+            exportCodec = .proRes422MOV
+            exportBatchSizes = []
+        case "Animation — GIF":
+            exportCodec = .gif
+            exportBatchSizes = []
+        default:
+            exportCodec = .hevc10MOV
+        }
+    }
+
+    private func restoreMainWindowFocus() {
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            let main = NSApp.windows.first { $0.isVisible && $0.canBecomeKey && !($0 is NSPanel) }
+            (main ?? NSApp.mainWindow)?.makeKeyAndOrderFront(nil)
         }
     }
 
@@ -1419,6 +1841,11 @@ struct PlayerScreen: View {
         return videoClips.first { $0.id == id }
     }
 
+    private var selectedAudioClip: ClipInfo? {
+        guard let id = selectedClipID else { return nil }
+        return timeline?.clips.first { $0.id == id && $0.kind == "media" && $0.hasAudio }
+    }
+
     private var clipAtPlayhead: ClipInfo? {
         let t = engine.currentTime
         return videoClips.first { t > $0.start + 0.02 && t < $0.start + $0.duration - 0.02 }
@@ -1469,7 +1896,10 @@ struct PlayerScreen: View {
 
     private var exportPlan: ExportPlanInfo? {
         guard let size = exportOutputSize else { return nil }
-        let duration = videoClips.map { $0.start + $0.duration }.max() ?? 0
+        var duration = videoClips.map { $0.start + $0.duration }.max() ?? 0
+        if exportRangeOnly, let range = rangeSelection {
+            duration = min(duration, range.upperBound) - max(0, range.lowerBound)
+        }
         return try? ExportPlanner.plan(
             codec: exportCodec, duration: duration,
             canvasWidth: size.width, canvasHeight: size.height, sizeId: nil
@@ -1483,6 +1913,16 @@ struct PlayerScreen: View {
             Text("Bakes grade, LUT, desqueeze, crop, GPU effects, titles and PiP into the file.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Picker("Preset", selection: Binding(
+                get: { exportPresetName },
+                set: { applyExportPreset($0) }
+            )) {
+                ForEach(["Master — HEVC 10-bit", "Web — H.264 MP4", "Editing — ProRes 422", "Animation — GIF"], id: \.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(exporter.isExporting)
             Picker("Format", selection: $exportCodec) {
                 ForEach(ExportCodec.allCases) { codec in
                     Text(codec.displayName).tag(codec)
@@ -1490,6 +1930,16 @@ struct PlayerScreen: View {
             }
             .pickerStyle(.radioGroup)
             .disabled(exporter.isExporting)
+            if let range = rangeSelection {
+                Toggle("Export selected range only (\(String(format: "%.2f", range.lowerBound))s – \(String(format: "%.2f", range.upperBound))s)", isOn: $exportRangeOnly)
+                    .font(.caption)
+                    .disabled(exporter.isExporting)
+            }
+            if let notice = exportNotice {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
             if let plan = exportPlan {
                 Text("Planned by nuru-core export.rs: \(plan.width) × \(plan.height) · \(exportCodec.shortName)")
                     .font(.system(.caption, design: .monospaced))
@@ -1555,12 +2005,17 @@ struct PlayerScreen: View {
                     .textSelection(.enabled)
             }
             HStack {
-                Spacer()
-                Button(exporter.isExporting ? "Close" : "Cancel") {
-                    showExportSheet = false
+                if !exporter.isExporting, exporter.lastOutputURL != nil {
+                    Button("Reveal in Finder") { exporter.revealInFinder() }
                 }
-                .keyboardShortcut(.cancelAction)
-                .disabled(exporter.isExporting)
+                Spacer()
+                if exporter.isExporting {
+                    Button("Cancel Export") { exporter.cancel() }
+                        .keyboardShortcut(.cancelAction)
+                } else {
+                    Button("Close") { showExportSheet = false }
+                        .keyboardShortcut(.cancelAction)
+                }
                 Button("Export…") { beginExport() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(exporter.isExporting || videoClips.isEmpty)
@@ -1577,7 +2032,7 @@ struct PlayerScreen: View {
     }
 
     private var windowTitle: String {
-        "\(projectTitle) — Nuru"
+        "\(projectTitle)\(hasUnsavedChanges ? " • Edited" : "") — Nuru"
     }
 
     private func recoverySnapshot() -> ViewerSnapshot {
@@ -1617,9 +2072,13 @@ struct PlayerScreen: View {
             return
         }
         SessionStore.saveViewer(recoverySnapshot())
+        if Date().timeIntervalSince(lastSnapshotAt) >= 60, SessionStore.saveSnapshot() != nil {
+            lastSnapshotAt = Date()
+        }
     }
 
     private func scheduleAutosave() {
+        hasUnsavedChanges = true
         autosaveTask?.cancel()
         autosaveTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 700_000_000)
@@ -1666,6 +2125,13 @@ struct PlayerScreen: View {
                 reloadTimeline()
                 statusMessage = "Restored last session"
             }
+            refreshMissingMedia()
+            if !missingMedia.isEmpty {
+                showRelink = true
+                DiagnosticsLog.log("Recovery restored with \(missingMedia.count) missing media file(s)")
+            } else {
+                DiagnosticsLog.log("Recovery restored")
+            }
             return
         }
         if project == nil {
@@ -1698,6 +2164,8 @@ struct PlayerScreen: View {
         engine.unload()
         SessionStore.clearRecovery()
         UserDefaults.standard.removeObject(forKey: "nuru.lastProjectPath")
+        appliedLookClipID = nil
+        hasUnsavedChanges = false
         statusMessage = "New project"
     }
 
@@ -1735,9 +2203,19 @@ struct PlayerScreen: View {
             reloadTimeline(seekTo: 0)
             applyDesqueeze(factor: desqueezeFactor)
             statusMessage = "Opened \(url.lastPathComponent)"
+            hasUnsavedChanges = false
+            appliedLookClipID = nil
+            DiagnosticsLog.log("Opened project \(url.lastPathComponent)")
+            refreshMissingMedia()
+            if !missingMedia.isEmpty {
+                showRelink = true
+                DiagnosticsLog.log("Opened project has \(missingMedia.count) missing media file(s)")
+            }
             scheduleAutosave()
+            hasUnsavedChanges = false
         } catch {
             engine.setError(error.localizedDescription)
+            DiagnosticsLog.log("Open failed for \(url.lastPathComponent): \(error.localizedDescription)")
         }
     }
 
@@ -1755,7 +2233,8 @@ struct PlayerScreen: View {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "pfilm") ?? .json]
         panel.nameFieldStringValue = "\(project.name()).pfilm"
-        guard panel.runModal() == .OK, var url = panel.url else { return }
+        guard panel.runModal() == .OK, var url = panel.url else { restoreMainWindowFocus(); return }
+        restoreMainWindowFocus()
         if url.pathExtension.lowercased() != "pfilm" {
             url = url.appendingPathExtension("pfilm")
         }
@@ -1767,8 +2246,11 @@ struct PlayerScreen: View {
             try project.savePfilm(path: url.path)
             projectURL = url
             UserDefaults.standard.set(url.path, forKey: "nuru.lastProjectPath")
+            hasUnsavedChanges = false
             statusMessage = "Saved \(url.lastPathComponent)"
+            DiagnosticsLog.log("Saved project \(url.lastPathComponent)")
             scheduleAutosave()
+            hasUnsavedChanges = false
         } catch {
             engine.setError(error.localizedDescription)
         }
@@ -1781,6 +2263,7 @@ struct PlayerScreen: View {
         let info = project.timeline()
         timeline = info
         requestThumbnails(for: info.clips)
+        requestWaveforms(for: info.clips)
         let clips: [TimelineClip] = info.clips.compactMap { clip in
             guard clip.track == .video, clip.kind == "media", let path = clip.path else { return nil }
             return TimelineClip(
@@ -1803,7 +2286,7 @@ struct PlayerScreen: View {
                 id: clip.id, role: role, trackIndex: index,
                 url: URL(fileURLWithPath: path), start: clip.start,
                 inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed, volume: clip.volume
+                speed: clip.speed, volume: effectiveVolume(for: clip)
             )
         }
         let loadedOverlays: [OverlayItem] = info.clips.compactMap { clip in
@@ -2049,6 +2532,7 @@ struct PlayerScreen: View {
 
     private func beginExport() {
         guard let first = videoClips.first, !exporter.isExporting else { return }
+        exportNotice = nil
         let clips = videoClips.compactMap { clip -> TimelineClip? in
             guard let path = clip.path else { return nil }
             return TimelineClip(
@@ -2070,7 +2554,39 @@ struct PlayerScreen: View {
         }
         let suffix = exportCodec.plannerId
         panel.nameFieldStringValue = "\(base.isEmpty ? "Nuru" : base)-\(suffix).\(exportCodec.fileExtension)"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        let preflight = ExportPreflight.check(outputURL: url, estimatedBytes: exportPlan?.estimatedBytes.map { Int64($0) })
+        guard preflight.ok else {
+            exportNotice = preflight.message
+            engine.setError(preflight.message)
+            DiagnosticsLog.log("Export preflight failed: \(preflight.message)")
+            return
+        }
+
+        // Optional range export: clamp video and audio clips to the selection.
+        let range: ClosedRange<Double>? = exportRangeOnly ? rangeSelection : nil
+        var exportClips = clips
+        if let range {
+            let lower = max(0, range.lowerBound)
+            exportClips = clips.compactMap { clip in
+                let s = max(clip.start, lower)
+                let e = min(clip.start + clip.duration, range.upperBound)
+                guard e - s > 0.02 else { return nil }
+                return TimelineClip(
+                    id: clip.id, url: clip.url, start: s - lower,
+                    inpoint: clip.inpoint + (s - clip.start) * clip.speed,
+                    duration: e - s, speed: clip.speed
+                )
+            }
+        }
+        guard !exportClips.isEmpty else {
+            exportNotice = "The selected export range does not contain any video."
+            return
+        }
 
         var settings = ExportRenderSettings()
         settings.grade = engine.renderParameters.grade
@@ -2092,8 +2608,12 @@ struct PlayerScreen: View {
         settings.fx = engine.renderParameters.fx
         settings.overlays = overlayItems
         // Export the same multi-track audio the live mixer plays: camera,
-        // Audio 1–4 and narration, with clip volume and pitch-preserved speed.
+        // Audio 1–4 and narration, with clip volume, mute/solo and speed.
         if let info = project?.timeline() {
+            settings.clipLooks = Dictionary(uniqueKeysWithValues: info.clips.compactMap { clip in
+                guard let look = ClipLook.decode(clip.lookJson) else { return nil }
+                return (clip.id, look)
+            })
             settings.audioMix = info.clips.compactMap { clip in
                 guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
                 let role: AudioMixClip.Role
@@ -2104,17 +2624,31 @@ struct PlayerScreen: View {
                 case .narration: role = .narration; index = 0
                 default: return nil
                 }
+                var start = clip.start
+                var duration = clip.duration
+                var inpoint = clip.inpoint
+                if let range {
+                    let lower = max(0, range.lowerBound)
+                    let s = max(start, lower)
+                    let e = min(start + duration, range.upperBound)
+                    guard e - s > 0.02 else { return nil }
+                    inpoint += (s - start) * clip.speed
+                    start = s - lower
+                    duration = e - s
+                }
                 return AudioMixClip(
                     id: clip.id, role: role, trackIndex: index,
-                    url: URL(fileURLWithPath: path), start: clip.start,
-                    inpoint: clip.inpoint, duration: clip.duration,
-                    speed: clip.speed, volume: clip.volume
+                    url: URL(fileURLWithPath: path), start: start,
+                    inpoint: inpoint, duration: duration,
+                    speed: clip.speed, volume: effectiveVolume(for: clip)
                 )
             }
         }
         let batch = exportCodec.isFFmpeg ? [] : Array(exportBatchSizes).sorted()
+        DiagnosticsLog.log("Export started: \(exportCodec.displayName) -> \(url.lastPathComponent) clips=\(exportClips.count) range=\(range.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "all")")
+        statusMessage = "Exporting \(url.lastPathComponent)…"
         exporter.export(
-            ExportRequest(clips: clips, codec: exportCodec, settings: settings, outputURL: url),
+            ExportRequest(clips: exportClips, codec: exportCodec, settings: settings, outputURL: url),
             batchSizeIds: batch
         )
     }
@@ -2127,6 +2661,7 @@ struct PlayerScreen: View {
         if panel.runModal() == .OK {
             addClips(panel.urls)
         }
+        restoreMainWindowFocus()
     }
 }
 

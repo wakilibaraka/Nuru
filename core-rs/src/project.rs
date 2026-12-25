@@ -73,6 +73,9 @@ pub struct Clip {
     pub grade: GradeParams,
     #[serde(default)]
     pub desqueeze: Desqueeze,
+    /// Per-clip look (grade, LUT path, desqueeze, crop) as JSON set by the app.
+    #[serde(default)]
+    pub look_json: String,
     /// Linear gain for this clip's sound, 0..=2.
     #[serde(default = "one")]
     pub volume: f64,
@@ -126,6 +129,7 @@ impl Clip {
             duration,
             grade: Default::default(),
             desqueeze: Default::default(),
+            look_json: String::new(),
             volume: 1.0,
             muted: false,
             fx: Default::default(),

@@ -930,6 +930,7 @@ mod tests {
             duration: dur,
             grade: Default::default(),
             desqueeze: Default::default(),
+            look_json: String::new(),
             volume: 1.0,
             muted: false,
             fx: Default::default(),

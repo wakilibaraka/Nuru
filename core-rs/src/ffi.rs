@@ -131,6 +131,8 @@ pub struct ClipInfo {
     pub speed: f64,
     pub volume: f64,
     pub has_audio: bool,
+    /// Per-clip look JSON saved in the .pfilm (empty = none).
+    pub look_json: String,
     /// Present for Title clips; nil for media/images.
     pub title: Option<TitleInfo>,
 }
@@ -215,6 +217,7 @@ fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         speed: c.speed(),
         volume: c.volume,
         has_audio,
+        look_json: c.look_json.clone(),
         title,
     }
 }
@@ -782,6 +785,28 @@ impl ProjectHandle {
                 .ok_or_else(|| err(format!("no clip with id {id}")))?;
             c.volume = volume.clamp(0.0, 2.0);
             Ok(clip_info(track, c))
+        })
+    }
+
+    /// Save a per-clip look JSON (grade, LUT path, desqueeze, crop).
+    pub fn set_clip_look(&self, id: u64, json: String) -> Result<ClipInfo, NuruError> {
+        self.mutate(|p| {
+            let (track, c) = p
+                .find_mut(id)
+                .ok_or_else(|| err(format!("no clip with id {id}")))?;
+            c.look_json = json;
+            Ok(clip_info(track, c))
+        })
+    }
+
+    /// Set the project canvas (None, None = follow the first clip again).
+    pub fn set_canvas(&self, width: Option<u32>, height: Option<u32>) -> Result<(), NuruError> {
+        self.mutate(|p| {
+            match (width, height) {
+                (Some(w), Some(h)) => p.set_shape(Some((w, h))),
+                _ => p.set_shape(None),
+            }
+            Ok(())
         })
     }
 

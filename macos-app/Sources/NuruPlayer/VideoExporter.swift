@@ -7,6 +7,7 @@
 import AVFoundation
 import CoreMedia
 import CoreVideo
+import AppKit
 import Foundation
 import Metal
 import NuruCore
@@ -141,6 +142,8 @@ public struct ExportRenderSettings: Sendable {
     /// Camera + audio tracks + narration from the live mixer. Empty keeps
     /// the older source-camera-only path.
     public var audioMix: [AudioMixClip] = []
+    /// Optional per-clip saved looks (grade, crop, desqueeze factor).
+    public var clipLooks: [UInt64: ClipLook] = [:]
 
     public init() {}
 
@@ -172,10 +175,13 @@ public struct ExportRequest: Sendable {
     /// Exact planner pixel size for this target.
     public var targetWidth: Int?
     public var targetHeight: Int?
+    /// Cooperative cancellation flag polled between frames.
+    public var cancelFlag: ExportCancelFlag?
 
     public init(
         clips: [TimelineClip], codec: ExportCodec, settings: ExportRenderSettings, outputURL: URL,
-        sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil
+        sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil,
+        cancelFlag: ExportCancelFlag? = nil
     ) {
         self.clips = clips
         self.codec = codec
@@ -184,6 +190,21 @@ public struct ExportRequest: Sendable {
         self.sizeId = sizeId
         self.targetWidth = targetWidth
         self.targetHeight = targetHeight
+        self.cancelFlag = cancelFlag
+    }
+}
+
+/// Thread-safe cancel flag shared by the export sheet and the writer loop.
+public final class ExportCancelFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+    public init() {}
+    public var isCancelled: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return cancelled
+    }
+    public func cancel() {
+        lock.lock(); cancelled = true; lock.unlock()
     }
 }
 
@@ -444,6 +465,8 @@ private func runNativeWrite(
     // a failed export never leaves a broken file under the real name.
     let partURL = URL(fileURLWithPath: NuruCore.exportPartPath(path: outputURL.path))
     try? FileManager.default.removeItem(at: partURL)
+    var published = false
+    defer { if !published { try? FileManager.default.removeItem(at: partURL) } }
     let writer = try AVAssetWriter(outputURL: partURL, fileType: codec.fileType)
     var compression: [String: Any] = [:]
     if codec == .proRes422MOV {
@@ -536,6 +559,11 @@ private func runNativeWrite(
                     throw ExportError.read(audioReader.error?.localizedDescription ?? "audio reader could not start")
                 }
                 while let sample = audioOutput.copyNextSampleBuffer() {
+                    if request.cancelFlag?.isCancelled == true {
+                        audioReader.cancelReading()
+                        audioInput.markAsFinished()
+                        return
+                    }
                     if let error = audioReader.error { throw ExportError.read(error.localizedDescription) }
                     while !audioInput.isReadyForMoreMediaData {
                         if let error = audioBox.get() { throw error }
@@ -562,6 +590,11 @@ private func runNativeWrite(
     var framesWritten = 0
     let estimatedFrames = max(1, Int((end * fps).rounded()))
     while let sample = videoOutput.copyNextSampleBuffer() {
+        if request.cancelFlag?.isCancelled == true {
+            writer.cancelWriting()
+            reader.cancelReading()
+            throw ExportError.write("Export cancelled")
+        }
         if let error = audioBox.get() { throw error }
         if let error = reader.error { throw ExportError.read(error.localizedDescription) }
         guard let sourceBuffer = CMSampleBufferGetImageBuffer(sample) else { continue }
@@ -579,8 +612,18 @@ private func runNativeWrite(
         guard let targetBuffer else {
             throw ExportError.write("no pixel buffer from the writer pool")
         }
+        let seconds = CMTimeGetSeconds(pts)
+        if let active = clips.last(where: { seconds >= $0.start && seconds < $0.start + $0.duration }),
+           let look = request.settings.clipLooks[active.id] {
+            parameters.grade = look.grade
+            parameters.crop = CropParameters(
+                aspect: look.cropAspect, centerX: look.cropCenterX, centerY: look.cropCenterY
+            )
+            var desqueeze = request.settings.desqueeze
+            desqueeze.factor = look.desqueezeFactor
+            parameters.desqueeze = desqueeze
+        }
         if !request.settings.overlays.isEmpty {
-            let seconds = CMTimeGetSeconds(pts)
             overlayCompositor.compose(
                 items: request.settings.overlays, at: seconds,
                 pictureAspect: Double(outputWidth) / Double(max(outputHeight, 1)),
@@ -620,6 +663,7 @@ private func runNativeWrite(
         try FileManager.default.removeItem(at: outputURL)
     }
     try FileManager.default.moveItem(at: partURL, to: outputURL)
+    published = true
     progress?(1.0)
 
     let elapsed = CACurrentMediaTime() - started
@@ -841,6 +885,8 @@ public final class ExportController: ObservableObject {
     @Published public private(set) var progress = 0.0
     @Published public private(set) var summary: String?
     @Published public private(set) var errorMessage: String?
+    @Published public private(set) var lastOutputURL: URL?
+    private var cancelFlag: ExportCancelFlag?
 
     public init() {}
 
@@ -850,12 +896,27 @@ public final class ExportController: ObservableObject {
         progress = 0
     }
 
+    /// Ask the running export to stop at the next frame and remove its `.part` file.
+    public func cancel() {
+        cancelFlag?.cancel()
+    }
+
+    /// Show the most recent exported file in Finder.
+    public func revealInFinder() {
+        guard let url = lastOutputURL else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
     public func export(_ request: ExportRequest, batchSizeIds: [String] = []) {
         guard !isExporting else { return }
         isExporting = true
         progress = 0
         summary = nil
         errorMessage = nil
+        let flag = ExportCancelFlag()
+        cancelFlag = flag
+        var request = request
+        request.cancelFlag = flag
         Task.detached {
             do {
                 var planned = [request]
@@ -875,6 +936,7 @@ public final class ExportController: ObservableObject {
                 await MainActor.run {
                     self.progress = 1
                     self.summary = reports.joined(separator: "\n\n")
+                    self.lastOutputURL = request.outputURL
                     self.isExporting = false
                 }
             } catch {

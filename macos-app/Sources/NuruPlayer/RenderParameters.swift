@@ -8,7 +8,7 @@ import Metal
 /// Mirrors `nuru-core`'s `GradeParams` (core-rs/src/grade.rs). `exposure` is in
 /// stops (the core field is `brightness`). `bypass` is the A/B switch: when
 /// true the renderer shows the raw decoded picture with no LUT or grade.
-public struct GradeSettings: Equatable, Sendable {
+public struct GradeSettings: Codable, Equatable, Sendable {
     public var lutStrength: Float = 1.0
     public var temperature: Float = 0.0
     public var tint: Float = 0.0
@@ -70,11 +70,16 @@ public struct DesqueezeParameters: Equatable, Sendable {
 /// Viewer/output crop: a centred crop of the displayed picture to one aspect
 /// ratio (nil = off). The renderer combines it with the desqueeze keep rect and
 /// uses the crop aspect for the viewer viewport and the export frame size.
-public struct CropParameters: Equatable, Sendable {
+public struct CropParameters: Codable, Equatable, Sendable {
     public var aspect: Double?
+    /// Optional reframe centre in displayed picture coordinates (0...1).
+    public var centerX: Double = 0.5
+    public var centerY: Double = 0.5
 
-    public init(aspect: Double? = nil) {
+    public init(aspect: Double? = nil, centerX: Double = 0.5, centerY: Double = 0.5) {
         self.aspect = aspect
+        self.centerX = centerX
+        self.centerY = centerY
     }
 
     public var isActive: Bool { aspect != nil }

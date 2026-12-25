@@ -84,6 +84,47 @@ public enum SessionStore {
         recoveryDirectory.appendingPathComponent("session.pfilm")
     }
 
+    /// Timestamped recovery snapshots (keep up to 12).
+    public static var snapshotsDirectory: URL {
+        recoveryDirectory.appendingPathComponent("snapshots", isDirectory: true)
+    }
+
+    /// Save a timestamped copy of the recovery project + viewer state.
+    @discardableResult
+    public static func saveSnapshot(retaining limit: Int = 12) -> URL? {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: recoveryProjectURL.path) else { return nil }
+        ensureDirectory(snapshotsDirectory)
+        let stamp = Int(Date().timeIntervalSince1970)
+        let target = snapshotsDirectory.appendingPathComponent("snapshot-\(stamp).pfilm")
+        do {
+            try fm.copyItem(at: recoveryProjectURL, to: target)
+            if let data = try? Data(contentsOf: viewerURL) {
+                try? data.write(to: snapshotsDirectory.appendingPathComponent("snapshot-\(stamp).json"), options: .atomic)
+            }
+        } catch {
+            return nil
+        }
+        let snapshots = snapshotFiles()
+        if snapshots.count > max(1, limit) {
+            for old in snapshots.prefix(snapshots.count - limit) {
+                try? fm.removeItem(at: old.url)
+                try? fm.removeItem(at: snapshotsDirectory.appendingPathComponent("snapshot-\(old.stamp).json"))
+            }
+        }
+        return target
+    }
+
+    public static func snapshotFiles() -> [(stamp: Int, url: URL)] {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: snapshotsDirectory.path) else { return [] }
+        return names.compactMap { name -> (Int, URL)? in
+            guard name.hasPrefix("snapshot-"), name.hasSuffix(".pfilm"),
+                  let stamp = Int(name.dropFirst("snapshot-".count).dropLast(".pfilm".count)) else { return nil }
+            return (stamp, snapshotsDirectory.appendingPathComponent(name))
+        }.sorted { $0.0 > $1.0 }
+    }
+
     /// Last viewer state (grade, LUT, desqueeze, crop, playhead).
     public static var viewerURL: URL {
         recoveryDirectory.appendingPathComponent("viewer.json")

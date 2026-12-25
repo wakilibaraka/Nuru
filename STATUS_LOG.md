@@ -8,6 +8,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-25 — Follow-up ideas 1–12: workspace tools, safety, export, audio, Vision
+
+- Files: `macos-app/Sources/NuruPlayer/WorkspaceSupport.swift`, `WorkspaceViews.swift`, `PlayerScreen.swift`, `SessionStore.swift`, `VideoExporter.swift`, `AudioEngineMixer.swift`, `MetalFrameRenderer.swift`, `core-rs/src/project.rs`, `core-rs/src/ffi.rs`, tests `WorkspaceSupportTests.swift`, `core-rs/tests/golden_edit.rs`, `scripts/smoke-installed.sh`.
+- Content: timeline zoom/scroll and audio waveforms; timestamped recovery snapshots, "Edited" dirty title and golden edit round-trip test; mixed-size export letterboxing and project canvas presets; relink missing media and portable project copy with Media folder; per-clip look JSON (grade, LUT path, desqueeze, crop) saved in `.pfilm` and applied on playback + export; export presets, range export, preflight, cooperative cancel, reveal in Finder, save-panel focus restore; clip volume presets, mute/solo, master soft limiter; background waveform cache; Vision face/saliency auto-reframe centre for vertical/square crops with manual override; waveform/RGB parade/vectorscope scopes and before/after wipe; diagnostics log with Copy diagnostics; installed-app smoke script.
+- Verified: `cargo test --manifest-path core-rs/Cargo.toml` 117 + golden 1 pass; `swift test --package-path macos-app` 32 pass; `scripts/package-app.sh` builds Nuru 0.4.0 (4); `/Applications/Nuru.app` codesign valid; `scripts/smoke-installed.sh` launched with real S5II `105241_video_05.MP4`, diagnostics log written, process alive after 6 s, no crash report.
+- Gaps: per-clip LUT path is stored and applied live; export uses the current global LUT with per-clip grade/crop/desqueeze. Mute/solo are session-only; clip volume and looks persist. Auto-reframe analyses the playhead frame (no temporal tracking).
+- Human needed: visual review of new Tools menu, scope panel, wipe handle and relink sheets on a real screen.
+
+---
+
 ## 2026-12-24 — Phase 0: Audit & architecture
 
 - Commit: `39f8cf7` (later renamed to Nuru, then `6f40608`/`bdd74ac`)

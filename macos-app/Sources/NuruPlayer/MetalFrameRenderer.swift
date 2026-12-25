@@ -695,12 +695,17 @@ public final class MetalFrameRenderer {
         if let crop = parameters.crop.aspect, crop > 0 {
             aspect = crop
             var fx = 0.0, fy = 0.0, fw = 1.0, fh = 1.0
+            var cx = 0.5, cy = 0.5
             if displayed > crop {
                 fw = crop / displayed
                 fx = (1.0 - fw) / 2.0
+                cx = min(max(parameters.crop.centerX, 0), 1)
+                fx = cx * (1.0 - fw)
             } else if displayed < crop {
                 fh = displayed / crop
                 fy = (1.0 - fh) / 2.0
+                cy = min(max(parameters.crop.centerY, 0), 1)
+                fy = cy * (1.0 - fh)
             }
             x = Double(d.keepX) + fx * keepW
             w = fw * keepW

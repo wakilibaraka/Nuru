@@ -461,8 +461,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
                   let channels = buffer.floatChannelData else { break }
             buffer.frameLength = AVAudioFrameCount(n)
             for i in 0..<n {
-                channels[0][i] = left[offset + i]
-                channels[1][i] = right[offset + i]
+                channels[0][i] = MasterLimiter.process(left[offset + i])
+                channels[1][i] = MasterLimiter.process(right[offset + i])
             }
             try outFile.write(from: buffer)
             offset += n
