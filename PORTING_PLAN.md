@@ -199,32 +199,40 @@ and no GPL code goes into Kioo. This keeps Kioo's clean-room status intact.
 
 | Artifact | Location on phone | Format |
 |---|---|---|
-| Take log | `Downloads/Kioo/KIOO_takes_<stamp>.json` and `.csv` | JSON: `{app:"Kioo", exportedAt, takeCount, takes:[{id, scene, shot, take, slate, startedAt, endedAt, durationSeconds, lensLabel, aperture, shutter, iso, wb, shootContext, rating, notes, autoLogged, proxyFile, audioFile, audioOffsetMs, cameraFile, slateMarkersMs, takeMarkers:[{type,ms,slate}], settingMarkers:[{offsetMs,category,field,previousValue,nextValue,isBaseline}]}]}` |
-| Resolve markers | `Downloads/Kioo/KIOO_resolve_markers_<stamp>.csv` | `Marker Name,Description,Timecode In,Timecode Out,Duration,Color,Notes`; timecode built from wall-clock `startedAt` at 24 fps default |
-| Proxy clip | `Movies/Kioo/KIOO_<slate>_<stamp>[_lens].mp4` | H.264 proxy recorded by phone, auto-synced to S5II REC |
+| Take log | `Downloads/Kioo/KIOO_takes_<stamp>.json` and `.csv` | JSON: `{app:"Kioo", exportedAt, takeCount, takes:[{id, scene, shot, take, slate, startedAt, endedAt, durationSeconds, lensLabel, aperture, shutter, iso, wb, shootContext, rating, notes, autoLogged, proxyFile, audioFile, audioOffsetMs, cameraFile, bCamFile, slateMarkersMs, takeMarkers:[{type,ms,slate}], settingMarkers:[{offsetMs,category,field,previousValue,nextValue,isBaseline}], micRig, lightingRig}]}` (`rating`: `none`/`circle`/`keep`/`ng` as of Kioo `6.5`) |
+| Resolve markers | `Downloads/Kioo/KIOO_resolve_markers_<stamp>.csv` | `Marker Name,Description,Timecode In,Timecode Out,Duration,Color,Notes`; timecode built from wall-clock `startedAt` at 24 fps default (`KEEP` = `Yellow`) |
+| Proxy clip | `Movies/Kioo/KIOO_<slate>_<stamp>[_lens].mkv` *(legacy `.mp4`)* | Crash-safe Matroska H.264 proxy (Kioo `6.8` default, with `.inprogress.json` TakeLog/marker recovery planned in Kioo `6.11`), auto-synced to S5II REC |
 | Proxy sidecar | JSON | `{app:"Kioo", kind:"proxy_markers_sidecar", slate, proxyFile, fps, baseline:{lens,iris,shutter,iso,wb,context}, settingMarkers:[]}` |
-| Backup audio | `Music/Kioo/Audio/` | WAV 48 kHz or AAC, linked via `audioFile` + `audioOffsetMs` |
+| B-Cam / Dual-REC clip | `Movies/Kioo/BCam/BCam_*.mp4` | Video-only phone B-Cam recorded synced to S5II REC (Kioo `6.4`), linked via `bCamFile` for Nuru Overlay/PiP track |
+| Backup audio | `Music/Kioo/Audio/` | WAV 48 kHz, AAC, or lossless **FLAC 48 kHz** (Kioo `6.8`), linked via `audioFile` + `audioOffsetMs` (+ Clap-Sync confidence) |
 | Camera stills / offloaded files | `DCIM/Kioo/Camera/` (stills, RAW), `Movies/Kioo/Camera/` (video) | Original S5II file names kept (`cameraFile` in take log) |
-| Lens registry | app prefs `kioo_manual_lenses_v1` | `ManualLens {id, name, focalLengthMm, maxAperture, currentAperture, desqueezeFactor (clamp 1.0–2.5), mount, notes, minFocusM, maxMagnification}`; starter 40 mm 1.5×; quick factors `[1.0, 1.33, 1.5, 1.6, 1.8, 2.0]` |
+| Reference stills & Double Exposure | `DCIM/Kioo/KIOO_<stamp>[_lens].png`, `*_A/_B/_C.png` + `*_manifest.json` | Clean or LUT-baked reference grabs (`1.5`) and atomic Double Exposure Studio bundles (`6.9`) |
+| Shot list & rig metadata | app prefs `kioo_shot_list_v1` / `Kioo_ShotList.json` | Kioo `6.5` LUMIX Flow shot list + storyboard links; Kioo `5.8` `micRig`/`lightingRig` gear tags |
+| Lens registry & anamorphic | app prefs `kioo_manual_lenses_v1` & `kioo_anamorphic_v1` | `ManualLens {id, name, focalLengthMm, maxAperture, currentAperture, desqueezeFactor (clamp 1.0–2.5), mount, notes, minFocusM, maxMagnification}`; Kioo `6.8` adds `shot_in` (`FF`/`S35`), `lens_covers` (`FF`/`S35`), `squeeze_factor` (`1.01–3.00×`), `corner_trim_pct` (`0–40%`), `delivery_aspect` |
 | Full config backup | `Downloads/Kioo/KIOO_config_<stamp>.json` | `{app:"Kioo", kind:"config_backup", version:1, settings, overlays, tools, presets}` — contains custom `.cube` LUT paths (`customLutPath`, `conversionLutPath`) but **not** the lens list |
-| Custom LUTs | picked from `Downloads/Kioo/*.cube` | Adobe `.cube` |
+| Custom & Lab LUTs | `Downloads/Kioo/*.cube` | Adobe `.cube`, incl. Kioo `6.6` LUMIX Lab exports (`lut_opacity`, `#LUMIXPHOTOSTYLE NAT` / `V-LOG` header tags) |
 
 ### Current Kioo export format vs the planned `kioo_session_v1.json`
 
-Kioo today (verified in source) exports `KIOO_takes_<stamp>.json` with `app:"Kioo"` and
-`takes[]` in camelCase: `slate`, `rating` (`none`/`circle`/`ng`), `lensLabel`, `shootContext`,
-`proxyFile`, `cameraFile`, `audioFile`, `audioOffsetMs`, `slateMarkersMs`, `takeMarkers`,
-`settingMarkers` (includes `lutName`), `notes`. Proxy names are
-`KIOO_<slate>_<stamp>[_lens].mp4` (not `*_PXY.mp4` yet). Stills are
-`DCIM/Kioo/KIOO_<stamp>[_lens].png`. The Kioo repo remote is
-`wakilibaraka/kioo-lumix-monitor`.
+Kioo today (verified in source at `a8b11ac`) exports `KIOO_takes_<stamp>.json` with `app:"Kioo"` and
+`takes[]` in camelCase: `slate`, `rating` (`none`/`circle`/`keep`/`ng`), `lensLabel`, `shootContext`,
+`proxyFile`, `cameraFile`, `bCamFile`, `audioFile`, `audioOffsetMs`, `slateMarkersMs`, `takeMarkers`,
+`settingMarkers` (includes `lutName`), `micRig`, `lightingRig`, `notes`. Proxy names are
+`KIOO_<slate>_<stamp>[_lens].mkv` (Kioo `6.8` crash-safe default) or legacy `.mp4` (not `*_PXY.mp4` yet).
+Stills are `DCIM/Kioo/KIOO_<stamp>[_lens].png` (plus `6.9` Double Exposure `*_A/_B/_C.png` + `*_manifest.json`).
+The Kioo repo remote is `wakilibaraka/kioo-lumix-monitor`.
 
-Phase 7 adds a `kioo_session_v1.json` contract (`lens.desqueeze`, `lut_name`, `framing`,
-`proxy_file` ↔ `camera_file`, rating flags, shoot context, stills). That file and the
-Bonjour/HTTP sender do **not** exist in Kioo yet, so they need a small Kioo-side slice
-(separate repo). Until then, the Nuru parser must accept **both** formats:
-`kioo_session_v1` (snake_case) and the current `KIOO_takes_*.json` (camelCase). The relink
-matcher must accept both proxy name patterns (`*_PXY.mp4` and current `KIOO_*.mp4`).
+**Kioo Slice `6.11`** (paired sender slice in `wakilibaraka/kioo-lumix-monitor`) adds the
+`kioo_session_v1.json` Shoot Bundle export (`Downloads/Kioo/NuruSessions/<session>/`) covering
+`CIRCLE`/`KEEP`/`NG` ratings, `.mkv`/`.mp4` `proxy_file` ↔ `camera_file`, `bcam_file` PiP,
+`WAV`/`AAC`/`FLAC` + Clap-Sync `audio_offset_ms`/confidence, full `6.8` anamorphic geometry
+(`shot_in`, `lens_covers`, `squeeze_factor` `1.01–3.00×`, `corner_trim_pct`, `delivery_aspect`),
+`6.6` `.cube` LUT + `lut_opacity` + `#LUMIXPHOTOSTYLE NAT`/`V-LOG` tag, `5.0a`/`3.6` markers,
+`6.5` shot list, `5.8` rig metadata (`mic_rig`, `lighting_rig`), and `1.5`/`6.9` reference stills,
+plus the opt-in Bonjour (`_nuru._tcp`) HTTP Push sender and paired LAN Pull (LUT/reference still from Nuru).
+Until Kioo `6.11` lands, the Nuru parser must accept **both** formats: `kioo_session_v1` (snake_case)
+and current `KIOO_takes_*.json` (camelCase). The relink matcher must accept both proxy name patterns
+(`*_PXY.{mkv,mp4}` and current `KIOO_*.{mkv,mp4}`).
 
 Integration work is in Phase 7 below (replaces the earlier "Slice 1.3" idea).
 
@@ -240,14 +248,18 @@ no GPL code in Kioo).
 - Files: `core-rs/src/kioo_import.rs` (new), `core-rs/src/lib.rs`, `core-rs/src/ffi.rs`,
   `core-rs/tests/kioo.rs` (new), `core-rs/src/project.rs` (metadata field if needed).
 - Parse `kioo_session_v1.json` and current `KIOO_takes_*.json` into a `KiooSession` model:
-  takes (`slate`, scene/shot/take, startedAt, duration), `rating` (`CIRCLE`/`NG`/none),
-  `lens` (`name`, `focal_mm`, `desqueeze`), `lut_name`/custom `.cube` path, `framing`,
-  `shoot_context` (`Gimbal`/`Tripod`/`Handheld`/…), `proxy_file` ↔ `camera_file`,
-  `audio_file` + `audio_offset_ms`, `slate_markers_ms`, `take_markers`, `setting_markers`,
-  `notes`, `reference_stills`.
-- Map to `.pfilm`: `KiooTake` → `Clip` (video), lens desqueeze → `Desqueeze` (coverage
-  default FullFrame, factor clamped 1.0–2.5 to match Kioo), `lut_name`/path → clip LUT,
-  framing → canvas suggestion for the rough cut, ratings/context/markers → clip metadata
+  takes (`slate`, scene/shot/take, startedAt, duration), `rating` (`CIRCLE`/`KEEP`/`NG`/none),
+  `lens` (`name`, `focal_mm`, `shot_in` FF/S35, `lens_covers` FF/S35, `squeeze_factor` `1.01–3.00×`,
+  `corner_trim_pct`, `delivery_aspect`), `lut_name`/custom `.cube` path, `lut_opacity`,
+  `lut_style_tag` (`NAT`/`V-LOG`), `framing`, `shoot_context` (`Gimbal`/`Tripod`/`Handheld`/…),
+  `proxy_file` (`.mkv`/`.mp4`) ↔ `camera_file`, `bcam_file` (Dual-REC PiP), `audio_file`
+  (`WAV`/`AAC`/`FLAC`) + Clap-Sync `audio_offset_ms` + confidence, `slate_markers_ms`,
+  `take_markers`, `setting_markers`, `shot_list`, `rig_metadata` (`mic_rig`, `lighting_rig`),
+  `notes`, `reference_stills` (incl. Double Exposure bundles).
+- Map to `.pfilm`: `KiooTake` → `Clip` (video), full `6.8` anamorphic geometry → `Desqueeze`
+  (`shot_in`/`lens_covers`, `corner_trim_pct`, factor clamped `1.01–3.00×`), `lut_name`/path +
+  `lut_opacity` → clip LUT, `framing`/`delivery_aspect` → canvas suggestion for the rough cut,
+  `bcam_file` → optional Overlay Track 1 clip, ratings/context/markers/rig metadata → clip metadata
   and timeline markers. Expose `parse_kioo_session(path) -> KiooSession` and
   `kioo_build_rough_cut(project, session, circle_only) -> project` via UniFFI.
 - Live test: `cargo test` on a real Kioo export from `Downloads/Kioo/` (add one sample to
@@ -259,13 +271,13 @@ no GPL code in Kioo).
 - Files: `macos-app/Sources/Nuru/Kioo/KiooIngest.swift`, `KiooMediaBinModel.swift`,
   `KiooRoughCut.swift`, `KiooRelink.swift`, SwiftUI `MediaBinView.swift` (new or existing),
   `macos-app/Tests/KiooIngestTests.swift`.
-- **Import Kioo Session…** (folder or JSON drop) in the Media Bin. Show Circle/NG badges,
-  lens tags, shoot contexts.
-- **Build Rough Cut (Circle Takes Only):** place `CIRCLE` takes on the Video track in
-  shoot order, with their Kioo `.cube` LUT and Metal anamorphic desqueeze pre-applied;
-  `NG` takes stay in the bin, not the timeline.
-- **Relink Proxies to S5II Originals:** swap `KIOO_*_PXY.mp4` (and current
-  `KIOO_<slate>_<stamp>[_lens].mp4`) for the full-res 10-bit `.MOV` by take-log
+- **Import Kioo Session…** (folder or JSON drop) in the Media Bin. Show `CIRCLE` / `KEEP` / `NG` badges,
+  lens/anamorphic tags, shoot contexts, and Dual-REC `bcam_file` availability.
+- **Build Rough Cut (Circle Takes Only — or `CIRCLE + KEEP`):** place selected takes on the Video track in
+  shoot order, with their Kioo `.cube` LUT (`lut_opacity`) and Metal anamorphic desqueeze pre-applied,
+  and optionally place linked `bcam_file` clips onto Overlay Track 1; `NG` takes stay in the bin, not the timeline.
+- **Relink Proxies to S5II Originals:** swap `KIOO_*_PXY.{mkv,mp4}` (and current
+  `KIOO_<slate>_<stamp>[_lens].{mkv,mp4}`) for the full-res 10-bit `.MOV`/`.MP4` by take-log
   `camera_file`/`cameraFile` + filename + timecode, with a duration/fps guard. Keep the
   clip's timeline position, in/out points, LUT, desqueeze and markers, so there is zero
   timeline drift. If no exact match, show a picker; never guess silently.
@@ -283,19 +295,23 @@ no GPL code in Kioo).
   reference (also Split T/B, opacity 0–1, split position 0.05–0.95, flip H/V — same
   controls as Kioo's Reference drawer).
 - Lightweight local **Bonjour `_nuru._tcp` HTTP receiver** in Nuru, local network
-  only, listening on 127.0.0.1/LAN, no cloud. Kioo pushes takes, stills and proxies into
-  the active project (multipart or file POST with session JSON). Security: bind only when
-  the user enables "Kioo Handoff", require a per-session token shown as a QR/6-digit code,
-  accept only JSON/PNG/MP4/MOV, size cap, reject path traversal.
+  only, listening on 127.0.0.1/LAN, no cloud. Kioo pushes takes, stills, `.cube` LUTs,
+  audio (`WAV`/`AAC`/`FLAC`), and proxies (`.mkv`/`.mp4`) into the active project (multipart or file
+  POST with session JSON). Security: bind only when the user enables "Kioo Handoff", require a
+  per-session token shown as a QR/6-digit code, accept only `JSON`/`PNG`/`MP4`/`MOV`/`MKV`/`WAV`/`FLAC`/`CUBE`,
+  size cap, reject path traversal.
+- **Paired LAN Pull Endpoints (for Kioo `6.11` matching reshoots):** expose token-authenticated
+  read-only `GET /kioo/luts` (active project `.cube` LUT list + download) and `GET /kioo/reference`
+  (current viewer reference frame PNG) so Kioo can pull grades and framing stills back onto the phone monitor.
 - Live test: send a Kioo Take Log + still from Android over local Wi-Fi to Nuru on
   macOS; check it appears in the Media Bin and the reference wipe loads. Log transfer
   time and rate in `benchmarks/metrics.md`.
 - Commit: `feat(kioo): add Split L/R reference wipe and local Bonjour handoff receiver`
 
-Dependency: the sender side (Kioo exporting `kioo_session_v1.json` and pushing over
-Bonjour/HTTP) is a separate small slice in `wakilibaraka/kioo-lumix-monitor`. 7.1–7.2 work
+Dependency: the sender side (Kioo exporting `kioo_session_v1.json` and pushing/pulling over
+Bonjour/HTTP) is **Kioo Slice `6.11`** in `wakilibaraka/kioo-lumix-monitor`. 7.1–7.2 work
 today with current Kioo exports; 7.3 receiver can be tested with a local test client until
-Kioo's sender lands.
+Kioo Slice `6.11` lands.
 
 ### End-to-End Creative Workflow Benchmark (think like a filmmaker)
 
