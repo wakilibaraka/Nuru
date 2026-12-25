@@ -38,6 +38,8 @@ Working today (Slices 3.2–3.5 + 5.1):
 | `B` | A/B bypass: graded vs raw picture | **Available** |
 | `D` | Desqueeze 1.6× (Sirui Venus) on / off | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
+| Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
+| Terminal: `nuru --cmd '{"cmd":"status"}'` | Talk to the running app when the command bus is on (local 0600 socket) | **Available** |
 
 The rest are reserved and wired in later phases:
 

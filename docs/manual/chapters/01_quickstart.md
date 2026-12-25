@@ -25,6 +25,7 @@ anamorphic lenses. It also receives shoot data from the **Kioo** Android field m
 | Range selection (Shift-drag): copy, cut, ripple delete, slow 0.5× / fast 2.0× stretch; bounded thumbnail cache (24 thumbnails, 160 px) | **Available** | Timeline bar |
 | Crop presets with aspect + social + output-size readout: 16:9, 9:16, 1:1, 4:5, 4:3, 2.39:1, 2.76:1 | **Available** | grade bar → Crop |
 | Guides (`G`): Off / Thirds / Social safe (90 %); Preview quality: Full / 1/2 / 1/4 (viewer only) | **Available** | Player controls |
+| Local AI: captions (`whisper.cpp` / faster-whisper), GGUF assistant (`llama.cpp`), command bus (`--cmd`) | **Available** (Phase 6) | Tools → Local AI… |
 | LUT Library: 133 free LUTs in 12 categories (LUMIX V-Log, photo styles, cinematic, film stocks, …) | **Available** | grade bar → LUT Library + `scripts/fetch-luts.sh` |
 | Multi-track audio: camera + Audio 1–4 + Narration via AVAudioEngine; narration meter; pitch-preserved speed 10–800 % (`AVAudioUnitTimePitch`); 1-click Clap Sync (8 kHz decode + Rust `audiosync`) | **Available** | Add Audio menu, clip context menus, mixer |
 | Titles via CoreText + 2 overlay/PiP tracks; one-click aspect presets (16:9, 9:16 Short, 4:5, 1:1, Scope); GPU B&W, grain, vignette, blur, chroma key | **Available** | Effect row + `TitleRenderer`, `OverlayCompositor`, Metal shader |

@@ -93,8 +93,8 @@ struct QuickGuideView: View {
 
                 Group {
                     Text("Status in this build").font(.headline)
-                    Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 / ProRes 422 + PCM export with audio, atomic .part writes, multi-size batch, optional ffmpeg fallback (AVI/MKV/GIF/FLAC/Opus) and Nuru .icns app icon.")
-                    Text("Planned: transitions, captions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phases 3–7).")
+                    Text("Works: zero-copy 10-bit playback, timeline audio + mute, end-of-play rewind, 133-LUT library, 3D LUT/grade, A/B bypass, desqueeze, crop with aspect + social info, guides, multi-clip timeline with trim handles, drag move/reorder, copy/paste, split/trim/delete/rename, undo/redo, autosave/recovery, .pfilm New/Open/Save/Save As, preview Full/1/2/1/4, hardware HEVC 10-bit MOV / H.264 MP4 / ProRes 422 + PCM export with audio, atomic .part writes, multi-size batch, optional ffmpeg fallback (AVI/MKV/GIF/FLAC/Opus), Nuru .icns app icon, and Local AI (captions with whisper.cpp / faster-whisper, GGUF assistant with llama.cpp, opt-in 0600 command bus).")
+                    Text("Planned: transitions, side panels (left media/projects, right inspector), freehand crop, Kioo import (Phase 7).")
                 }
 
                 Divider()
@@ -106,6 +106,7 @@ struct QuickGuideView: View {
                     Text("S  Split    Q  Trim In    W  Trim Out    ⌫  Delete clip    ⌘C  Copy    ⌘V  Paste")
                     Text("⌘Z  Undo    ⇧⌘Z  Redo    G  Guides    ⌘E  Export")
                     Text("B  A/B bypass    D  Desqueeze 1.6× / Off    ⌘?  Nuru Quick Guide")
+                    Text("Tools → Local AI…  Captions, assistant, command bus (off by default)")
                 }
 
                 Divider()
@@ -129,7 +130,7 @@ struct AboutView: View {
                 .foregroundStyle(Color(red: 0.91, green: 0.64, blue: 0.24))
             Text("Nuru")
                 .font(.largeTitle.bold())
-            Text("Version 0.5 (Slices 3.3–3.5 + 5.1) · baraka.nuru.id")
+            Text("Version 0.5 (Slices 3.3–5.1 + Phase 6) · baraka.nuru.id")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

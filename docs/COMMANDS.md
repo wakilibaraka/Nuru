@@ -1,68 +1,85 @@
-# Command bus (Phosphor and GGUF models)
+# Command bus (local tools and assistant proposals)
 
-The framework for "tell Film what to do". Every change the mouse can make
-goes through the same functions as these commands, so anything a person
-can do, Phosphor can ask for once a model turns words into one line of JSON.
+The command bus lets a local tool drive Nuru with the same edits as the mouse.
+Every edit is validated by the Rust core and is undoable with one `undo`.
 
 ## Switching it on
-Preferences → **Let Phosphor control Film**. Off by default.
-Film then listens on `$XDG_RUNTIME_DIR/phosphor-film.sock`: a Unix socket,
-permissions 0600 (only your user), local only. No TCP port, ever. Switching
-it off removes the socket.
+
+**Tools → Local AI… → Let local tools control Nuru.** Off by default.
+Nuru then listens on `~/Library/Application Support/Nuru/nuru.sock`: a Unix
+domain socket, permissions `0600` (only your user), local only. No TCP port is
+ever opened. Switching it off removes the socket.
 
 ## Talking to it
+
 One JSON object per line in, one reply per line out:
-```
-{"ok":true,"data":...}
+
+```json
+{"ok":true,"data":"pong"}
 {"ok":false,"error":"no clip with id 9"}
 ```
-From a terminal: `phosphor-film --cmd '{"cmd":"status"}'`
-From code: connect to the socket, write a line, read a line.
-`{"cmd":"list_commands"}` returns the catalogue below as JSON, ready to put
-in a model's prompt.
 
-## Commands
+From Terminal (with the app running and the bus switched on):
+
+```bash
+/Applications/Nuru.app/Contents/MacOS/nuru --cmd '{"cmd":"status"}'
+```
+
+From code: connect to the socket, write one line ending in `\n`, read one
+line back. `--cmd` needs a JSON object with a `cmd` field and exits 0 for
+`ok:true`, 1 for an error, 2 for bad CLI input.
+
+## Commands supported by Nuru macOS
 
 | cmd | fields | does |
 |---|---|---|
-| `ping` | | `"pong"` |
-| `list_commands` | | catalogue with examples |
-| `status` | | clips (id, track, name, start, duration), length, playhead, canvas |
-| `play` / `pause` | | |
-| `seek` | `t` | move the playhead (seconds) |
-| `add_media` | `path`, `track`?, `at`? | add a file (track: `"Video"`, `{"Audio":0}`…`{"Audio":3}`, `"Narration"`) |
-| `cut` / `copy` / `delete` | `a`, `b`, `scope`? | range in seconds; scope defaults to all tracks (`{"scope":"all"}` or `{"scope":"one","track":{"Audio":0}}`) |
-| `paste` | `at` | paste the clipboard, pushing later material right |
-| `split` | `t` | split every track at t |
-| `set_duration` | `id`, `seconds` | stretch a picture/title, or shorten any clip |
-| `grade` | `id`, `temperature`?, `tint`?, `brightness`?, `shadows`?, `highlights`?, `contrast`?, `saturation`?, `style`? | style: `none`, `black_white`, `sepia`, `vintage`, `cinema`, `cold` |
-| `speed` | `id`, or `a` and `b`; `speed` | 0.1 to 8, for a clip or a stretch |
-| `transition` | `id`, `kind` (null removes), `seconds`? | `crossfade`, `dip_black`, `slide_left`, `slide_up`, `push`, `zoom` |
-| `fx` | `id`, `set` | any of `fade_in`, `fade_out`, `sound_fade_in`, `sound_fade_out`, `crop`, `rotate`, `flip_h`, `flip_v`, `zoom`, `pos`, `fill`, `opacity`, `motion`, `spatial`, `remove_voice`, `background` |
-| `volume` | `id`, `volume`?, `muted`? | 0 to 2 |
-| `green_screen` | `id`, `on`? | finds the screen's colour itself |
-| `move_scene` / `close_gaps` | `id`, `to` / none | |
-| `shape` | `width`, `height`, or neither | neither = follow the footage |
-| `caption.add` / `caption.clear` | `start`, `end`, `text` / none | |
-| `lut` | `id`, `path` (null removes), `strength`? | |
-| `desqueeze` | `id`, `factor`, `lens_coverage`?, `footage_area`?, `crop_to_aspect`? | coverage: `"FullFrame"` / `"Super35"` |
-| `desqueeze_all` | `factor`, `lens_coverage`?, `footage_area`? | same desqueeze on every video clip, and make it the project lens |
-| `sync_audio` | `reference`, `other` | clap-sync `other` to the camera clip |
-| `title.add` | `text`, `kind`?, `font`?, `at`?, `seconds`?, `animation`?, `over`? | `over` puts it on the picture; kind `"Card"`/`"Credits"`; returns `id` |
-| `title.edit` | `id`, `text`?, `font`?, `size`? | |
-| `title.animate` | `id`, `animation` | `none`, `fade`, `rise`, `drift`, `drop` |
-| `export` | `path`, `preset`, `size`?, `fps`?, `srt`?, `keep_pixels`? | `{"preset":"web"}`, `{"preset":"gif"}`, `{"preset":"sound","format":"flac"}`, `{"preset":"jellyfin","hevc":true}`, `{"preset":"blu_ray_player","disc":"bd50"}`, `{"preset":"blu_ray_archive","disc":"bd25"}` |
-| `save` / `open` | `path` | |
-| `undo` | | |
+| `ping` | | returns `"pong"` |
+| `list_commands` | | returns this catalogue as JSON data |
+| `status` | | project name, duration, playhead, playing, canvas size, clip list, caption count |
+| `play` / `pause` | | start or pause playback |
+| `seek` | `t` | move the playhead in seconds (clamped to the film) |
+| `split` | `t` | split all tracks at `t` |
+| `delete` | `a`, `b` | ripple delete the range `a`..`b` on all tracks |
+| `speed` | `id`, `speed` | set one clip's speed (0.1–8) |
+| `volume` | `id`, `volume` | set one clip's volume (0–2; 1 = 100 %) |
+| `rename` | `id`, `name` | rename one clip (blank clears the custom name; max 120 characters) |
+| `set_duration` | `id`, `seconds` | change one clip's length |
+| `caption.add` | `start`, `end`, `text` | add a caption (end must be after start) |
+| `caption.clear` | | remove all captions |
+| `undo` / `redo` | | step through project history |
+| `save` | | save the project (opens Save As when it has no path yet) |
 
-The same commands drive Film's own assistant (docs/LOCAL-AI.md), which may
-propose edits only: nothing that opens, saves, exports or plays.
+Examples:
 
-## How Phosphor will use it (roadmap)
-1. Phosphor sends `list_commands` once and keeps the catalogue.
-2. The user says "make the title rise in and cut the first three seconds".
-3. The model, constrained to this JSON (a grammar generated from the
-   catalogue), emits `{"cmd":"title.animate","id":7,"animation":"rise"}` and
-   `{"cmd":"cut","a":0,"b":3}`.
-4. Phosphor shows what it's about to do, sends the lines, reads the replies.
-   Every command is undoable with `undo`.
+```json
+{"cmd":"split","t":2.0}
+{"cmd":"rename","id":1,"name":"Intro"}
+{"cmd":"volume","id":2,"volume":0.5}
+{"cmd":"caption.add","start":0.0,"end":2.0,"text":"Hello"}
+{"cmd":"seek","t":1.5}
+```
+
+Errors name the problem, for example `no clip with id 9` or
+`delete needs 0 <= a < b inside the film`. A bad command does not change the
+project. `status` returns clips with `id`, `name`, `track`, `kind`, `start`,
+`duration`, `speed`, `volume` and `hasAudio`.
+
+Commands from the upstream Linux list that are not yet exposed in the macOS
+app (for example `transition`, `fx`, `lut`, `desqueeze`, `title.*`,
+`sync_audio`, `export`, `open`) are rejected as unknown. The macOS app has its
+own native UI for those edits. `open` and `export` are never available to the
+assistant.
+
+## Assistant proposals
+
+The local GGUF assistant (see [LOCAL-AI.md](LOCAL-AI.md)) receives a JSON
+schema with only a fixed subset of the edit commands above: `split`, `delete`,
+`speed`, `volume`, `rename`, `set_duration`. It cannot see or hear the footage
+and cannot run `play`, `save`, `export`, `open` or any file command. Its answer
+is parsed and filtered again in Swift, then applied by the Rust core as one
+undoable transaction (`ProjectHandle.applyEdits`). Nothing runs until the user
+presses **Apply**.
+
+`caption.add` / `caption.clear` are available on the command bus, and captions
+are saved inside `.pfilm`. `import SRT` / `export SRT` use the core `captions.rs`
+logic (`captions_to_srt`, `captions_from_srt`).

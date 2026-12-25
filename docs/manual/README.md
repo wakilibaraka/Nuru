@@ -26,7 +26,7 @@ around a pure Rust core.
 2. [Editing Core](chapters/02_core_and_bridge.md) — the `.pfilm` project, edits, undo/redo and the Swift bridge.
 3. [Kioo → Nuru Workflow](chapters/03_kioo_to_nuru.md) — shoot-to-edit guide (Phase 7, planned).
 4. [Shortcuts & Help](chapters/04_shortcuts_help.md) — keyboard shortcuts and the Help menu.
-5. [Player, timeline and export](chapters/05_player.md) — 10-bit zero-copy playback, LUT Library + grade, desqueeze, crop + social sizes, guides, timeline audio/trim handles/drag/copy-paste, autosave/recovery and `.pfilm` files, preview quality, hardware export, benchmark numbers, limits.
+5. [Player, timeline and export](chapters/05_player.md) — 10-bit zero-copy playback, LUT Library + grade, desqueeze, crop + social sizes, guides, timeline audio/trim handles/drag/copy-paste, autosave/recovery and `.pfilm` files, preview quality, hardware export, Local AI captions/assistant/command bus, benchmark numbers, limits.
 
 ## Living-doc rule
 

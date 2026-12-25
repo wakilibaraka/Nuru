@@ -109,6 +109,17 @@ struct PlayerScreen: View {
     @State private var exportRangeOnly = false
     @State private var exportNotice: String?
     @State private var hasUnsavedChanges = false
+    @StateObject private var localAssistant = LocalAssistantController()
+    @State private var showLocalAI = false
+    @State private var captions: [CaptionItem] = []
+    @State private var speechEngines: [SpeechEngine] = []
+    @State private var speechEngineIndex = 0
+    @State private var captionLanguage = "en"
+    @State private var captionStatus = ""
+    @State private var isCaptioning = false
+    @State private var captionTask: Task<Void, Never>?
+    @State private var captionCancel: SpeechCancel?
+    @State private var commandBusEnabled = false
 
     private static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
 
@@ -180,6 +191,8 @@ struct PlayerScreen: View {
             lutEntries = LutLibrary.scan()
             DiagnosticsLog.log("Nuru started")
             restoreSession()
+            speechEngines = LocalEngines.speechEngines()
+            syncCommandBus()
             if let argument = CommandLine.arguments.dropFirst().first {
                 let url = URL(fileURLWithPath: argument)
                 if FileManager.default.fileExists(atPath: url.path) {
@@ -211,6 +224,8 @@ struct PlayerScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             saveRecoveryNow()
             project?.autosaveEnd()
+            LocalCommandServer.shared.stop()
+            localAssistant.eject()
         }
         .onReceive(NotificationCenter.default.publisher(for: .nuruNewProject)) { _ in newProject() }
         .onReceive(NotificationCenter.default.publisher(for: .nuruOpenProject)) { _ in openProject() }
@@ -219,7 +234,12 @@ struct PlayerScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .nuruOpenFile)) { note in
             if let url = note.object as? URL { openURLs([url]) }
         }
-        .onDisappear { saveRecoveryNow() }
+        .onDisappear {
+            saveRecoveryNow()
+            captionCancel?.cancel()
+            LocalCommandServer.shared.stop()
+            localAssistant.eject()
+        }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
         .sheet(isPresented: $showTitleSheet) { titleSheet }
         .sheet(isPresented: $showExportSheet) { exportSheet }
@@ -241,6 +261,32 @@ struct PlayerScreen: View {
                 onRelink: relinkFromFolder,
                 onCollect: collectProjectWithMedia,
                 onClose: { showRelink = false }
+            )
+        }
+        .sheet(isPresented: $showLocalAI) {
+            LocalAISheet(
+                assistant: localAssistant,
+                speechEngines: speechEngines,
+                speechEngineIndex: $speechEngineIndex,
+                captionLanguage: $captionLanguage,
+                captions: captions,
+                captionStatus: captionStatus,
+                isCaptioning: isCaptioning,
+                onGenerateCaptions: generateCaptions,
+                onCancelCaptions: cancelCaptions,
+                onImportSRT: importCaptions,
+                onExportSRT: exportCaptions,
+                onClearCaptions: { applyCaptions([]) },
+                makeContext: makeAssistantContext,
+                onApplyProposals: applyAssistantProposals,
+                commandBusEnabled: Binding(
+                    get: { commandBusEnabled },
+                    set: { on in
+                        UserDefaults.standard.set(on, forKey: "nuru.commandBusEnabled")
+                        syncCommandBus()
+                    }
+                ),
+                onClose: { showLocalAI = false }
             )
         }
     }
@@ -1120,6 +1166,11 @@ struct PlayerScreen: View {
                     Button("Relink Missing Media…") { refreshMissingMedia(); showRelink = true }
                     Button("Save Copy with Media…") { collectProjectWithMedia() }
                     Button("Diagnostics…") { openDiagnostics() }
+                    Divider()
+                    Button("Local AI: Captions, Assistant, Command Bus…") {
+                        speechEngines = LocalEngines.speechEngines()
+                        showLocalAI = true
+                    }
                 }
                 .fixedSize()
                 .controlSize(.small)
@@ -2262,6 +2313,7 @@ struct PlayerScreen: View {
         guard let project else { return }
         let info = project.timeline()
         timeline = info
+        loadCaptionsFromProject()
         requestThumbnails(for: info.clips)
         requestWaveforms(for: info.clips)
         let clips: [TimelineClip] = info.clips.compactMap { clip in
@@ -2320,7 +2372,7 @@ struct PlayerScreen: View {
                 engine.pause()
                 try engine.loadTimelineSync(clips: clips, audioClips: audioClips)
                 overlayItems = loadedOverlays
-                engine.setOverlays(loadedOverlays)
+                engine.setOverlays(loadedOverlays + captionOverlayItems())
                 if let time {
                     engine.seek(to: min(max(time, 0), info.duration))
                 }
@@ -2528,6 +2580,357 @@ struct PlayerScreen: View {
         scheduleAutosave()
     }
 
+    // MARK: - Phase 6: local AI, captions, command bus
+
+    private func loadCaptionsFromProject() {
+        guard let json = project?.captionsJson() else {
+            captions = []
+            return
+        }
+        captions = (try? JSONDecoder().decode([CaptionItem].self, from: Data(json.utf8))) ?? []
+    }
+
+    private func captionOverlayItems() -> [OverlayItem] {
+        captions.enumerated().compactMap { index, caption in
+            let duration = caption.end - caption.start
+            guard duration > 0.02 else { return nil }
+            return OverlayItem(
+                id: 0x8000_0000_0000_0000 &+ UInt64(index),
+                trackIndex: 2,
+                start: caption.start,
+                duration: duration,
+                content: .title(TitleRenderSpec(
+                    text: SubtitleSRT.wrap(caption.text),
+                    fontFamily: "Helvetica Neue",
+                    sizeFraction: 0.045,
+                    bold: true,
+                    italic: false,
+                    colorARGB: 0xFFFF_FFFF,
+                    backgroundARGB: 0x9900_0000,
+                    halign: "center",
+                    valign: "bottom",
+                    boxed: true,
+                    animation: "none"
+                ))
+            )
+        }
+    }
+
+    private func applyCaptions(_ items: [CaptionItem]) {
+        guard let project else { return }
+        do {
+            let data = try JSONEncoder().encode(items)
+            let json = String(data: data, encoding: .utf8) ?? "[]"
+            try project.setCaptionsJson(json: json)
+            reloadTimeline(seekTo: engine.currentTime)
+            captionStatus = items.isEmpty ? "Captions cleared" : "\(items.count) captions saved in the project"
+            statusMessage = captionStatus
+            scheduleAutosave()
+            DiagnosticsLog.log("Captions saved: \(items.count)")
+        } catch {
+            captionStatus = error.localizedDescription
+            engine.setError(error.localizedDescription)
+            DiagnosticsLog.log("Captions save failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func captionAudioMix(from info: TimelineInfo) -> [AudioMixClip] {
+        info.clips.compactMap { clip in
+            guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
+            let role: AudioMixClip.Role
+            let index: Int
+            switch clip.track {
+            case .video: role = .camera; index = 0
+            case .audio(let i): role = .audio; index = Int(i)
+            case .narration: role = .narration; index = 0
+            default: return nil
+            }
+            return AudioMixClip(
+                id: clip.id, role: role, trackIndex: index,
+                url: URL(fileURLWithPath: path), start: clip.start,
+                inpoint: clip.inpoint, duration: clip.duration,
+                speed: clip.speed, volume: effectiveVolume(for: clip)
+            )
+        }
+    }
+
+    private func generateCaptions() {
+        guard let project, !isCaptioning else { return }
+        let info = project.timeline()
+        guard info.duration > 0.05 else {
+            captionStatus = "Add a clip to the timeline first."
+            return
+        }
+        guard !speechEngines.isEmpty else {
+            captionStatus = LocalEngines.noSpeechEngineMessage
+            return
+        }
+        let engine = speechEngines[min(max(speechEngineIndex, 0), speechEngines.count - 1)]
+        let mix = captionAudioMix(from: info)
+        guard !mix.isEmpty else {
+            captionStatus = "There is no audio on the timeline to listen to."
+            return
+        }
+        let cancel = SpeechCancel()
+        captionCancel = cancel
+        isCaptioning = true
+        captionStatus = "Mixing timeline audio and listening locally…"
+        let language = captionLanguage
+        captionTask = Task { @MainActor in
+            let wav = FileManager.default.temporaryDirectory
+                .appendingPathComponent("nuru-listen-\(UUID().uuidString).wav")
+            defer { try? FileManager.default.removeItem(at: wav) }
+            do {
+                try await Task.detached {
+                    try CaptionAudio.writeMixWAV(clips: mix, duration: info.duration, to: wav)
+                }.value
+                let items = try await SpeechCaptioner.transcribe(
+                    engine: engine, wav: wav, language: language, duration: info.duration, cancel: cancel
+                )
+                guard !cancel.isCancelled else {
+                    isCaptioning = false
+                    captionStatus = "Stopped."
+                    return
+                }
+                isCaptioning = false
+                guard !items.isEmpty else {
+                    captionStatus = "The speech model heard no words."
+                    return
+                }
+                applyCaptions(items)
+                captionStatus = "Wrote \(items.count) captions. Review them before you export."
+                DiagnosticsLog.log("Captions written: \(items.count) with \(engine.label)")
+            } catch is CancellationError {
+                isCaptioning = false
+                captionStatus = "Stopped."
+            } catch {
+                isCaptioning = false
+                captionStatus = error.localizedDescription
+                DiagnosticsLog.log("Captions failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func cancelCaptions() {
+        captionCancel?.cancel()
+        captionTask?.cancel()
+        isCaptioning = false
+        captionStatus = "Stopped."
+    }
+
+    private func importCaptions() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: "srt") ?? .plainText,
+            UTType(filenameExtension: "vtt") ?? .plainText,
+            .plainText,
+        ]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { restoreMainWindowFocus(); return }
+        restoreMainWindowFocus()
+        do {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let items = SubtitleSRT.decode(text)
+            guard !items.isEmpty else {
+                captionStatus = "No captions found in \(url.lastPathComponent)."
+                return
+            }
+            applyCaptions(items)
+            captionStatus = "Imported \(items.count) captions from \(url.lastPathComponent)"
+        } catch {
+            captionStatus = error.localizedDescription
+        }
+    }
+
+    private func exportCaptions() {
+        guard !captions.isEmpty else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "srt") ?? .plainText]
+        panel.nameFieldStringValue = "\(projectTitle).srt"
+        guard panel.runModal() == .OK, let url = panel.url else { restoreMainWindowFocus(); return }
+        restoreMainWindowFocus()
+        do {
+            try SubtitleSRT.encode(captions).write(to: url, atomically: true, encoding: .utf8)
+            captionStatus = "Saved \(url.lastPathComponent)"
+        } catch {
+            captionStatus = error.localizedDescription
+        }
+    }
+
+    private func makeAssistantContext() -> AssistantContext {
+        let info = timeline
+        let clips: [AssistantClip] = (info?.clips ?? []).map { c in
+            let track: String
+            switch c.track {
+            case .video: track = "Video"
+            case .audio(let i): track = "Audio \(i + 1)"
+            case .narration: track = "Narration"
+            case .overlay(let i): track = "Overlay \(i + 1)"
+            default: track = "Other"
+            }
+            return AssistantClip(
+                id: c.id, track: track, name: c.name, start: c.start,
+                duration: c.duration, speed: c.speed, volume: c.volume, hasAudio: c.hasAudio
+            )
+        }
+        return AssistantContext(
+            duration: info?.duration ?? 0, playhead: engine.currentTime,
+            canvasWidth: info?.canvasWidth ?? 0, canvasHeight: info?.canvasHeight ?? 0,
+            clips: clips, captions: captions
+        )
+    }
+
+    private func applyAssistantProposals(_ proposals: [AssistantEditProposal]) {
+        guard let project, !proposals.isEmpty else { return }
+        let json = "[" + proposals.map(\.json).joined(separator: ",") + "]"
+        do {
+            let done = try project.applyEdits(editsJson: json)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+            localAssistant.applied(done.count)
+            statusMessage = "Assistant applied \(done.count) edit(s)"
+            DiagnosticsLog.log("Assistant applied: \(done.joined(separator: "; "))")
+        } catch {
+            localAssistant.discardProposals()
+            engine.setError(error.localizedDescription)
+            statusMessage = "Assistant edits failed: \(error.localizedDescription)"
+            DiagnosticsLog.log("Assistant apply failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func syncCommandBus() {
+        let enabled = UserDefaults.standard.bool(forKey: "nuru.commandBusEnabled")
+        commandBusEnabled = enabled
+        if enabled {
+            do {
+                try LocalCommandServer.shared.start { line in
+                    self.handleBusCommand(line)
+                }
+                DiagnosticsLog.log("Command bus enabled")
+            } catch {
+                commandBusEnabled = false
+                UserDefaults.standard.set(false, forKey: "nuru.commandBusEnabled")
+                engine.setError("Command bus: \(error.localizedDescription)")
+                DiagnosticsLog.log("Command bus start failed: \(error.localizedDescription)")
+            }
+        } else {
+            LocalCommandServer.shared.stop()
+        }
+    }
+
+    private func trackLabel(_ track: TrackSlot) -> String {
+        switch track {
+        case .video: return "Video"
+        case .audio(let i): return "Audio \(i + 1)"
+        case .narration: return "Narration"
+        case .overlay(let i): return "Overlay \(i + 1)"
+        default: return "Other"
+        }
+    }
+
+    private func busCatalog() -> [[String: Any]] {
+        [
+            ["cmd": "ping", "fields": [], "does": "returns pong"],
+            ["cmd": "list_commands", "fields": [], "does": "returns this catalogue"],
+            ["cmd": "status", "fields": [], "does": "clips, length, playhead, canvas, captions"],
+            ["cmd": "play", "fields": [], "does": "start playback"],
+            ["cmd": "pause", "fields": [], "does": "pause playback"],
+            ["cmd": "seek", "fields": ["t"], "does": "move playhead in seconds", "example": ["cmd": "seek", "t": 1.5]],
+            ["cmd": "split", "fields": ["t"], "does": "split all tracks at t", "example": ["cmd": "split", "t": 2.0]],
+            ["cmd": "delete", "fields": ["a", "b"], "does": "delete range a..b on all tracks", "example": ["cmd": "delete", "a": 1.0, "b": 2.0]],
+            ["cmd": "speed", "fields": ["id", "speed"], "does": "set clip speed 0.1..8", "example": ["cmd": "speed", "id": 1, "speed": 2.0]],
+            ["cmd": "volume", "fields": ["id", "volume"], "does": "set clip volume 0..2", "example": ["cmd": "volume", "id": 1, "volume": 0.5]],
+            ["cmd": "rename", "fields": ["id", "name"], "does": "rename a clip", "example": ["cmd": "rename", "id": 1, "name": "Intro"]],
+            ["cmd": "set_duration", "fields": ["id", "seconds"], "does": "change a clip's length", "example": ["cmd": "set_duration", "id": 1, "seconds": 2.5]],
+            ["cmd": "caption.add", "fields": ["start", "end", "text"], "does": "add a caption", "example": ["cmd": "caption.add", "start": 0.0, "end": 2.0, "text": "Hello"]],
+            ["cmd": "caption.clear", "fields": [], "does": "remove all captions"],
+            ["cmd": "undo", "fields": [], "does": "undo the last edit"],
+            ["cmd": "redo", "fields": [], "does": "redo the last undone edit"],
+            ["cmd": "save", "fields": [], "does": "save the project"],
+        ]
+    }
+
+    private func handleBusCommand(_ line: String) -> String {
+        let reply = LocalCommandServer.reply
+        guard let data = line.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let cmd = object["cmd"] as? String else {
+            return reply(false, "each line must be a JSON object with a cmd field")
+        }
+        switch cmd {
+        case "ping":
+            return reply(true, "pong")
+        case "list_commands":
+            return reply(true, busCatalog())
+        case "status":
+            let info = timeline ?? project?.timeline()
+            let clips: [[String: Any]] = (info?.clips ?? []).map { c in
+                ["id": c.id, "name": c.name, "track": trackLabel(c.track), "kind": c.kind,
+                 "start": c.start, "duration": c.duration, "speed": c.speed, "volume": c.volume,
+                 "hasAudio": c.hasAudio]
+            }
+            return reply(true, [
+                "name": info?.name ?? "", "duration": info?.duration ?? 0,
+                "playhead": engine.currentTime, "playing": engine.isPlaying,
+                "canvas": ["width": info?.canvasWidth ?? 0, "height": info?.canvasHeight ?? 0],
+                "clips": clips, "captions": captions.count,
+            ])
+        case "play":
+            engine.play()
+            return reply(true, "playing")
+        case "pause":
+            engine.pause()
+            return reply(true, "paused")
+        case "seek":
+            guard let t = object["t"] as? Double, t.isFinite else { return reply(false, "seek needs a number t") }
+            let maxTime = timeline?.duration ?? engine.stats.durationSeconds
+            engine.seek(to: min(max(t, 0), max(maxTime, 0)))
+            return reply(true, ["t": engine.currentTime])
+        case "split", "delete", "speed", "volume", "rename", "set_duration":
+            guard let project else { return reply(false, "no project is open") }
+            do {
+                let done = try project.applyEdits(editsJson: "[" + line + "]")
+                reloadTimeline(seekTo: engine.currentTime)
+                scheduleAutosave()
+                statusMessage = "Command: \(cmd)"
+                DiagnosticsLog.log("Command bus: \(cmd)")
+                return reply(true, done)
+            } catch {
+                return reply(false, error.localizedDescription)
+            }
+        case "caption.add":
+            guard let start = object["start"] as? Double, let end = object["end"] as? Double,
+                  let text = object["text"] as? String, start.isFinite, end.isFinite,
+                  end > start, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return reply(false, "caption.add needs start, end and text (end > start)")
+            }
+            var items = captions
+            items.append(CaptionItem(start: max(0, start), end: end, text: text.trimmingCharacters(in: .whitespacesAndNewlines)))
+            applyCaptions(items)
+            return reply(true, ["count": captions.count])
+        case "caption.clear":
+            applyCaptions([])
+            return reply(true, "captions cleared")
+        case "undo":
+            guard let project, project.undo() else { return reply(false, "nothing to undo") }
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+            return reply(true, "undone")
+        case "redo":
+            guard let project, project.redo() else { return reply(false, "nothing to redo") }
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+            return reply(true, "redone")
+        case "save":
+            guard project != nil else { return reply(false, "no project is open") }
+            saveProject()
+            return reply(true, projectURL?.path ?? "saved")
+        default:
+            return reply(false, "unknown command '\(cmd)'")
+        }
+    }
+
     // MARK: - Export
 
     private func beginExport() {
@@ -2606,7 +3009,7 @@ struct PlayerScreen: View {
         settings.desqueeze = engine.renderParameters.desqueeze
         settings.crop = engine.renderParameters.crop
         settings.fx = engine.renderParameters.fx
-        settings.overlays = overlayItems
+        settings.overlays = overlayItems + captionOverlayItems()
         // Export the same multi-track audio the live mixer plays: camera,
         // Audio 1–4 and narration, with clip volume, mute/solo and speed.
         if let info = project?.timeline() {

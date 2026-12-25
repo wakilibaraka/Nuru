@@ -131,3 +131,20 @@ Manual on Petra:
 17. Record from capture card: live preview is desqueezed; record 30 s; stop; the take lands on the timeline already desqueezed; play it.
 18. Same with "Bake the desqueeze into the file": the file plays stretched in mpv.
 19. Export Blu-ray player BD-50 of a long film: `ffprobe` bitrate is at or under 40 Mbit/s (0.1.0 ignored this).
+
+
+## Phase 6 Local AI checks (2026-12-25)
+
+- `cargo test --manifest-path core-rs/Cargo.toml`: 117 core + 1 golden edit + 2
+  local-AI tests = 120 pass. `local_ai.rs` covers caption JSON/SRT round-trip,
+  `.pfilm` caption persistence, one-undo assistant batches and bad-batch rollback.
+- `swift test --package-path macos-app`: 39 pass. `LocalAITests` covers SRT
+  round-trip/wrap, whisper.cpp line parsing, caption grouping, assistant
+  schema/parse filtering, 16 kHz mono WAV conversion, 0600 command socket ping,
+  a fake `whisper-cli` process and a fake `llama-server` load/ask/eject cycle.
+- Installed `Nuru 0.5.0 (5)`: smoke script passes with real S5II media. With the
+  command bus switched on, `--cmd ping/status/seek/list_commands` worked over
+  `srw-------` socket and the socket was removed after restore.
+- Still needs a real whisper.cpp (`ggml-*.bin`) model and a real GGUF chat model
+  to judge transcription and answer quality, plus a visual check of the Local AI
+  sheet and burned-in caption style.

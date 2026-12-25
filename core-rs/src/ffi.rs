@@ -810,6 +810,124 @@ impl ProjectHandle {
         })
     }
 
+    /// Captions stored in this project as a JSON array of {start,end,text}.
+    pub fn captions_json(&self) -> String {
+        serde_json::to_string(&self.lock().project.captions).unwrap_or_else(|_| "[]".into())
+    }
+
+    /// Replace the caption list (from whisper.cpp, SRT import or the editor).
+    pub fn set_captions_json(&self, json: String) -> Result<(), NuruError> {
+        let mut caps: Vec<crate::captions::Caption> =
+            serde_json::from_str(&json).map_err(|e| err(format!("bad captions: {e}")))?;
+        for c in caps.iter_mut() {
+            if !c.start.is_finite() || !c.end.is_finite() {
+                return Err(err("caption times must be finite"));
+            }
+            c.start = c.start.max(0.0);
+            c.end = c.end.max(c.start);
+            c.text = c.text.trim().to_string();
+        }
+        caps.retain(|c| !c.text.is_empty() && c.end > c.start);
+        caps.sort_by(|a, b| a.start.total_cmp(&b.start));
+        self.mutate(|p| {
+            p.captions = caps;
+            Ok(())
+        })
+    }
+
+    /// Apply a list of assistant edits as one undoable transaction.
+    ///
+    /// Allowed commands: split {t}, delete {a,b}, speed {id,speed},
+    /// volume {id,volume}, rename {id,name}, set_duration {id,seconds}.
+    /// Any invalid command rolls the whole batch back.
+    pub fn apply_edits(&self, edits_json: String) -> Result<Vec<String>, NuruError> {
+        let edits: Vec<serde_json::Value> =
+            serde_json::from_str(&edits_json).map_err(|e| err(format!("bad edits: {e}")))?;
+        if edits.is_empty() {
+            return Err(err("no edits to apply"));
+        }
+        self.mutate(|p| {
+            let mut done = Vec::new();
+            for e in &edits {
+                let cmd = e
+                    .get("cmd")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| err("each edit needs a cmd"))?;
+                let num = |key: &str| -> Result<f64, NuruError> {
+                    e.get(key)
+                        .and_then(|v| v.as_f64())
+                        .filter(|v| v.is_finite())
+                        .ok_or_else(|| err(format!("{cmd} needs a number '{key}'")))
+                };
+                let id = |key: &str| -> Result<u64, NuruError> {
+                    e.get(key)
+                        .and_then(|v| v.as_u64())
+                        .ok_or_else(|| err(format!("{cmd} needs a clip id")))
+                };
+                match cmd {
+                    "split" => {
+                        let t = num("t")?;
+                        if t <= 0.0 || t >= p.duration() {
+                            return Err(err("split time must be inside the film"));
+                        }
+                        crate::edit::split_at(p, t, crate::edit::Scope::All);
+                        done.push(format!("Split at {t:.2} s"));
+                    }
+                    "delete" => {
+                        let (a, b) = (num("a")?, num("b")?);
+                        if a < 0.0 || b <= a || b > p.duration() + 0.05 {
+                            return Err(err("delete needs 0 <= a < b inside the film"));
+                        }
+                        crate::edit::delete_range(p, a, b, crate::edit::Scope::All);
+                        done.push(format!("Deleted {a:.2}–{b:.2} s"));
+                    }
+                    "speed" => {
+                        let (id, speed) = (id("id")?, num("speed")?);
+                        if !(0.1..=8.0).contains(&speed) {
+                            return Err(err("speed must be 0.1 to 8"));
+                        }
+                        crate::edit::set_speed(p, id, speed).map_err(err)?;
+                        done.push(format!("Clip {id} speed {speed}x"));
+                    }
+                    "volume" => {
+                        let (id, volume) = (id("id")?, num("volume")?);
+                        if !(0.0..=2.0).contains(&volume) {
+                            return Err(err("volume must be 0 to 2"));
+                        }
+                        let (_, c) = p.find_mut(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+                        c.volume = volume;
+                        done.push(format!("Clip {id} volume {:.0}%", volume * 100.0));
+                    }
+                    "rename" => {
+                        let id = id("id")?;
+                        let name = e
+                            .get("name")
+                            .and_then(|v| v.as_str())
+                            .ok_or_else(|| err("rename needs a name"))?
+                            .trim()
+                            .to_string();
+                        if name.chars().count() > 120 {
+                            return Err(err("clip name is too long"));
+                        }
+                        let (_, c) = p.find_mut(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+                        c.rename = if name.is_empty() { None } else { Some(name) };
+                        done.push(format!("Renamed clip {id}"));
+                    }
+                    "set_duration" => {
+                        let (id, seconds) = (id("id")?, num("seconds")?);
+                        if seconds <= 0.0 {
+                            return Err(err("duration must be positive"));
+                        }
+                        crate::edit::set_duration(p, id, seconds).map_err(err)?;
+                        done.push(format!("Clip {id} length {seconds:.2} s"));
+                    }
+                    other => return Err(err(format!("assistant cannot run '{other}'"))),
+                }
+            }
+            Ok(done)
+        })
+    }
+
     /// Start crash-safe autosave in `dir` (one locked JSON copy per run).
     pub fn autosave_start(&self, dir: String) -> Result<(), NuruError> {
         let mut inner = self.lock();
@@ -1733,4 +1851,19 @@ mod tests {
         );
     }
 
+}
+
+/// Format captions JSON as SubRip (.srt) text.
+#[uniffi::export]
+pub fn captions_to_srt(json: String) -> Result<String, NuruError> {
+    let caps: Vec<crate::captions::Caption> =
+        serde_json::from_str(&json).map_err(|e| err(format!("bad captions: {e}")))?;
+    Ok(crate::captions::to_srt(&caps))
+}
+
+/// Parse SubRip/VTT text into captions JSON.
+#[uniffi::export]
+pub fn captions_from_srt(text: String) -> Result<String, NuruError> {
+    let caps = crate::captions::from_srt(&text).map_err(err)?;
+    serde_json::to_string(&caps).map_err(|e| err(e.to_string()))
 }

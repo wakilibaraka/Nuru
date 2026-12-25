@@ -504,6 +504,72 @@ Keep LUT, grade sliders, desqueeze + crop, timeline and export where they are fo
 - **Preferences**: remember rail visibility / width, preview quality, last LUT
   folder and default export codec (HEVC 10-bit).
 
+## 10. Phase 6 — Local AI (implemented 2026-12-25)
+
+Built native on macOS, without GStreamer. Both models are optional and never
+downloaded by Nuru; everything stays on the machine.
+
+### Slice 6.1 — Captions (`whisper.cpp` / faster-whisper)
+- Engine discovery in `LocalEngines` mirrors core `engines.rs`: Nuru engines
+  folder (`~/Library/Application Support/Nuru/engines`) first, upstream
+  `~/.local/share/phosphor` fallback, `whisper-cli`/`whisper-cpp` on `PATH` with
+  `ggml-*.bin` models, and faster-whisper `venv/bin/python` + `whisper/` models.
+- `CaptionAudio.writeMixWAV` renders the same multi-track timeline mix as export
+  (`AudioEngineMixer.renderMixToFile`), checks loudness through the master
+  limiter, converts to 16 kHz mono 16-bit WAV (`AVAudioConverter`), and hands it
+  to the speech process. `SpeechCaptioner` parses whisper.cpp timestamp lines or
+  faster-whisper JSON lines, drops noise markers, and groups words into captions
+  of at most 74 characters and 6 seconds (`CaptionText`).
+- Core FFI: `captionsJson`, `setCaptionsJson`, `captionsToSrt`, `captionsFromSrt`
+  reusing `core-rs/src/captions.rs`. Captions persist inside `.pfilm`, render
+  through `OverlayCompositor` (bottom boxed text, track index 2) in the viewer and
+  in export, and are one undoable step per batch.
+- UI: Tools → Local AI… → Captions: engine/language pickers, Write Captions,
+  Stop, Import SRT…, Export SRT…, Clear Captions, caption list.
+
+### Slice 6.2 — GGUF assistant (`llama.cpp`)
+- `LocalAssistant` finds `llama-server` (`NURU_LLAMA_SERVER`, Nuru engines
+  folder, upstream fallback, `PATH`), validates the `.gguf` magic, picks a free
+  127.0.0.1 port and random key, starts the server from a wrapper shell that
+  kills the child on eject or parent exit, waits for `/health`, and talks to
+  `/v1/chat/completions` with a JSON schema.
+- `AssistantPrompt` gives the model the clip list, duration, canvas, captions
+  and a fixed command list: `split`, `delete`, `speed`, `volume`, `rename`,
+  `set_duration`. Unknown commands, bad values and unknown clip ids are dropped
+  before the UI shows proposals.
+- Core FFI `applyEdits` validates every command again and runs the whole batch
+  in one `mutate` transaction, so one Undo reverts it and any invalid edit rolls
+  the batch back. The assistant cannot open, save, export or delete files.
+- UI: Local AI… → Assistant: Choose GGUF Model…, Eject, question field, answer
+  text, proposal list, Apply / Discard.
+
+### Slice 6.3 — Command bus
+- Off by default. Toggle in the Local AI sheet persists in UserDefaults
+  (`nuru.commandBusEnabled`). `LocalCommandServer` binds
+  `~/Library/Application Support/Nuru/nuru.sock`, sets `0600`, and serves JSON
+  lines on a background queue, dispatching each command to the main actor.
+- `Nuru --cmd '<json>'` runs in `NuruApp.init()` before any window appears,
+  connects to the socket, prints the reply and exits 0/1. Without the bus, the
+  CLI prints a JSON error.
+- Supported: `ping`, `list_commands`, `status`, `play`, `pause`, `seek`, `split`,
+  `delete`, `speed`, `volume`, `rename`, `set_duration`, `caption.add`,
+  `caption.clear`, `undo`, `redo`, `save`. `docs/COMMANDS.md` is current.
+- Verified live on installed Nuru 0.5.0 (5): socket `srw-------`, `--cmd ping`
+  → pong, `--cmd status` returned 4 clips and canvas, `--cmd seek` returned 0.5,
+  `list_commands` returned the catalogue. Bus defaults restored off and socket
+  removed after the check.
+
+### Verified / gaps
+- Automated: Rust 117 core + golden edit + 2 local-AI tests; Swift 39 tests
+  including 7 local-AI tests (SRT round-trip, wrapping, whisper line parsing,
+  caption grouping, schema/parse filtering, 16 kHz WAV conversion, 0600 socket
+  ping, fake whisper-cli process, fake llama-server load/ask/eject).
+- Gaps: no bundled models and no real speech/GGUF model was available in this
+  environment, so real transcription and model answer quality were not checked;
+  whisper.cpp captions keep model timestamps (no silence tightening); captions
+  cannot be edited word-by-word in the sheet; no frame vision (`mmproj`); the
+  command bus exposes the macOS app subset, not every upstream command.
+
 ## Phase 0 checklist
 
 - [x] Upstream cloned and audited (fork of `The-Cate-Tech/phosphor-film`, commit `d110846`)
@@ -529,5 +595,6 @@ Keep LUT, grade sliders, desqueeze + crop, timeline and export where they are fo
 | 5.1 | Hardware export: HEVC 10-bit MOV / H.264 MP4, AAC audio, edits baked | `203269b` |
 | 3.3 | Audio playback, autosave/recovery, `.pfilm` New/Open/Save, trim handles, drag move, copy/paste | this work |
 | 3.4 | LUT Library (grouped free LUTs, Panasonic official + LUMIX creator looks + free packs) | this work |
-| 3.5 | Aspect/social info, guides, end-of-play rewind, preview quality (Full/1/2/1/4) | this work |
+| 3.5 | Aspect/social info, guides, end-of-play rewind, preview quality (Full/1/2/1/4) | `7afc3a2` |
+| 6 | Local AI: captions, GGUF assistant, 0600 command bus + CLI (120 Rust + 39 Swift tests) | Phase 6 commit |
 

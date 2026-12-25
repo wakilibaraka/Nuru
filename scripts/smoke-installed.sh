@@ -6,7 +6,8 @@ set -euo pipefail
 
 APP="${1:-/Applications/Nuru.app}"
 MEDIA="${2:-}"
-BIN="$APP/Contents/MacOS/Nuru"
+EXE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+BIN="$APP/Contents/MacOS/$EXE"
 LOG="$HOME/Library/Application Support/Nuru/diagnostics.log"
 OUT="$(mktemp -t nuru-smoke)"
 trap 'rm -f "$OUT"' EXIT

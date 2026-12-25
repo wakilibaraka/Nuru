@@ -431,3 +431,34 @@ about 10 ms (target under 16 ms), and a simulated force-quit whose recovered
   1.6× desqueeze (output aspect 2.400), CoreText title and logo PiP on
   Overlay 2: **120/120 frames, 0 dropped, 7.17–7.29 ms average GPU frame time**
   (max 13.4 ms), 5.2 % CPU, 72.2 MB RAM, 10-bit x420 path preserved.
+
+
+## Local AI: captions, assistant and command bus (Phase 6)
+
+Open **Tools → Local AI: Captions, Assistant, Command Bus…** in the effect row.
+Everything runs on this Mac; Nuru downloads nothing and sends nothing off the
+machine.
+
+- **Captions:** choose a speech engine (whisper.cpp `ggml-*.bin` model or
+  faster-whisper model) and a language, then press **Write Captions**. Nuru
+  mixes the timeline audio, converts it to 16 kHz mono WAV, runs the local model
+  and groups words into captions (max 74 characters / 6 seconds). Captions are
+  saved inside the `.pfilm`, shown live with a boxed bottom style and burned
+  into exports. Use **Import SRT…**, **Export SRT…** and **Clear Captions** to
+  work with subtitles; a caption batch is one undo step.
+- **Assistant:** choose a `.gguf` chat model; Nuru starts `llama-server` on a
+  random loopback port with a random key and shows **Eject** to free memory.
+  Ask in plain words. The model sees the clip list, durations and captions, not
+  the picture or sound. It may only propose `split`, `delete`, `speed`,
+  `volume`, `rename` and `set_duration` edits for existing clips. Review the
+  proposals and press **Apply** — one **Undo** reverts the whole batch.
+- **Command bus:** off by default. Switch on **Let local tools control Nuru**
+  to listen on `~/Library/Application Support/Nuru/nuru.sock` (permissions
+  0600, local only, no TCP port). Try
+  `/Applications/Nuru.app/Contents/MacOS/nuru --cmd '{"cmd":"status"}'`.
+  Supported commands are listed in `docs/COMMANDS.md`.
+- **Limits:** Nuru does not bundle speech or chat models. Install whisper.cpp
+  and a `ggml-*.bin` model, or llama.cpp (`llama-server`) yourself. Captions
+  keep whisper.cpp segment timestamps, and the sheet lists captions rather than
+  editing them word by word (edit an SRT file and import it). The assistant has
+  no frame vision in this build.

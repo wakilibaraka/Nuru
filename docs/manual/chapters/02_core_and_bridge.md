@@ -42,6 +42,9 @@ The UniFFI bridge exposes a `ProjectHandle` object:
 | `undo()` / `redo()` | Step through the history; return `true` when changed |
 | `timeline()` | Read-only view: name, canvas, duration, clips, undo/redo state |
 | `clip(id:)` | One clip by id |
+| `captionsJson()` / `setCaptionsJson(json:)` | Read or replace captions (undoable) |
+| `applyEdits(editsJson:)` | Run assistant edit proposals as one undoable transaction |
+| `captionsToSrt(json:)` / `captionsFromSrt(text:)` | SRT encode / decode via `captions.rs` |
 
 Tracks are `TrackSlot.video`, `.audio(index: 0...3)`, `.narration`, `.overlay(index: 0...1)`.
 
@@ -54,4 +57,7 @@ when they touch files.
 Nuru looks for local speech and language engines in
 `~/Library/Application Support/Nuru/engines` first, and in the upstream
 `~/.local/share/phosphor` folder only as a fallback. `NURU_LLAMA_SERVER` overrides the
-llama-server path.
+llama-server path. Speech engines look in `engines/whisper` (whisper.cpp models),
+`engines/llama.cpp` (llama-server) and `engines/venv` + `engines/whisper` (faster-whisper).
+See `docs/LOCAL-AI.md` for the exact search order. `.pfilm` files also store captions
+written by the speech model or imported from `.srt`.

@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 118, Swift 32 passing" src="https://img.shields.io/badge/tests-Rust%20118%20%C2%B7%20Swift%2032%20passing-1f9d55">
-  <img alt="Status: Phase 3 timeline + Phase 5 export" src="https://img.shields.io/badge/status-Phase%203%20timeline%20%C2%B7%20export-3b82f6">
+  <img alt="Tests: Rust 120, Swift 39 passing" src="https://img.shields.io/badge/tests-Rust%20120%20%C2%B7%20Swift%2039%20passing-1f9d55">
+  <img alt="Status: Phases 1–6 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%936%20on%20macOS-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,8 +22,9 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phases 1–4 and Slice 5.1 are complete; the app is ready for visual
-> inspection before Phases 6–7 (Local AI + Kioo shoot-to-edit). The macOS app plays
+> **Status:** Phases 1–6 are implemented; Phase 7 (Kioo shoot-to-edit) is next.
+> Phase 6 adds local captions, a local GGUF assistant and a 0600 Unix-socket command
+> bus. The macOS app plays
 > Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline with a 33³
 > `.cube` LUT, colour grade, live anamorphic desqueeze, crop presets, GPU effects,
 > CoreText titles, two PiP/overlay tracks, aspect presets, guides and a 133-LUT
@@ -32,7 +33,9 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 > bounded thumbnails, autosave/recovery and `.pfilm` project files. Hardware export
 > writes HEVC 10-bit MOV, H.264 MP4 or ProRes 422 + PCM (plus optional ffmpeg
 > AVI/MKV/GIF/FLAC/Opus), driven by the Rust planner with atomic `.part` writes,
-> multi-size batch, and the Nuru `.icns` icon. Local app bundle:
+> multi-size batch, and the Nuru `.icns` icon. Captions (whisper.cpp / faster-whisper)
+> stay in `.pfilm` and burn into the picture; the assistant proposes a fixed list of
+> undoable edits through `llama-server`. Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI
@@ -84,7 +87,7 @@ cd Nuru
 cargo test --manifest-path core-rs/Cargo.toml
 ```
 
-Expected: `113 passed; 0 failed`.
+Expected: `120 passed; 0 failed` (117 core tests + golden edit test + 2 local-AI tests).
 
 Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindings):
 
@@ -93,11 +96,13 @@ Build the Rust → Swift bridge (static library + XCFramework + `NuruCore` bindi
 swift test --package-path macos-app
 ```
 
-Expected: `Executed 14 tests, with 0 failures` (2 core bridge tests + 12 player
+Expected: `Executed 39 tests, with 0 failures` (2 core bridge tests + 37 player
 tests: zero-copy BGRA, 10-bit YUV shader, 10-bit playback, GPU-vs-core LUT/grade
 parity, anamorphic grid geometry, crop/export targets, 12-clip timeline playback +
 scrub + quick edits, export desqueeze/crop/10-bit, export grade + audio, audio
-track + end-of-play rewind, viewer snapshot recovery, LUT library scan). Prepare
+track + end-of-play rewind, viewer snapshot recovery, LUT library scan, workspace
+tools, and local AI: SRT, caption grouping, whisper.cpp line parsing, 16 kHz speech
+WAV, command socket permissions, assistant schema/parse and fake-engine runs). Prepare
 real test media, install the free LUT library and run the benchmarks:
 
 ```bash
@@ -134,7 +139,7 @@ dropped frames; export runs at 1.68× realtime for HEVC 10-bit MOV (12.7 MB) and
 | 3 | Native timeline, non-destructive edits, autosave | In progress — 3.1 playback/scrub, 3.2 quick edits/crop, 3.3 audio, autosave/recovery, `.pfilm` files, trim handles, drag move, copy/paste done; multi-track audio/mixer, speed, transitions next |
 | 4 | Multi-track audio, pitch-preserved speed, clap sync, titles, overlays, effects | Planned |
 | 5 | Hardware export (AVAssetWriter + VideoToolbox, ProRes; optional ffmpeg for extra formats) | In progress — 5.1 HEVC 10-bit MOV + H.264 MP4 with AAC audio done; ProRes/extra formats next |
-| 6 | Local captions (`whisper.cpp`), GGUF assistant (`llama.cpp`), JSON command bus | Planned |
+| 6 | Local captions (`whisper.cpp` / faster-whisper), GGUF assistant (`llama.cpp`), JSON command bus | Done — SRT import/export, burned-in captions, one-undo assistant proposals, 0600 Unix socket + `--cmd` |
 | 7 | Kioo shoot-to-edit: session parser, Circle-take rough cut, proxy relink, reference wipe, Bonjour handoff | Planned |
 
 Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
@@ -183,8 +188,12 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
   edges, smart-render/background export.
 - **Export:** hardware H.264/HEVC/ProRes via AVAssetWriter, presets from the upstream
   `docs/EXPORT.md`, batch sizes.
-- **Assistant:** local GGUF model proposes edits as JSON over the command bus; local
-  `whisper.cpp` captions.
+- **Local AI (Phase 6):** local speech models (`whisper.cpp` or faster-whisper) write
+  captions that are stored in `.pfilm`, show live, burn into export and round-trip as
+  SRT. A local GGUF model runs through `llama-server` on 127.0.0.1 and proposes only
+  validated, undoable edits; nothing changes until **Apply**. The opt-in command bus
+  listens on a 0600 Unix socket and accepts `Nuru --cmd '{"cmd":"status"}'`. See
+  `docs/LOCAL-AI.md` and `docs/COMMANDS.md`.
 
 ## Kioo integration (Phase 7)
 

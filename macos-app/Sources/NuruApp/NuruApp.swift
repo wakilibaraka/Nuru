@@ -3,6 +3,7 @@
 // Slice 2.1: native macOS SwiftUI app shell (bundle ID baraka.nuru.id).
 
 import AppKit
+import NuruPlayer
 import SwiftUI
 
 extension Notification.Name {
@@ -15,6 +16,10 @@ extension Notification.Name {
 
 @main
 struct NuruApp: App {
+    init() {
+        LocalCommandClient.runIfRequested()
+    }
+
     var body: some Scene {
         // Single-window editor: WindowGroup opened an extra window for every
         // file passed by Finder or `open -a`, and restored old windows.
