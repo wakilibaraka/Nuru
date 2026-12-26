@@ -8,6 +8,14 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Finder drop verified on zoomed V2 lane
+
+- Root cause of the earlier miss: the previous check ran a copied app from `/tmp` (its log showed `sandbox_extension_issue_file_to_process failed`) and its main window was on the secondary display while the pointer drags ran on the primary display; window-scoped synthetic drags cannot carry a Finder file to another app. With the built `Nuru.app` on the active display and a real desktop drag, Nuru's lane drop handler receives the Finder file.
+- Live check: Creator mode, timeline zoomed 2.25× and scrolled to 0:10–0:28. Dragged the real 3840×2560 25 fps S5II clip `151331_video_01.MP4` from Finder onto the empty V2 lane. Nuru added it on Overlay 1 at 00:00:13:23 (13.9723 s, frame 335), duration 4.32 s. The preview showed the dropped clip and the window title changed to Edited.
+- Before/after command-bus snapshots: every existing clip kept its track and start frame. id 12 `113100_video_08.MP4`: Overlay 1, 4.000 s (frame 96); id 1 `094928_video_02.MP4`: Video, 0.000 s (frame 0); id 2 `110640_video_03.MP4`: Video, 19.978 s (frame 479); id 11 `mix600.m4a`: Audio 1, 0.000 s (frame 0). No existing clip moved or changed track. No source change was needed.
+
+---
+
 ## 2026-12-27 — Zoomed playhead drag and exact lane placement
 
 - The playhead cap has its own hit target. The drag uses a fixed ruler coordinate space and includes the scroll offset. Pausing cancels the last playback-follow update, and the transport observes paused seeks.
