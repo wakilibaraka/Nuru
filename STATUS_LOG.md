@@ -8,6 +8,17 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-26 — Phase 11 mixed-media soak and release checks
+
+- The release build ran for 904.32 s on Apple M3 in Essential quarter preview. The project used two 30 s sections of 3840×2560 25 fps S5II HEVC and a separate AAC track. The local command bus scanned 249 photos three times and drove 15 cycles of photo selection, culling, grading, comparison, and video playback.
+- Idle CPU was 0.2%. Early-playback CPU samples were 4.6–10.1% (median 7.3%). Active playback near the end of the second clip reached 27.3%. Peak sampled resident memory was 161 MB. Nuru reported zero dropped frames across 20,160 rendered frames. The playback CPU gate remains open.
+- The release export harness encoded 156.48 s of the first S5II source with grade, 16:9 crop, and AAC stereo mix. It wrote 3,912 H.264 frames at 3840×2160 in 89.27 s (1.75× realtime). ffprobe verified the finished file.
+- Rust passed 134 checks. Swift ran 99 checks with three playback-related failures while the soak was active. All three passed when rerun with the soak app stopped. Timeline math and theme contrast checks passed.
+- Reviewed PDF pages 5, 18, 32, and 47. Updated print pagination and verified the rebuilt 49-page A4 review PDF moves “Build and test today” to the page with its content. Opened the Quick Guide before the copy edit and viewed the rebuilt Warm Paper Light timeline.
+- Gaps: pointer input did not move the playhead during the live check, and the visual tool timed out before the button sweep and file-drop verification. The UI edits and generated manual changes carried over in the working tree are pending. The release gate stays open.
+
+---
+
 ## 2026-12-26 — Follow-up fixes: neutral look badge, trimmed Reverse Clip, Essential effects keeper
 
 - Files: `macos-app/Sources/NuruPlayer/{WorkspaceSupport,RenderParameters,ClipTools}.swift`, `macos-app/Sources/NuruApp/{PlayerTimelineView,PlayerScreen,Phase9Actions}.swift`, `core-rs/src/ffi.rs`, tests in `macos-app/Tests/NuruPlayerTests/{WorkspaceSupportTests,ModePerformanceTests,Phase9CompletionTests}.swift` and `core-rs/tests/audio_fx.rs`, manual chapters `02_essential`, `03_creator`, `05_feature_reference`, `06_scenario_recipes`, `07_shortcuts_cheat_sheets`, `08_troubleshooting_glossary`.
