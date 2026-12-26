@@ -10,13 +10,17 @@ enum ScopeMode: String, CaseIterable, Identifiable {
     case waveform = "Waveform"
     case parade = "RGB Parade"
     case vectorscope = "Vectorscope"
+    case histogram = "Histogram"
+    case elZone = "EL Zone 3.0"
+    case zebras = "Dual Zebras"
+    case clipping = "Clipping Map"
     var id: String { rawValue }
 }
 
 struct ScopesPanel: View {
     let data: ScopeData?
     @Binding var mode: ScopeMode
-    var onClose: () -> Void
+    var onClose: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -28,12 +32,14 @@ struct ScopesPanel: View {
                 }
                 .labelsHidden()
                 .controlSize(.mini)
-                .frame(width: 120)
+                .frame(width: 144)
                 Spacer()
-                Button("Close", action: onClose)
-                    .buttonStyle(.borderless)
-                    .controlSize(.mini)
-                    .foregroundStyle(.white.opacity(0.8))
+                if let onClose {
+                    Button("Close", action: onClose)
+                        .buttonStyle(.borderless)
+                        .controlSize(.mini)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
             }
             Canvas { context, size in
                 guard let data, !data.luma.isEmpty else { return }
@@ -72,11 +78,86 @@ struct ScopesPanel: View {
                         guard abs(point.x) <= 1, abs(point.y) <= 1 else { continue }
                         path.addEllipse(in: CGRect(x: x - 1, y: y - 1, width: 2.2, height: 2.2))
                     }
+                    // Skin-tone I-line (approx. 123° from +Cb) and its reference box.
+                    let dir = CGPoint(x: -0.545, y: 0.839)
+                    var skinLine = Path()
+                    skinLine.move(to: CGPoint(x: cx, y: cy))
+                    skinLine.addLine(to: CGPoint(x: cx + dir.x * radius, y: cy - dir.y * radius))
+                    context.stroke(skinLine, with: .color(Color(red: 1.0, green: 0.72, blue: 0.55).opacity(0.65)), lineWidth: 1)
+                    let boxCenter = CGPoint(x: cx + dir.x * radius * 0.45, y: cy - dir.y * radius * 0.45)
+                    let box = CGRect(x: boxCenter.x - 8, y: boxCenter.y - 5, width: 16, height: 10)
+                    context.stroke(Path(box), with: .color(Color(red: 1.0, green: 0.72, blue: 0.55).opacity(0.7)), lineWidth: 1)
                     context.fill(path, with: .color(Color(red: 0.45, green: 1, blue: 0.55).opacity(0.55)))
+                    context.draw(
+                        Text("SKIN").font(.system(size: 8, weight: .bold)).foregroundStyle(.white.opacity(0.6)),
+                        at: CGPoint(x: cx + dir.x * radius * 0.82 + 10, y: cy - dir.y * radius * 0.82)
+                    )
+                case .histogram:
+                    drawGrid(context, size: size, columns: 4, rows: 3)
+                    let bins = min(256, data.histogram.count)
+                    var bars = Path()
+                    for i in 0..<bins {
+                        let h = CGFloat(data.histogram[i]) * (size.height - 2)
+                        let x = size.width * CGFloat(i) / 256
+                        bars.addRect(CGRect(x: x, y: size.height - h, width: max(1, size.width / 256 - 0.5), height: h))
+                    }
+                    context.fill(bars, with: .color(Color(red: 0.86, green: 0.89, blue: 0.94).opacity(0.9)))
+                    for quarter in [0.25, 0.5, 0.75] {
+                        var line = Path()
+                        let x = size.width * CGFloat(quarter)
+                        line.move(to: CGPoint(x: x, y: 0)); line.addLine(to: CGPoint(x: x, y: size.height))
+                        context.stroke(line, with: .color(.white.opacity(0.16)), lineWidth: 1)
+                    }
+                case .elZone:
+                    let count = data.elZones.count
+                    let maxZone = max(data.elZones.max() ?? 0.001, 0.0001)
+                    let colors: [Color] = [
+                        Color(red: 0.85, green: 0.18, blue: 0.20), Color(red: 0.90, green: 0.28, blue: 0.18),
+                        Color(red: 0.93, green: 0.42, blue: 0.18), Color(red: 0.92, green: 0.62, blue: 0.22),
+                        Color(red: 0.88, green: 0.80, blue: 0.30), Color(red: 0.55, green: 0.78, blue: 0.45),
+                        Color(red: 0.36, green: 0.72, blue: 0.58), Color(red: 0.32, green: 0.68, blue: 0.78),
+                        Color(red: 0.34, green: 0.58, blue: 0.88), Color(red: 0.38, green: 0.48, blue: 0.88),
+                        Color(red: 0.48, green: 0.38, blue: 0.82), Color(red: 0.62, green: 0.30, blue: 0.72),
+                        Color(red: 0.80, green: 0.24, blue: 0.58),
+                    ]
+                    guard count > 0 else { break }
+                    let slot = size.width / CGFloat(count)
+                    for i in 0..<count {
+                        let value = CGFloat(data.elZones[i] / maxZone)
+                        let h = max(1, value * (size.height - 16))
+                        let rect = CGRect(x: CGFloat(i) * slot + 1, y: size.height - 12 - h, width: max(1, slot - 2), height: h)
+                        context.fill(Path(rect), with: .color(colors[min(i, colors.count - 1)].opacity(0.9)))
+                    }
+                    var zero = Path()
+                    let zeroX = slot * CGFloat(count / 2)
+                    zero.move(to: CGPoint(x: zeroX, y: 0)); zero.addLine(to: CGPoint(x: zeroX, y: size.height))
+                    context.stroke(zero, with: .color(.white.opacity(0.35)), lineWidth: 1)
+                    let font = Font.system(size: 8, weight: .semibold)
+                    context.draw(Text("-6").font(font).foregroundStyle(.white.opacity(0.65)), at: CGPoint(x: slot * 0.5, y: size.height - 5))
+                    context.draw(Text("0").font(font).foregroundStyle(.white.opacity(0.8)), at: CGPoint(x: zeroX, y: size.height - 5))
+                    context.draw(Text("+6").font(font).foregroundStyle(.white.opacity(0.65)), at: CGPoint(x: size.width - slot * 0.5, y: size.height - 5))
+                case .zebras:
+                    drawZebra(context, size: size, data: data, striped: true)
+                case .clipping:
+                    drawZebra(context, size: size, data: data, striped: false)
                 }
             }
             .frame(height: 132)
             .clipShape(RoundedRectangle(cornerRadius: 6))
+            if mode == .zebras || mode == .clipping, let data, !data.luma.isEmpty {
+                HStack(spacing: 4) {
+                    Circle().fill(Color(red: 0.25, green: 0.65, blue: 1.0)).frame(width: 6, height: 6)
+                    Text("Shadows <5%: \(String(format: "%.1f", data.shadowCoverage * 100))%")
+                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Color(red: 0.55, green: 0.78, blue: 1.0))
+                    Spacer(minLength: 4)
+                    Circle().fill(Color(red: 1.0, green: 0.24, blue: 0.20)).frame(width: 6, height: 6)
+                    Text("High >95%: \(String(format: "%.1f", data.highlightCoverage * 100))%")
+                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.40))
+                }
+                .padding(.horizontal, 2)
+            }
         }
         .padding(8)
         .frame(width: 300)
@@ -86,6 +167,39 @@ struct ScopesPanel: View {
     }
 
     private func Ring(_ value: Double) -> CGFloat { CGFloat(value) }
+
+    private func drawZebra(_ context: GraphicsContext, size: CGSize, data: ScopeData, striped: Bool) {
+        let cols = FrameAnalysis.scopeColumns
+        let rows = FrameAnalysis.scopeRows
+        guard data.clipShadow.count >= cols * rows, data.clipHighlight.count >= cols * rows else { return }
+        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.16, green: 0.17, blue: 0.19)))
+        let cw = size.width / CGFloat(cols)
+        let ch = size.height / CGFloat(rows)
+        var shadowPath = Path()
+        var highlightPath = Path()
+        for r in 0..<rows {
+            for c in 0..<cols {
+                let idx = r * cols + c
+                let rect = CGRect(x: CGFloat(c) * cw, y: CGFloat(r) * ch, width: cw + 0.5, height: ch + 0.5)
+                if data.clipShadow[idx] > 0.12 { shadowPath.addRect(rect) }
+                if data.clipHighlight[idx] > 0.12 { highlightPath.addRect(rect) }
+            }
+        }
+        context.fill(shadowPath, with: .color(Color(red: 0.25, green: 0.65, blue: 1.0).opacity(0.9)))
+        context.fill(highlightPath, with: .color(Color(red: 1.0, green: 0.24, blue: 0.20).opacity(0.92)))
+        if striped {
+            // Diagonal zebra ticks mark the dual-zebra view.
+            var ticks = Path()
+            let step: CGFloat = 9
+            var x = -size.height
+            while x < size.width {
+                ticks.move(to: CGPoint(x: x, y: size.height))
+                ticks.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += step
+            }
+            context.stroke(ticks, with: .color(.white.opacity(0.10)), lineWidth: 1)
+        }
+    }
 
     private func drawGrid(_ context: GraphicsContext, size: CGSize, columns: Int, rows: Int) {
         var path = Path()

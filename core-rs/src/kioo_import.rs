@@ -12,10 +12,12 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum KiooRating {
     Circle,
     Keep,
     Ng,
+    Outtake,
     None,
 }
 
@@ -25,6 +27,7 @@ impl KiooRating {
             "circle" | "ok" | "pick" => KiooRating::Circle,
             "keep" => KiooRating::Keep,
             "ng" | "bad" | "reject" => KiooRating::Ng,
+            "outtake" => KiooRating::Outtake,
             _ => KiooRating::None,
         }
     }
@@ -34,6 +37,7 @@ impl KiooRating {
             KiooRating::Circle => "circle",
             KiooRating::Keep => "keep",
             KiooRating::Ng => "ng",
+            KiooRating::Outtake => "outtake",
             KiooRating::None => "none",
         }
     }
@@ -102,6 +106,28 @@ pub struct KiooTake {
     pub setting_marker_count: u32,
 }
 
+/// One photo cull row in `kioo_session_v1.json` (`photo_culls`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KiooPhotoCull {
+    pub file: String,
+    pub rating: KiooRating,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_tag: Option<String>,
+}
+
+/// One look recipe row in `kioo_session_v1.json` (`look_recipes`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KiooLookRecipe {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cube_file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lut_name: Option<String>,
+    /// Nuru grade controls for a portable recipe. Kioo ignores unknown keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grade: Option<Value>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KiooSession {
     pub schema: String,
@@ -115,6 +141,8 @@ pub struct KiooSession {
     pub takes: Vec<KiooTake>,
     pub reference_stills: Vec<String>,
     pub luts: Vec<KiooLut>,
+    pub photo_culls: Vec<KiooPhotoCull>,
+    pub look_recipes: Vec<KiooLookRecipe>,
     pub photo_cull_count: u32,
     pub look_recipe_count: u32,
 }
@@ -358,19 +386,44 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         .map(|arr| arr.iter().map(|l| parse_lut_obj(Some(l))).collect())
         .unwrap_or_default();
 
-    let photo_cull_count = root
+    let photo_culls: Vec<KiooPhotoCull> = root
         .get("photo_culls")
         .or_else(|| root.get("photoCulls"))
         .and_then(Value::as_array)
-        .map(|a| a.len() as u32)
-        .unwrap_or(0);
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let file = str_field(item, &["file", "file_name", "path"])?;
+                    Some(KiooPhotoCull {
+                        file,
+                        rating: KiooRating::parse(str_field(item, &["rating"]).as_deref()),
+                        color_tag: str_field(item, &["color_tag", "colorTag"]),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
 
-    let look_recipe_count = root
+    let look_recipes: Vec<KiooLookRecipe> = root
         .get("look_recipes")
         .or_else(|| root.get("lookRecipes"))
         .and_then(Value::as_array)
-        .map(|a| a.len() as u32)
-        .unwrap_or(0);
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let name = str_field(item, &["name"])?;
+                    Some(KiooLookRecipe {
+                        name,
+                        cube_file: str_field(item, &["cube_file", "cubeFile"]),
+                        lut_name: str_field(item, &["lut_name", "lutName"]),
+                        grade: item.get("grade").filter(|v| !v.is_null()).cloned(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let photo_cull_count = photo_culls.len() as u32;
+    let look_recipe_count = look_recipes.len() as u32;
 
     Ok(KiooSession {
         schema,
@@ -385,9 +438,54 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         takes,
         reference_stills,
         luts,
+        photo_culls,
+        look_recipes,
         photo_cull_count,
         look_recipe_count,
     })
+}
+
+/// Merge photo culls and look recipes into a `kioo_session_v1.json` file.
+/// Missing files start a minimal valid session; other keys in an existing
+/// session are kept, so video takes and LUT lists are never lost.
+pub fn write_photo_sync_file(
+    path: &Path,
+    culls: &[KiooPhotoCull],
+    recipes: &[KiooLookRecipe],
+) -> Result<(), String> {
+    let mut root = if path.exists() {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("could not read {}: {e}", path.display()))?;
+        serde_json::from_str::<Value>(&raw).map_err(|e| format!("bad Kioo JSON: {e}"))?
+    } else {
+        serde_json::json!({
+            "schema": "kioo_session_v1",
+            "session_name": path.file_stem().and_then(|s| s.to_str()).unwrap_or("Photo Studio"),
+            "camera": { "model": "DC-S5M2", "firmware": "3.74" },
+            "delivery_aspect": "3:2",
+            "takes": [],
+            "luts": []
+        })
+    };
+    let obj = root
+        .as_object_mut()
+        .ok_or_else(|| "Kioo session root must be a JSON object".to_string())?;
+    if !obj.contains_key("schema") {
+        obj.insert("schema".into(), Value::String("kioo_session_v1".into()));
+    }
+    obj.insert("photo_culls".into(), serde_json::to_value(culls).map_err(|e| e.to_string())?);
+    obj.insert("look_recipes".into(), serde_json::to_value(recipes).map_err(|e| e.to_string())?);
+    let mut text = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
+    text.push('\n');
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+    }
+    let tmp = path.with_extension(format!("json.tmp-{}", std::process::id()));
+    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 pub fn parse_kioo_session_file(path: &Path) -> Result<KiooSession, String> {
@@ -536,7 +634,7 @@ pub fn build_rough_cut(
         match take.rating {
             KiooRating::Circle => selected.push(take),
             KiooRating::Keep if include_keep => selected.push(take),
-            KiooRating::Ng => report.skipped_ng += 1,
+            KiooRating::Ng | KiooRating::Outtake => report.skipped_ng += 1,
             _ => report.skipped_unrated += 1,
         }
     }

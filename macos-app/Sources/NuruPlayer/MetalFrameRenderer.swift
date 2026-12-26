@@ -397,6 +397,115 @@ public final class MetalFrameRenderer {
         return texture
     }
 
+    /// Render a still photo through the same grade/LUT shader (Photo Studio).
+    /// Crop is applied in the vertex shader; the output CGImage has the cropped
+    /// aspect. `maxDimension` bounds the long edge for fast previews.
+    public func renderCGImage(
+        _ image: CGImage,
+        parameters: RenderParameters = RenderParameters(),
+        maxDimension: Int? = nil
+    ) throws -> CGImage {
+        let srcW = max(1, image.width)
+        let srcH = max(1, image.height)
+        let sourceAspect = Double(srcW) / Double(srcH)
+        let cropAspect = parameters.crop.aspect.flatMap { $0 > 0 ? $0 : nil } ?? sourceAspect
+        var keepX = 0.0, keepY = 0.0, keepW = 1.0, keepH = 1.0
+        let nativeW: Double, nativeH: Double
+        if cropAspect > sourceAspect {
+            keepH = sourceAspect / cropAspect
+            keepY = (1.0 - keepH) * min(max(parameters.crop.centerY, 0), 1)
+            nativeW = Double(srcW)
+            nativeH = Double(srcW) / cropAspect
+        } else {
+            keepW = cropAspect / sourceAspect
+            keepX = (1.0 - keepW) * min(max(parameters.crop.centerX, 0), 1)
+            nativeW = Double(srcH) * cropAspect
+            nativeH = Double(srcH)
+        }
+        let scale = maxDimension.map { min(1.0, Double(max(1, $0)) / max(nativeW, nativeH)) } ?? 1.0
+        let outW = max(2, Int((nativeW * scale).rounded()))
+        let outH = max(2, Int((nativeH * scale).rounded()))
+        let target = try makeOffscreenTexture(width: outW, height: outH)
+
+        let sourceTexture = try makeTexture(cgImage: image)
+        let bound = Bound(
+            pipeline: try pipeline("bgra_fragment", .bgra8Unorm),
+            plane0: sourceTexture, plane1: nil, retained: [], usesYUV: false, isFullRange: true
+        )
+        var clean = parameters
+        clean.referenceWipe = ReferenceWipeParameters()
+        clean.desqueeze = DesqueezeParameters()
+        clean.overlays = []
+        let geometry = FrameGeometry(
+            keepX: Float(keepX), keepY: Float(keepY), keepW: Float(keepW), keepH: Float(keepH),
+            aspect: cropAspect
+        )
+        let descriptor = MTLRenderPassDescriptor()
+        descriptor.colorAttachments[0].texture = target
+        descriptor.colorAttachments[0].loadAction = .clear
+        descriptor.colorAttachments[0].storeAction = .store
+        descriptor.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        guard let commandBuffer = commandQueue.makeCommandBuffer(),
+              let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
+            throw MetalFrameError.noCommandQueue
+        }
+        encode(
+            bound, into: encoder,
+            viewport: MTLViewport(
+                originX: 0, originY: 0, width: Double(outW), height: Double(outH),
+                znear: 0, zfar: 1
+            ),
+            parameters: clean, geometry: geometry,
+            targetSize: CGSize(width: outW, height: outH), targetFormat: .bgra8Unorm
+        )
+        encoder.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        if let error = commandBuffer.error { throw MetalFrameError.renderFailed("\(error)") }
+        return try readBack(target)
+    }
+
+    /// Current graded frame as a CGImage (paused Post-LUT scopes / analysis).
+    public func renderCurrentCGImage(
+        pixelBuffer: CVPixelBuffer,
+        parameters: RenderParameters,
+        maxWidth: Int = 1280
+    ) throws -> CGImage {
+        let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+        let srcW = max(1, CVPixelBufferGetWidth(pixelBuffer))
+        let outW = min(srcW, max(64, maxWidth))
+        let outH = max(64, Int((Double(outW) / max(geometry.aspect, 0.1)).rounded()))
+        let target = try makeOffscreenTexture(width: outW, height: outH)
+        var clean = parameters
+        clean.referenceWipe = ReferenceWipeParameters()
+        try render(pixelBuffer: pixelBuffer, into: target, parameters: clean, wait: true)
+        return try readBack(target)
+    }
+
+    private func readBack(_ target: MTLTexture) throws -> CGImage {
+        let width = target.width
+        let height = target.height
+        let bytesPerRow = width * 4
+        var bgra = [UInt8](repeating: 0, count: bytesPerRow * height)
+        bgra.withUnsafeMutableBytes { raw in
+            target.getBytes(
+                raw.baseAddress!, bytesPerRow: bytesPerRow,
+                from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0
+            )
+        }
+        let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let provider = CGDataProvider(data: Data(bgra) as CFData),
+              let cg = CGImage(
+                  width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                  bytesPerRow: bytesPerRow, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent
+              ) else {
+            throw MetalFrameError.renderFailed("Could not read back rendered image")
+        }
+        return cg
+    }
+
     /// Render the current graded frame (without reference wipe) to PNG bytes for `GET /kioo/reference`.
     public func renderCurrentPNG(
         pixelBuffer: CVPixelBuffer,

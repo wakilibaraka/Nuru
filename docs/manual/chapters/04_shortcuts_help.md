@@ -8,6 +8,13 @@ without mutating the built-in presets. **Help → Nuru Quick Guide** opens the q
 window, **Help → Nuru User Manual on GitHub** opens this manual, and **Nuru → About Nuru**
 shows the GPL credits.
 
+## Photo Studio keys (Phase 10)
+
+When the Photo Studio sheet is open: `P` Pick/Circle, `K` Keep, `X` Reject/NG,
+`U` Unrated, `←` / `→` previous/next photo, `B` before/after wipe, `C` copy look,
+`V` paste look, `Esc` close. The sheet buttons cover **Compare**, **Apply to
+Picks**, **Auto WB**, **Audit EXIF** and all exports.
+
 ## 5 selectable keyboard shortcut presets (Slice 8.4)
 
 Default: **DaVinci Resolve**. Switch from the `?` sheet or the right-rail gear menu:

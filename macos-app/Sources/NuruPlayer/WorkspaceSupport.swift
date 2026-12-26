@@ -165,6 +165,20 @@ public struct ScopeData: Sendable {
     public let green: [Float]
     public let blue: [Float]
     public let vectors: [SIMD2<Float>] // Cb/Cr mapped to -1...1
+    /// 256-bin display luma histogram, peak-normalised 0...1.
+    public let histogram: [Float]
+    /// 13 Exposure-Latitude zones: -6...0... +6 stops around 18 % grey.
+    public let elZones: [Float]
+    /// Per-cell shadow (<5 %) and highlight (>95 %) fraction for zebras/clipping.
+    public let clipShadow: [Float]
+    public let clipHighlight: [Float]
+    public let shadowCoverage: Float
+    public let highlightCoverage: Float
+
+    static let empty = ScopeData(
+        luma: [], red: [], green: [], blue: [], vectors: [], histogram: [],
+        elZones: [], clipShadow: [], clipHighlight: [], shadowCoverage: 0, highlightCoverage: 0
+    )
 }
 
 public enum FrameAnalysis {
@@ -197,7 +211,7 @@ public enum FrameAnalysis {
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            return ScopeData(luma: [], red: [], green: [], blue: [], vectors: [])
+            return .empty
         }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         let cells = scopeColumns * scopeRows
@@ -205,6 +219,13 @@ public enum FrameAnalysis {
         var red = [Float](repeating: 0, count: cells)
         var green = [Float](repeating: 0, count: cells)
         var blue = [Float](repeating: 0, count: cells)
+        var clipShadow = [Float](repeating: 0, count: cells)
+        var clipHighlight = [Float](repeating: 0, count: cells)
+        var cellPixels = [Float](repeating: 0, count: cells)
+        var histogram = [Float](repeating: 0, count: 256)
+        var elZones = [Float](repeating: 0, count: 13)
+        var shadowCount = 0
+        var highlightCount = 0
         var vectors: [SIMD2<Float>] = []
         vectors.reserveCapacity(512)
         for y in 0..<h {
@@ -218,10 +239,25 @@ public enum FrameAnalysis {
                 func row(_ value: Float) -> Int {
                     min(scopeRows - 1, max(0, Int(value * Float(scopeRows - 1))))
                 }
+                let cellRow = min(scopeRows - 1, y * scopeRows / h)
+                let cell = cellRow * scopeColumns + column
                 luma[row(l) * scopeColumns + column] += 1
                 red[row(r) * scopeColumns + column] += 1
                 green[row(g) * scopeColumns + column] += 1
                 blue[row(b) * scopeColumns + column] += 1
+                cellPixels[cell] += 1
+                histogram[min(255, max(0, Int(l * 255)))] += 1
+                let linear = pow(max(l, 0.0001), 2.2)
+                let ev = log2(linear / 0.18)
+                elZones[min(12, max(0, Int(ev.rounded()) + 6))] += 1
+                if l < 0.05 {
+                    shadowCount += 1
+                    clipShadow[cell] += 1
+                }
+                if l > 0.95 {
+                    highlightCount += 1
+                    clipHighlight[cell] += 1
+                }
                 if (x + y) % 2 == 0 {
                     let cb = -0.1687 * r - 0.3313 * g + 0.5 * b
                     let cr = 0.5 * r - 0.4187 * g - 0.0813 * b
@@ -229,13 +265,21 @@ public enum FrameAnalysis {
                 }
             }
         }
-        let scale = 1.0 / Float(max(1, w * h)) * 6.0
+        let total = Float(max(1, w * h))
+        let scale = 6.0 / total
+        let histPeak = max(histogram.max() ?? 1, 1)
         return ScopeData(
             luma: luma.map { min(1, $0 * scale) },
             red: red.map { min(1, $0 * scale) },
             green: green.map { min(1, $0 * scale) },
             blue: blue.map { min(1, $0 * scale) },
-            vectors: vectors
+            vectors: vectors,
+            histogram: histogram.map { $0 / histPeak },
+            elZones: elZones.map { $0 / total },
+            clipShadow: zip(clipShadow, cellPixels).map { $1 > 0 ? $0 / $1 : 0 },
+            clipHighlight: zip(clipHighlight, cellPixels).map { $1 > 0 ? $0 / $1 : 0 },
+            shadowCoverage: Float(shadowCount) / total,
+            highlightCoverage: Float(highlightCount) / total
         )
     }
 }

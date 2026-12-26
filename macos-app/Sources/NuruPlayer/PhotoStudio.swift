@@ -1,0 +1,951 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dennis Walter Godowsky
+// Phase 10.1–10.2: Lightweight Photo Studio. Reuses MetalFrameRenderer,
+// LutLibrary, GradeSettings, MediaPoolOrganizer and Kioo session sync.
+
+import CoreGraphics
+import CoreText
+import Foundation
+import ImageIO
+import NuruCore
+import UniformTypeIdentifiers
+
+// MARK: - Model
+
+public struct PhotoItem: Identifiable, Equatable, Sendable {
+    public var id: String { url.path }
+    public let url: URL
+    public let name: String
+    public let width: Int
+    public let height: Int
+    public let fileSize: Int64
+    public var rating: MediaRating
+
+    public init(url: URL, name: String, width: Int, height: Int, fileSize: Int64, rating: MediaRating) {
+        self.url = url
+        self.name = name
+        self.width = width
+        self.height = height
+        self.fileSize = fileSize
+        self.rating = rating
+    }
+}
+
+public struct PhotoRecipe: Codable, Equatable, Sendable {
+    public var grade: GradeSettings = GradeSettings()
+    public var lutPath: String?
+    public var cropAspect: Double?
+    public var rotationQuarterTurns: Int = 0
+    public var straightenDegrees: Double = 0
+    public var doubleExposurePath: String?
+    public var doubleExposureOpacity: Double = 0.5
+    public var borderFrame: Bool = false
+
+    public init() {}
+
+    public var isNeutral: Bool {
+        grade.isNeutral && lutPath == nil && cropAspect == nil
+            && rotationQuarterTurns % 4 == 0 && abs(straightenDegrees) < 0.01
+            && doubleExposurePath == nil && !borderFrame
+    }
+}
+
+public struct PhotoLookPreset: Codable, Equatable, Identifiable, Sendable {
+    public var id: String { name }
+    public var name: String
+    public var cubeFile: String?
+    public var lutName: String?
+    public var grade: GradeSettings?
+
+    public init(name: String, cubeFile: String? = nil, lutName: String? = nil, grade: GradeSettings? = nil) {
+        self.name = name
+        self.cubeFile = cubeFile
+        self.lutName = lutName
+        self.grade = grade
+    }
+}
+
+/// Photo Studio ratings and recipes, keyed by file name so a moved shoot folder
+/// and Kioo `photo_culls` share the same identity.
+public final class PhotoStore: @unchecked Sendable {
+    private struct Payload: Codable {
+        var ratings: [String: MediaRating] = [:]
+        var recipes: [String: PhotoRecipe] = [:]
+        var lookRecipes: [PhotoLookPreset] = []
+    }
+
+    public let url: URL
+    private let lock = NSLock()
+    private var payload = Payload()
+
+    public static var defaultURL: URL {
+        SessionStore.supportDirectory.appendingPathComponent("photo-studio.json")
+    }
+
+    public init(url: URL = PhotoStore.defaultURL) {
+        self.url = url
+        if let data = try? Data(contentsOf: url),
+           let loaded = try? JSONDecoder().decode(Payload.self, from: data) {
+            payload = loaded
+        }
+    }
+
+    private static func key(_ name: String) -> String { name.lowercased() }
+
+    private func saveLocked() {
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try? data.write(to: url, options: .atomic)
+    }
+
+    public func rating(for url: URL) -> MediaRating? {
+        lock.lock(); defer { lock.unlock() }
+        return payload.ratings[Self.key(url.lastPathComponent)]
+    }
+
+    public func setRating(_ rating: MediaRating?, for url: URL) {
+        lock.lock()
+        let k = Self.key(url.lastPathComponent)
+        if let rating { payload.ratings[k] = rating } else { payload.ratings.removeValue(forKey: k) }
+        saveLocked()
+        lock.unlock()
+    }
+
+    public func recipe(for url: URL) -> PhotoRecipe {
+        lock.lock(); defer { lock.unlock() }
+        return payload.recipes[Self.key(url.lastPathComponent)] ?? PhotoRecipe()
+    }
+
+    public func setRecipe(_ recipe: PhotoRecipe, for url: URL) {
+        lock.lock()
+        payload.recipes[Self.key(url.lastPathComponent)] = recipe
+        saveLocked()
+        lock.unlock()
+    }
+
+    public func allRecipes() -> [String: PhotoRecipe] {
+        lock.lock(); defer { lock.unlock() }
+        return payload.recipes
+    }
+
+    public var lookPresets: [PhotoLookPreset] {
+        lock.lock(); defer { lock.unlock() }
+        return payload.lookRecipes
+    }
+
+    public func addLookPreset(_ preset: PhotoLookPreset) {
+        lock.lock()
+        if let index = payload.lookRecipes.firstIndex(where: { $0.name == preset.name }) {
+            payload.lookRecipes[index] = preset
+        } else {
+            payload.lookRecipes.append(preset)
+        }
+        saveLocked()
+        lock.unlock()
+    }
+}
+
+// MARK: - Scan
+
+public enum PhotoStudio {
+    private static let photoExtensions: Set<String> = [
+        "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff",
+        "rw2", "raw", "dng", "arw", "cr2", "cr3", "nef", "raf", "orf", "pef",
+    ]
+
+    public static func isPhoto(_ url: URL) -> Bool {
+        photoExtensions.contains(url.pathExtension.lowercased())
+    }
+
+    public static func metadataSize(for url: URL) -> (width: Int, height: Int) {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
+            return (0, 0)
+        }
+        let w = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        let h = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        return (w, h)
+    }
+
+    /// Scan a shoot folder. APFS-cloned dual-view copies share a file name and
+    /// size; keep the By_Time copy so a 249-photo archive appears once.
+    public static func scan(folder: URL, store: PhotoStore? = nil, limit: Int = 5000) -> [PhotoItem] {
+        scanReport(folder: folder, store: store, limit: limit).items
+    }
+
+    /// Same scan with counters for verification: files found on disk, unique
+    /// photos kept, and APFS dual-view duplicates skipped.
+    public static func scanReport(
+        folder: URL, store: PhotoStore? = nil, limit: Int = 5000
+    ) -> (items: [PhotoItem], filesSeen: Int, duplicates: Int) {
+        let fm = FileManager.default
+        guard let enumerator = fm.enumerator(
+            at: folder, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return ([], 0, 0) }
+        var groups: [String: [URL]] = [:]
+        var keys: [String] = []
+        var filesSeen = 0
+        for case let url as URL in enumerator {
+            guard isPhoto(url) else { continue }
+            let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+            guard values?.isRegularFile == true else { continue }
+            filesSeen += 1
+            let key = "\(url.lastPathComponent.lowercased())|\(values?.fileSize ?? 0)"
+            if groups[key] == nil { keys.append(key) }
+            groups[key, default: []].append(url.standardizedFileURL)
+        }
+        var urls: [URL] = []
+        urls.reserveCapacity(keys.count)
+        for key in keys {
+            guard let candidates = groups[key] else { continue }
+            let preferred = candidates.first { $0.path.contains("/By_Time/") }
+                ?? candidates.first { !$0.path.contains("/By_Person_and_Group/") }
+                ?? candidates[0]
+            urls.append(preferred)
+        }
+        urls.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+        var items: [PhotoItem] = []
+        for url in urls.prefix(limit) {
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+            let dims = metadataSize(for: url)
+            let auto: MediaRating = url.path.lowercased().contains("outtake") ? .outtake : .unrated
+            let rating = store?.rating(for: url) ?? auto
+            items.append(PhotoItem(
+                url: url, name: url.lastPathComponent,
+                width: dims.width, height: dims.height, fileSize: size, rating: rating
+            ))
+        }
+        return (items, filesSeen, max(0, filesSeen - keys.count))
+    }
+
+    public static func exifMetadata(for url: URL) -> ExifMetadata? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
+            return nil
+        }
+        return ExifMetadata(properties: props)
+    }
+}
+
+// MARK: - EXIF audit
+
+public struct ExifMetadata: Equatable, Sendable {
+    public var camera: String?
+    public var lens: String?
+    public var focalLength: Double?
+    public var aperture: Double?
+    public var exposureTime: Double?
+    public var iso: Double?
+    public var whiteBalanceManual: Bool = false
+    public var captureDate: String?
+    public var width: Int = 0
+    public var height: Int = 0
+
+    public init() {}
+
+    public init(properties: [CFString: Any]) {
+        let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any]
+        let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        camera = (tiff?[kCGImagePropertyTIFFModel] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        lens = (exif?[kCGImagePropertyExifLensModel] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        focalLength = (exif?[kCGImagePropertyExifFocalLength] as? NSNumber)?.doubleValue
+        aperture = (exif?[kCGImagePropertyExifFNumber] as? NSNumber)?.doubleValue
+        exposureTime = (exif?[kCGImagePropertyExifExposureTime] as? NSNumber)?.doubleValue
+        if let list = exif?[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber] {
+            iso = list.first?.doubleValue
+        } else {
+            iso = (exif?[kCGImagePropertyExifISOSpeedRatings] as? NSNumber)?.doubleValue
+        }
+        whiteBalanceManual = ((exif?[kCGImagePropertyExifWhiteBalance] as? NSNumber)?.intValue ?? 0) == 1
+        captureDate = exif?[kCGImagePropertyExifDateTimeOriginal] as? String
+        width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+    }
+
+    public var aspectLabel: String {
+        guard width > 0, height > 0 else { return "Unknown" }
+        return MediaPoolOrganizer.aspectLabel(width: Double(width), height: Double(height))
+    }
+
+    public var shutterText: String {
+        guard let t = exposureTime, t > 0 else { return "—" }
+        if t >= 1 { return String(format: "%.1f s", t) }
+        return "1/\(Int((1.0 / t).rounded())) s"
+    }
+
+    public var apertureText: String {
+        guard let a = aperture, a > 0 else { return "—" }
+        return String(format: "f/%.1f", a)
+    }
+
+    public var focalText: String {
+        guard let f = focalLength, f > 0 else { return "—" }
+        return String(format: "%.0f mm", f)
+    }
+
+    public var isoText: String {
+        guard let iso, iso > 0 else { return "—" }
+        return String(format: "ISO %.0f", iso)
+    }
+}
+
+public struct ExifAuditIssue: Identifiable, Equatable, Sendable {
+    public let code: String
+    public let file: String
+    public let summary: String
+    public var id: String { "\(file)|\(code)" }
+
+    public init(code: String, file: String, summary: String) {
+        self.code = code
+        self.file = file
+        self.summary = summary
+    }
+}
+
+public enum ExifAudit {
+    public static let slowShutterLimit = 1.0 / 60.0
+    public static let highISO = 3200.0
+    public static let stoppedDownAperture = 8.0
+
+    public static func audit(file: String, meta: ExifMetadata) -> [ExifAuditIssue] {
+        var issues: [ExifAuditIssue] = []
+        if meta.whiteBalanceManual {
+            issues.append(ExifAuditIssue(
+                code: "stuck_wb", file: file,
+                summary: "Manual white balance — check for a colour cast"
+            ))
+        }
+        if let t = meta.exposureTime, t > slowShutterLimit * 1.02 {
+            issues.append(ExifAuditIssue(
+                code: "slow_shutter", file: file,
+                summary: "Slow shutter \(meta.shutterText) — blur risk"
+            ))
+        }
+        if let iso = meta.iso, let f = meta.aperture, iso >= highISO, f >= stoppedDownAperture {
+            issues.append(ExifAuditIssue(
+                code: "high_iso_stopped_down", file: file,
+                summary: "High \(meta.isoText) at \(meta.apertureText) — stopped down"
+            ))
+        }
+        if meta.width > 0, meta.height > 0 {
+            let ratio = Double(meta.width) / Double(meta.height)
+            if abs(ratio - 1.5) > 0.03 {
+                issues.append(ExifAuditIssue(
+                    code: "non_3_2", file: file,
+                    summary: "Non 3:2 aspect (\(meta.width)×\(meta.height), \(meta.aspectLabel))"
+                ))
+            }
+        }
+        return issues
+    }
+
+    public static func summarize(_ issuesByFile: [String: [ExifAuditIssue]]) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for issues in issuesByFile.values {
+            for issue in issues { counts[issue.code, default: 0] += 1 }
+        }
+        return counts
+    }
+}
+
+// MARK: - Gray-world auto white balance
+
+public enum GrayWorld {
+    /// Solve the grade's WB gains so red, green and blue channel means match.
+    /// Grade shader gains: [1 + 0.25t, 1 - 0.25n, 1 - 0.25t], t=temp/100, n=tint/100.
+    public static func adjust(red: Float, green: Float, blue: Float) -> (temperature: Float, tint: Float) {
+        guard red > 0.001, green > 0.001, blue > 0.001 else { return (0, 0) }
+        let k = 2.0 / (green * (1.0 / red + 1.0 / blue))
+        let t = (k * green / red - 1.0) / 0.25
+        let n = (1.0 - k) / 0.25
+        return (
+            min(100, max(-100, t * 100.0)),
+            min(100, max(-100, n * 100.0))
+        )
+    }
+
+    public static func meanChannels(of image: CGImage) -> (red: Float, green: Float, blue: Float)? {
+        let side = 64
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let ctx = CGContext(
+            data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        var r: Double = 0, g: Double = 0, b: Double = 0, n = 0
+        for i in stride(from: 0, to: pixels.count, by: 4) {
+            let rr = Double(pixels[i]) / 255, gg = Double(pixels[i + 1]) / 255, bb = Double(pixels[i + 2]) / 255
+            let l = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb
+            if l < 0.03 || l > 0.97 { continue }
+            r += rr; g += gg; b += bb; n += 1
+        }
+        guard n > 0 else { return nil }
+        return (Float(r / Double(n)), Float(g / Double(n)), Float(b / Double(n)))
+    }
+}
+
+// MARK: - Linear-light double exposure
+
+public enum LinearDoubleExposure {
+    /// Screen blend in linear light: 1 - (1 - base) * (1 - overlay * opacity).
+    public static func screen(base: Float, overlay: Float, opacity: Float) -> Float {
+        let b = min(1, max(0, base))
+        let o = min(1, max(0, overlay)) * min(1, max(0, opacity))
+        return 1.0 - (1.0 - b) * (1.0 - o)
+    }
+
+    private static let toLinear: [Float] = (0..<256).map { pow(Float($0) / 255.0, 2.2) }
+    private static let toDisplay: [UInt8] = (0..<4096).map { i in
+        let v = pow(Float(i) / 4095.0, 1.0 / 2.2)
+        return UInt8(min(255, max(0, Int((v * 255.0).rounded()))))
+    }
+
+    /// Combine two CGImages in linear light (base size, aspect-fill overlay).
+    /// shortcut: CPU blend caps at 3000 px on the long edge, move to Metal when double-exposure exports must stay 24 MP.
+    public static func combine(base: CGImage, overlay: CGImage, opacity: Double) -> CGImage? {
+        let width = base.width, height = base.height
+        guard width > 0, height > 0 else { return nil }
+        let count = width * height * 4
+        var basePixels = [UInt8](repeating: 0, count: count)
+        var overPixels = [UInt8](repeating: 0, count: count)
+        let space = CGColorSpaceCreateDeviceRGB()
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue
+        let rect = CGRect(x: 0, y: 0, width: width, height: height)
+        guard let baseCtx = CGContext(
+            data: &basePixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: space, bitmapInfo: info
+        ), let overCtx = CGContext(
+            data: &overPixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: space, bitmapInfo: info
+        ) else { return nil }
+        baseCtx.draw(base, in: rect)
+        // Aspect-fill the overlay into the base frame.
+        let scale = max(CGFloat(width) / CGFloat(overlay.width), CGFloat(height) / CGFloat(overlay.height))
+        let dw = CGFloat(overlay.width) * scale, dh = CGFloat(overlay.height) * scale
+        overCtx.translateBy(x: (CGFloat(width) - dw) / 2, y: (CGFloat(height) - dh) / 2)
+        overCtx.draw(overlay, in: CGRect(x: 0, y: 0, width: dw, height: dh))
+
+        let op = Float(min(1, max(0, opacity)))
+        var out = [UInt8](repeating: 255, count: count)
+        for i in stride(from: 0, to: count, by: 4) {
+            for c in 0..<3 {
+                let b = toLinear[Int(basePixels[i + c])]
+                let o = toLinear[Int(overPixels[i + c])]
+                let result = screen(base: b, overlay: o, opacity: op)
+                let idx = min(4095, max(0, Int(result * 4095.0)))
+                out[i + c] = toDisplay[idx]
+            }
+            out[i + 3] = 255
+        }
+        guard let outCtx = CGContext(
+            data: &out, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: space, bitmapInfo: info
+        ) else { return nil }
+        return outCtx.makeImage()
+    }
+}
+
+// MARK: - Image loading and geometry
+
+public enum PhotoImageLoader {
+    public static func resolvedURL(for url: URL) -> URL? {
+        let ext = url.pathExtension.lowercased()
+        if ["rw2", "raw", "dng", "arw", "cr2", "cr3", "nef", "raf", "orf", "pef"].contains(ext) {
+            guard let path = try? NuruCore.rawPicturePath(path: url.path) else { return nil }
+            return URL(fileURLWithPath: path)
+        }
+        return url
+    }
+
+    public static func loadCGImage(
+        url: URL, maxDimension: Int?, rotationQuarterTurns: Int = 0, straightenDegrees: Double = 0
+    ) -> CGImage? {
+        guard let resolved = resolvedURL(for: url),
+              FileManager.default.fileExists(atPath: resolved.path),
+              let source = CGImageSourceCreateWithURL(resolved as CFURL, nil) else { return nil }
+        var image: CGImage?
+        if let maxDimension, maxDimension > 0 {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+            ]
+            image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        }
+        if image == nil {
+            image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        }
+        guard let base = image else { return nil }
+        let turns = ((rotationQuarterTurns % 4) + 4) % 4
+        if turns == 0 && abs(straightenDegrees) < 0.01 { return base }
+        return rotateAndStraighten(base, turns: turns, straightenDegrees: straightenDegrees)
+    }
+
+    /// Rotate clockwise in 90° steps and straighten around the centre, keeping
+    /// the whole frame inside a bounding box.
+    public static func rotateAndStraighten(_ image: CGImage, turns: Int, straightenDegrees: Double) -> CGImage? {
+        let w = CGFloat(image.width), h = CGFloat(image.height)
+        let angle = CGFloat(turns) * .pi / 2 + CGFloat(straightenDegrees) * .pi / 180
+        let cosA = abs(cos(angle)), sinA = abs(sin(angle))
+        let outW = max(1, Int((w * cosA + h * sinA).rounded()))
+        let outH = max(1, Int((w * sinA + h * cosA).rounded()))
+        guard let ctx = CGContext(
+            data: nil, width: outW, height: outH, bitsPerComponent: 8, bytesPerRow: outW * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.translateBy(x: CGFloat(outW) / 2, y: CGFloat(outH) / 2)
+        ctx.rotate(by: angle)
+        ctx.draw(image, in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
+        return ctx.makeImage()
+    }
+}
+
+/// NSCache-backed thumbnails for the Photo Studio grid.
+public final class PhotoThumbnailCache: @unchecked Sendable {
+    public static let shared = PhotoThumbnailCache()
+    private final class Box { let image: CGImage; init(_ image: CGImage) { self.image = image } }
+    private let cache = NSCache<NSString, Box>()
+    private let queue = DispatchQueue(label: "baraka.nuru.photo-thumbs", qos: .utility, attributes: .concurrent)
+
+    public init() { cache.countLimit = 600 }
+
+    public func cached(url: URL, maxPixelSize: Int) -> CGImage? {
+        cache.object(forKey: "\(url.path)|\(maxPixelSize)" as NSString)?.image
+    }
+
+    public func load(url: URL, maxPixelSize: Int = 240, completion: @escaping @Sendable (CGImage?) -> Void) {
+        let key = "\(url.path)|\(maxPixelSize)" as NSString
+        if let hit = cache.object(forKey: key) {
+            DispatchQueue.main.async { completion(hit.image) }
+            return
+        }
+        queue.async { [weak self] in
+            let image = PhotoImageLoader.loadCGImage(url: url, maxDimension: maxPixelSize)
+            if let image { self?.cache.setObject(Box(image), forKey: key) }
+            DispatchQueue.main.async { completion(image) }
+        }
+    }
+}
+
+// MARK: - Metal photo renderer
+
+public final class PhotoStudioRenderer: @unchecked Sendable {
+    private let renderer: MetalFrameRenderer?
+    private let lock = NSLock()
+    private var lutCache: [String: Lut3DTexture] = [:]
+    public let queue = DispatchQueue(label: "baraka.nuru.photo-render", qos: .userInitiated)
+
+    public init(renderer: MetalFrameRenderer? = nil) {
+        self.renderer = renderer ?? (try? MetalFrameRenderer())
+    }
+
+    public var isAvailable: Bool { renderer != nil }
+
+    private func lutTexture(path: String) -> Lut3DTexture? {
+        guard let renderer, FileManager.default.fileExists(atPath: path) else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        if let hit = lutCache[path] { return hit }
+        do {
+            let info = try NuruCore.loadLut(path: path)
+            let texture = try renderer.makeLUTTexture(
+                title: info.title, size: Int(info.size),
+                domainMin: info.domainMin, domainMax: info.domainMax, rgb: info.data
+            )
+            lutCache[path] = texture
+            return texture
+        } catch {
+            DiagnosticsLog.log("Photo LUT skipped \(path): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Render one photo through the Metal grade shader. `wipeFraction` returns
+    /// a raw | graded split preview. Blocking: call on `queue`.
+    public func render(
+        url: URL, recipe: PhotoRecipe, maxDimension: Int? = nil, wipeFraction: Double? = nil
+    ) -> CGImage? {
+        guard let renderer else { return nil }
+        let hasDouble = recipe.doubleExposurePath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+        let loadMax = hasDouble ? min(maxDimension ?? 3000, 3000) : maxDimension
+        guard let raw = PhotoImageLoader.loadCGImage(
+            url: url, maxDimension: loadMax,
+            rotationQuarterTurns: recipe.rotationQuarterTurns,
+            straightenDegrees: recipe.straightenDegrees
+        ) else { return nil }
+        var gradedInput = raw
+        if let depath = recipe.doubleExposurePath, hasDouble,
+           let overlay = PhotoImageLoader.loadCGImage(url: URL(fileURLWithPath: depath), maxDimension: nil),
+           let combined = LinearDoubleExposure.combine(base: raw, overlay: overlay, opacity: recipe.doubleExposureOpacity) {
+            gradedInput = combined
+        }
+        var params = RenderParameters()
+        params.grade = recipe.grade
+        params.crop = CropParameters(aspect: recipe.cropAspect)
+        if let lutPath = recipe.lutPath { params.lut = lutTexture(path: lutPath) }
+        let edited: CGImage
+        do {
+            edited = try renderer.renderCGImage(gradedInput, parameters: params, maxDimension: loadMax)
+        } catch {
+            DiagnosticsLog.log("Photo render failed \(url.lastPathComponent): \(error.localizedDescription)")
+            return nil
+        }
+        guard let wipeFraction else { return edited }
+        var rawParams = RenderParameters()
+        rawParams.grade.bypass = true
+        rawParams.crop = CropParameters(aspect: recipe.cropAspect)
+        let rawCropped = (try? renderer.renderCGImage(raw, parameters: rawParams, maxDimension: loadMax)) ?? raw
+        return Self.split(raw: rawCropped, edited: edited, fraction: wipeFraction)
+    }
+
+    /// Raw ungraded frame with the same crop/rotation, for Pre-LUT scopes.
+    public func renderRaw(url: URL, recipe: PhotoRecipe, maxDimension: Int? = nil) -> CGImage? {
+        guard let renderer,
+              let raw = PhotoImageLoader.loadCGImage(
+                  url: url, maxDimension: maxDimension,
+                  rotationQuarterTurns: recipe.rotationQuarterTurns,
+                  straightenDegrees: recipe.straightenDegrees
+              ) else { return nil }
+        var params = RenderParameters()
+        params.grade.bypass = true
+        params.crop = CropParameters(aspect: recipe.cropAspect)
+        return try? renderer.renderCGImage(raw, parameters: params, maxDimension: maxDimension)
+    }
+
+    public static func split(raw: CGImage, edited: CGImage, fraction: Double) -> CGImage? {
+        let w = edited.width, h = edited.height
+        guard w > 0, h > 0,
+              let ctx = CGContext(
+                  data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                  space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else { return nil }
+        let f = min(max(fraction, 0), 1)
+        let splitX = Int((Double(w) * f).rounded())
+        ctx.draw(edited, in: CGRect(x: 0, y: 0, width: w, height: h))
+        if splitX > 0 {
+            // Raw image sits on the left; edited picture is already drawn underneath.
+            let rawW = min(raw.width, w)
+            let rawH = min(raw.height, h)
+            if let crop = raw.cropping(to: CGRect(
+                x: Double(rawW - min(rawW, w)) / 2.0, y: Double(rawH - min(rawH, h)) / 2.0,
+                width: Double(min(rawW, w)), height: Double(min(rawH, h))
+            )) {
+                ctx.saveGState()
+                ctx.clip(to: CGRect(x: 0, y: 0, width: splitX, height: h))
+                ctx.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
+                ctx.restoreGState()
+            }
+        }
+        return ctx.makeImage()
+    }
+
+    /// Gray-world auto WB from the ungraded photo.
+    public func autoWhiteBalance(url: URL) -> (temperature: Float, tint: Float)? {
+        guard let image = PhotoImageLoader.loadCGImage(url: url, maxDimension: 256),
+              let means = GrayWorld.meanChannels(of: image) else { return nil }
+        return GrayWorld.adjust(red: means.red, green: means.green, blue: means.blue)
+    }
+
+    @discardableResult
+    public func exportCube(recipe: PhotoRecipe, title: String, to url: URL) -> Bool {
+        do {
+            try NuruCore.exportPhotoCube(
+                path: url.path, lutPath: recipe.lutPath, title: title,
+                lutStrength: recipe.grade.lutStrength,
+                temperature: recipe.grade.temperature,
+                tint: recipe.grade.tint,
+                exposure: recipe.grade.exposure,
+                shadows: recipe.grade.shadows,
+                highlights: recipe.grade.highlights,
+                contrast: recipe.grade.contrast,
+                saturation: recipe.grade.saturation
+            )
+            return true
+        } catch {
+            DiagnosticsLog.log("Photo cube export failed: \(error.localizedDescription)")
+            return false
+        }
+    }
+}
+
+// MARK: - Border frame
+
+public enum PhotoBorderFrame {
+    public static let paper = (r: 0.965, g: 0.945, b: 0.90)
+
+    public static func addBorder(to image: CGImage, metadata: ExifMetadata, file: String) -> CGImage? {
+        let w = image.width, h = image.height
+        let padding = max(20, Int(Double(w) * 0.035))
+        let top = padding
+        let bottom = max(74, Int(Double(h) * 0.10))
+        let outW = w + padding * 2
+        let outH = h + top + bottom
+        guard let ctx = CGContext(
+            data: nil, width: outW, height: outH, bitsPerComponent: 8, bytesPerRow: outW * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.setFillColor(CGColor(red: paper.r, green: paper.g, blue: paper.b, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: outW, height: outH))
+        ctx.draw(image, in: CGRect(x: padding, y: bottom, width: w, height: h))
+        ctx.setStrokeColor(CGColor(red: 0.20, green: 0.18, blue: 0.15, alpha: 0.35))
+        ctx.setLineWidth(1)
+        ctx.stroke(CGRect(x: padding, y: bottom, width: w, height: h))
+
+        let titleSize = max(13, CGFloat(outW) * 0.010).clamped(to: 13...28)
+        let metaSize = max(11, CGFloat(outW) * 0.008).clamped(to: 11...20)
+        let dark = CGColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 1)
+        let muted = CGColor(red: 0.30, green: 0.28, blue: 0.25, alpha: 1)
+        let camera = metadata.camera ?? "Lumix S5II"
+        let lens = metadata.lens ?? "—"
+        let title = "\(file) · \(camera) · \(lens)"
+        let detail = [
+            metadata.focalText, metadata.apertureText, metadata.shutterText, metadata.isoText,
+            metadata.width > 0 ? "\(metadata.width)×\(metadata.height)" : nil,
+        ].compactMap { $0 }.joined(separator: "  ·  ")
+        drawText(title, in: ctx, x: CGFloat(padding), baseline: CGFloat(bottom) * 0.56,
+                 size: titleSize, bold: true, color: dark)
+        drawText(detail, in: ctx, x: CGFloat(padding), baseline: CGFloat(bottom) * 0.24,
+                 size: metaSize, bold: false, color: muted)
+        return ctx.makeImage()
+    }
+
+    private static func drawText(
+        _ text: String, in ctx: CGContext, x: CGFloat, baseline: CGFloat,
+        size: CGFloat, bold: Bool, color: CGColor
+    ) {
+        let font = CTFontCreateWithName((bold ? "Helvetica-Bold" : "Helvetica") as CFString, size, nil)
+        let attributes: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: color,
+        ]
+        let attributed = CFAttributedStringCreate(
+            kCFAllocatorDefault, text as CFString, attributes as CFDictionary
+        )!
+        let line = CTLineCreateWithAttributedString(attributed)
+        ctx.textPosition = CGPoint(x: x, y: baseline)
+        CTLineDraw(line, ctx)
+    }
+}
+
+private extension CGFloat {
+    func clamped(to range: ClosedRange<CGFloat>) -> CGFloat {
+        Swift.min(Swift.max(self, range.lowerBound), range.upperBound)
+    }
+}
+
+// MARK: - Batch / carousel export
+
+public enum PhotoExportFormat: String, CaseIterable, Sendable, Identifiable {
+    case jpeg, heif, png
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .jpeg: return "JPEG"
+        case .heif: return "HEIF"
+        case .png: return "PNG"
+        }
+    }
+    public var fileExtension: String {
+        switch self {
+        case .jpeg: return "jpg"
+        case .heif: return "heif"
+        case .png: return "png"
+        }
+    }
+    public var utType: UTType {
+        switch self {
+        case .jpeg: return .jpeg
+        case .heif: return .heic
+        case .png: return .png
+        }
+    }
+}
+
+public enum PhotoStudioExport {
+    public static let carouselAspects: [(name: String, aspect: Double)] = [
+        ("4x5", 4.0 / 5.0), ("1x1", 1.0), ("9x16", 9.0 / 16.0), ("3x2", 3.0 / 2.0),
+    ]
+
+    @discardableResult
+    public static func write(_ image: CGImage, to url: URL, format: PhotoExportFormat, quality: Double = 0.9) -> Bool {
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        guard let destination = CGImageDestinationCreateWithURL(
+            url as CFURL, format.utType.identifier as CFString, 1, nil
+        ) else { return false }
+        let props: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
+        CGImageDestinationAddImage(destination, image, props as CFDictionary)
+        return CGImageDestinationFinalize(destination)
+    }
+
+    /// Render and write photos. Blocking; call off the main actor.
+    public static func exportBatch(
+        urls: [URL], store: PhotoStore, renderer: PhotoStudioRenderer,
+        to folder: URL, format: PhotoExportFormat,
+        maxDimension: Int? = nil, progress: (@Sendable (Int, Int) -> Void)? = nil
+    ) -> (count: Int, errors: [String]) {
+        var count = 0
+        var errors: [String] = []
+        let total = urls.count
+        for (index, url) in urls.enumerated() {
+            let recipe = store.recipe(for: url)
+            guard let image = renderer.render(url: url, recipe: recipe, maxDimension: maxDimension) else {
+                errors.append("Could not render \(url.lastPathComponent)")
+                progress?(index + 1, total)
+                continue
+            }
+            let final = recipe.borderFrame
+                ? (PhotoBorderFrame.addBorder(
+                    to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
+                    file: url.lastPathComponent
+                ) ?? image)
+                : image
+            let out = folder.appendingPathComponent(
+                url.deletingPathExtension().lastPathComponent + "." + format.fileExtension
+            )
+            if write(final, to: out, format: format) { count += 1 }
+            else { errors.append("Could not write \(out.lastPathComponent)") }
+            progress?(index + 1, total)
+        }
+        return (count, errors)
+    }
+
+    /// Export picked photos into `<folder>/Carousel_<aspect>/` folders. Each
+    /// photo keeps its grade and gets the carousel crop; border frames apply.
+    public static func exportCarousels(
+        urls: [URL], store: PhotoStore, renderer: PhotoStudioRenderer,
+        to folder: URL, aspectNames: [String]? = nil,
+        maxDimension: Int? = 1600, progress: (@Sendable (Int, Int) -> Void)? = nil
+    ) -> (count: Int, errors: [String]) {
+        let chosen = carouselAspects.filter { aspectNames?.contains($0.name) ?? true }
+        let total = urls.count * chosen.count
+        var done = 0, count = 0
+        var errors: [String] = []
+        for aspect in chosen {
+            let sub = folder.appendingPathComponent("Carousel_\(aspect.name)", isDirectory: true)
+            for url in urls {
+                var recipe = store.recipe(for: url)
+                recipe.cropAspect = aspect.aspect
+                guard let image = renderer.render(url: url, recipe: recipe, maxDimension: maxDimension) else {
+                    errors.append("Could not render \(url.lastPathComponent) as \(aspect.name)")
+                    done += 1; progress?(done, total); continue
+                }
+                let final = recipe.borderFrame
+                    ? (PhotoBorderFrame.addBorder(
+                        to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
+                        file: url.lastPathComponent
+                    ) ?? image)
+                    : image
+                let out = sub.appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".jpg")
+                if write(final, to: out, format: .jpeg) { count += 1 }
+                else { errors.append("Could not write \(out.lastPathComponent)") }
+                done += 1
+                progress?(done, total)
+            }
+        }
+        return (count, errors)
+    }
+
+    /// Zero-copy APFS clone of the selected album into `<folder>/Album_<rating>/`.
+    @discardableResult
+    public static func cloneAlbum(items: [PhotoItem], to folder: URL) -> Int {
+        var count = 0
+        for item in items {
+            let bucket = folder.appendingPathComponent("Album_\(item.rating.title)", isDirectory: true)
+            let target = bucket.appendingPathComponent(item.name)
+            if MediaPoolOrganizer.cloneFile(from: item.url, to: target) { count += 1 }
+        }
+        return count
+    }
+}
+
+// MARK: - Kioo photo sync
+
+public enum PhotoStudioKiooSync {
+    public static func export(
+        items: [PhotoItem], store: PhotoStore, to url: URL
+    ) throws -> (culls: Int, recipes: Int) {
+        let ratedItems = items.filter { $0.rating != .unrated }
+        let culls: [[String: Any]] = ratedItems.map {
+            ["file": $0.name, "rating": $0.rating.rawValue]
+        }
+        var recipes: [[String: Any]] = []
+        for preset in store.lookPresets {
+            var row: [String: Any] = ["name": preset.name]
+            if let cube = preset.cubeFile { row["cube_file"] = cube }
+            if let lut = preset.lutName { row["lut_name"] = lut }
+            if let grade = preset.grade, let data = try? JSONEncoder().encode(grade),
+               let object = try? JSONSerialization.jsonObject(with: data) {
+                row["grade"] = object
+            }
+            recipes.append(row)
+        }
+        for item in ratedItems {
+            let recipe = store.recipe(for: item.url)
+            guard !recipe.isNeutral else { continue }
+            var row: [String: Any] = [
+                "name": item.url.deletingPathExtension().lastPathComponent,
+                "grade": try JSONSerialization.jsonObject(with: JSONEncoder().encode(recipe.grade)),
+            ]
+            if let lut = recipe.lutPath { row["cube_file"] = URL(fileURLWithPath: lut).lastPathComponent }
+            recipes.append(row)
+        }
+        let cullsData = try JSONSerialization.data(withJSONObject: culls)
+        let recipesData = try JSONSerialization.data(withJSONObject: recipes)
+        try NuruCore.writeKiooPhotoSync(
+            path: url.path,
+            cullsJson: String(decoding: cullsData, as: UTF8.self),
+            recipesJson: String(decoding: recipesData, as: UTF8.self)
+        )
+        return (culls.count, recipes.count)
+    }
+
+    public static func importSync(
+        from url: URL, items: inout [PhotoItem], store: PhotoStore
+    ) throws -> (culls: Int, lookPresets: Int) {
+        let sync = try NuruCore.parseKiooPhotoSync(path: url.path)
+        var byName: [String: Int] = [:]
+        var byStem: [String: Int] = [:]
+        for (index, item) in items.enumerated() {
+            byName[item.name.lowercased()] = index
+            byStem[item.url.deletingPathExtension().lastPathComponent.lowercased()] = index
+        }
+        var applied = 0
+        for cull in sync.culls {
+            let rating = MediaRating(rawValue: cull.rating) ?? .unrated
+            if let index = byName[cull.file.lowercased()] {
+                let itemURL = items[index].url
+                store.setRating(rating, for: itemURL)
+                items[index].rating = rating
+            }
+            applied += 1
+        }
+        var presets = 0
+        for row in sync.recipes {
+            let grade = row.gradeJson.flatMap { json in
+                try? JSONDecoder().decode(GradeSettings.self, from: Data(json.utf8))
+            }
+            let preset = PhotoLookPreset(
+                name: row.name, cubeFile: row.cubeFile, lutName: row.lutName, grade: grade
+            )
+            store.addLookPreset(preset)
+            presets += 1
+            // A recipe named after a photo file applies its grade to that photo.
+            if let grade, let index = byStem[row.name.lowercased()] {
+                var recipe = store.recipe(for: items[index].url)
+                recipe.grade = grade
+                store.setRecipe(recipe, for: items[index].url)
+            }
+        }
+        return (applied, presets)
+    }
+}

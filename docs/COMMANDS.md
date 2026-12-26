@@ -70,6 +70,41 @@ app (for example `transition`, `fx`, `lut`, `desqueeze`, `title.*`,
 own native UI for those edits. `open` and `export` are never available to the
 assistant.
 
+## Photo Studio commands (Phase 10)
+
+The Photo Studio sheet also listens on the same local bus. `photo.state` reports
+counts, ratings, selection, recipe, scopes, audit and async job status.
+
+| cmd | fields | does |
+|---|---|---|
+| `photo.open` | optional `path` | open Photo Studio (and scan the folder if given) |
+| `photo.scan` | `path` | scan photos, dedupe APFS cloned views, restore ratings/recipes |
+| `photo.state` | | count, files seen, clones skipped, ratings, selection, recipe, scopes, audit, busy |
+| `photo.select` | `index` or `name` | select one photo |
+| `photo.filter` | `id` | `all`, `picks`, `unrated`, `rejected`, `outtake` |
+| `photo.cull` | `rating`, optional `names` | rate selected or named photos (`circle`, `keep`, `ng`, `outtake`, `unrated`) |
+| `photo.compare` | optional `enabled` | toggle side-by-side compare with the next photo |
+| `photo.grade` | grade fields + optional `to` / `names` | edit recipe (temperature, tint, exposure, shadows, highlights, contrast, saturation, lut_strength, lut_path, crop_aspect, rotation, rotate, straighten, border_frame, double_exposure_path, double_exposure_opacity, show_wipe, wipe, scope_pre_lut, scope_mode) and optionally apply to `picks`, `all`, `batch`, `selection` or `names` |
+| `photo.copy_grade` / `photo.paste_grade` | optional `names`, `mode` | copy / paste the look (grade + LUT) |
+| `photo.apply_to_picks` | | paint the current look on all Circle/Keep photos |
+| `photo.auto_wb` | | Gray-World auto white balance on the selected photo |
+| `photo.audit` | | EXIF audit (stuck WB, slow shutter, high ISO stopped down, non-3:2) |
+| `photo.export_batch` | `format`, `to`, optional `names`, `mode` | JPEG/HEIF/PNG batch; async, poll `photo.state` until `busy:false` |
+| `photo.export_carousel` | `to`, optional `names`, `mode`, `aspects`, `max_dimension` | 4:5 / 1:1 / 9:16 / 3:2 carousels; async |
+| `photo.export_cube` | optional `to` | bake the current grade to `#LUMIXPHOTOSTYLE NAT` `.cube` |
+| `photo.clone_album` | `to`, optional `names`, `mode` | APFS-clone the album into `Album_<Rating>/` |
+| `photo.kioo_export` | optional `to` | merge culls and look recipes into `kioo_session_v1.json` |
+| `photo.kioo_import` | `path` | import Kioo photo culls and look recipes |
+
+Example:
+
+```json
+{"cmd":"photo.open","path":"/Users/baraka/Pictures/Lumix S5II/2026-12-19/Photos"}
+{"cmd":"photo.select","index":20}
+{"cmd":"photo.grade","exposure":0.35,"crop_aspect":0.8,"straighten":1.5}
+{"cmd":"photo.export_carousel","mode":"picks","max_dimension":1440}
+```
+
 ## Assistant proposals
 
 The local GGUF assistant (see [LOCAL-AI.md](LOCAL-AI.md)) receives a JSON

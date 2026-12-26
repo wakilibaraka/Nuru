@@ -38,6 +38,7 @@ extension Notification.Name {
     static let nuruSetTheme = Notification.Name("NuruSetTheme")
     static let nuruSetWorkspace = Notification.Name("NuruSetWorkspace")
     static let nuruSetMode = Notification.Name("NuruSetMode")
+    static let nuruOpenPhotoStudio = Notification.Name("NuruOpenPhotoStudio")
 }
 
 /// Routes universal Edit shortcuts (`⌘C`/`⌘X`/`⌘V`/`⌘A`/`⌘Z`/`⇧⌘Z`) to active
@@ -95,6 +96,7 @@ struct EditCommandReceivers: ViewModifier {
         .nuruZoomIn, .nuruZoomOut, .nuruZoomToFit,
         .nuruAddVideoTrack, .nuruAddAudioTrack,
         .nuruShowShortcuts, .nuruSetTheme, .nuruSetWorkspace, .nuruSetMode,
+        .nuruOpenPhotoStudio,
     ]
 
     func body(content: Content) -> some View {
@@ -302,6 +304,10 @@ struct NuruCommands: Commands {
                     Button(preset.label) {
                         NotificationCenter.default.post(name: .nuruSetWorkspace, object: preset)
                     }
+                }
+                Divider()
+                Button("Photo Studio…") {
+                    NotificationCenter.default.post(name: .nuruOpenPhotoStudio, object: nil)
                 }
             }
             Menu("Experience Mode") {

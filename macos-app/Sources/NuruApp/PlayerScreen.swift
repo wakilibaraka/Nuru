@@ -168,6 +168,8 @@ struct PlayerScreen: View {
     @State var keyEventMonitor: Any?
     @StateObject var mediaOrganizer = MediaOrganizerModel()
     @StateObject var scopeWindowModel = ScopeWindowModel()
+    @StateObject var photoStudio = PhotoStudioModel()
+    @State var showPhotoStudio = false
     @State var autoDuckEnabled = false
     @State var normalizeExportLUFS = false
     @State var audioTrackLevels: [String: Float] = [:]
@@ -420,6 +422,9 @@ struct PlayerScreen: View {
                 ),
                 onClose: { showLocalAI = false }
             )
+        }
+        .sheet(isPresented: $showPhotoStudio) {
+            PhotoStudioSheet(model: photoStudio, onClose: { showPhotoStudio = false })
         }
     }
 
@@ -2549,6 +2554,25 @@ struct PlayerScreen: View {
             ["cmd": "utility.media", "fields": [], "does": "toggle the detached Media Pool window"],
             ["cmd": "organizer.scan", "fields": ["path"], "does": "scan a shoot folder in the Media Pool organizer"],
             ["cmd": "organizer.state", "fields": [], "does": "report organizer scan count, groups and status"],
+            ["cmd": "photo.open", "fields": ["path"], "does": "open Photo Studio (optional folder scan)"],
+            ["cmd": "photo.scan", "fields": ["path"], "does": "scan photos, dedupe APFS cloned views"],
+            ["cmd": "photo.state", "fields": [], "does": "report Photo Studio count, selection, recipe, scopes and audit"],
+            ["cmd": "photo.select", "fields": ["index", "name"], "does": "select a photo by index or file name"],
+            ["cmd": "photo.filter", "fields": ["id"], "does": "set grid filter: all | picks | unrated | rejected | outtake"],
+            ["cmd": "photo.cull", "fields": ["rating", "names"], "does": "rate selected or named photos: circle | keep | ng | outtake | unrated"],
+            ["cmd": "photo.grade", "fields": ["temperature", "tint", "exposure", "shadows", "highlights", "contrast", "saturation", "lut_strength", "lut_path", "crop_aspect", "rotation", "straighten", "border_frame", "double_exposure_path", "double_exposure_opacity", "to", "names"], "does": "edit the current recipe and optionally apply it to picks, all, batch, selection or names"],
+            ["cmd": "photo.copy_grade", "fields": [], "does": "copy the current look (grade + LUT)"],
+            ["cmd": "photo.paste_grade", "fields": ["names", "mode"], "does": "paste the copied look"],
+            ["cmd": "photo.apply_to_picks", "fields": [], "does": "apply the current look to all picks"],
+            ["cmd": "photo.auto_wb", "fields": [], "does": "solve Gray-World white balance for the selected photo"],
+            ["cmd": "photo.compare", "fields": ["enabled"], "does": "toggle side-by-side compare with the next photo"],
+            ["cmd": "photo.audit", "fields": [], "does": "audit EXIF: stuck WB, slow shutter, high ISO stopped down, non-3:2"],
+            ["cmd": "photo.export_batch", "fields": ["format", "to", "names", "mode"], "does": "export JPEG/HEIF/PNG batch (async; poll photo.state)"],
+            ["cmd": "photo.export_carousel", "fields": ["to", "names", "mode", "aspects", "max_dimension"], "does": "export 4:5, 1:1, 9:16 and 3:2 carousels (async)"],
+            ["cmd": "photo.export_cube", "fields": ["to"], "does": "bake the current grade to a LUMIXPHOTOSTYLE NAT .cube"],
+            ["cmd": "photo.clone_album", "fields": ["to", "names", "mode"], "does": "APFS-clone the selected album"],
+            ["cmd": "photo.kioo_export", "fields": ["to"], "does": "merge ratings and look recipes into kioo_session_v1.json"],
+            ["cmd": "photo.kioo_import", "fields": ["path"], "does": "import Kioo photo culls and look recipes"],
             ["cmd": "duck.set", "fields": ["enabled"], "does": "enable/disable narration auto-ducking"],
             ["cmd": "loudness.set", "fields": ["enabled"], "does": "enable/disable -14 LUFS export normalization"],
             ["cmd": "freeze", "fields": [], "does": "insert a freeze frame at the playhead on V2"],
@@ -2731,8 +2755,212 @@ struct PlayerScreen: View {
             } catch {
                 return reply(false, error.localizedDescription)
             }
+        case _ where cmd.hasPrefix("photo."):
+            return handlePhotoBusCommand(cmd, object)
         default:
             return reply(false, "unknown command '\(cmd)'")
+        }
+    }
+
+    func handlePhotoBusCommand(_ cmd: String, _ object: [String: Any]) -> String {
+        let reply = LocalCommandServer.reply
+        let num: (String) -> Double? = { key in (object[key] as? NSNumber)?.doubleValue }
+        func state(_ extra: [String: Any] = [:]) -> String {
+            var payload = photoStudio.statePayload()
+            payload["sheet_open"] = showPhotoStudio
+            for (key, value) in extra { payload[key] = value }
+            return reply(true, payload)
+        }
+        switch cmd {
+        case "photo.open":
+            if let path = object["path"] as? String, !path.isEmpty {
+                photoStudio.scanSync(folder: URL(fileURLWithPath: path))
+            }
+            if shellLayout.workspace != .photoStudio {
+                applyWorkspace(.photoStudio)
+            } else {
+                photoStudio.openDefaultIfNeeded()
+                showPhotoStudio = true
+            }
+            return state()
+        case "photo.scan":
+            guard let path = object["path"] as? String, !path.isEmpty else {
+                return reply(false, "photo.scan needs path")
+            }
+            var isDir: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else {
+                return reply(false, "photo.scan path is not a folder: \(path)")
+            }
+            photoStudio.scanSync(folder: URL(fileURLWithPath: path))
+            return state()
+        case "photo.state":
+            return state()
+        case "photo.filter":
+            guard let raw = object["id"] as? String else {
+                return reply(false, "photo.filter needs id: all | picks | unrated | rejected | outtake")
+            }
+            let key = raw.lowercased()
+            let filter: PhotoFilter?
+            switch key {
+            case "all": filter = .all
+            case "picks": filter = .picks
+            case "unrated": filter = .unrated
+            case "rejected", "ng": filter = .rejected
+            case "outtake", "outtakes": filter = .outtake
+            default: filter = nil
+            }
+            guard let filter else {
+                return reply(false, "photo.filter needs id: all | picks | unrated | rejected | outtake")
+            }
+            photoStudio.filter = filter
+            return state()
+        case "photo.select":
+            var ok = false
+            if let name = object["name"] as? String {
+                ok = photoStudio.select(name: name)
+            } else if let index = (object["index"] as? NSNumber)?.intValue {
+                ok = photoStudio.select(index: index)
+            }
+            guard ok else { return reply(false, "photo.select needs a valid index or name") }
+            return state()
+        case "photo.cull":
+            guard let raw = object["rating"] as? String,
+                  let rating = MediaRating(rawValue: raw.lowercased()) else {
+                return reply(false, "photo.cull needs rating: circle | keep | ng | outtake | unrated")
+            }
+            if let names = object["names"] as? [String], !names.isEmpty {
+                let count = photoStudio.cull(names: names, rating: rating)
+                return state(["applied": count])
+            }
+            guard photoStudio.cullSelected(rating) else { return reply(false, "no photo selected") }
+            return state(["applied": 1])
+        case "photo.grade":
+            guard photoStudio.selectedItem != nil else { return reply(false, "no photo selected") }
+            var recipe = photoStudio.recipe
+            let gradeMap: [(String, WritableKeyPath<NuruPlayer.GradeSettings, Float>)] = [
+                ("lut_strength", \.lutStrength), ("temperature", \.temperature), ("tint", \.tint),
+                ("exposure", \.exposure), ("shadows", \.shadows), ("highlights", \.highlights),
+                ("contrast", \.contrast), ("saturation", \.saturation),
+            ]
+            for (key, path) in gradeMap {
+                if let value = num(key) { recipe.grade[keyPath: path] = Float(value) }
+            }
+            if let bypass = object["bypass"] as? Bool { recipe.grade.bypass = bypass }
+            if let lut = object["lut_path"] as? String {
+                recipe.lutPath = lut.isEmpty ? nil : lut
+            }
+            if let rawCrop = object["crop_aspect"] {
+                if rawCrop is NSNull || (rawCrop as? String)?.lowercased() == "original" {
+                    recipe.cropAspect = nil
+                } else if let aspect = (rawCrop as? NSNumber)?.doubleValue {
+                    recipe.cropAspect = aspect > 0 ? aspect : nil
+                }
+            }
+            if let rotation = (object["rotation"] as? NSNumber)?.intValue {
+                recipe.rotationQuarterTurns = ((rotation % 4) + 4) % 4
+            }
+            if let rotate = (object["rotate"] as? NSNumber)?.intValue {
+                recipe.rotationQuarterTurns = ((recipe.rotationQuarterTurns + rotate) % 4 + 4) % 4
+            }
+            if let straighten = num("straighten") { recipe.straightenDegrees = straighten }
+            if let border = object["border_frame"] as? Bool { recipe.borderFrame = border }
+            if let path = object["double_exposure_path"] as? String {
+                recipe.doubleExposurePath = path.isEmpty ? nil : path
+            }
+            if let opacity = num("double_exposure_opacity") {
+                recipe.doubleExposureOpacity = min(1, max(0, opacity))
+            }
+            photoStudio.recipe = recipe
+            photoStudio.commitRecipe(debounce: false)
+            if let wipe = object["show_wipe"] as? Bool {
+                photoStudio.showWipe = wipe
+                photoStudio.refreshPreview(debounce: false)
+            }
+            if let fraction = num("wipe") { photoStudio.setWipe(fraction: fraction) }
+            if let preLUT = object["scope_pre_lut"] as? Bool { photoStudio.scopePreLUT = preLUT }
+            if let modeRaw = object["scope_mode"] as? String {
+                let key = modeRaw.lowercased().replacingOccurrences(of: "_", with: "")
+                    .replacingOccurrences(of: " ", with: "")
+                let aliases: [String: ScopeMode] = [
+                    "waveform": .waveform, "parade": .parade, "rgbparade": .parade,
+                    "vectorscope": .vectorscope, "histogram": .histogram,
+                    "elzone": .elZone, "elzone3.0": .elZone, "zebras": .zebras,
+                    "dualzebras": .zebras, "clipping": .clipping, "clippingmap": .clipping,
+                ]
+                if let mode = aliases[key] { photoStudio.scopeMode = mode }
+            }
+            if object["to"] != nil || object["names"] != nil {
+                let names = object["names"] as? [String]
+                let applied = photoStudio.applyCurrentRecipe(names: names, mode: object["to"] as? String)
+                return state(["applied": applied])
+            }
+            return state()
+        case "photo.compare":
+            if let enabled = object["enabled"] as? Bool {
+                if photoStudio.compareMode != enabled { photoStudio.toggleCompare() }
+            } else {
+                photoStudio.toggleCompare()
+            }
+            return state()
+        case "photo.copy_grade":
+            guard photoStudio.selectedItem != nil else { return reply(false, "no photo selected") }
+            photoStudio.copyLook()
+            return state()
+        case "photo.paste_grade":
+            let names = object["names"] as? [String]
+            let mode = object["mode"] as? String
+            let count = photoStudio.pasteLook(names: names, mode: mode)
+            return state(["applied": count])
+        case "photo.apply_to_picks":
+            let count = photoStudio.applyToPicks()
+            return state(["applied": count])
+        case "photo.auto_wb":
+            guard let wb = photoStudio.autoWhiteBalanceSync() else { return reply(false, photoStudio.status) }
+            return state(["temperature": wb.temperature, "tint": wb.tint])
+        case "photo.audit":
+            let summary = photoStudio.runAudit()
+            return state(["issues_total": photoStudio.auditIssues.values.reduce(0) { $0 + $1.count }])
+        case "photo.export_batch":
+            let format = (object["format"] as? String) ?? "jpeg"
+            let started = photoStudio.exportBatchAsync(
+                formatName: format, to: object["to"] as? String,
+                names: object["names"] as? [String], mode: object["mode"] as? String
+            )
+            return state(["started": started])
+        case "photo.export_carousel":
+            let aspects = object["aspects"] as? [String]
+            let maxDim = (object["max_dimension"] as? NSNumber)?.intValue
+            let started = photoStudio.exportCarouselsAsync(
+                to: object["to"] as? String, names: object["names"] as? [String],
+                mode: object["mode"] as? String, aspects: aspects, maxDimension: maxDim
+            )
+            return state(["started": started])
+        case "photo.export_cube":
+            guard let path = photoStudio.exportCubeSync(to: object["to"] as? String) else {
+                return reply(false, photoStudio.status)
+            }
+            return state(["cube_path": path])
+        case "photo.clone_album":
+            let count = photoStudio.cloneAlbumSync(
+                to: object["to"] as? String, names: object["names"] as? [String],
+                mode: object["mode"] as? String
+            )
+            return state(["cloned": count])
+        case "photo.kioo_export":
+            guard let result = photoStudio.kiooExportSync(to: object["to"] as? String) else {
+                return reply(false, photoStudio.status)
+            }
+            return state(["kioo_path": result.path, "kioo_culls": result.culls, "kioo_recipes": result.recipes])
+        case "photo.kioo_import":
+            guard let path = object["path"] as? String, !path.isEmpty else {
+                return reply(false, "photo.kioo_import needs path")
+            }
+            guard let result = photoStudio.kiooImportSync(path: path) else {
+                return reply(false, photoStudio.status)
+            }
+            return state(["imported_culls": result.culls, "imported_look_presets": result.lookPresets])
+        default:
+            return reply(false, "unknown photo command '\(cmd)'")
         }
     }
 
@@ -2795,6 +3023,19 @@ struct PlayerScreen: View {
         }
         persistShellLayout()
         statusMessage = "Workspace: \(preset.label)"
+        if preset == .photoStudio {
+            photoStudio.openDefaultIfNeeded()
+            showPhotoStudio = true
+        }
+    }
+
+    func openPhotoStudio() {
+        if shellLayout.workspace != .photoStudio {
+            applyWorkspace(.photoStudio)
+        } else {
+            photoStudio.openDefaultIfNeeded()
+            showPhotoStudio = true
+        }
     }
 
     func applyProjectModeLimits(_ mode: NuruExperienceMode) -> Bool {
@@ -3244,6 +3485,7 @@ struct PlayerScreen: View {
         case .nuruSetTheme: if let id = note.object as? NuruThemeID { setTheme(id) }
         case .nuruSetWorkspace: if let preset = note.object as? NuruWorkspacePreset { applyWorkspace(preset) }
         case .nuruSetMode: if let mode = note.object as? NuruExperienceMode { applyExperienceMode(mode) }
+        case .nuruOpenPhotoStudio: openPhotoStudio()
         default: break
         }
     }

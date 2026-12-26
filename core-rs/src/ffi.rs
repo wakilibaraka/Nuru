@@ -1933,9 +1933,173 @@ pub fn plan_native_export(
     })
 }
 
+// MARK: - Phase 10: Photo Studio core helpers
+
+/// Preview image extracted from a RAW file (uses the embedded full-size JPEG).
+#[uniffi::export]
+pub fn raw_picture_path(path: String) -> Result<String, NuruError> {
+    crate::stills::picture_of(std::path::Path::new(&path))
+        .map(|p| p.to_string_lossy().into_owned())
+        .map_err(err)
+}
+
+/// Bake the current photo grade into a portable `#LUMIXPHOTOSTYLE NAT` cube.
+/// `lut_path` is optional; the same math as the Metal shader is baked at 33³.
+#[uniffi::export]
+pub fn export_photo_cube(
+    path: String,
+    lut_path: Option<String>,
+    title: String,
+    lut_strength: f32,
+    temperature: f32,
+    tint: f32,
+    exposure: f32,
+    shadows: f32,
+    highlights: f32,
+    contrast: f32,
+    saturation: f32,
+) -> Result<(), NuruError> {
+    let lut3d = match &lut_path {
+        Some(p) => Some(lut::load(std::path::Path::new(p)).map_err(|e| err(format!("could not load LUT: {e}")))?),
+        None => None,
+    };
+    let params = GradeParams {
+        lut: lut_path,
+        lut_strength,
+        temperature,
+        tint,
+        brightness: exposure,
+        shadows,
+        highlights,
+        contrast,
+        saturation,
+        ..Default::default()
+    }
+    .clamped();
+    let table = grade::bake(&params, lut3d.as_ref(), 33);
+    let clean_title = title.replace('"', "'");
+    let mut out = String::with_capacity(64 + table.data.len() * 32);
+    out.push_str("#LUMIXPHOTOSTYLE NAT\n");
+    out.push_str(&format!("TITLE \"{clean_title}\"\n"));
+    out.push_str("LUT_3D_SIZE 33\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n");
+    for c in &table.data {
+        out.push_str(&format!("{} {} {}\n", c[0], c[1], c[2]));
+    }
+    let target = std::path::Path::new(&path);
+    if let Some(parent) = target.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| err(e.to_string()))?;
+        }
+    }
+    let tmp = target.with_extension(format!("cube.tmp-{}", std::process::id()));
+    std::fs::write(&tmp, out).map_err(|e| err(e.to_string()))?;
+    std::fs::rename(&tmp, target).map_err(|e| err(e.to_string()))?;
+    Ok(())
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooPhotoCullInfo {
+    pub file: String,
+    pub rating: String,
+    pub color_tag: Option<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooLookRecipeInfo {
+    pub name: String,
+    pub cube_file: Option<String>,
+    pub lut_name: Option<String>,
+    pub grade_json: Option<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooPhotoSyncInfo {
+    pub culls: Vec<KiooPhotoCullInfo>,
+    pub recipes: Vec<KiooLookRecipeInfo>,
+}
+
+/// Read `photo_culls` and `look_recipes` from a Kioo session file.
+#[uniffi::export]
+pub fn parse_kioo_photo_sync(path: String) -> Result<KiooPhotoSyncInfo, NuruError> {
+    let session = crate::kioo_import::parse_kioo_session_file(std::path::Path::new(&path))
+        .map_err(err)?;
+    Ok(KiooPhotoSyncInfo {
+        culls: session
+            .photo_culls
+            .into_iter()
+            .map(|c| KiooPhotoCullInfo {
+                file: c.file,
+                rating: c.rating.as_str().to_string(),
+                color_tag: c.color_tag,
+            })
+            .collect(),
+        recipes: session
+            .look_recipes
+            .into_iter()
+            .map(|r| KiooLookRecipeInfo {
+                name: r.name,
+                cube_file: r.cube_file,
+                lut_name: r.lut_name,
+                grade_json: r.grade.and_then(|g| serde_json::to_string(&g).ok()),
+            })
+            .collect(),
+    })
+}
+
+/// Merge JSON arrays of photo culls and look recipes into a Kioo session file.
+/// Existing takes, LUTs and other keys stay intact.
+#[uniffi::export]
+pub fn write_kioo_photo_sync(
+    path: String,
+    culls_json: String,
+    recipes_json: String,
+) -> Result<(), NuruError> {
+    let culls: Vec<crate::kioo_import::KiooPhotoCull> =
+        serde_json::from_str(&culls_json).map_err(|e| err(format!("bad photo culls: {e}")))?;
+    let recipes: Vec<crate::kioo_import::KiooLookRecipe> =
+        serde_json::from_str(&recipes_json).map_err(|e| err(format!("bad look recipes: {e}")))?;
+    crate::kioo_import::write_photo_sync_file(std::path::Path::new(&path), &culls, &recipes)
+        .map_err(err)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn photo_cube_and_kioo_photo_sync_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let cube = dir.path().join("look.cube");
+        export_photo_cube(
+            cube.display().to_string(), None, "LUMIXPHOTOSTYLE NAT".into(),
+            1.0, 30.0, 0.0, 0.5, 10.0, -5.0, 8.0, 12.0,
+        ).unwrap();
+        let text = std::fs::read_to_string(&cube).unwrap();
+        assert!(text.starts_with("#LUMIXPHOTOSTYLE NAT\n"));
+        assert!(text.contains("LUT_3D_SIZE 33"));
+        let parsed = lut::parse_cube(&text).unwrap();
+        assert_eq!(parsed.size, 33);
+        let neutral = parsed.apply([0.5, 0.5, 0.5]);
+        assert!(neutral[0] > 0.55, "warm/exposed baked cube should lift mid grey: {neutral:?}");
+
+        let session = dir.path().join("kioo_session_v1.json");
+        std::fs::write(&session, r#"{"schema":"kioo_session_v1","takes":[{"id":"t1"}]}"#).unwrap();
+        write_kioo_photo_sync(
+            session.display().to_string(),
+            r#"[{"file":"A.JPG","rating":"circle","color_tag":"amber"}]"#.into(),
+            r#"[{"name":"Warm","cube_file":"warm.cube","grade":{"temperature":20.0}}]"#.into(),
+        ).unwrap();
+        let sync = parse_kioo_photo_sync(session.display().to_string()).unwrap();
+        assert_eq!(sync.culls.len(), 1);
+        assert_eq!(sync.culls[0].file, "A.JPG");
+        assert_eq!(sync.culls[0].rating, "circle");
+        assert_eq!(sync.recipes.len(), 1);
+        assert!(sync.recipes[0].grade_json.as_deref().unwrap().contains("20.0"));
+        let merged: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&session).unwrap()).unwrap();
+        assert_eq!(merged["takes"][0]["id"], "t1", "existing takes stay intact");
+
+        assert!(raw_picture_path(dir.path().join("missing.jpg").display().to_string()).is_err());
+    }
 
     fn spec() -> ClipSpec {
         ClipSpec {

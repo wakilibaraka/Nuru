@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 121, Swift 43 passing" src="https://img.shields.io/badge/tests-Rust%20121%20%C2%B7%20Swift%2043%20passing-1f9d55">
-  <img alt="Status: Phases 1–6 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%936%20on%20macOS-3b82f6">
+  <img alt="Tests: Rust 133, Swift 94 passing" src="https://img.shields.io/badge/tests-Rust%20133%20%C2%B7%20Swift%2094%20passing-1f9d55">
+  <img alt="Status: Phases 1–10 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%9310%20on%20macOS-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,22 +22,21 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phases 1–6 are implemented; Phase 7 (Kioo shoot-to-edit) is next.
-> Phase 6 adds local captions, a local GGUF assistant and a 0600 Unix-socket command
-> bus. The macOS app plays
-> Lumix 10-bit clips through a zero-copy VideoToolbox → Metal pipeline with a 33³
-> `.cube` LUT, colour grade, live anamorphic desqueeze, crop presets, GPU effects,
-> CoreText titles, two PiP/overlay tracks, aspect presets, guides and a 133-LUT
-> library. The timeline has audio tracks (AVAudioEngine mixer, pitch-preserved
-> 10–800 % speed, narration meter, Clap Sync), trim handles, reorder, range edits,
-> bounded thumbnails, autosave/recovery and `.pfilm` project files. Hardware export
-> writes HEVC 10-bit MOV, H.264 MP4 or ProRes 422 + PCM (plus optional ffmpeg
-> AVI/MKV/GIF/FLAC/Opus), driven by the Rust planner with atomic `.part` writes,
-> multi-size batch, and the Nuru `.icns` icon. Per-clip LUT looks apply in export,
-> mixed-size clips are letterboxed inside the canvas, and mute/solo persist in `.pfilm`
-> with undo/redo. Tools adds scopes, before/after wipe and relink. Captions
-> (whisper.cpp / faster-whisper) stay in `.pfilm` and burn into the picture; the
-> assistant proposes a fixed list of undoable edits through `llama-server`. Local app bundle:
+> **Status:** Phases 1–10 are implemented; Phase 11 (manual v2.0 and final release
+> gate) is next. Phase 10 adds **Photo Studio**: folder scan with APFS dual-view
+> dedupe, P/K/X culling, compare, Metal grade/LUT/crop/rotate/straighten, before/after
+> wipe, Gray-World auto-WB, linear-light double exposure, EXIF health audit, paper
+> border frames, batch JPEG/HEIF/PNG, 4:5/1:1/9:16/3:2 carousels, `#LUMIXPHOTOSTYLE
+> NAT` `.cube` bake, APFS clone albums and `kioo_session_v1` photo sync. Scopes gain
+> Histogram, EL Zone 3.0, Dual Zebras, Clipping Map, Pre/Post-LUT and a vectorscope
+> skin-tone I-line. The video side keeps the zero-copy VideoToolbox → Metal player,
+> 33³ `.cube` LUT and grade, anamorphic desqueeze, crop presets, GPU effects,
+> CoreText titles, PiP/overlay tracks, 133-LUT library, multi-track audio
+> (AVAudioEngine mixer, 10–800 % speed, narration, Clap Sync), trim/reorder/range
+> edits, autosave/recovery, `.pfilm` files, hardware HEVC/H.264/ProRes export with
+> audio, Local AI captions/assistant and the 0600 Unix-socket command bus. The
+> built app passed a 249-photo real S5II workflow gate (484 files → 235 APFS clones
+> skipped → 249 unique photos, 94 Swift + 133 Rust tests). Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI
