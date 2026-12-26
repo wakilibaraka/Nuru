@@ -49,6 +49,7 @@ Rename, Titles, Search, or Local AI fields:
 | `⌥⌘C` / `⌥⌘V` | Copy Grade / Paste Grade onto selected clip(s) |
 | `⇧⌘L` | Detach Audio from selected video clip onto `A1..A8` |
 | `⌃⌘G` | Close Gaps on selected track |
+| `⌥⌘G` / `⌥⌘U` | Group / Ungroup selected clips (DaVinci Resolve keymap; other presets vary) |
 | `⌫` / `⇧⌫` | Delete / Ripple Delete selected clip(s) |
 | `Esc` | Clear selection / exit Blade tool |
 

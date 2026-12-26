@@ -289,6 +289,14 @@ struct PlayerScreen: View {
                 scheduleAutosave()
             }
         }
+        .onChange(of: exporter.isExporting) { _, exporting in
+            guard !exporting else { return }
+            if let url = exporter.lastOutputURL, exporter.summary != nil {
+                statusMessage = "Exported \(url.lastPathComponent)"
+            } else if let error = exporter.errorMessage {
+                statusMessage = "Export failed: \(error)"
+            }
+        }
         .onChange(of: engine.frameRevision) { _, _ in
             if !engine.isPlaying { refreshOverlayAnalysis(isPlaying: false) }
         }
@@ -3010,10 +3018,8 @@ struct PlayerScreen: View {
         case .copyGrade: copyGradeFromSelected()
         case .pasteGrade: pasteGradeToSelected()
         case .closeGaps: closeGapsOnSelectedTrack()
-        case .groupClips:
-            statusMessage = "Compound clip grouping arrives in Phase 9.2"
-        case .ungroupClips:
-            statusMessage = "Compound clip ungrouping arrives in Phase 9.2"
+        case .groupClips: groupClipsSelection()
+        case .ungroupClips: ungroupClipsForSelection()
         case .undo: undoEdit()
         case .redo: redoEdit()
         case .addMarker: addMarkerAtPlayhead()

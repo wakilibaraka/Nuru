@@ -41,6 +41,11 @@ The grade bar under the viewer has:
 - **A/B Bypass (B)** — shows the raw decoded picture with no LUT or grade. The
   sliders are locked while bypass is on.
 - **Reset Grade** — returns all sliders to neutral; keeps the loaded LUT.
+- **Save Look / Restore Look** — shown in the Color inspector when a video clip
+  is selected. **Save Look** stores the current grade, LUT, desqueeze and crop
+  as that clip's look and adds the `Graded` badge on its timeline card;
+  **Restore Look** loads it again. `⌥⌘C` / `⌥⌘V` copy and paste a look onto
+  selected clips.
 
 Order of operations (same as `core-rs/src/grade.rs`): LUT → white balance →
 exposure in linear light (gamma 2.2) → shadows / highlights → contrast →
@@ -397,8 +402,9 @@ with 0 dropped frames; passed.
 - Clips of different frame sizes are fitted (letterboxed or pillarboxed, never
   stretched) inside the project canvas in export.
 - The grade, desqueeze and crop controls are viewer-wide defaults; per-clip looks
-  (grade, LUT path, desqueeze, crop) are saved in `.pfilm` with **Tools → Save
-  Current Look to Selected Clip** and restored with **Restore Selected Clip Look**.
+  (grade, LUT path, desqueeze, crop) are saved in `.pfilm` with **Save Look** in
+  the Color inspector or **Tools → Save Current Look to Selected Clip**, and
+  restored with **Restore Look** or **Restore Selected Clip Look**.
 - Per-clip mute and solo are saved in `.pfilm` and undo/redo with the other edits.
 - Crop is a centred aspect crop (presets). Freehand crop edges and move/zoom inside
   the crop come later. Size examples use even rounding for encoders.

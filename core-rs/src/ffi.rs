@@ -1855,25 +1855,26 @@ pub fn plan_native_export(
     };
     let mut notes: Vec<String> = Vec::new();
     let fps = 25.0_f64;
+    // Bits per pixel × pixels per second gives bits/s; the planner reports kbit/s.
+    let bitrate_kbps = |w: u32, h: u32, bpp: f64, min: u32, max: u32| -> u32 {
+        (((w as f64) * (h as f64) * fps * bpp / 1000.0).round() as u32).clamp(min, max)
+    };
     let (w, h, ext, codec, audio, vkbps, akbps, ffmpeg, sound, gif): (u32, u32, String, String, String, Option<u32>, u32, bool, bool, bool) = match format.as_str() {
         "hevc10" => {
             let (w, h) = fit(crate::export::Size::K4);
-            let bpp = 0.09;
-            let kbps = (((w as f64) * (h as f64) * fps * bpp) as u32).clamp(6_000, 160_000);
+            let kbps = bitrate_kbps(w, h, 0.09, 6_000, 160_000);
             notes.push("HEVC Main 10, 10-bit, tagged Rec.709".into());
             (w, h, String::from("mov"), String::from("hevc"), String::from("aac"), Some(kbps), 192, false, false, false)
         }
         "h264" => {
             let (w, h) = fit(crate::export::Size::P1080);
-            let bpp = 0.18;
-            let kbps = (((w as f64) * (h as f64) * fps * bpp) as u32).clamp(6_000, 160_000);
+            let kbps = bitrate_kbps(w, h, 0.18, 6_000, 160_000);
             notes.push("H.264 High, 8-bit, AAC stereo".into());
             (w, h, String::from("mp4"), String::from("h264"), String::from("aac"), Some(kbps), 192, false, false, false)
         }
         "prores" => {
             let (w, h) = fit(crate::export::Size::K4);
-            let bpp = 0.57;
-            let kbps = (((w as f64) * (h as f64) * fps * bpp) as u32).clamp(20_000, 300_000);
+            let kbps = bitrate_kbps(w, h, 0.57, 20_000, 300_000);
             notes.push("Apple ProRes 422, 10-bit 4:2:2, LPCM 16-bit stereo 48 kHz".into());
             (w, h, String::from("mov"), String::from("prores"), String::from("pcm_s16le"), Some(kbps), 1_536, false, false, false)
         }
@@ -2374,6 +2375,12 @@ mod tests {
 
         let hd = plan_native_export("hevc10".into(), 10.0, 3840, 1600, Some("1080p".into())).unwrap();
         assert_eq!((hd.width, hd.height), (1920, 800));
+
+        let fullhd = plan_native_export("h264".into(), 600.0, 1920, 1080, Some("1080p".into())).unwrap();
+        assert_eq!((fullhd.width, fullhd.height), (1920, 1080));
+        assert_eq!(fullhd.video_kbps, Some(9_331));
+        let estimate = fullhd.estimated_bytes.unwrap();
+        assert!(estimate > 650_000_000.0 && estimate < 760_000_000.0, "10-minute 1080p H.264 estimate was {estimate}");
 
         let gif = plan_native_export(String::from("gif"), 10.0, 3840, 1600, None).unwrap();
         assert_eq!((gif.width, gif.height), (480, 200));

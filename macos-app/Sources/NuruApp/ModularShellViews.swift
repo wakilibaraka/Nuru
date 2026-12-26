@@ -1388,6 +1388,19 @@ extension PlayerScreen {
         }
         .disabled(engine.renderParameters.grade.bypass)
 
+        if selectedVideoClip != nil {
+            HStack(spacing: 6) {
+                Button("Save Look") { saveLookToSelected() }
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .help("Save this grade, LUT, desqueeze and crop to the selected clip")
+                Button("Restore Look") { restoreLookForSelected() }
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .help("Load the selected clip's saved look")
+            }
+        }
+
         if shellLayout.experienceMode.showsAdvancedMonitoring {
             NuruHairline(palette: palette)
             Text("MONITORING")
