@@ -8,6 +8,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Zoomed playhead drag and exact lane placement
+
+- The playhead cap has its own hit target. The drag uses a fixed ruler coordinate space and includes the scroll offset. Pausing cancels the last playback-follow update, and the transport observes paused seeks.
+- Timeline drops place media at the requested frame on the target lane. Rust rejects locked lanes and overlaps before editing the project. Menu imports still use their existing placement rules.
+- Live on real 3840×2560 S5II clips in Creator and Warm Paper Light, the cap moved from about 5 s to 17.14 s at 1.5× zoom with the timeline scrolled. The preview changed and the command bus confirmed the new playhead time. The rebuilt transport showed 00:00:05:00 after a paused seek.
+- Two Finder drags from the isolated S5II clip did not reach the Nuru timeline. The before/after command bus snapshots were identical. The end-to-end Finder placement remains unverified.
+- Eight focused Swift checks passed. The Rust regression verified placement at 4.12 s on V2, preserved the existing V1 clip, and rejected overlaps and locked lanes. Rebuilt the manual from the timeline source commit.
+
+---
+
 ## 2026-12-26 — Phase 11 mixed-media soak and release checks
 
 - The release build ran for 904.32 s on Apple M3 in Essential quarter preview. The project used two 30 s sections of 3840×2560 25 fps S5II HEVC and a separate AAC track. The local command bus scanned 249 photos three times and drove 15 cycles of photo selection, culling, grading, comparison, and video playback.
