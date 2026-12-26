@@ -1,26 +1,28 @@
-# 4. Shortcuts & Help
+# 7 · Shortcuts & Cheat Sheets
 
-## Help → Keyboard Shortcuts (`?`) & Nuru Quick Guide — **Available** (Slices 2.1, 8.4)
+## Help → Keyboard Shortcuts (`?`) & Nuru Quick Guide
 
-Press `?` (or **Help → Keyboard Shortcuts…** / `⌘?`) to open the searchable shortcut
-cheat sheet and preset switcher. Click any keycap to record a **Custom** override
-without mutating the built-in presets. **Help → Nuru Quick Guide** opens the quick-start
-window, **Help → Nuru User Manual on GitHub** opens this manual, and **Nuru → About Nuru**
-shows the GPL credits.
+Press `?` (or **Help → Keyboard Shortcuts…** / `⌘?`) to open the searchable
+shortcut cheat sheet and preset switcher. Click any keycap to record a **Custom**
+override without mutating the built-in presets. **Help → Nuru Quick Guide** opens
+the quick-start window (matched to manual v2.0), **Help → Nuru User Manual on
+GitHub** opens this manual, and **Nuru → About Nuru** shows the GPL credits.
 
 ## Photo Studio keys (Phase 10)
 
 When the Photo Studio sheet is open: `P` Pick/Circle, `K` Keep, `X` Reject/NG,
 `U` Unrated, `←` / `→` previous/next photo, `B` before/after wipe, `C` copy look,
 `V` paste look, `Esc` close. The sheet buttons cover **Compare**, **Apply to
-Picks**, **Auto WB**, **Audit EXIF** and all exports.
+Picks**, **Auto WB**, **Audit EXIF** and all exports. The sheet is first-responder
+safe, so typing in a search field does not trigger culling.
 
 ## 5 selectable keyboard shortcut presets (Slice 8.4)
 
-Default: **DaVinci Resolve**. Switch from the `?` sheet or the right-rail gear menu:
+Default: **DaVinci Resolve**. Switch from the `?` sheet or the right-rail gear
+menu:
 
 | Action | DaVinci Resolve *(Default)* | Final Cut Pro | Premiere Pro | CapCut |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Play / Pause | `Space` | `Space` | `Space` | `Space` |
 | Shuttle Rev / Stop / Fwd | `J` / `K` / `L` | `J` / `K` / `L` | `J` / `K` / `L` | `J` / `K` / `L` |
 | Frame Step Back / Fwd | `←` / `→` | `←` / `→` | `←` / `→` | `←` / `→` |
@@ -45,7 +47,7 @@ Inherited across all 5 presets and routed natively to text inputs when typing in
 Rename, Titles, Search, or Local AI fields:
 
 | Keys | Action |
-|---|---|
+| --- | --- |
 | `⌘C` / `⌘X` / `⌘V` | Copy / Cut / Paste selected clip(s) at playhead |
 | `⌘D` | Duplicate selected clip(s) |
 | `⌘A` / `⇧⌘A` | Select All / Deselect All clips |
@@ -58,16 +60,14 @@ Rename, Titles, Search, or Local AI fields:
 | `⌃⌘G` | Close Gaps on selected track |
 | `⌥⌘G` / `⌥⌘U` | Group / Ungroup selected clips (DaVinci Resolve keymap; other presets vary) |
 | `⌫` / `⇧⌫` | Delete / Ripple Delete selected clip(s) |
-| `Esc` | Clear selection / exit Blade tool |
+| `Esc` | Clear selection / exit Blade tool / close Photo Studio |
 
 **Custom** stores per-action overrides on top of your last chosen base preset.
 
-## Additional mouse & menu actions
-
-Working today (Slices 3.2–3.5 + 5.1):
+## Additional mouse and menu actions
 
 | Keys / mouse | Action | Status |
-|---|---|---|
+| --- | --- | --- |
 | `Cmd + O` | Add clip(s) to the timeline | **Available** |
 | `Cmd + N` | New project | **Available** |
 | `Shift + Cmd + O` | Open project (`.pfilm`) | **Available** |
@@ -75,7 +75,7 @@ Working today (Slices 3.2–3.5 + 5.1):
 | `Space` | Play / pause (at the end, pauses and rewinds to start) | **Available** |
 | `←` / `→` | Step one frame | **Available** |
 | `Home` / `End` | Jump to start / end | **Available** |
-| `S` | Split at playhead | **Available** |
+| `S` / `⌘B` | Split at playhead | **Available** |
 | `Q` | Trim In: cut clip head to the playhead (ripple) | **Available** |
 | `W` | Trim Out: cut clip tail to the playhead (ripple) | **Available** |
 | `Delete` / `Backspace` | Ripple delete the selected clip | **Available** |
@@ -93,24 +93,26 @@ Working today (Slices 3.2–3.5 + 5.1):
 | `Shift + Cmd + Z` | Redo | **Available** |
 | `Cmd + E` | Export video (HEVC 10-bit MOV / H.264 MP4) | **Available** |
 | `B` | A/B bypass: graded vs raw picture | **Available** |
-| `D` | Desqueeze 1.6× (Sirui Venus) on / off | **Available** |
+| `D` | Desqueeze 1.6× (Sirui Venus) on / off (not in Essential) | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
-| Effect row → Tools → Before/After Wipe, Scopes | Raw/graded drag divider and waveform / RGB parade / vectorscope panel on the paused frame | **Available** |
+| `⇧S` | Hover audio scrubbing on / off (Creator/Cinema Pro) | **Available** |
+| Effect row → Tools → Before/After Wipe, Scopes | Raw/graded drag divider and Waveform / RGB Parade / Vectorscope / Histogram / EL Zone / Dual Zebras / Clipping Map | **Available** |
 | Effect row → Tools → Relink Missing Media… | Lists offline media; Relink Folder… or Save Copy with Media… | **Available** |
 | Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
-| Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse source, 3-step speed ramp (Phase 9.2) | **Available** |
+| Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse source, 3-step speed ramp | **Available** |
 | Timeline toolbar → Tools | Freeze Frame, Reverse Clip, Speed Ramp, Auto-Duck, −14 LUFS toggle, Detach Scopes / Media Pool | **Available** (Cinema Pro) |
 | Media Pool → Scan Shoot Folder… / Group by / ⋯ | Organizer grouping, 8 color tags, Smart Bins, batch rename, APFS clone / Dual Views export | **Available** |
-| Hover gap between clips | Red trash button closes gaps on that track (Phase 9.2) | **Available** |
+| Hover gap between clips | Red trash button closes gaps on that track | **Available** |
 | Audio sidebar → Record VO (3-2-1) | 48 kHz mono WAV take with countdown, peak/RMS meter, clip warning, headphone guard | **Available** (Cinema Pro) |
+| Workspace switcher → Photo | Opens Photo Studio sheet (`P`/`K`/`X`/`U`, `B`, `C`/`V`, `Esc`) | **Available** |
 | Terminal: `nuru --cmd '{"cmd":"status"}'` | Talk to the running app when the command bus is on (local 0600 socket) | **Available** |
 
 The rest are reserved and wired in later phases:
 
 | Keys | Action | Phase |
-|---|---|---|
-| `F` | Fit viewer to window | 2–3 |
-| `1` / `2` | A/B: graded vs as recorded (desqueeze) | later |
+| --- | --- | --- |
+| `F` | Fit viewer to window | later |
+| `1` / `2` | A/B: graded vs as recorded | later |
 
 ## Modes and shortcuts
 
@@ -119,21 +121,80 @@ Bypass, grade and export). Desqueeze (`D`), audio scrubbing (`⇧S`), scopes, wi
 Group, Clean Feed and extra tracks are off in Essential. Creator keeps Group and
 Effects; Cinema Pro adds desqueeze, scopes, wipe, Clean Feed, Kioo, Local AI and
 voiceover. Switch modes in the top header. See
-[Experience modes and tutorials](06_experience_modes_and_tutorials.md).
+[Scenario Recipes](06_scenario_recipes.md) for the mode checklists.
 
-## The manual itself
+## S5II body cheat sheet
 
-- Source: `docs/manual/chapters/*.md`
-- Build: `python3 docs/manual/scripts/build_manual.py` (needs Python 3 and Google
-  Chrome for the PDF step)
-- Output: `docs/manual/build/Nuru-User-Manual-v1.html` and `.pdf`
+Menu names follow the S5II (`DC-S5M2`, firmware 3.74) English menu. Firmware
+updates can move entries slightly.
 
-Every user-facing slice updates the affected chapter and rebuilds the book before its
-commit (Living-doc rule, mirrors Kioo).
+### Wi-Fi connection (Kioo)
+
+| Goal | S5II menu path |
+| --- | --- |
+| Join phone hotspot | `Setup → Wireless → Wi-Fi → Wi-Fi Function → New Connection → Remote Shooting & View → Via Network` |
+| Direct camera AP | Same path, choose `Direct`; join `S5M2-…` on the phone |
+| Reconnect saved network | `Wi-Fi Function → Remote Shooting & View → Via Network` then pick the saved hotspot |
+| Disconnect | `Wi-Fi Function → Disconnect` (returns to standby) |
+
+### Power-save settings that drop Kioo
+
+| Setting | Recommended | Why |
+| --- | --- | --- |
+| `Economy → Sleep Mode` | **OFF** | Prevents the body from sleeping mid-take |
+| `Economy → Sleep (Wi-Fi)` | **OFF** | Keeps the Wi-Fi module alive |
+| `Economy → Power Save Mode` | **OFF** | Stops Wi-Fi shutdown while idle |
+| `Monitor / Display → LVF/Mon Switch` | **MON** | Stops the EVF sensor from blanking the rear LCD |
+| Rear LCD brightness | **−1 to 0** (or DISP to blank) | Saves battery/heat without changing capture |
+| `Photo Style` | **V-Log** (if using LUT) | Kioo auto-matches the V-Log look |
+
+Kioo's **Keep S5II Awake** pulse pokes the body every 20 s while recording and
+40 s idle. It never runs while `REC`.
+
+### Audio and storage notes
+
+- S5II Wi-Fi live view is **video only** (no embedded audio). Record audio on
+  the body, and optionally use Kioo's backup recorder for a second copy.
+- Set `Audio → Mic Gain` conservatively; watch the body's L/R meter while Kioo's
+  backup recorder trims separately.
+- Use SD1 for recording and keep at least 10% free; Kioo warns when storage is
+  low.
+
+### Photo Studio body capabilities
+
+- High-res: `Tripod 96MP` writes `hrs_is_mode=mode1` + XL 96M; `Handheld 64MP`
+  writes `hrs_handheld=on` (the body forces MODE2) + XL 64M. Switch to
+  `High-Res OFF` before normal shooting.
+- Focus stacking supports 3 or 5 stills on S5II (body limit). AEB supports the
+  bracket counts the body reports; unsupported counts show a toast.
+- AEB/focus brackets fire multiple exposures — hold still and check `STATUS`
+  returns to STBY after the bracket finishes.
+
+## Command bus quick sheet
+
+The command bus is off by default. Switch it on in **Tools → Local AI… → Let
+local tools control Nuru**; it listens on `~/Library/Application Support/Nuru/nuru.sock`
+(permissions `0600`, local only, no TCP port). The full list is in
+`docs/COMMANDS.md`.
+
+```bash
+Nuru --cmd '{"cmd":"status"}'
+Nuru --cmd '{"cmd":"ui.state"}'
+Nuru --cmd '{"cmd":"theme.set","id":"warm_paper_light"}'
+Nuru --cmd '{"cmd":"workspace.set","id":"social_vertical"}'
+Nuru --cmd '{"cmd":"mode.set","id":"cinema_pro"}'
+Nuru --cmd '{"cmd":"photo.open","path":"/path/to/Photos"}'
+Nuru --cmd '{"cmd":"photo.cull","rating":"circle"}'
+Nuru --cmd '{"cmd":"photo.grade","exposure":0.25,"crop_aspect":0.8}'
+```
+
+Every edit returns `{"ok":true,"data":…}` or `{"ok":false,"error":…}` and is
+undoable with `{"cmd":"undo"}`. `--cmd` exits 0 for `ok:true`, 1 for an error and
+2 for bad CLI input.
 
 ## Licence and credits
 
 Nuru is GPL-3.0-or-later. Based on **Phosphor Film** by **Dennis Walter Godowsky
 (The-Cate-Tech)**; original copyright © 2026 Dennis Walter Godowsky. Nuru is an
-independent macOS port and is not affiliated with or endorsed by Cate-Tech. The Help →
-About Nuru panel shows the same credits.
+independent macOS port and is not affiliated with or endorsed by Cate-Tech. The
+Help → About Nuru panel shows the same credits.

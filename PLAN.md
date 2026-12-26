@@ -11,7 +11,7 @@
 1. **Run all builds, tests, and benchmarks directly** (`cargo test`, `swift test`, live app checks) and log measured numbers in `STATUS_LOG.md`.
 2. **Minimal, cohesive slices (`/ponytail`):** Reuse `core-rs`, `MetalFrameRenderer`, `LutLibrary`, `AudioEngineMixer`, and `stills.rs` first; zero speculative abstractions or duplicate GPU pipelines.
 3. **Commit & push each verified slice immediately** with Conventional Commits (explicit file paths only) and keep `STATUS_LOG.md` updated.
-4. **Living Manual Rule:** Every user-facing slice updates the affected chapter in `docs/manual/` and rebuilds `Nuru-User-Manual-v1.{html,pdf}` (upgrading to Kioo-matched 8-chapter `v2.0` in Slice `11.1`).
+4. **Living Manual Rule:** Every user-facing slice updates the affected chapter in `docs/manual/` and rebuilds `Nuru-User-Manual-v2.{html,pdf}` (Kioo-matched 8-chapter `v2.0`; recapture shots with `capture_screenshots.py` when UI changes).
 5. **Phase Gates:** Every phase closes with a live hardware/real-media verification pass (screenshots + CPU/RAM/FPS/export benchmarks) before starting the next phase.
 
 ---
@@ -55,7 +55,7 @@
 | **10** | 10.1 | **Lightweight Photo Studio (Field-to-Delivery)**: reuses `MetalFrameRenderer`/`LutLibrary`/`grade.rs`/`stills.rs` — fast Cull (`P`/`K`/`X`, Compare, `.RW2` preview), Edit (LUT/Grade/Crop/Rotate/Straighten/Wipe/Batch Copy-Paste), Carousel/EXIF-Frame/APFS Export, Kioo `kioo_session_v1` sync | `[x]` | Photo Studio sheet + `PhotoStudioTests`; 484 → 249 photo gate |
 | **10** | 10.2 | **Kioo Pro Monitoring & Photo Parity Pack**: Histogram, EL Zone (`-6..+6`), Dual Zebras, Clipping Map, Pre/Post-LUT scopes, Vectorscope Skin-Tone I-Line, EXIF Health Audit + Gray-World Auto-WB, `#LUMIXPHOTOSTYLE NAT` `.cube` export, Linear-Light Double Exposure, Camera/Rig Card | `[x]` | Scopes + audit + sync; 35,942-line cube, 9 slow-shutter flags |
 | **10** | **Gate** | **Phase 10 Gate — 249-Photo Real S5II Workflow Pass** (`/Users/baraka/Pictures/Lumix S5II/2026-12-19/Photos`: cull, batch grade, carousels, EXIF audit, zero UI jank) | `[x]` | 249/249 scan, 16 carousels, 4 clones; 133 Rust + 94 Swift tests |
-| **11** | 11.1 | **Kioo-Matched Living User Manual (`v2.0`) & Screenshot Automation**: 8-chapter structure matching Kioo, `capture_screenshots.py` on real S5II media (`Darkroom Film` + `Warm Paper Light`), Contact-Sheet A4 PDF build, synced `Help → Nuru Quick Guide` | `[ ]` | Slice commit |
+| **11** | 11.1 | **Kioo-Matched Living User Manual (`v2.0`) & Screenshot Automation**: 8-chapter structure matching Kioo, `capture_screenshots.py` on real S5II media (`Darkroom Film` + `Warm Paper Light`), Contact-Sheet A4 PDF build, synced `Help → Nuru Quick Guide` | `[x]` | Slice 11.1 — 8 chapters, 7 real-media screenshots, 49-page Contact-Sheet A4 PDF v2.0, synced Quick Guide |
 | **11** | 11.2 | **Final Mixed Photo+Video Stress & Efficiency Soak**: 15-min soak on `2026-12-19` verifying idle CPU `<2%`, playback CPU `<10%`, RAM `<300 MB`, 0 dropped frames, `>1.5×` 4K export, and rebuilt A4 PDF | `[ ]` | Slice commit |
 | **11** | **Gate** | **Phase 11 Final Release Gate** | `[ ]` | Release sign-off |
 

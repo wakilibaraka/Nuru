@@ -28,12 +28,14 @@ Branding, license and attribution rules: see section 6.
 4. **Maintain `STATUS_LOG.md`** (same pattern as Kioo): one entry per completed slice
    with date, commit, what was verified, benchmark numbers (frame time, scrub latency,
    RAM, export speed), and known gaps.
-5. **Living User Manual:** `docs/manual/` holds Markdown chapters and a printable A4
-   HTML + PDF built by `docs/manual/scripts/build_manual.py` into
-   `docs/manual/build/Nuru-User-Manual-v1.{html,pdf}`. Every user-facing slice updates
-   the affected chapter (feature, keyboard shortcuts, workflow notes) and rebuilds the
-   book before its commit. The macOS app has **Help → Nuru Quick Guide** showing the
-   quick-start text.
+5. **Living User Manual:** `docs/manual/` holds the Kioo-matched 8-chapter Markdown
+   manual and a printable Contact-Sheet A4 HTML + PDF built by
+   `docs/manual/scripts/build_manual.py` into
+   `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`. Screenshots come from the built
+   app on real S5II media through `docs/manual/scripts/capture_screenshots.py`.
+   Every user-facing slice updates the affected chapter (feature, keyboard shortcuts,
+   workflow notes), recaptures affected shots and rebuilds the book before its commit.
+   The macOS app has **Help → Nuru Quick Guide** showing the quick-start text.
 6. **Test like a filmmaker/editor.** Automated checks are not enough. Phase 7 gates run
    the End-to-End Creative Workflow Benchmark below, and any friction, latency spike or
    memory growth is logged in `STATUS_LOG.md` and fixed.

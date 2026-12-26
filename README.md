@@ -22,8 +22,12 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phases 1–10 are implemented; Phase 11 (manual v2.0 and final release
-> gate) is next. Phase 10 adds **Photo Studio**: folder scan with APFS dual-view
+> **Status:** Phases 1–10 and Slice 11.1 are implemented; Slice 11.2 (mixed
+> photo+video stress soak) and the final release gate are next. Slice 11.1 rebuilds
+> the living manual as a Kioo-matched 8-chapter **v2.0** (`docs/manual/`), adds
+> `capture_screenshots.py` (seven real-media shots in Darkroom Film and Warm Paper
+> Light), a Contact-Sheet A4 PDF and a synced **Help → Nuru Quick Guide**.
+> Phase 10 adds **Photo Studio**: folder scan with APFS dual-view
 > dedupe, P/K/X culling, compare, Metal grade/LUT/crop/rotate/straighten, before/after
 > wipe, Gray-World auto-WB, linear-light double exposure, EXIF health audit, paper
 > border frames, batch JPEG/HEIF/PNG, 4:5/1:1/9:16/3:2 carousels, `#LUMIXPHOTOSTYLE
@@ -60,7 +64,7 @@ Nuru/
 │   ├── Sources/NuruApp/     # SwiftUI shell, About Nuru, Help → Nuru Quick Guide
 │   └── Tests/               # XCTest: core bridge + player pipeline
 ├── scripts/            # build-rust-macos.sh, prepare-test-media.sh, fetch-luts.sh, *-benchmark.sh, package-app.sh
-├── docs/manual/        # Living User Manual (chapters + A4 HTML/PDF builder)
+├── docs/manual/        # Living User Manual v2.0 (8 chapters, capture_screenshots.py, A4 HTML/PDF builder)
 ├── docs/media/         # logo and concept images
 ├── docs/               # upstream design notes (desqueeze, export, audio sync, commands)
 ├── src/, tests/        # upstream Rust and Linux sources, kept for reference

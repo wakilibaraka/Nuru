@@ -105,6 +105,25 @@ Example:
 {"cmd":"photo.export_carousel","mode":"picks","max_dimension":1440}
 ```
 
+## UI, theme and panel commands (used by screenshot automation)
+
+| cmd | fields | does |
+|---|---|---|
+| `ui.state` | | report theme, workspace, mode, keymap, sidebars, clips, preview, playhead |
+| `theme.set` | `id` | set theme: `darkroom_film` or `warm_paper_light` |
+| `workspace.set` | `id` | set workspace: `youtube_16_9`, `social_vertical`, `open_gate_3_2`, `photo_studio` |
+| `mode.set` | `id` | set experience mode: `essential`, `creator`, `cinema_pro` |
+| `keymap.set` | `id` | set keymap preset: `davinci_resolve`, `final_cut_pro`, `premiere_pro`, `capcut`, `custom` |
+| `cleanfeed.toggle` | | open or close Clean Feed on Display 2 |
+| `utility.scopes` / `utility.media` | | toggle the detached Scopes / Media Pool window |
+| `organizer.scan` | `path` | scan a shoot folder in the Media Pool organizer |
+| `organizer.state` | | organizer busy flag, item count, group count and titles |
+| `vo.start` / `vo.stop` / `vo.state` | | voiceover recorder status |
+| `duck.set` / `loudness.set` | `enabled` | Auto-Duck / −14 LUFS export toggles |
+| `freeze` / `ramp` / `reverse` | `direction` (`ramp`) | freeze frame, speed ramp (`up`/`down`), reverse clip |
+| `eq.set` | `id`, `low`, `mid`, `high`, `voice_isolation` | clip 3-band EQ |
+| `kioo.lan.start` / `kioo.lan.status` / `kioo.lan.stop` | | Kioo `_nuru._tcp` LAN receiver |
+
 ## Assistant proposals
 
 The local GGUF assistant (see [LOCAL-AI.md](LOCAL-AI.md)) receives a JSON
