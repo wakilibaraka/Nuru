@@ -170,3 +170,10 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   - 15-minute mixed Photo + 4K Open-Gate Video workflow soak on `/Users/baraka/Pictures/Lumix S5II/2026-12-19`.
   - Verify gates: **idle CPU `< 2%`**, **playback CPU `< 10%`**, **RAM `< 300 MB`**, **0 dropped frames**, **4K export `> 1.5×` realtime**, clean rebuilt A4 PDF, `cargo test` + `swift test` green.
 - **Gate:** Final Phase 11 Release Sign-Off.
+
+## Future plan — Adobe interchange through Kioo
+
+- Start with a Lightroom Classic round trip. Use Adobe's documented plug-in SDK for catalog reads and writes. Keep the existing Kioo session JSON as the contract between Kioo and Nuru. The Adobe adapter owns field mapping and file matching.
+- Match records by relative path, then ask for relinking on missing or ambiguous matches. Map supported ratings and flags explicitly. Compare any proposed change against the catalog and Kioo values before applying it. Leave source photos intact.
+- Carry Kioo recipes in the session JSON. Exchange Adobe develop settings only where a documented mapping preserves the result. List unsupported settings in the import report and support rendered JPEG or TIFF delivery for finished looks.
+- Prototype export and re-import with duplicate names, moved files, conflicting edits, and unsupported settings. Require an unchanged second import to apply zero edits. Scope Premiere timeline interchange separately after the photo round trip is verified.
