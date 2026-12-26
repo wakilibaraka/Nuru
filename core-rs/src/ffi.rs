@@ -1041,7 +1041,7 @@ impl ProjectHandle {
             return Err(err("EQ gains must be finite"));
         }
         self.mutate(|p| {
-            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            let (track, _) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
             ensure_unlocked(p, track)?;
             let (track, c) = p.find_mut(id).expect("clip was found above");
             c.fx.eq_low = low.clamp(-12.0, 12.0);
@@ -1070,7 +1070,7 @@ impl ProjectHandle {
             return Err(err("that isn't a media duration"));
         }
         self.mutate(|p| {
-            let (track, c) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            let (track, _) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
             ensure_unlocked(p, track)?;
             let (track, c) = p.find_mut(id).expect("clip was found above");
             match &mut c.kind {
