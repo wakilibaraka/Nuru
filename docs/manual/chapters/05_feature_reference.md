@@ -188,6 +188,11 @@ rename, undo, audio and end rewind.
 - **Clip cards:** filmstrip thumbnails, `Graded` badge, transition hatches, fade
   handles; audio clips show dense waveforms with fade dots and dB. **Blade**
   splits a clip where you click; `Esc` returns to Select.
+- **Timeline scrubbing:** drag the ruler, the red playhead cap or an empty lane
+  to pause and seek to the nearest frame. The zoomed timeline follows playback.
+- **File drops:** drop video on a picture lane or audio on a sound lane to place
+  it at the nearest frame under the pointer. The clip must fit in an unlocked
+  lane. A drop that does not fit leaves the timeline as it was.
 - **Hover skimming and audio scrubbing:** rest the pointer on the timeline ruler
   to show an amber skim line and a small JPEG preview (paged `ScrubCache`). Press
   **⇧S** to turn audible scrubbing on or off (use headphones). Background

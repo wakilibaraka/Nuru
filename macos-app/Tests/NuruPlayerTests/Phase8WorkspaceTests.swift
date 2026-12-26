@@ -35,6 +35,34 @@ final class Phase8WorkspaceTests: XCTestCase {
         }
     }
 
+    func testTimelineThemeTextContrast() {
+        func luminance(_ hex: String) -> Double {
+            let rgb = UInt32(hex.dropFirst(), radix: 16)!
+            let channels = [16, 8, 0].map { shift in
+                let channel = Double((rgb >> shift) & 255) / 255
+                return channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+        }
+
+        for theme in NuruThemeID.allCases {
+            let palette = NuruDesignTokens.palette(for: theme)
+            for (foreground, background) in [
+                (palette.textMutedHex, palette.surfacePanelHex),
+                (palette.textMutedHex, palette.surfaceRailHex),
+                (palette.accentAmberHex, palette.canvasBgHex),
+                (palette.accentOnAmberHex, palette.accentAmberHex)
+            ] {
+                let text = luminance(foreground)
+                let surface = luminance(background)
+                XCTAssertGreaterThanOrEqual(
+                    (max(text, surface) + 0.05) / (min(text, surface) + 0.05), 4.5,
+                    "\(theme) \(foreground) on \(background)"
+                )
+            }
+        }
+    }
+
     func testWorkspacePresetsExperienceModesAndLayoutPersistence() {
         XCTAssertEqual(NuruWorkspacePreset.allCases.count, 4)
         XCTAssertEqual(NuruWorkspacePreset.youtube16x9.cropAspect ?? 0, 16.0 / 9.0, accuracy: 0.001)

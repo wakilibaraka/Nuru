@@ -352,7 +352,7 @@ pub fn is_free(p: &Project, track: TrackRef, a: f64, b: f64) -> bool {
 /// on the track is empty the clip just lands there. If something is in the
 /// way, a gap the length of the clip opens on every track (so sync holds)
 /// and the clip fills it.
-pub fn add_clip(p: &mut Project, track: TrackRef, mut clip: Clip, at: f64) -> u64 {
+pub fn add_clip(p: &mut Project, track: TrackRef, clip: Clip, at: f64) -> u64 {
     let mut track = track;
     let mut at = snap_to_edge(p, track, at);
     if !is_free(p, track, at, at + clip.duration) {
@@ -389,6 +389,10 @@ pub fn add_clip(p: &mut Project, track: TrackRef, mut clip: Clip, at: f64) -> u6
             }
         }
     }
+    insert_clip_at(p, track, clip, at)
+}
+
+pub(crate) fn insert_clip_at(p: &mut Project, track: TrackRef, mut clip: Clip, at: f64) -> u64 {
     clip.id = p.new_id();
     clip.start = at;
     let id = clip.id;

@@ -152,6 +152,11 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
 
     @Published public private(set) var stats = PlaybackStats()
     public var compactPlaybackUpdates = false
+    /// Background UI publish period for compact (Essential) playback. The video
+    /// still runs at source rate; only the playhead/timecode leaf reads live
+    /// player time between whole-body updates.
+    public var compactUIPublishInterval = 0.5
+    private var lastCompactUIPublish = 0.0
     private var frameStats = PlaybackStats()
     @Published public var renderParameters = RenderParameters()
     @Published public private(set) var isPlaying = false
@@ -176,6 +181,15 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public var rewindsAtEnd = false
 
     public var hasMedia: Bool { loadedURL != nil || isTimeline }
+
+    /// Player time for lightweight leaf views and scheduled clip looks while
+    /// compact playback holds back `@Published` body updates.
+    public var livePlaybackTime: Double {
+        guard isPlaying else { return currentTime }
+        let t = CMTimeGetSeconds(player.currentTime())
+        guard t.isFinite else { return currentTime }
+        return max(0, min(t, max(duration, 0)))
+    }
 
     private var output: AVPlayerItemVideoOutput?
     private var lastPixelBuffer: CVPixelBuffer?
@@ -660,7 +674,10 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     }
 
     public func pause() {
+        let now = CMTimeGetSeconds(player.currentTime())
         player.pause()
+        if now.isFinite { currentTime = now }
+        stats = frameStats
         audioMixer.stop()
         isPlaying = false
         if pausedRedrawTicks < 4 { pausedRedrawTicks = 4 }
@@ -769,14 +786,20 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
 
     public func syncClock() {
         let now = CMTimeGetSeconds(player.currentTime())
-        if now.isFinite, now != currentTime { currentTime = now }
-        if !compactPlaybackUpdates || !overlayItems.isEmpty { updateOverlays(at: currentTime) }
-        if compactPlaybackUpdates, frameStats != stats { stats = frameStats }
         let active = player.timeControlStatus != .paused
+        let wall = ProcessInfo.processInfo.systemUptime
+        let throttleUI = compactPlaybackUpdates && active
+        let publishUI = !throttleUI || wall - lastCompactUIPublish >= compactUIPublishInterval
+        if publishUI, now.isFinite, now != currentTime { currentTime = now }
+        if !compactPlaybackUpdates || !overlayItems.isEmpty { updateOverlays(at: now.isFinite ? now : currentTime) }
+        if compactPlaybackUpdates, publishUI {
+            lastCompactUIPublish = wall
+            if frameStats != stats { stats = frameStats }
+        }
         if isPlaying != active { isPlaying = active }
         let waiting: String? = player.reasonForWaitingToPlay?.rawValue
         let playingNow = isPlaying
-        let clockNow = currentTime
+        let clockNow = (active && now.isFinite) ? now : currentTime
         _ = stallGuard.update(time: clockNow, isPlaying: playingNow, waitingReason: waiting)
         if !isPlaying, pausedRedrawTicks > 0 {
             pausedRedrawTicks -= 1

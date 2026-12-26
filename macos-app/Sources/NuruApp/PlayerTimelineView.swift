@@ -57,7 +57,7 @@ extension PlayerScreen {
         let tracksH = CGFloat(videoSlots.count) * videoRowH + dividerH + CGFloat(audioSlots.count) * audioRowH
         let contentH = min(max(tracksH, 130), 210)
         let total = max(timeline?.duration ?? 0, 0.01)
-        let playheadFrac = min(max(engine.currentTime / total, 0), 1)
+        let playheadFrac = timelinePlayheadFraction
 
         return VStack(spacing: 0) {
             timelineToolbar
@@ -156,9 +156,24 @@ extension PlayerScreen {
 
                         VStack(spacing: 0) {
                             timelineRuler(contentW: contentW, total: total)
-                                .frame(height: rulerH)
                                 .offset(x: -scrollX)
+                                .frame(width: viewW, height: rulerH, alignment: .leading)
+                                .overlay(alignment: .topLeading) {
+                                    let x = CGFloat(playheadFrac) * contentW - scrollX
+                                    if (0...viewW).contains(x) {
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .fill(palette.accentRed)
+                                            .frame(width: 9, height: 11)
+                                            .frame(width: 20, height: rulerH)
+                                            .contentShape(Rectangle())
+                                            .gesture(timelineScrubGesture(contentW: contentW, total: total, scrollX: scrollX))
+                                            .offset(x: x - 10)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                                .gesture(timelineScrubGesture(contentW: contentW, total: total, scrollX: scrollX))
                                 .clipped()
+                                .coordinateSpace(name: "timelineRuler")
                             NuruHairline(palette: palette)
 
                             ScrollView(.vertical, showsIndicators: true) {
@@ -220,18 +235,18 @@ extension PlayerScreen {
 
                                     // Playhead stem
                                     Rectangle()
-                                        .fill(Color.white)
+                                        .fill(palette.accentRed)
                                         .frame(width: 1.5, height: tracksH)
                                         .offset(x: CGFloat(playheadFrac) * contentW - 0.75, y: 0)
                                         .allowsHitTesting(false)
                                 }
                                 .frame(width: contentW, height: tracksH, alignment: .topLeading)
                                 .offset(x: -scrollX)
+                                .frame(width: viewW, alignment: .leading)
                             }
                             .frame(height: contentH)
                             .clipped()
 
-                            // Playhead cap overlaid cleanly at top of ruler
                             NuruHairline(palette: palette)
                             TimelineRangeBar(
                                 zoom: $timelineZoom,
@@ -240,16 +255,6 @@ extension PlayerScreen {
                                 palette: palette
                             )
                             .frame(height: footerH)
-                        }
-                        .overlay(alignment: .topLeading) {
-                            let phX = CGFloat(playheadFrac) * contentW - scrollX
-                            if phX >= -8 && phX <= viewW + 8 {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(palette.accentRed)
-                                    .frame(width: 9, height: 11)
-                                    .offset(x: phX - 4.5, y: 4)
-                                    .allowsHitTesting(false)
-                            }
                         }
                     }
                     .frame(height: rulerH + 1 + contentH + 1 + footerH)
@@ -471,26 +476,26 @@ extension PlayerScreen {
                 skimImage = nil
             }
         }
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    let t = min(max(Double(value.location.x / max(contentW, 1)) * total, 0), total)
-                    if (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift) {
-                        let anchor = rangeAnchor ?? engine.currentTime
-                        rangeAnchor = anchor
-                        rangeSelection = min(anchor, t)...max(anchor, t)
-                    } else {
-                        engine.seek(to: t)
-                        scrubAudio(at: t)
-                    }
+    }
+
+    private func timelineScrubGesture(contentW: CGFloat, total: Double, scrollX: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("timelineRuler"))
+            .onChanged { value in
+                let t = TimelineRangeMath.time(atX: value.location.x + scrollX, width: contentW, duration: total)
+                if (NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.shift) {
+                    let anchor = rangeAnchor ?? engine.livePlaybackTime
+                    rangeAnchor = anchor
+                    rangeSelection = min(anchor, t)...max(anchor, t)
+                } else {
+                    scrubTimeline(to: t)
                 }
-                .onEnded { _ in
-                    rangeAnchor = nil
-                    if let r = rangeSelection, r.upperBound - r.lowerBound < 0.05 {
-                        rangeSelection = nil
-                    }
+            }
+            .onEnded { _ in
+                rangeAnchor = nil
+                if let rangeSelection, rangeSelection.upperBound - rangeSelection.lowerBound < 0.05 {
+                    self.rangeSelection = nil
                 }
-        )
+            }
     }
 
     // MARK: - Track Headers (Editroom-style V/A headers)
@@ -687,13 +692,17 @@ extension PlayerScreen {
             Rectangle()
                 .fill(isDropHighlight ? palette.accentAmber.opacity(0.10) : palette.surfaceElevated.opacity(0.6))
                 .contentShape(Rectangle())
-                .onTapGesture { location in
-                    let t = min(max(Double(location.x / max(contentW, 1)) * total, 0), total)
-                    engine.seek(to: t)
-                    if !(NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.command) {
-                        deselectAllClips()
-                    }
-                }
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            if !(NSApp.currentEvent?.modifierFlags ?? NSEvent.modifierFlags).contains(.command) {
+                                deselectAllClips()
+                            }
+                            scrubTimeline(to: TimelineRangeMath.time(
+                                atX: value.location.x, width: contentW, duration: total
+                            ))
+                        }
+                )
 
             ForEach(laneClips, id: \.id) { clip in
                 let x = CGFloat(clip.start / total) * contentW
@@ -762,14 +771,23 @@ extension PlayerScreen {
                 hoverGapTrack = nil
             }
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            guard !locked, let url = urls.first else { return false }
+        .dropDestination(for: URL.self) { urls, location in
+            guard let url = urls.first else { return false }
+            if locked {
+                engine.setError("This track is locked")
+                return true
+            }
+            let time = TimelineRangeMath.snapTime(
+                TimelineRangeMath.time(atX: location.x, width: contentW, duration: total),
+                duration: timeline?.duration ?? 0,
+                fps: timelineFPS
+            )
             if isVideo {
-                addClips(urls)
+                addClips(urls, at: time, track: slot)
             } else if case .audio(let idx) = slot {
-                addAudioFile(url, trackIndex: Int(idx), narration: false, at: engine.currentTime, inpoint: 0)
+                addAudioFile(url, trackIndex: Int(idx), narration: false, at: time, inpoint: 0, exact: true)
             } else {
-                addAudioFile(url, trackIndex: 0, narration: true, at: engine.currentTime, inpoint: 0)
+                addAudioFile(url, trackIndex: 0, narration: true, at: time, inpoint: 0, exact: true)
             }
             return true
         }
@@ -1106,7 +1124,7 @@ extension PlayerScreen {
                 if abs(clipDb) > 0.2 {
                     Text(String(format: "%.1f dB", clipDb))
                         .font(NuruTypography.mono(size: 8.5, weight: .medium))
-                        .foregroundStyle(palette.textMuted)
+                        .foregroundStyle(.white)
                 }
             }
             .padding(.horizontal, 6)
@@ -1525,7 +1543,7 @@ extension PlayerScreen {
     }
 
     func addAudioFile(
-        _ url: URL, trackIndex: Int, narration: Bool, at: Double, inpoint: Double
+        _ url: URL, trackIndex: Int, narration: Bool, at: Double, inpoint: Double, exact: Bool = false
     ) {
         let project = ensureProject()
         let asset = AVURLAsset(url: url)
@@ -1543,12 +1561,17 @@ extension PlayerScreen {
             return
         }
         let track: TrackSlot = narration ? .narration : .audio(index: UInt32(trackIndex))
+        let spec = ClipSpec(
+            path: url.path, track: track, at: start, duration: duration,
+            hasVideo: false, hasAudio: true, srcWidth: 0, srcHeight: 0,
+            srcDuration: sourceDuration
+        )
         do {
-            _ = try project.addClip(spec: ClipSpec(
-                path: url.path, track: track, at: start, duration: duration,
-                hasVideo: false, hasAudio: true, srcWidth: 0, srcHeight: 0,
-                srcDuration: sourceDuration
-            ))
+            if exact {
+                _ = try project.placeClip(spec: spec)
+            } else {
+                _ = try project.addClip(spec: spec)
+            }
             reloadTimeline(seekTo: engine.currentTime)
             statusMessage = "Added \(url.lastPathComponent) to \(narration ? "Narration" : "A\(trackIndex + 1)")"
             scheduleAutosave()

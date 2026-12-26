@@ -42,6 +42,7 @@ public struct NuruPalette: Equatable, Sendable {
     public let textMutedHex: String
     public let accentAmberHex: String
     public let accentAmberSoftHex: String
+    public let accentOnAmberHex: String
     public let accentRedHex: String
     public let accentOkHex: String
     public let accentCyanHex: String
@@ -59,6 +60,7 @@ public struct NuruPalette: Equatable, Sendable {
         textMutedHex: String,
         accentAmberHex: String,
         accentAmberSoftHex: String,
+        accentOnAmberHex: String,
         accentRedHex: String,
         accentOkHex: String,
         accentCyanHex: String
@@ -75,6 +77,7 @@ public struct NuruPalette: Equatable, Sendable {
         self.textMutedHex = textMutedHex
         self.accentAmberHex = accentAmberHex
         self.accentAmberSoftHex = accentAmberSoftHex
+        self.accentOnAmberHex = accentOnAmberHex
         self.accentRedHex = accentRedHex
         self.accentOkHex = accentOkHex
         self.accentCyanHex = accentCyanHex
@@ -92,6 +95,8 @@ public struct NuruPalette: Equatable, Sendable {
     public var textMuted: Color { Color(nuruHex: textMutedHex) }
     public var accentAmber: Color { Color(nuruHex: accentAmberHex) }
     public var accentAmberSoft: Color { Color(nuruHex: accentAmberSoftHex) }
+    /// Text/icon color that sits on top of `accentAmber` fills.
+    public var accentOnAmber: Color { Color(nuruHex: accentOnAmberHex) }
     /// Pencil Points Rule: reserved strictly for errors, alerts, REC, and active pointer.
     public var accentRed: Color { Color(nuruHex: accentRedHex) }
     public var accentOk: Color { Color(nuruHex: accentOkHex) }
@@ -166,9 +171,10 @@ public enum NuruDesignTokens {
         borderActiveHex: "#E6A740",
         textPrimaryHex: "#F4F1EA",
         textSecondaryHex: "#A8A298",
-        textMutedHex: "#736E66",
+        textMutedHex: "#9A948A",
         accentAmberHex: "#E6A740",
         accentAmberSoftHex: "#FFF3DC",
+        accentOnAmberHex: "#11100F",
         accentRedHex: "#FF5A4C",
         accentOkHex: "#34D399",
         accentCyanHex: "#42E3FF"
@@ -184,12 +190,13 @@ public enum NuruDesignTokens {
         borderActiveHex: "#131312",
         textPrimaryHex: "#131312",
         textSecondaryHex: "#54524C",
-        textMutedHex: "#827F77",
-        accentAmberHex: "#B47B1B",
+        textMutedHex: "#67645E",
+        accentAmberHex: "#8A5A00",
         accentAmberSoftHex: "#E6A740",
+        accentOnAmberHex: "#FFFFFF",
         accentRedHex: "#C4261F",
-        accentOkHex: "#15803D",
-        accentCyanHex: "#0E7490"
+        accentOkHex: "#127038",
+        accentCyanHex: "#0B637D"
     )
 
     public static func palette(for id: NuruThemeID) -> NuruPalette {
@@ -235,6 +242,7 @@ public enum NuruDesignTokens {
                 textMutedHex: try field("text_muted"),
                 accentAmberHex: try field("accent_amber"),
                 accentAmberSoftHex: try field("accent_amber_soft"),
+                accentOnAmberHex: try field("accent_on_amber"),
                 accentRedHex: try field("accent_red"),
                 accentOkHex: try field("accent_ok"),
                 accentCyanHex: try field("accent_cyan")

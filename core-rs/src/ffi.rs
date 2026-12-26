@@ -464,6 +464,15 @@ impl ProjectHandle {
 
     /// Add a video/audio clip to a track at `spec.at` seconds.
     pub fn add_clip(&self, spec: ClipSpec) -> Result<u64, NuruError> {
+        self.add_media(spec, false)
+    }
+
+    /// Place dropped media without snapping, moving other clips, or changing tracks.
+    pub fn place_clip(&self, spec: ClipSpec) -> Result<u64, NuruError> {
+        self.add_media(spec, true)
+    }
+
+    fn add_media(&self, spec: ClipSpec, exact: bool) -> Result<u64, NuruError> {
         if spec.path.trim().is_empty() {
             return Err(err("a clip needs a file path"));
         }
@@ -493,7 +502,15 @@ impl ProjectHandle {
                 src_duration: spec.src_duration,
             };
             let clip = Clip::new(kind, spec.at, spec.duration);
-            Ok(edit::add_clip(p, track, clip, spec.at))
+            if exact {
+                ensure_unlocked(p, track)?;
+                if !edit::is_free(p, track, spec.at, spec.at + spec.duration) {
+                    return Err(err("This clip does not fit at the drop point"));
+                }
+                Ok(edit::insert_clip_at(p, track, clip, spec.at))
+            } else {
+                Ok(edit::add_clip(p, track, clip, spec.at))
+            }
         })
     }
 
@@ -2119,6 +2136,32 @@ mod tests {
             src_height: 2160,
             src_duration: 20.0,
         }
+    }
+
+    #[test]
+    fn exact_media_drop_preserves_other_clips_and_rejects_overlap() {
+        let h = create_project("Drop test".into());
+        let video = h.add_clip(spec()).unwrap();
+        let mut drop = spec();
+        drop.at = 4.12;
+        assert!(h.place_clip(drop.clone()).is_err());
+        assert_eq!(h.timeline().clips.len(), 1);
+
+        drop.track = TrackSlot::Overlay { index: 0 };
+        let placed = h.place_clip(drop.clone()).unwrap();
+        let timeline = h.timeline();
+        let original = timeline.clips.iter().find(|c| c.id == video).unwrap();
+        assert_eq!(
+            (original.track, original.start, original.duration),
+            (TrackSlot::Video, 0.0, 10.0)
+        );
+        let landed = timeline.clips.iter().find(|c| c.id == placed).unwrap();
+        assert_eq!((landed.track, landed.start), (drop.track, drop.at));
+        assert!(h.place_clip(drop.clone()).is_err());
+        h.set_track_state(drop.track, None, None, None, Some(true), None).unwrap();
+        drop.at = 30.0;
+        assert!(h.place_clip(drop).is_err());
+        assert_eq!(h.timeline().clips.len(), 2);
     }
 
     #[test]

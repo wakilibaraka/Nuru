@@ -15,7 +15,7 @@ struct KeycapChip: View {
             .font(NuruTypography.mono(size: 10, weight: .semibold))
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
-            .foregroundStyle(highlighted ? Color(nuruHex: "#11100F") : palette.textPrimary)
+            .foregroundStyle(highlighted ? palette.accentOnAmber : palette.textPrimary)
             .background(highlighted ? palette.accentAmber : palette.surfaceElevated)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay(

@@ -111,7 +111,7 @@ extension PlayerScreen {
                             }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .foregroundStyle(active ? Color(nuruHex: "#11100F") : palette.textSecondary)
+                            .foregroundStyle(active ? palette.accentOnAmber : palette.textSecondary)
                             .background(active ? palette.accentAmber : Color.clear)
                             .clipShape(RoundedRectangle(cornerRadius: 5))
                         }
@@ -134,7 +134,7 @@ extension PlayerScreen {
                                 .font(NuruTypography.ui(size: 10, weight: active ? .bold : .medium))
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 4)
-                                .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
+                                .foregroundStyle(active ? palette.textPrimary : palette.textSecondary)
                                 .background(active ? palette.surfaceElevated : Color.clear)
                                 .clipShape(RoundedRectangle(cornerRadius: 4))
                                 .overlay(
@@ -212,7 +212,7 @@ extension PlayerScreen {
                 if exporter.isExporting {
                     ProgressView()
                         .controlSize(.mini)
-                        .tint(Color(nuruHex: "#11100F"))
+                        .tint(palette.accentOnAmber)
                     Text("\(Int(exporter.progress * 100))%")
                         .font(NuruTypography.mono(size: 11, weight: .bold))
                 } else {
@@ -226,7 +226,7 @@ extension PlayerScreen {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .foregroundStyle(Color(nuruHex: "#11100F"))
+            .foregroundStyle(palette.accentOnAmber)
             .background(videoClips.isEmpty ? palette.textMuted.opacity(0.45) : palette.accentAmber)
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }
@@ -385,7 +385,7 @@ extension PlayerScreen {
             }
             .buttonStyle(.borderedProminent)
             .tint(palette.accentAmber)
-            .foregroundStyle(Color(nuruHex: "#11100F"))
+            .foregroundStyle(palette.accentOnAmber)
             .controlSize(.small)
 
             if shellLayout.experienceMode.showsAdvancedMonitoring {
@@ -977,7 +977,7 @@ extension PlayerScreen {
                     Image(systemName: engine.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 11, weight: .bold))
                         .frame(width: 28, height: 18)
-                        .foregroundStyle(Color(nuruHex: "#11100F"))
+                        .foregroundStyle(palette.accentOnAmber)
                         .background(engine.hasMedia ? palette.accentAmber : palette.textMuted.opacity(0.4))
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
@@ -1009,21 +1009,7 @@ extension PlayerScreen {
                 .help("Go to end")
             }
 
-            Slider(
-                value: Binding(
-                    get: { engine.currentTime },
-                    set: { engine.seek(to: $0) }
-                ),
-                in: 0...max(engine.duration, 0.01)
-            )
-            .tint(palette.accentAmber)
-            .disabled(!engine.hasMedia)
-
-            Text("\(VideoPlaybackEngine.format(seconds: engine.currentTime, fps: timelineFPS)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: timelineFPS))")
-                .font(NuruTypography.mono(size: 11, weight: .medium))
-                .foregroundStyle(palette.textPrimary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
+            TransportClockView(engine: engine, palette: palette, fps: timelineFPS)
 
             NuruHairline(palette: palette, vertical: true).frame(height: 16)
 
@@ -1052,16 +1038,16 @@ extension PlayerScreen {
             .help("Mute / unmute (\(keymap.binding(for: .muteToggle).primary.displayString))")
 
             HStack(spacing: 4) {
-                Button { timelineZoom = max(1, timelineZoom / 1.5) } label: {
+                Button { setTimelineZoom(timelineZoom / 1.5) } label: {
                     Image(systemName: "minus.magnifyingglass").font(.system(size: 10))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.textSecondary)
-                Button("Fit") { timelineZoom = 1 }
+                Button("Fit") { zoomTimelineToFit() }
                     .buttonStyle(.plain)
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
                     .foregroundStyle(palette.textSecondary)
-                Button { timelineZoom = min(12, timelineZoom * 1.5) } label: {
+                Button { setTimelineZoom(min(12, timelineZoom * 1.5)) } label: {
                     Image(systemName: "plus.magnifyingglass").font(.system(size: 10))
                 }
                 .buttonStyle(.plain)
@@ -1679,5 +1665,39 @@ extension PlayerScreen {
         .padding(.horizontal, 12)
         .frame(height: 24)
         .background(palette.surfaceRail)
+    }
+}
+
+/// Leaf view for the transport scrub slider and timecode. `TimelineView`
+/// refreshes only this strip while playing, so Essential playback does not
+/// recompute the whole player body at 10 Hz.
+private struct TransportClockView: View {
+    @ObservedObject var engine: VideoPlaybackEngine
+    let palette: NuruPalette
+    let fps: Double
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !engine.isPlaying)) { _ in
+            let t = engine.livePlaybackTime
+            let maxTime = max(engine.duration, 0.01)
+            HStack(spacing: 8) {
+                Slider(
+                    value: Binding(
+                        get: { t },
+                        set: { engine.seek(to: $0) }
+                    ),
+                    in: 0...maxTime
+                )
+                .tint(palette.accentAmber)
+                .disabled(!engine.hasMedia)
+
+                Text("\(VideoPlaybackEngine.format(seconds: t, fps: fps)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: fps))")
+                    .font(NuruTypography.mono(size: 11, weight: .medium))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .frame(minWidth: 160, maxWidth: .infinity)
     }
 }

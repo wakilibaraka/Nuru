@@ -269,9 +269,24 @@ struct PlayerScreen: View {
         .task(id: engine.isPlaying) {
             guard engine.isPlaying else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 100_000_000)
+                do {
+                    try await Task.sleep(nanoseconds: 100_000_000)
+                } catch {
+                    return
+                }
                 engine.syncClock()
                 applyScheduledClipLookIfNeeded()
+                if timelineZoom > 1.01 {
+                    let total = max(timeline?.duration ?? 0, 0.01)
+                    let next = TimelineRangeMath.followScroll(
+                        playheadFraction: engine.livePlaybackTime / total,
+                        zoom: timelineZoom,
+                        scrollFraction: timelineScrollFraction
+                    )
+                    if abs(next - timelineScrollFraction) > 0.0001 {
+                        timelineScrollFraction = next
+                    }
+                }
                 if shellLayout.experienceMode.showsAdvancedMonitoring {
                     engine.refreshDroppedFrames()
                     refreshOverlayAnalysis(isPlaying: true)
@@ -611,7 +626,7 @@ struct PlayerScreen: View {
     /// When playback enters a clip with a saved look, apply that look once.
     func applyScheduledClipLookIfNeeded() {
         guard let info = timeline else { return }
-        let t = engine.currentTime
+        let t = engine.livePlaybackTime
         guard let clip = info.clips.first(where: {
             $0.track == .video && $0.kind == "media" && t >= $0.start && t < $0.start + $0.duration
         }) else { return }
@@ -1637,11 +1652,12 @@ struct PlayerScreen: View {
         return created
     }
 
-    func addClips(_ urls: [URL]) {
+    func addClips(_ urls: [URL], at dropTime: Double? = nil, track dropTrack: TrackSlot? = nil) {
         let project = ensureProject()
         var added = 0
         var firstStart: Double?
         var importLimit: String?
+        var cursor = dropTime
         for url in urls {
             if shellLayout.experienceMode == .essential,
                project.timeline().clips.filter({ isVideoLaneClip($0) }).count >= 2 {
@@ -1658,18 +1674,23 @@ struct PlayerScreen: View {
                 engine.setError("Could not read \(url.lastPathComponent)")
                 continue
             }
-            let at = project.timeline().duration
+            let at = max(0, cursor ?? project.timeline().duration)
             let size = video.naturalSize
             let spec = ClipSpec(
-                path: url.path, track: .video, at: at, duration: sourceDuration,
+                path: url.path, track: dropTrack ?? .video, at: at, duration: sourceDuration,
                 hasVideo: true, hasAudio: !asset.tracks(withMediaType: .audio).isEmpty,
                 srcWidth: UInt32(size.width.rounded()), srcHeight: UInt32(size.height.rounded()),
                 srcDuration: sourceDuration
             )
             do {
-                _ = try project.addClip(spec: spec)
+                if dropTrack != nil {
+                    _ = try project.placeClip(spec: spec)
+                } else {
+                    _ = try project.addClip(spec: spec)
+                }
                 if firstStart == nil { firstStart = at }
                 added += 1
+                if cursor != nil { cursor = at + sourceDuration }
             } catch {
                 engine.setError(error.localizedDescription)
             }
@@ -1681,7 +1702,12 @@ struct PlayerScreen: View {
         selectedClipID = nil
         reloadTimeline(seekTo: firstStart ?? 0)
         applyDesqueeze(factor: desqueezeFactor)
-        statusMessage = importLimit ?? "Added \(added) clip\(added == 1 ? "" : "s")"
+        if let firstStart, dropTime != nil {
+            let target = dropTrack.flatMap { trackInfo(for: $0)?.shortLabel } ?? "V1"
+            statusMessage = importLimit ?? "Added \(added) clip\(added == 1 ? "" : "s") at \(VideoPlaybackEngine.format(seconds: firstStart, fps: timelineFPS)) on \(target)"
+        } else {
+            statusMessage = importLimit ?? "Added \(added) clip\(added == 1 ? "" : "s")"
+        }
         scheduleAutosave()
     }
 
@@ -2226,9 +2252,36 @@ struct PlayerScreen: View {
         }
     }
 
+    var timelinePlayheadFraction: Double {
+        let total = max(timeline?.duration ?? 0, 0.01)
+        return min(max(engine.livePlaybackTime / total, 0), 1)
+    }
+
+    /// Zoom the timeline while keeping the playhead at its screen position
+    /// (or the viewport centre when the playhead is off screen).
+    func setTimelineZoom(_ next: Double) {
+        let clamped = min(20, max(1, next))
+        timelineScrollFraction = TimelineRangeMath.zoomKeepingPlayhead(
+            zoom: timelineZoom,
+            scrollFraction: timelineScrollFraction,
+            playheadFraction: timelinePlayheadFraction,
+            newZoom: clamped
+        )
+        timelineZoom = clamped
+    }
+
     func zoomTimelineToFit() {
         timelineZoom = 1.0
         timelineScrollFraction = 0.0
+    }
+
+    /// Frame-snapped scrub used by the ruler, empty lanes and playhead handle.
+    func scrubTimeline(to rawTime: Double) {
+        if engine.isPlaying { engine.pause() }
+        let total = max(timeline?.duration ?? engine.duration, 0)
+        let t = TimelineRangeMath.snapTime(rawTime, duration: total, fps: timelineFPS)
+        engine.seek(to: t)
+        scrubAudio(at: t)
     }
 
     func beginRenameSelected() {
@@ -2604,7 +2657,7 @@ struct PlayerScreen: View {
             }
             return reply(true, [
                 "name": info?.name ?? "", "duration": info?.duration ?? 0,
-                "playhead": engine.currentTime, "playing": engine.isPlaying,
+                "playhead": engine.livePlaybackTime, "playing": engine.isPlaying,
                 "canvas": ["width": info?.canvasWidth ?? 0, "height": info?.canvasHeight ?? 0],
                 "clips": clips, "captions": captions.count,
             ])
@@ -2984,7 +3037,7 @@ struct PlayerScreen: View {
             "desqueeze": engine.renderParameters.desqueeze.factor,
             "frames_rendered": engine.stats.framesRendered,
             "dropped_frames": engine.stats.droppedFrames,
-            "playhead": engine.currentTime,
+            "playhead": engine.livePlaybackTime,
             "crop_aspect": cropAspect as Any,
         ]
     }
@@ -3272,8 +3325,8 @@ struct PlayerScreen: View {
         case .undo: undoEdit()
         case .redo: redoEdit()
         case .addMarker: addMarkerAtPlayhead()
-        case .zoomIn: timelineZoom = min(20, timelineZoom * 1.4)
-        case .zoomOut: timelineZoom = max(1, timelineZoom / 1.4)
+        case .zoomIn: setTimelineZoom(timelineZoom * 1.4)
+        case .zoomOut: setTimelineZoom(timelineZoom / 1.4)
         case .zoomToFit: zoomTimelineToFit()
         case .muteToggle:
             engine.isMuted.toggle()
@@ -3484,8 +3537,8 @@ struct PlayerScreen: View {
         case .nuruCopyGrade: copyGradeFromSelected()
         case .nuruPasteGrade: pasteGradeToSelected()
         case .nuruCloseGaps: closeGapsOnSelectedTrack()
-        case .nuruZoomIn: timelineZoom = min(20, timelineZoom * 1.4)
-        case .nuruZoomOut: timelineZoom = max(1, timelineZoom / 1.4)
+        case .nuruZoomIn: setTimelineZoom(timelineZoom * 1.4)
+        case .nuruZoomOut: setTimelineZoom(timelineZoom / 1.4)
         case .nuruZoomToFit: zoomTimelineToFit()
         case .nuruAddVideoTrack: addVideoTrack()
         case .nuruAddAudioTrack: addAudioTrack()

@@ -29,8 +29,8 @@ struct QuickGuideView: View {
 
                 Group {
                     Text("Start here").font(.headline)
-                    Text("1. Click Import Clips… (⌘O) or drag .MOV / .MP4 files onto the window. Clips land on V1 in order.")
-                    Text("2. Press Space to play. ← / → step one frame; Home / End jump to the start or end. At the end playback rewinds to the start.")
+                    Text("1. Click Import Clips… (⌘O) or drag .MOV / .MP4 files onto the window. Drop on a timeline lane to choose the track and start frame. The clip must fit on that lane without overlap.")
+                    Text("2. Press Space to play. ← / → step one frame; Home / End jump to the start or end. Drag the ruler, playhead cap or an empty lane to seek to the nearest frame.")
                     Text("3. Cut: Split (S / ⌘B), Trim In (Q), Trim Out (W), Delete (⌫). Drag clip edges to trim; drag a clip bar to move it (it snaps to edges, never overlaps). Copy / Paste with ⌘C / ⌘V; Undo / Redo with ⌘Z / ⇧⌘Z.")
                     Text("4. Grade in Color (WB, exposure, shadows, highlights, contrast, saturation), pick a look in LUTs (run scripts/fetch-luts.sh for 133 LUTs), press B for A/B bypass, G for guides, and pick crop chips or a workspace.")
                     Text("5. Export with the amber Export ▾ button or ⌘E. Export bakes grade, LUT, desqueeze, crop, effects, titles, PiP and captions through the same Metal graph as the viewer.")

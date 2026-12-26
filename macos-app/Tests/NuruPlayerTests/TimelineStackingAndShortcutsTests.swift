@@ -121,6 +121,34 @@ final class TimelineStackingAndShortcutsTests: XCTestCase {
         XCTAssertEqual(minClamped.end - minClamped.start, 30, accuracy: 0.1)
     }
 
+    func testScrubSnapFollowAndZoomAnchorMath() {
+        XCTAssertEqual(TimelineRangeMath.time(atX: 250, width: 1000, duration: 20), 5, accuracy: 0.0001)
+        XCTAssertEqual(TimelineRangeMath.time(atX: -20, width: 1000, duration: 20), 0, accuracy: 0.0001)
+        XCTAssertEqual(TimelineRangeMath.time(atX: 1400, width: 1000, duration: 20), 20, accuracy: 0.0001)
+
+        // 25 fps frame snap and timeline clamp
+        XCTAssertEqual(TimelineRangeMath.snapTime(1.23, duration: 10, fps: 25), 1.24, accuracy: 0.0001)
+        XCTAssertEqual(TimelineRangeMath.snapTime(12.0, duration: 10, fps: 25), 10, accuracy: 0.0001)
+        XCTAssertEqual(TimelineRangeMath.snapTime(-1.0, duration: 10, fps: 25), 0, accuracy: 0.0001)
+
+        // Zoom 4 sees the first 25 %; at 30 % the viewport pages to hold the
+        // playhead at the right 8 % edge margin, and stays put inside it.
+        let followed = TimelineRangeMath.followScroll(playheadFraction: 0.30, zoom: 4, scrollFraction: 0)
+        XCTAssertEqual(followed, 0.07, accuracy: 0.0001)
+        XCTAssertEqual(TimelineRangeMath.followScroll(playheadFraction: 0.20, zoom: 4, scrollFraction: 0.07), 0.07, accuracy: 0.0001)
+        XCTAssertEqual(TimelineRangeMath.followScroll(playheadFraction: 0.5, zoom: 1, scrollFraction: 0.2), 0, accuracy: 0.0001)
+
+        // Zoom 1 -> 2 with playhead at 50 % keeps it at the viewport centre.
+        let centred = TimelineRangeMath.zoomKeepingPlayhead(zoom: 1, scrollFraction: 0, playheadFraction: 0.5, newZoom: 2)
+        XCTAssertEqual(centred, 0.25, accuracy: 0.0001)
+        // Zooming out from 4 back to 1 resets at the left edge.
+        let reset = TimelineRangeMath.zoomKeepingPlayhead(zoom: 4, scrollFraction: 0.07, playheadFraction: 0.3, newZoom: 1)
+        XCTAssertEqual(reset, 0, accuracy: 0.0001)
+        // Off-screen playhead anchors on the viewport centre.
+        let offscreen = TimelineRangeMath.zoomKeepingPlayhead(zoom: 4, scrollFraction: 0.5, playheadFraction: 0.1, newZoom: 8)
+        XCTAssertEqual(offscreen, 0.5 + 0.5 / 4 - 0.5 / 8, accuracy: 0.0001)
+    }
+
     func testAudioClipFadeMultiplierMatchesRenderMixOutput() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nuru-fade-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

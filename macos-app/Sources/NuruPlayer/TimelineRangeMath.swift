@@ -63,4 +63,66 @@ public enum TimelineRangeMath {
         guard maxStart > 0 else { return 0.0 }
         return Double(min(max(0, x), maxStart) / barWidth)
     }
+
+    /// Timeline seconds under a horizontal point in a timeline of `width` points.
+    public static func time(atX x: CGFloat, width: CGFloat, duration: Double) -> Double {
+        guard width > 0, duration > 0, duration.isFinite else { return 0 }
+        let raw = Double(x / width) * duration
+        return min(max(raw, 0), duration)
+    }
+
+    /// Snap a scrub/drop time to the nearest frame and clamp to the timeline.
+    public static func snapTime(_ time: Double, duration: Double, fps: Double) -> Double {
+        let span = duration.isFinite ? max(0, duration) : 0
+        let clamped = min(max(time.isFinite ? time : 0, 0), span)
+        guard fps.isFinite, fps > 0 else { return clamped }
+        let frame = (clamped * fps).rounded() / fps
+        return min(max(frame, 0), span)
+    }
+
+    /// Scroll start that keeps the playhead inside the viewport while zoomed.
+    /// Moving past the 8 % edge margin advances the viewport just enough to
+    /// hold the playhead there; zoom 1 always returns 0.
+    public static func followScroll(
+        playheadFraction: Double,
+        zoom: Double,
+        scrollFraction: Double,
+        margin: Double = 0.08
+    ) -> Double {
+        let z = max(1.0, zoom)
+        guard z > 1.0001 else { return 0 }
+        let span = 1.0 / z
+        let maxStart = max(0, 1.0 - span)
+        let start = min(max(scrollFraction, 0), maxStart)
+        let p = min(max(playheadFraction, 0), 1)
+        let edge = span * min(max(margin, 0), 0.25)
+        if p < start + edge { return min(max(p - edge, 0), maxStart) }
+        if p > start + span - edge { return min(max(p - (span - edge), 0), maxStart) }
+        return start
+    }
+
+    /// New scroll start for a zoom change that keeps the playhead (or the
+    /// viewport centre when the playhead is off screen) at the same screen x.
+    public static func zoomKeepingPlayhead(
+        zoom: Double,
+        scrollFraction: Double,
+        playheadFraction: Double,
+        newZoom: Double
+    ) -> Double {
+        let z = max(1.0, zoom)
+        let nz = max(1.0, newZoom)
+        let oldSpan = 1.0 / z
+        let maxStart = max(0, 1.0 - oldSpan)
+        let start = min(max(scrollFraction, 0), maxStart)
+        let p = min(max(playheadFraction, 0), 1)
+        let screenAnchor: Double
+        if p >= start, p <= start + oldSpan {
+            screenAnchor = (p - start) * z
+        } else {
+            screenAnchor = 0.5
+        }
+        let nextMax = max(0, 1.0 - 1.0 / nz)
+        let nextStart = start + screenAnchor / z - screenAnchor / nz
+        return min(max(nextStart, 0), nextMax)
+    }
 }
