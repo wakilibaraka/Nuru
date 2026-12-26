@@ -145,6 +145,8 @@ pub struct KiooSession {
     pub look_recipes: Vec<KiooLookRecipe>,
     pub photo_cull_count: u32,
     pub look_recipe_count: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shoot_catalog: Option<Value>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -442,6 +444,7 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         look_recipes,
         photo_cull_count,
         look_recipe_count,
+        shoot_catalog: root.get("shoot_catalog").filter(|v| !v.is_null()).cloned(),
     })
 }
 

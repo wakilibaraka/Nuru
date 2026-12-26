@@ -873,3 +873,9 @@ imported from `.srt`.
 - The app is ad-hoc signed for local use, not notarised.
 - Photo Studio limits (double exposure cap, raw Compare previews, Kioo colour
   tags) are listed with [Photo Studio](05_feature_reference.md#photo-studio).
+
+## Shoot Catalog, Time-of-Day Grouping & Google Drive CloudSync
+
+- **Universal Sort & Calendar/TOD Grouping**: Use the **`⇅`** (`arrow.up.arrow.down`) button beside **Group by** to cycle `Newest` / `Oldest` / `Name` / `Size`. New grouping modes match Kioo: `Date (Y / M / D)`, `Part of Day` (`Dawn`, `Morning`, `Midday`, `Afternoon`, `Golden Hour`, `Evening`, `Night`), `Hour of Day`, `Shoot & Chapter`, and `Genre`.
+- **10 Pro Shoot Presets & `shoot_catalog`**: Scanning a folder containing `kioo_session_v1.json` automatically loads Kioo's `shoot_catalog` (Shoot Days, Multi-Day Parent Events, Chapter Windows, and Genre tags). Start any of the 10 matching presets (`Wedding`, `Church / Sabbath`, etc.) from the Organizer `⋯` menu, or tag individual items via their Genre submenu.
+- **Google Drive / Photos CloudSync Delivery Folder**: Pick a target folder (auto-detects Google Drive for Desktop `My Drive/Kioo-Nuru-Share` when installed) and click **Sync** to mirror qualifying items (`Picks & Edited` by default) as zero-copy APFS clones / copies plus native 2048 px client Web JPEGs. `CloudSync/` folders are automatically excluded from Organizer scans so synced deliveries never duplicate.

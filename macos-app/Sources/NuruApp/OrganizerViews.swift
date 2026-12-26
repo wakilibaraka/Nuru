@@ -47,23 +47,72 @@ struct OrganizerBrowser: View {
                         .disabled(model.items.isEmpty)
                     Button("Export Dual Views…") { chooseExport(dual: true) }
                         .disabled(model.items.isEmpty)
+                    Divider()
+                    Menu("Start Shoot Preset") {
+                        ForEach(kNuruBuiltInShootPresets) { preset in
+                            Button(preset.label) {
+                                model.startShoot(presetId: preset.id, name: preset.label)
+                            }
+                        }
+                    }
+                    Divider()
+                    Button("Set Google Drive / CloudSync Folder…") { chooseCloudSyncFolder() }
+                    Button("Sync Qualifying to CloudSync") { model.syncToCloudFolder() }
+                        .disabled(model.items.isEmpty || model.cloudSyncFolder == nil)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .disabled(model.items.isEmpty || model.busy)
-                .help("Batch rename, APFS clones, dual views")
+                .disabled(model.busy)
+                .help("Batch rename, shoot presets, APFS clones, Google Drive CloudSync")
             }
-            Picker("Group by", selection: $model.dimension) {
-                ForEach(MediaGroupDimension.allCases) { dim in
-                    Text(dim.title).tag(dim)
+            HStack(spacing: 5) {
+                Picker("Group by", selection: $model.dimension) {
+                    ForEach(MediaGroupDimension.allCases) { dim in
+                        Text(dim.title).tag(dim)
+                    }
+                }
+                .pickerStyle(.menu)
+                .controlSize(.small)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    model.sortOrder = model.sortOrder.next
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .font(.system(size: 9, weight: .semibold))
+                        Text(model.sortOrder.label)
+                            .font(NuruTypography.mono(size: 9))
+                    }
+                }
+                .controlSize(.small)
+                .help("Sort order: \(model.sortOrder.label) (click to cycle)")
+            }
+            if let folder = model.cloudSyncFolder {
+                HStack(spacing: 5) {
+                    Image(systemName: "icloud.and.arrow.up")
+                        .font(.system(size: 9))
+                        .foregroundStyle(palette.accentAmber)
+                    Text(folder.lastPathComponent)
+                        .font(NuruTypography.mono(size: 8.5))
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Button("Sync") { model.syncToCloudFolder() }
+                        .controlSize(.mini)
+                        .disabled(model.items.isEmpty || model.busy)
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([folder])
+                    } label: {
+                        Image(systemName: "folder")
+                            .font(.system(size: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Reveal CloudSync folder in Finder")
                 }
             }
-            .pickerStyle(.menu)
-            .controlSize(.small)
-            .labelsHidden()
-            .frame(maxWidth: .infinity, alignment: .leading)
 
             if !model.items.isEmpty {
                 TextField("Rename pattern", text: $model.pattern)
@@ -176,6 +225,12 @@ struct OrganizerBrowser: View {
                     Button(tag.label) { model.setTag(tag, for: item) }
                 }
                 Divider()
+                Menu("Tag Genre") {
+                    ForEach(NuruShootGenre.allCases) { g in
+                        Button(g.label) { model.tagItem(item, genre: g) }
+                    }
+                }
+                Divider()
                 Button("Clear Color Tag") { model.setTag(nil, for: item) }
             } label: {
                 Circle()
@@ -230,5 +285,16 @@ struct OrganizerBrowser: View {
         panel.prompt = "Export Clones"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         if dual { model.exportDualViews(to: url) } else { model.exportClones(to: url) }
+    }
+
+    private func chooseCloudSyncFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Select CloudSync Folder"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        model.setCloudSyncFolder(url)
     }
 }

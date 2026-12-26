@@ -82,13 +82,18 @@ public struct SmartBin: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum MediaGroupDimension: String, CaseIterable, Identifiable, Sendable {
-    case timeSession, mediaType, kiooRating, lensAspect, colorTag, smartBin
+    case timeSession, calendarDate, partOfDay, hourOfDay, shootChapter, genre, mediaType, kiooRating, lensAspect, colorTag, smartBin
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
         case .timeSession: return "Time Session"
+        case .calendarDate: return "Date (Y / M / D)"
+        case .partOfDay: return "Part of Day"
+        case .hourOfDay: return "Hour of Day"
+        case .shootChapter: return "Shoot & Chapter"
+        case .genre: return "Genre"
         case .mediaType: return "Media Type"
         case .kiooRating: return "Kioo Rating"
         case .lensAspect: return "Lens / Aspect"
@@ -282,6 +287,7 @@ public enum MediaPoolOrganizer {
         for case let url as URL in enumerator {
             if items.count >= limit { break }
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+            if NuruCloudSyncExporter.isCloudSyncPath(url) { continue }
             if let item = item(for: url, tagStore: tagStore) { items.append(item) }
         }
         return items.sorted { $0.url.path.localizedStandardCompare($1.url.path) == .orderedAscending }
@@ -295,12 +301,122 @@ public enum MediaPoolOrganizer {
         return cleaned.isEmpty ? "Untagged" : cleaned
     }
 
+    public static func sorted(_ items: [MediaItem], by order: MediaSortOrder) -> [MediaItem] {
+        switch order {
+        case .newest:
+            return items.sorted { ($0.captureDate ?? .distantPast) > ($1.captureDate ?? .distantPast) }
+        case .oldest:
+            return items.sorted { ($0.captureDate ?? .distantFuture) < ($1.captureDate ?? .distantFuture) }
+        case .name:
+            return items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .size:
+            func bytes(_ u: URL) -> Int {
+                (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            }
+            return items.sorted { bytes($0.url) > bytes($1.url) }
+        }
+    }
+
     public static func groups(
-        items: [MediaItem], by dimension: MediaGroupDimension, smartBins: [SmartBin] = []
+        items: [MediaItem],
+        by dimension: MediaGroupDimension,
+        smartBins: [SmartBin] = [],
+        shootCatalog: KiooShootCatalog? = nil
     ) -> [MediaGroup] {
         switch dimension {
         case .timeSession:
             return bucket(items, key: { $0.session }) { $0 }
+        case .calendarDate:
+            let dayFmt = DateFormatter()
+            dayFmt.locale = Locale(identifier: "en_US_POSIX")
+            dayFmt.dateFormat = "yyyy-MM-dd"
+            let labelFmt = DateFormatter()
+            labelFmt.locale = Locale(identifier: "en_US_POSIX")
+            labelFmt.dateFormat = "EEE, MMM d, yyyy"
+            var map: [String: [MediaItem]] = [:]
+            var titles: [String: String] = [:]
+            for item in items {
+                if let d = item.captureDate {
+                    let k = dayFmt.string(from: d)
+                    map[k, default: []].append(item)
+                    titles[k] = labelFmt.string(from: d)
+                } else {
+                    map["0000-unknown", default: []].append(item)
+                    titles["0000-unknown"] = "Unknown Date"
+                }
+            }
+            return map.keys.sorted(by: >).map { k in
+                MediaGroup(id: k, title: titles[k] ?? k, items: map[k] ?? [])
+            }
+        case .partOfDay:
+            let dayFmt = DateFormatter()
+            dayFmt.locale = Locale(identifier: "en_US_POSIX")
+            dayFmt.dateFormat = "yyyy-MM-dd"
+            var map: [String: [MediaItem]] = [:]
+            var titles: [String: String] = [:]
+            for item in items {
+                if let d = item.captureDate {
+                    let tod = NuruTimeOfDayBucket.from(date: d)
+                    let k = "\(dayFmt.string(from: d)):\(tod.sortRank)"
+                    map[k, default: []].append(item)
+                    titles[k] = "\(dayFmt.string(from: d)) · \(tod.label) (\(tod.hourRange))"
+                } else {
+                    map["0000:9", default: []].append(item)
+                    titles["0000:9"] = "Unknown Time"
+                }
+            }
+            return map.keys.sorted(by: >).map { k in
+                MediaGroup(id: k, title: titles[k] ?? k, items: map[k] ?? [])
+            }
+        case .hourOfDay:
+            let dayFmt = DateFormatter()
+            dayFmt.locale = Locale(identifier: "en_US_POSIX")
+            dayFmt.dateFormat = "yyyy-MM-dd"
+            var map: [String: [MediaItem]] = [:]
+            var titles: [String: String] = [:]
+            for item in items {
+                if let d = item.captureDate {
+                    let h = Calendar.current.component(.hour, from: d)
+                    let hh = String(format: "%02d", h)
+                    let k = "\(dayFmt.string(from: d)):\(hh)"
+                    map[k, default: []].append(item)
+                    titles[k] = "\(dayFmt.string(from: d)) · \(hh):00–\(hh):59"
+                } else {
+                    map["0000:--", default: []].append(item)
+                    titles["0000:--"] = "Unknown Hour"
+                }
+            }
+            return map.keys.sorted(by: >).map { k in
+                MediaGroup(id: k, title: titles[k] ?? k, items: map[k] ?? [])
+            }
+        case .shootChapter:
+            var map: [String: [MediaItem]] = [:]
+            for item in items {
+                let title = shootCatalog?.resolveTag(for: item)?.groupTitle ?? "Unassigned"
+                map[title, default: []].append(item)
+            }
+            return map.keys.sorted { lhs, rhs in
+                if lhs == "Unassigned" { return false }
+                if rhs == "Unassigned" { return true }
+                return lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }.map { k in
+                MediaGroup(id: k, title: k, items: map[k] ?? [])
+            }
+        case .genre:
+            var map: [String: [MediaItem]] = [:]
+            for item in items {
+                let explicit = NuruShootGenre.fromRaw(shootCatalog?.resolveTag(for: item)?.genre)
+                let resolved = explicit ?? NuruShootGenre.suggest(for: item)
+                let title = resolved?.label ?? "Uncategorized"
+                map[title, default: []].append(item)
+            }
+            return map.keys.sorted { lhs, rhs in
+                if lhs == "Uncategorized" { return false }
+                if rhs == "Uncategorized" { return true }
+                return lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }.map { k in
+                MediaGroup(id: k, title: k, items: map[k] ?? [])
+            }
         case .mediaType:
             let order = MediaKind.allCases
             return order.compactMap { kind in

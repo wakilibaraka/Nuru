@@ -171,6 +171,9 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   - Verify gates: **idle CPU `< 2%`**, **playback CPU `< 10%`**, **RAM `< 300 MB`**, **0 dropped frames**, **4K export `> 1.5×` realtime**, clean rebuilt A4 PDF, `cargo test` + `swift test` green.
 - **Gate:** Final Phase 11 Release Sign-Off.
 
+### Kioo `7.5` Parity — Shoot Catalog, Time-of-Day Grouping & Google Drive CloudSync
+- **Done (2026-12-27):** `core-rs/src/kioo_import.rs` preserves optional `shoot_catalog` from `kioo_session_v1.json`; `ShootCatalogParity.swift` mirrors Kioo's 10 pro event presets, 7 Time-of-Day buckets (`Dawn`–`Night`), 9 Photo/Video Genres + aspect/time suggestions, universal `MediaSortOrder` (`arrow.up.arrow.down`), and `NuruCloudSyncExporter` (auto-detects Google Drive for Desktop `My Drive/Kioo-Nuru-Share`, APFS clone originals + ImageIO 2048 px client Web JPEGs, skips duplicates); `MediaPoolOrganizer` adds `.calendarDate`, `.partOfDay`, `.hourOfDay`, `.shootChapter`, `.genre` and excludes `CloudSync/`; `OrganizerViews` adds Sort cycle button, Shoot Preset menu, per-item Genre tag menu, and CloudSync strip. Verified: `cargo test` green, `swift test` green (incl. `ShootCatalogAndCloudSyncTests` 5/5).
+
 ## Future plan — Adobe interchange through Kioo
 
 - Start with a Lightroom Classic round trip. Use Adobe's documented plug-in SDK for catalog reads and writes. Keep the existing Kioo session JSON as the contract between Kioo and Nuru. The Adobe adapter owns field mapping and file matching.
