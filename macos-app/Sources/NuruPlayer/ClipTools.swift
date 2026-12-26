@@ -68,25 +68,57 @@ public enum FreezeFrame {
 }
 
 public enum ReverseClip {
-    /// Reverse a whole media file with ffmpeg. shortcut: reverses the full source
-    /// (not just the trimmed range); the clip keeps its own trim in/out.
+    /// Reverse a clip's source range in a new file with ffmpeg. The output keeps
+    /// the source length, so the clip's in-point, trim and spot stay valid.
+    /// shortcut: re-encodes the whole source but reverses only the range; upgrade
+    /// to a range-only file with a mapped in-point when long sources need speed.
     public static func reverse(
-        url: URL, hasVideo: Bool, hasAudio: Bool, to outputURL: URL
+        url: URL, hasVideo: Bool, hasAudio: Bool, range: ClosedRange<Double>? = nil,
+        to outputURL: URL
     ) async throws -> (duration: Double, width: Int, height: Int, hasAudio: Bool) {
         guard let ffmpeg = FFmpeg.locate() else { throw ClipToolError.noFFmpeg }
         try FileManager.default.createDirectory(
             at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true
         )
-        var args = ["-y", "-hide_banner", "-loglevel", "error", "-i", url.path]
-        if hasVideo {
-            args += ["-vf", "reverse", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p"]
-        } else {
-            args += ["-vn"]
+        let sourceDuration = CMTimeGetSeconds(AVURLAsset(url: url).duration)
+        let knownDuration = sourceDuration.isFinite && sourceDuration > 0.01
+        let start = max(0, range?.lowerBound ?? 0)
+        let end = range.map { knownDuration ? min($0.upperBound, sourceDuration) : $0.upperBound } ?? sourceDuration
+        let wholeFile = range == nil || !knownDuration
+            || (start <= 0.001 && end >= sourceDuration - 0.001)
+        if !wholeFile, end - start < 0.02 {
+            throw ClipToolError.message("The trimmed range is empty")
         }
-        if hasAudio {
-            args += ["-af", "areverse", "-c:a", "aac", "-b:a", "192k"]
+        var args = ["-y", "-hide_banner", "-loglevel", "error", "-i", url.path]
+        if wholeFile {
+            if hasVideo {
+                args += ["-vf", "reverse", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p"]
+            } else {
+                args += ["-vn"]
+            }
+            if hasAudio {
+                args += ["-af", "areverse", "-c:a", "aac", "-b:a", "192k"]
+            } else {
+                args += ["-an"]
+            }
         } else {
-            args += ["-an"]
+            let graph = rangeFilterGraph(
+                start: start, end: end, duration: sourceDuration,
+                hasVideo: hasVideo, hasAudio: hasAudio
+            )
+            args += ["-filter_complex", graph]
+            if hasVideo { args += ["-map", "[v]"] }
+            if hasAudio { args += ["-map", "[a]"] }
+            if hasVideo {
+                args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p"]
+            } else {
+                args += ["-vn"]
+            }
+            if hasAudio {
+                args += ["-c:a", "aac", "-b:a", "192k"]
+            } else {
+                args += ["-an"]
+            }
         }
         if hasVideo { args += ["-movflags", "+faststart"] }
         args.append(outputURL.path)
@@ -122,5 +154,67 @@ public enum ReverseClip {
         let size = asset.tracks(withMediaType: .video).first?.naturalSize ?? .zero
         let audio = !asset.tracks(withMediaType: .audio).isEmpty
         return (duration, Int(max(0, size.width)), Int(max(0, size.height)), audio)
+    }
+
+    /// Filter graph that reverses `[start, end]` and keeps the frames before and
+    /// after it in place, so the file keeps its length and source in-point.
+    static func rangeFilterGraph(
+        start: Double, end: Double, duration: Double, hasVideo: Bool, hasAudio: Bool
+    ) -> String {
+        let fmt: (Double) -> String = { String(format: "%.6f", max(0, $0)) }
+        let hasPre = start > 0.001
+        let hasPost = end < duration - 0.001
+        let count = 1 + (hasPre ? 1 : 0) + (hasPost ? 1 : 0)
+        var parts: [String] = []
+        if hasVideo {
+            if count > 1 {
+                parts.append("[0:v]split=\(count)" + (0..<count).map { "[vs\($0)]" }.joined())
+            }
+            let src: (Int) -> String = { count == 1 ? "[0:v]" : "[vs\($0)]" }
+            var index = 0
+            var segments: [String] = []
+            if hasPre {
+                parts.append("\(src(index))trim=end=\(fmt(start)),setpts=PTS-STARTPTS[vpre]")
+                segments.append("[vpre]")
+                index += 1
+            }
+            let label = count == 1 ? "v" : "vrev"
+            parts.append("\(src(index))trim=start=\(fmt(start)):end=\(fmt(end)),setpts=PTS-STARTPTS,reverse,setpts=PTS-STARTPTS[\(label)]")
+            segments.append("[\(label)]")
+            index += 1
+            if hasPost {
+                parts.append("\(src(index))trim=start=\(fmt(end)),setpts=PTS-STARTPTS[vpost]")
+                segments.append("[vpost]")
+            }
+            if count > 1 {
+                parts.append("\(segments.joined())concat=n=\(count):v=1:a=0[v]")
+            }
+        }
+        if hasAudio {
+            if count > 1 {
+                parts.append("[0:a]apad=whole_dur=\(fmt(duration)),asplit=\(count)" + (0..<count).map { "[as\($0)]" }.joined())
+            }
+            let src: (Int) -> String = { count == 1 ? "[0:a]" : "[as\($0)]" }
+            let pad = count == 1 ? "apad=whole_dur=\(fmt(duration))," : ""
+            var index = 0
+            var segments: [String] = []
+            if hasPre {
+                parts.append("\(src(index))\(pad)atrim=end=\(fmt(start)),asetpts=PTS-STARTPTS[apre]")
+                segments.append("[apre]")
+                index += 1
+            }
+            let label = count == 1 ? "a" : "arev"
+            parts.append("\(src(index))\(pad)atrim=start=\(fmt(start)):end=\(fmt(end)),asetpts=PTS-STARTPTS,areverse,asetpts=PTS-STARTPTS[\(label)]")
+            segments.append("[\(label)]")
+            index += 1
+            if hasPost {
+                parts.append("\(src(index))\(pad)atrim=start=\(fmt(end)),asetpts=PTS-STARTPTS[apost]")
+                segments.append("[apost]")
+            }
+            if count > 1 {
+                parts.append("\(segments.joined())concat=n=\(count):v=0:a=1[a]")
+            }
+        }
+        return parts.joined(separator: ";")
     }
 }

@@ -99,7 +99,7 @@ Rename, Titles, Search, or Local AI fields:
 | Effect row → Tools → Before/After Wipe, Scopes | Raw/graded drag divider and Waveform / RGB Parade / Vectorscope / Histogram / EL Zone / Dual Zebras / Clipping Map | **Available** |
 | Effect row → Tools → Relink Missing Media… | Lists offline media; Relink Folder… or Save Copy with Media… | **Available** |
 | Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
-| Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse source, 3-step speed ramp | **Available** |
+| Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse of the clip's trimmed range, 3-step speed ramp | **Available** |
 | Timeline toolbar → Tools | Freeze Frame, Reverse Clip, Speed Ramp, Auto-Duck, −14 LUFS toggle, Detach Scopes / Media Pool | **Available** (Cinema Pro) |
 | Media Pool → Scan Shoot Folder… / Group by / ⋯ | Organizer grouping, 8 color tags, Smart Bins, batch rename, APFS clone / Dual Views export | **Available** |
 | Hover gap between clips | Red trash button closes gaps on that track | **Available** |

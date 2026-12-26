@@ -145,6 +145,46 @@ public enum ReferenceWipeMode: String, CaseIterable, Sendable, Equatable {
     }
 }
 
+/// Keeps effects that Essential hides, so a mode switch does not erase them.
+public struct ModeEffectsKeeper: Equatable, Sendable {
+    public private(set) var savedFX: FXSettings?
+    public private(set) var savedWipeMode: ReferenceWipeMode?
+
+    public init() {}
+
+    /// Effects to use in `mode`. Entering Essential hides FX and keeps them for
+    /// the return to Creator or Cinema Pro; wipe modes return in Cinema Pro.
+    public mutating func resolve(
+        mode: NuruExperienceMode, currentFX: FXSettings, currentWipeMode: ReferenceWipeMode
+    ) -> (fx: FXSettings, wipeMode: ReferenceWipeMode) {
+        if mode == .essential {
+            if !currentFX.isNeutral { savedFX = currentFX }
+            if currentWipeMode != .off { savedWipeMode = currentWipeMode }
+            return (FXSettings(), .off)
+        }
+        let fx: FXSettings
+        if let saved = savedFX {
+            fx = saved
+            savedFX = nil
+        } else {
+            fx = currentFX
+        }
+        let wipeMode: ReferenceWipeMode
+        if mode.showsAdvancedMonitoring {
+            wipeMode = savedWipeMode ?? currentWipeMode
+            savedWipeMode = nil
+        } else {
+            if currentWipeMode != .off { savedWipeMode = currentWipeMode }
+            wipeMode = .off
+        }
+        return (fx, wipeMode)
+    }
+
+    public var hasSavedEffects: Bool {
+        savedFX.map { !$0.isNeutral } ?? false
+    }
+}
+
 /// GPU reference wipe inputs. Export paths keep `mode == .off`.
 public struct ReferenceWipeParameters: @unchecked Sendable {
     public var mode: ReferenceWipeMode = .off

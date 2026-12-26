@@ -33,6 +33,19 @@ final class WorkspaceSupportTests: XCTestCase {
         XCTAssertNil(ClipLook.decode("not json"))
     }
 
+    func testNeutralClipLookIsNotGraded() {
+        let neutral = ClipLook(grade: .neutral, lutPath: nil, desqueezeFactor: 1.0, cropAspect: nil)
+        XCTAssertFalse(neutral.isGraded, "a saved neutral look shows no Graded badge")
+        XCTAssertFalse(ClipLook.isGraded(json: neutral.encoded()))
+        XCTAssertFalse(ClipLook.isGraded(json: ""))
+        var graded = neutral
+        graded.grade.exposure = 0.2
+        XCTAssertTrue(ClipLook.isGraded(json: graded.encoded()))
+        XCTAssertTrue(ClipLook(grade: .neutral, lutPath: "/tmp/a.cube", desqueezeFactor: 1.0, cropAspect: nil).isGraded)
+        let framingOnly = ClipLook(grade: .neutral, lutPath: nil, desqueezeFactor: 1.6, cropAspect: 16.0 / 9.0)
+        XCTAssertFalse(framingOnly.isGraded, "crop and desqueeze alone are not a grade")
+    }
+
     func testVisionCropCenterClampsSubject() {
         let vertical = VisionReframer.cropCenter(
             subjectX: 0.9, subjectY: 0.5, targetAspect: 9.0 / 16.0, currentAspect: 16.0 / 9.0

@@ -38,6 +38,36 @@ final class ModePerformanceTests: XCTestCase {
         XCTAssertTrue(notes.allSatisfy { !$0.isEmpty })
     }
 
+    func testEssentialKeepsEffectsAndRestoresThem() {
+        var keeper = ModeEffectsKeeper()
+        var fx = FXSettings()
+        fx.blackAndWhite = true
+        fx.grain = 0.35
+        var out = keeper.resolve(mode: .creator, currentFX: fx, currentWipeMode: .splitLR)
+        XCTAssertEqual(out.fx, fx, "Creator keeps effects")
+        XCTAssertEqual(out.wipeMode, .off, "Creator has no reference wipe")
+        out = keeper.resolve(mode: .cinemaPro, currentFX: fx, currentWipeMode: .off)
+        XCTAssertEqual(out.wipeMode, .splitLR, "Cinema Pro gets its wipe back")
+
+        out = keeper.resolve(mode: .essential, currentFX: fx, currentWipeMode: .diff)
+        XCTAssertTrue(out.fx.isNeutral, "Essential hides effects")
+        XCTAssertEqual(out.wipeMode, .off)
+        XCTAssertTrue(keeper.hasSavedEffects)
+
+        out = keeper.resolve(mode: .creator, currentFX: out.fx, currentWipeMode: out.wipeMode)
+        XCTAssertEqual(out.fx, fx, "Creator restores the saved effects")
+        XCTAssertEqual(out.wipeMode, .off)
+        out = keeper.resolve(mode: .cinemaPro, currentFX: out.fx, currentWipeMode: out.wipeMode)
+        XCTAssertEqual(out.fx, fx)
+        XCTAssertEqual(out.wipeMode, .diff, "Cinema Pro restores the saved wipe")
+        XCTAssertFalse(keeper.hasSavedEffects)
+
+        out = keeper.resolve(mode: .essential, currentFX: FXSettings(), currentWipeMode: .off)
+        XCTAssertFalse(keeper.hasSavedEffects, "neutral effects are not stashed")
+        out = keeper.resolve(mode: .creator, currentFX: out.fx, currentWipeMode: out.wipeMode)
+        XCTAssertTrue(out.fx.isNeutral)
+    }
+
     func testEssentialAllowsTwoPictureAndTwoAudioClips() throws {
         let project = NuruCore.createProject(name: "Essential budget")
         try project.setEssentialLimits(enabled: true)

@@ -30,6 +30,11 @@ Switch to Essential in the top header, or with **Experience Mode → Essential**
 - **Less furniture.** The right rail shows **Color**, **LUTs**, **Crop** and
   **Export** only. The Media Pool organizer, Clean Feed, utility windows and
   audio polish are off. Essential shows the clip list in the Media Pool instead.
+- **Effects stay saved.** Essential hides the Effects panel (B&W, grain,
+  vignette, blur, chroma key) and the reference wipe. Active effects are hidden,
+  not erased. Nuru keeps them and restores them when you return to **Creator**
+  or **Cinema Pro**. The status line says
+  `Mode: Essential · effects hidden until Creator or Cinema Pro`.
 - **Quick Export is shorter.** The top-right Export menu shows 1080p, 720p and
   480p first. Advanced Export… still opens the full export sheet.
 
@@ -45,6 +50,8 @@ Switch to Essential in the top header, or with **Experience Mode → Essential**
    project has at most 2 picture clips and 2 separate audio clips.
 5. Nuru remembers the mode with the workspace layout. A saved session with a
    large project also falls back to Creator when Essential cannot hold it.
+6. Effects active before you switch to Essential stay saved. They return when
+   you switch back to Creator or Cinema Pro.
 
 ## Where the tools are
 

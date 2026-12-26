@@ -20,7 +20,7 @@
 | Manual HTML/PDF build fails | Install Google Chrome (or Chromium/Edge) for the PDF step and run `python3 docs/manual/scripts/build_manual.py`. Missing screenshots fail the build; run the capture script first. `--html-only` skips the PDF. |
 | Screenshot script fails | Build the app first (`./scripts/package-app.sh`), grant **Screen Recording** permission to your terminal in **System Settings → Privacy & Security → Screen Recording**, and keep the Nuru window frontmost. Use `--only <shot>` to recapture one shot. Your Nuru preferences are exported before the run and restored at the end. |
 | Interface font looks like the system font | Archivo, JetBrains Mono and Permanent Marker are optional fonts. Install them in Font Book to match the Contact-Sheet look; Nuru falls back to system fonts when they are missing. |
-| A mode tool is missing | Check the tier. Essential hides desqueeze, effects, scopes, wipe, Clean Feed, organizer and audio polish; Creator adds effects, titles, groups, organizer and audio polish but no desqueeze or pro monitoring; Cinema Pro shows every tool. |
+| A mode tool is missing | Check the tier. Essential hides desqueeze, effects, scopes, wipe, Clean Feed, organizer and audio polish; Creator adds effects, titles, groups, organizer and audio polish but no desqueeze or pro monitoring; Cinema Pro shows every tool. Effects and the reference wipe active before a switch to Essential stay saved and return in Creator or Cinema Pro. |
 
 ## 8.2 Glossary
 

@@ -216,4 +216,29 @@ final class Phase9CompletionTests: XCTestCase {
         let reversedStart = try await centerColor(url: reversed, at: 0.04)
         XCTAssertGreaterThan(reversedStart.b, reversedStart.r, "reversed clip starts blue")
     }
+
+    func testTrimmedReverseClipReversesOnlyItsSourceRange() async throws {
+        guard FFmpeg.locate() != nil else {
+            throw XCTSkip("ffmpeg is not installed; skipping Reverse Clip")
+        }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nuru-trim-reverse-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let movie = folder.appendingPathComponent("gradient.mov")
+        try makeGradientMovie(url: movie)
+        let output = folder.appendingPathComponent("gradient-range-reversed.mov")
+        let meta = try await ReverseClip.reverse(
+            url: movie, hasVideo: true, hasAudio: false, range: 0.24...0.56, to: output
+        )
+        XCTAssertEqual(meta.duration, 0.8, accuracy: 0.15, "the file keeps its length so the in-point stays valid")
+        let beforeRange = try await centerColor(url: output, at: 0.04)
+        let startOfRange = try await centerColor(url: output, at: 0.26)
+        let endOfRange = try await centerColor(url: output, at: 0.54)
+        let afterRange = try await centerColor(url: output, at: 0.76)
+        XCTAssertGreaterThan(beforeRange.r, beforeRange.b, "frames before the trim keep their order")
+        XCTAssertGreaterThan(startOfRange.b, startOfRange.r, "the trimmed range now starts at its old end")
+        XCTAssertGreaterThan(endOfRange.r, endOfRange.b, "the trimmed range now ends at its old start")
+        XCTAssertGreaterThan(afterRange.b, afterRange.r, "frames after the trim keep their order")
+    }
 }

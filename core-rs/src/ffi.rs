@@ -1052,7 +1052,8 @@ impl ProjectHandle {
         })
     }
 
-    /// Point a media clip at a new source file (used by Reverse Clip).
+    /// Point a media clip at a new source file (used by Reverse Clip). The clip
+    /// keeps its in-point when the new source still covers it.
     pub fn replace_clip_media(
         &self,
         id: u64,
@@ -1082,8 +1083,13 @@ impl ProjectHandle {
                 }
                 _ => return Err(err("only media clips can be reversed")),
             }
-            c.inpoint = 0.0;
-            c.duration = c.duration.min((src_duration / c.fx.speed.max(0.1)).max(MIN_LEN));
+            let speed = c.fx.speed.max(0.1);
+            let max_in = (src_duration - MIN_LEN * speed).max(0.0);
+            if !c.inpoint.is_finite() || c.inpoint > max_in {
+                c.inpoint = max_in;
+            }
+            let remaining = ((src_duration - c.inpoint) / speed).max(MIN_LEN);
+            c.duration = c.duration.min(remaining);
             Ok(clip_info(track, c))
         })
     }

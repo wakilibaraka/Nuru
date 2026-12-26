@@ -208,10 +208,11 @@ rename, undo, audio and end rewind.
   **Freeze Frame**) saves a PNG still of that exact frame and places it on **V2**
   for 2 seconds at the playhead.
 - **Reverse Clip:** **Tools → Reverse Selected Clip** (or right-click →
-  **Reverse Clip**) reverses the source with local `ffmpeg` (`reverse` /
-  `areverse`), stores a new file in `Application Support/Nuru/Reversed`, and
-  points the clip at it. The clip keeps its spot, trim, speed and grade.
-  `ffmpeg` must be installed (`brew install ffmpeg`).
+  **Reverse Clip**) reverses only the clip's own trimmed source range in place
+  with local `ffmpeg` (`reverse` / `areverse`), stores a new file in
+  `Application Support/Nuru/Reversed`, and points the clip at it. The clip keeps
+  its spot, source in-point, trim, speed and grade; frames outside the range
+  stay in their original order. `ffmpeg` must be installed (`brew install ffmpeg`).
 - **Speed Ramps:** right-click → **Speed → Ramp 0.5× → 1× → 2×** (or
   **2× → 1× → 0.5×**), or **Tools → Speed Ramp**. Nuru splits the clip into three
   equal parts and applies the speeds in order. A clip must be at least 0.6 s
@@ -304,7 +305,8 @@ the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
   time; blur is a 5-tap shader sample of the decoded plane (works on YUV and
   BGRA). Verified on a synthetic frame: B&W equal channels, keyed green under
   30, vignette corner darker by 40+, grain changes pixels, blur softens a sharp
-  edge.
+  edge. Active GPU effects are hidden, not erased, when you switch to Essential;
+  they return in Creator or Cinema Pro.
 - **Titles (CoreText):** **Add Title…** opens a sheet with templates mapped from
   `nuru-core` `titles.rs`, text, size (0.02–0.30 of picture height), bold, box
   behind text and opaque title card. Titles go on **Overlay 1 or 2** at the
@@ -841,7 +843,9 @@ imported from `.srt`.
   rendered offline at 48 kHz stereo and written as AAC in HEVC/H.264 MP4/MOV or
   PCM in ProRes; ffmpeg formats get the same mix. If every voice is muted the
   export is silent instead of falling back to camera audio. Titles, PiP and GPU
-  effects are included in export.
+  effects are included in export. Essential exports without GPU effects and with
+  desqueeze off; the active effects and desqueeze setting return when you switch
+  back to Creator or Cinema Pro.
 - Clips of different frame sizes are fitted (letterboxed or pillarboxed, never
   stretched) inside the project canvas in export.
 - The grade, desqueeze and crop controls are viewer-wide defaults; per-clip looks

@@ -128,6 +128,7 @@ struct PlayerScreen: View {
     @State var missingMedia: [String] = []
     @State var waveforms: [String: [Float]] = [:]
     @State var appliedLookClipID: UInt64?
+    @State var effectsKeeper = ModeEffectsKeeper()
     @State var lastSnapshotAt: Date = .distantPast
     @State var exportPresetName = "Master — HEVC 10-bit"
     @State var exportRangeOnly = false
@@ -3055,16 +3056,21 @@ struct PlayerScreen: View {
         if !mode.showsAdvancedMonitoring {
             showScopes = false
             showWipe = false
-            if engine.renderParameters.referenceWipe.mode != .off {
-                engine.renderParameters.referenceWipe.mode = .off
-            }
             CleanFeedController.shared.close()
         }
+        var keeper = effectsKeeper
+        let effects = keeper.resolve(
+            mode: mode,
+            currentFX: engine.renderParameters.fx,
+            currentWipeMode: engine.renderParameters.referenceWipe.mode
+        )
+        effectsKeeper = keeper
+        engine.renderParameters.fx = effects.fx
+        engine.renderParameters.referenceWipe.mode = effects.wipeMode
         if mode == .essential {
             audioScrubEnabled = false
             skimTime = nil
             skimImage = nil
-            engine.renderParameters.fx = FXSettings()
             if selectedClipIDs.count > 1, let keep = selectedClipID {
                 selectedClipIDs = [keep]
             }
@@ -3084,7 +3090,9 @@ struct PlayerScreen: View {
             requestWaveforms(for: clips)
         }
         persistShellLayout()
-        statusMessage = "Mode: \(mode.label)"
+        statusMessage = mode == .essential && effectsKeeper.hasSavedEffects
+            ? "Mode: Essential · effects hidden until Creator or Cinema Pro"
+            : "Mode: \(mode.label)"
         return true
     }
 

@@ -100,7 +100,8 @@ screenshot in this chapter comes from the built app on the real S5II corpus
    connected to hear monitoring; Nuru mutes the monitor when it does not detect
    headphones.
 6. Finish the cut with the **Tools** menu: **Freeze Frame at Playhead** puts a
-   2 s still on V2, **Reverse Clip** makes a reversed source file with ffmpeg,
+   2 s still on V2, **Reverse Clip** reverses only the selected clip's trimmed
+   range in place with ffmpeg,
    **Speed Ramp** applies 0.5× → 1× → 2× to the selected video clip, and
    **Auto-Duck Music Under Narration** lowers Audio 1–8 under speech. Select an
    audio clip in the **Audio** sidebar to adjust **Low / Mid / High** EQ and

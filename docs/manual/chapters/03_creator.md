@@ -73,8 +73,9 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   Freeze Frame at Playhead** (or right-click the clip → **Freeze Frame**). Nuru
   saves a PNG still and places it on **V2** for 2 seconds at the playhead.
 - **Reverse Clip:** choose **Tools → Reverse Selected Clip** (or right-click →
-  **Reverse Clip**). Nuru reverses the source with local `ffmpeg` and points the
-  clip at the new file. The clip keeps its timeline spot, trim, speed and grade.
+  **Reverse Clip**). Nuru reverses only the clip's own trimmed source range in
+  place with local `ffmpeg` and points the clip at the new file. The clip keeps
+  its timeline spot, source in-point, trim, speed and grade.
 - **Speed Ramps:** right-click a video clip → **Speed → Ramp 0.5× → 1× → 2×**
   (or the reverse) or use **Tools → Speed Ramp**. Nuru splits the clip into three
   equal parts. A clip must be at least 0.6 s long.

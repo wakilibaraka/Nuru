@@ -59,3 +59,27 @@ fn replace_clip_media_updates_source_and_clamps_duration() {
         .replace_clip_media(99_999, "/media/none.mov".into(), 1.0, 10, 10, true)
         .is_err());
 }
+
+#[test]
+fn replace_clip_media_keeps_trimmed_inpoint() {
+    let p = create_project("Trimmed reverse".into());
+    let id = add_video(&p, "/media/a.mov", 0.0, 2.0);
+    let trimmed = p.trim_clip(id, 0.5, 0.6).unwrap();
+    assert!((trimmed.inpoint - 0.5).abs() < 1e-6);
+
+    // The reversed file has the same source length, so the clip stays on its
+    // own range instead of jumping to source time 0.
+    let info = p
+        .replace_clip_media(id, "/media/a-reversed.mov".into(), 2.0, 3840, 2160, true)
+        .unwrap();
+    assert!((info.inpoint - 0.5).abs() < 1e-6, "inpoint {}", info.inpoint);
+    assert!((info.duration - 0.6).abs() < 1e-6, "duration {}", info.duration);
+    assert!((info.start - 0.5).abs() < 1e-6, "start {}", info.start);
+
+    // A shorter new source clamps the in-point so the clip still fits.
+    let clamped = p
+        .replace_clip_media(id, "/media/short.mov".into(), 0.4, 3840, 2160, true)
+        .unwrap();
+    assert!(clamped.inpoint > 0.0 && clamped.inpoint < 0.4);
+    assert!(clamped.inpoint + clamped.duration / clamped.speed <= 0.4 + 1e-6);
+}

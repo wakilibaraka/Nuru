@@ -8,6 +8,18 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-26 — Follow-up fixes: neutral look badge, trimmed Reverse Clip, Essential effects keeper
+
+- Files: `macos-app/Sources/NuruPlayer/{WorkspaceSupport,RenderParameters,ClipTools}.swift`, `macos-app/Sources/NuruApp/{PlayerTimelineView,PlayerScreen,Phase9Actions}.swift`, `core-rs/src/ffi.rs`, tests in `macos-app/Tests/NuruPlayerTests/{WorkspaceSupportTests,ModePerformanceTests,Phase9CompletionTests}.swift` and `core-rs/tests/audio_fx.rs`, manual chapters `02_essential`, `03_creator`, `05_feature_reference`, `06_scenario_recipes`, `07_shortcuts_cheat_sheets`, `08_troubleshooting_glossary`.
+- `ClipLook.isGraded` is true only for a non-neutral grade or a LUT; crop and desqueeze are framing and do not set the badge. Live on the rebuilt app with the real 10-clip project: 9 clips show `Graded`, the neutral saved look with 16:9 crop shows no badge.
+- Reverse Clip on a trimmed clip now reverses only its source range in place and keeps the source length and in-point. `replace_clip_media` keeps and clamps the in-point. Trimmed video-only reverse test passes; audio reverse graph is covered by the existing full-clip path, not a new live audio check.
+- Essential hides FX and reference wipe but keeps them in `ModeEffectsKeeper`, restores FX on returning to Creator or Cinema Pro and restores the wipe in Cinema Pro. Mode test passes; status names the hidden-effects state.
+- Tests: focused Swift suites `WorkspaceSupportTests|ModePerformanceTests|Phase9CompletionTests` → 18/18 passed after the final badge edit; Rust `audio_fx` → 3/3 passed (run before the final Swift-only badge edit). App rebuilt with `./scripts/package-app.sh`.
+- Real-media export check (Creator, Quick Export popover → 1080p Full HD H.264 MP4, real S5II 10-clip 10-minute timeline with speech + music track): `creator10-1080p.mp4` = 714,606,865 B, 599.765 s, 1920×1080 25 fps H.264 High + AAC stereo 48 kHz, 9.53 Mb/s overall (9.34 Mb/s video, 0.19 Mb/s audio), EBU R128 −14.1 LUFS integrated, LRA 10.4 LU, true peak −0.1 dBFS. Nine of ten 8 kHz beep markers read 0.52 s; a full ten-marker A/V sync measurement and the Essential graded export check were stopped when the computer disconnected and are not claimed.
+- Gaps: manual HTML/PDF rebuild for these chapter edits is queued for the Phase 11 final manual rebuild; Essential export live check and frame-level A/V sync check remain open.
+
+---
+
 ## 2026-12-26 — Phase 11.1: Living User Manual v2.0, screenshot automation and synced Quick Guide
 
 - Files: `docs/manual/chapters/{01_quickstart,02_essential,03_creator,04_cinema_pro,05_feature_reference,06_scenario_recipes,07_shortcuts_cheat_sheets,08_troubleshooting_glossary}.md` (replaces the 7 v1 chapters), `docs/manual/scripts/{build_manual,capture_screenshots}.py`, `docs/manual/README.md`, `docs/manual/images/{01-quickstart-darkroom,02-essential-mode,03-creator-mode,04-cinema-pro-mode,05-photo-studio,06-warm-paper-light,07-photo-studio-warm-paper}.jpg` (old PNGs removed), `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}` (v1 removed), `macos-app/Sources/NuruApp/QuickGuideView.swift`, `README.md`, `PLAN.md`, `PORTING_PLAN.md`, `docs/COMMANDS.md`.

@@ -46,6 +46,16 @@ public struct ClipLook: Codable, Equatable, Sendable {
         guard let data = json.data(using: .utf8), !json.isEmpty else { return nil }
         return try? JSONDecoder().decode(ClipLook.self, from: data)
     }
+
+    /// True only when the saved look grades the picture: grade sliders or a LUT.
+    /// Crop and desqueeze are framing, so a neutral look with them shows no badge.
+    public var isGraded: Bool {
+        !grade.isNeutral || lutPath != nil
+    }
+
+    public static func isGraded(json: String) -> Bool {
+        decode(json)?.isGraded ?? false
+    }
 }
 
 // MARK: - Master limiter

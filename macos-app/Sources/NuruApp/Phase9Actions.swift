@@ -191,7 +191,7 @@ extension PlayerScreen {
         }
     }
 
-    /// Reverse the selected media clip (whole source file) with ffmpeg.
+    /// Reverse the selected media clip's own source range in place with ffmpeg.
     func closeGap(on slot: TrackSlot) {
         guard let project else { return }
         do {
@@ -227,8 +227,9 @@ extension PlayerScreen {
         Task { @MainActor in
             defer { clipToolBusy = false }
             do {
+                let range = clip.inpoint...(clip.inpoint + clip.duration * max(clip.speed, 0.1))
                 let meta = try await ReverseClip.reverse(
-                    url: url, hasVideo: isVideo, hasAudio: clip.hasAudio, to: output
+                    url: url, hasVideo: isVideo, hasAudio: clip.hasAudio, range: range, to: output
                 )
                 _ = try project.replaceClipMedia(
                     id: clip.id, path: output.path, srcDuration: meta.duration,

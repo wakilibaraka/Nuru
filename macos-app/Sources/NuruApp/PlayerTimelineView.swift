@@ -786,7 +786,7 @@ extension PlayerScreen {
     ) -> some View {
         let selected = selectedClipIDs.contains(clip.id) || clip.id == selectedClipID
         let group = groupFor(clip.id)
-        let graded = !clip.lookJson.isEmpty
+        let graded = ClipLook.isGraded(json: clip.lookJson)
         let strip = filmstrips[clip.id] ?? []
         let singleThumb = thumbnails[clip.id]
         let fadeInW = min(barWidth * 0.45, CGFloat(clip.fadeIn / max(total, 0.01)) * contentW)
