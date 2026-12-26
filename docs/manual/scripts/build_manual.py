@@ -270,7 +270,7 @@ figcaption { font-size: 8.4pt; color: #54524c; margin-top: 3pt; font-style: ital
 .toc .tiers th { width: 24%; }
 .chapter { break-before: page; }
 .chapter:first-of-type { break-before: auto; }
-.chapter h1 { break-after: avoid; }
+.chapter :is(h1, h2, h3, h4) { break-after: avoid; }
 .manual-end { margin-top: 14mm; padding-top: 4mm; border-top: 1pt solid #111;
   font-size: 8.8pt; color: #333; }
 @media screen {
