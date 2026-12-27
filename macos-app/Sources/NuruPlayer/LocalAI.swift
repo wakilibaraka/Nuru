@@ -10,16 +10,31 @@ import NuruCore
 
 // MARK: - Captions model
 
+public struct CaptionWord: Codable, Equatable, Sendable {
+    public var start: Double
+    public var end: Double
+    public var word: String
+
+    public init(start: Double, end: Double, word: String) {
+        self.start = start
+        self.end = end
+        self.word = word
+    }
+}
+
 public struct CaptionItem: Codable, Equatable, Identifiable, Sendable {
     public var start: Double
     public var end: Double
     public var text: String
+    /// Word times for kinetic captions; nil for SRT imports and hand-typed captions.
+    public var words: [CaptionWord]?
     public var id: String { "\(start)-\(end)-\(text)" }
 
-    public init(start: Double, end: Double, text: String) {
+    public init(start: Double, end: Double, text: String, words: [CaptionWord]? = nil) {
         self.start = start
         self.end = end
         self.text = text
+        self.words = words
     }
 }
 
@@ -113,12 +128,14 @@ public enum CaptionText {
                     out.append(done)
                     current = nil
                 }
+                let timed = CaptionWord(start: a, end: b, word: w)
                 if var c = current {
                     c.text += " " + w
                     c.end = max(b, c.end)
+                    c.words = (c.words ?? []) + [timed]
                     current = c
                 } else {
-                    current = CaptionItem(start: max(0, a), end: max(b, a + 0.3), text: w)
+                    current = CaptionItem(start: max(0, a), end: max(b, a + 0.3), text: w, words: [timed])
                 }
             }
             if let done = current { out.append(done) }
@@ -397,6 +414,31 @@ for s in segs:
         return HeardSegment(start: a, end: b, text: text)
     }
 
+    /// Parse `whisper-cli -ojf` JSON: tokens are merged into words (a token with a
+    /// leading space starts a word; `[_...]` specials are dropped). Times are ms.
+    public static func whisperCppJSON(_ data: Data) -> [HeardSegment] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["transcription"] as? [[String: Any]] else { return [] }
+        func ms(_ o: Any?) -> (Double, Double)? {
+            guard let d = o as? [String: Any], let a = d["from"] as? Double, let b = d["to"] as? Double else { return nil }
+            return (a / 1000, b / 1000)
+        }
+        return rows.compactMap { row in
+            guard let (a, b) = ms(row["offsets"]), let text = row["text"] as? String else { return nil }
+            var words: [(start: Double, end: Double, word: String)] = []
+            for t in row["tokens"] as? [[String: Any]] ?? [] {
+                guard let piece = t["text"] as? String, !piece.hasPrefix("[_"), let (ta, tb) = ms(t["offsets"]) else { continue }
+                if piece.hasPrefix(" ") || words.isEmpty {
+                    words.append((ta, tb, piece.trimmingCharacters(in: .whitespaces)))
+                } else {
+                    words[words.count - 1].end = tb
+                    words[words.count - 1].word += piece
+                }
+            }
+            return HeardSegment(start: a, end: b, text: text, words: words.filter { !$0.word.isEmpty })
+        }
+    }
+
     private static func parseStamp(_ value: String) -> Double? {
         var total = 0.0
         let fields = value.trimmingCharacters(in: .whitespaces).split(separator: ":")
@@ -414,13 +456,22 @@ for s in segs:
         var heard: [HeardSegment] = []
         switch engine {
         case .whisperCpp(let exe, let model):
+            let base = FileManager.default.temporaryDirectory.appendingPathComponent("nuru-whisper-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: base.appendingPathExtension("json")) }
+            // -ml 1 / -sow give per-word token timings; stdout lines stay as the fallback.
             let result = try await runProcess(
                 exe: exe,
-                args: ["-m", model.path, "-f", wav.path, "-l", language.isEmpty ? "auto" : language],
+                args: ["-m", model.path, "-f", wav.path, "-l", language.isEmpty ? "auto" : language,
+                       "-ojf", "-of", base.path, "-ml", "1", "-sow"],
                 cancel: cancel
             )
-            for line in result.stdout.split(whereSeparator: \.isNewline) {
-                if let h = whisperCppLine(String(line)) { heard.append(h) }
+            if let data = try? Data(contentsOf: base.appendingPathExtension("json")) {
+                heard = whisperCppJSON(data)
+            }
+            if heard.isEmpty {
+                for line in result.stdout.split(whereSeparator: \.isNewline) {
+                    if let h = whisperCppLine(String(line)) { heard.append(h) }
+                }
             }
             // shortcut: no silence tightening for whisper.cpp lines, use word times or the model's segment times.
             if let last = result.stderr.split(whereSeparator: \.isNewline).last(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
