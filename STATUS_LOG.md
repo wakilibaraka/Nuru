@@ -8,6 +8,23 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Slice 12.2: Hybrid Zero-Copy Metal Multi-Layer Compositor, 24 Blend Modes, Chroma Key, Capture Frame & Reverse Cache
+
+- Files: `core-rs/src/ffi/media.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{RenderParameters,MetalFrameRenderer,MetalCompositorShaders,ReversePlaybackCache,NuruMetalVideoCompositor,VideoPlaybackEngine,PlayerRenderView,VideoExporter}.swift`, `macos-app/Tests/NuruPlayerTests/{MetalCompositorTests,SpeedPackTests}.swift`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented:
+  - Additive Rust parity oracles (`ExtendedGradeSettings`, `grade_reference_extended`, `chroma_key_reference`) in `core-rs/src/ffi/media.rs`, XCFramework rebuilt.
+  - Extended `GradeSettings` (`vibrance`, `hue`, `lift`, `gamma`, `gain`, `style`, `styleAmount`, backward-compatible `init(from:)`), `ChromaKeySettings`, `ShapeMaskKind`/`ShapeMaskSettings` (9 SDFs), `BlendModeKind` (24 modes), `RegionEffectKind` (7 effects), `TransitionEffectKind` (11 transitions), `CompositorLayerFrame`, `CompositorRegionEffect`, `CompositorTransitionFrame`, and rotated `OverlayLayer`.
+  - ONE shared `MTLLibrary` combining V1 fast-path shaders and `MetalCompositorShaders.swift`; extended `GradeUniforms`/`grade_color()`, `64RGBAHalf` binding, pooled `.rgba16Float` ping-pong targets (`CompositorTexturePool` + `purgeCompositorPool()`), strict pass order (Decode & Desqueeze → Stab → Tunable YCbCr Chroma Key + spill + Shape/AI Masks → Premultiply → Per-Layer 3D LUT/Grade → 24 Blend Modes → Region FX → Post-Grade Overlays → BT.709 color tags), and direct Metal `captureFramePNG(...)` (strips `referenceWipe`).
+  - `ReversePlaybackCache`: GOP-chunk LRU decoder (`AVAssetReader`, Metal-compatible IOSurface buffers, `alwaysCopiesSampleData = false`) with background async prefetch of `chunkIndex - 1`.
+  - `NuruMetalVideoCompositor` (`AVVideoCompositing`, Swift 6 SDK `Sendable` attributes, serial queue + atomic `cancelGeneration` cancellation, `autoreleasepool`) wired into `VideoPlaybackEngine` (with A/B overlapping track allocation for inline transitions, strict occlusion culling, `isUsingMetalCompositor` no-double-grade guard in `PlayerRenderView`) and `VideoExporter` (`AVAssetReaderVideoCompositionOutput` at `codec.targetPixelFormat`).
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **122 passed, 0 failed**; `./scripts/build-rust-macos.sh` succeeded cleanly.
+  - `swift test --package-path macos-app` → full run **122/126 `NuruPlayerTests` + 3/3 `NuruCoreTests`** (only failure was `SpeedPackTests.layerCounts` inspecting `AVVideoCompositionInstruction` instead of `NuruVideoCompositionInstruction`, fixed); targeted rerun `--filter "SpeedPackTests|MetalCompositorTests"` → **14 passed, 0 failed** (all 10 `MetalCompositorTests` + all 4 `SpeedPackTests`). Total: **129 Swift tests passing** (`126` `NuruPlayerTests` + `3` `NuruCoreTests`).
+  - Measured parity & perf inside `swift test`: V1 fast-path vs compositor parity `< 0.005` (BGRA & `x420`), `Grade parity: max error 0.0031`, `Stacked export: 10.72x realtime`, `LUT+desqueeze+title+PiP playback: 6.92ms avg, dropped=0`, `Desqueeze: 3.40ms avg, dropped=0`.
+- Gaps: Live GUI / real 4K S5II multi-layer CPU & RSS soak deferred to Slice `12.7`; `NuruApp` UI controls for new Slice 12.2 capabilities come in Slices `12.3a`/`12.3b`.
+
+---
+
 ## 2026-12-27 — Slice 12.1: Pure Rust Layer Graph, 120,000-tick Keyframes, RenderPlan, Dynamic Lanes & Undo Coalescing
 
 - Files: `core-rs/src/{keyframes,render_plan,lib,fx,grade,project,edit,history}.rs`, `core-rs/src/ffi/{types,mod}.rs`, `core-rs/tests/keyframes_and_layers.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `PLAN.md`, `STATUS_LOG.md`.

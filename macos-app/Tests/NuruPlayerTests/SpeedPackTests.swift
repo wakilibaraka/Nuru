@@ -198,7 +198,10 @@ final class SpeedPackTests: XCTestCase {
     private func layerCounts(_ composition: AVVideoComposition?) -> [Int] {
         guard let composition else { return [] }
         return composition.instructions.map { instruction in
-            (instruction as? AVVideoCompositionInstruction)?.layerInstructions.count ?? -1
+            if let nuru = instruction as? NuruVideoCompositionInstruction {
+                return nuru.layers.count
+            }
+            return (instruction as? AVVideoCompositionInstruction)?.layerInstructions.count ?? -1
         }
     }
 }

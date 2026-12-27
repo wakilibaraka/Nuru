@@ -3,7 +3,45 @@
 // Slice 2.2: grade controls + uploaded 3D LUT handed to the Metal renderer.
 
 import CoreGraphics
+import CoreVideo
 import Metal
+import NuruCore
+
+/// One-click look matching `core-rs/src/grade.rs::Style`.
+public enum GradeStyle: String, Codable, CaseIterable, Equatable, Sendable {
+    case none
+    case blackWhite = "black_white"
+    case sepia
+    case vintage
+    case cinema
+    case cold
+
+    public init(coreName: String) {
+        self = GradeStyle(rawValue: coreName) ?? .none
+    }
+
+    public var displayName: String {
+        switch self {
+        case .none: return "None"
+        case .blackWhite: return "Black & White"
+        case .sepia: return "Sepia"
+        case .vintage: return "Vintage"
+        case .cinema: return "Cinema"
+        case .cold: return "Cold"
+        }
+    }
+
+    var shaderValue: Float {
+        switch self {
+        case .none: return 0
+        case .blackWhite: return 1
+        case .sepia: return 2
+        case .vintage: return 3
+        case .cinema: return 4
+        case .cold: return 5
+        }
+    }
+}
 
 /// Mirrors `nuru-core`'s `GradeParams` (core-rs/src/grade.rs). `exposure` is in
 /// stops (the core field is `brightness`). `bypass` is the A/B switch: when
@@ -17,15 +55,367 @@ public struct GradeSettings: Codable, Equatable, Sendable {
     public var highlights: Float = 0.0
     public var contrast: Float = 0.0
     public var saturation: Float = 0.0
+    public var vibrance: Float = 0.0
+    public var hue: Float = 0.0
+    public var lift: Float = 0.0
+    public var gamma: Float = 0.0
+    public var gain: Float = 0.0
+    public var style: GradeStyle = .none
+    public var styleAmount: Float = 1.0
     public var bypass: Bool = false
 
     public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lutStrength = try c.decodeIfPresent(Float.self, forKey: .lutStrength) ?? 1.0
+        temperature = try c.decodeIfPresent(Float.self, forKey: .temperature) ?? 0.0
+        tint = try c.decodeIfPresent(Float.self, forKey: .tint) ?? 0.0
+        exposure = try c.decodeIfPresent(Float.self, forKey: .exposure) ?? 0.0
+        shadows = try c.decodeIfPresent(Float.self, forKey: .shadows) ?? 0.0
+        highlights = try c.decodeIfPresent(Float.self, forKey: .highlights) ?? 0.0
+        contrast = try c.decodeIfPresent(Float.self, forKey: .contrast) ?? 0.0
+        saturation = try c.decodeIfPresent(Float.self, forKey: .saturation) ?? 0.0
+        vibrance = try c.decodeIfPresent(Float.self, forKey: .vibrance) ?? 0.0
+        hue = try c.decodeIfPresent(Float.self, forKey: .hue) ?? 0.0
+        lift = try c.decodeIfPresent(Float.self, forKey: .lift) ?? 0.0
+        gamma = try c.decodeIfPresent(Float.self, forKey: .gamma) ?? 0.0
+        gain = try c.decodeIfPresent(Float.self, forKey: .gain) ?? 0.0
+        style = try c.decodeIfPresent(GradeStyle.self, forKey: .style) ?? .none
+        styleAmount = try c.decodeIfPresent(Float.self, forKey: .styleAmount) ?? 1.0
+        bypass = try c.decodeIfPresent(Bool.self, forKey: .bypass) ?? false
+    }
 
     public static let neutral = GradeSettings()
 
     public var isNeutral: Bool {
         lutStrength == 1.0 && temperature == 0 && tint == 0 && exposure == 0
             && shadows == 0 && highlights == 0 && contrast == 0 && saturation == 0
+            && vibrance == 0 && hue == 0 && lift == 0 && gamma == 0 && gain == 0
+            && style == .none
+    }
+}
+
+/// Tunable YCbCr chroma key matching `core-rs/src/grade.rs::ChromaKey`.
+public struct ChromaKeySettings: Codable, Equatable, Sendable {
+    /// 0xRRGGBB key color.
+    public var color: UInt32
+    /// 0..100
+    public var strength: Float
+    /// 0..100
+    public var softness: Float
+    /// 0..100
+    public var spill: Float
+    public var enabled: Bool
+
+    public init(
+        color: UInt32 = 0x00B140,
+        strength: Float = 50,
+        softness: Float = 30,
+        spill: Float = 70,
+        enabled: Bool = true
+    ) {
+        self.color = color
+        self.strength = strength
+        self.softness = softness
+        self.spill = spill
+        self.enabled = enabled
+    }
+
+    public init(info: ChromaKeyInfo, enabled: Bool = true) {
+        self.color = info.color
+        self.strength = info.strength
+        self.softness = info.softness
+        self.spill = info.spill
+        self.enabled = enabled
+    }
+}
+
+/// Parametric SDF mask shapes matching `core-rs/src/fx.rs::ShapeMaskKind`.
+public enum ShapeMaskKind: String, Codable, CaseIterable, Equatable, Sendable {
+    case rect
+    case roundedRect = "rounded_rect"
+    case circle
+    case ellipse
+    case heart
+    case star
+    case splitLine = "split_line"
+    case gradientLinear = "gradient_linear"
+    case gradientRadial = "gradient_radial"
+
+    public init(coreName: String) {
+        self = ShapeMaskKind(rawValue: coreName) ?? .roundedRect
+    }
+
+    var shaderValue: Int32 {
+        switch self {
+        case .rect: return 0
+        case .roundedRect: return 1
+        case .circle: return 2
+        case .ellipse: return 3
+        case .heart: return 4
+        case .star: return 5
+        case .splitLine: return 6
+        case .gradientLinear: return 7
+        case .gradientRadial: return 8
+        }
+    }
+}
+
+/// Parametric shape mask in the locked center-origin normalized coordinate contract:
+/// `(cx, cy) = (0, 0)` is the canvas center; `w, h` are canvas width/height fractions.
+public struct ShapeMaskSettings: Codable, Equatable, Sendable {
+    public var kind: ShapeMaskKind
+    public var cx: Float
+    public var cy: Float
+    public var w: Float
+    public var h: Float
+    public var rotationDeg: Float
+    public var cornerRadius: Float
+    public var feather: Float
+    public var invert: Bool
+
+    public init(
+        kind: ShapeMaskKind = .roundedRect,
+        cx: Float = 0,
+        cy: Float = 0,
+        w: Float = 0.6,
+        h: Float = 0.6,
+        rotationDeg: Float = 0,
+        cornerRadius: Float = 0.08,
+        feather: Float = 0.02,
+        invert: Bool = false
+    ) {
+        self.kind = kind
+        self.cx = cx
+        self.cy = cy
+        self.w = w
+        self.h = h
+        self.rotationDeg = rotationDeg
+        self.cornerRadius = cornerRadius
+        self.feather = feather
+        self.invert = invert
+    }
+
+    public init(info: ShapeMaskInfo) {
+        self.kind = ShapeMaskKind(coreName: info.kind)
+        self.cx = info.cx
+        self.cy = info.cy
+        self.w = info.w
+        self.h = info.h
+        self.rotationDeg = info.rotationDeg
+        self.cornerRadius = info.cornerRadius
+        self.feather = info.feather
+        self.invert = info.invert
+    }
+}
+
+/// 24 standard compositing blend modes matching `core-rs/src/fx.rs::BlendMode`.
+public enum BlendModeKind: String, Codable, CaseIterable, Equatable, Sendable {
+    case normal
+    case multiply
+    case screen
+    case overlay
+    case darken
+    case lighten
+    case colorDodge = "color_dodge"
+    case colorBurn = "color_burn"
+    case hardLight = "hard_light"
+    case softLight = "soft_light"
+    case difference
+    case exclusion
+    case hue
+    case saturation
+    case color
+    case luminosity
+    case add
+    case subtract
+    case divide
+    case linearBurn = "linear_burn"
+    case linearDodge = "linear_dodge"
+    case vividLight = "vivid_light"
+    case pinLight = "pin_light"
+    case hardMix = "hard_mix"
+
+    public init(coreName: String) {
+        self = BlendModeKind(rawValue: coreName) ?? .normal
+    }
+
+    var shaderValue: Int32 {
+        switch self {
+        case .normal: return 0
+        case .multiply: return 1
+        case .screen: return 2
+        case .overlay: return 3
+        case .darken: return 4
+        case .lighten: return 5
+        case .colorDodge: return 6
+        case .colorBurn: return 7
+        case .hardLight: return 8
+        case .softLight: return 9
+        case .difference: return 10
+        case .exclusion: return 11
+        case .hue: return 12
+        case .saturation: return 13
+        case .color: return 14
+        case .luminosity: return 15
+        case .add: return 16
+        case .subtract: return 17
+        case .divide: return 18
+        case .linearBurn: return 19
+        case .linearDodge: return 20
+        case .vividLight: return 21
+        case .pinLight: return 22
+        case .hardMix: return 23
+        }
+    }
+}
+
+/// Region GPU effect operating on the flattened composite beneath an EffectLayer.
+public enum RegionEffectKind: String, Codable, CaseIterable, Equatable, Sendable {
+    case gaussianBlur = "gaussian_blur"
+    case mosaic
+    case glow
+    case chromaticAberration = "chromatic_aberration"
+    case glitch
+    case sharpen
+    case vignette
+
+    public init(coreName: String) {
+        self = RegionEffectKind(rawValue: coreName) ?? .gaussianBlur
+    }
+
+    var shaderValue: Int32 {
+        switch self {
+        case .gaussianBlur: return 0
+        case .mosaic: return 1
+        case .glow: return 2
+        case .chromaticAberration: return 3
+        case .glitch: return 4
+        case .sharpen: return 5
+        case .vignette: return 6
+        }
+    }
+}
+
+/// 11 GPU transitions matching `core-rs/src/fx.rs::TransitionKind`.
+public enum TransitionEffectKind: String, Codable, CaseIterable, Equatable, Sendable {
+    case crossfade
+    case dipBlack = "dip_black"
+    case slideLeft = "slide_left"
+    case slideUp = "slide_up"
+    case push
+    case zoom
+    case wipeLeft = "wipe_left"
+    case circleIris = "circle_iris"
+    case whipPanBlur = "whip_pan_blur"
+    case glitchCut = "glitch_cut"
+    case lightLeak = "light_leak"
+
+    public init(coreName: String) {
+        self = TransitionEffectKind(rawValue: coreName) ?? .crossfade
+    }
+
+    var shaderValue: Int32 {
+        switch self {
+        case .crossfade: return 0
+        case .dipBlack: return 1
+        case .slideLeft: return 2
+        case .slideUp: return 3
+        case .push: return 4
+        case .zoom: return 5
+        case .wipeLeft: return 6
+        case .circleIris: return 7
+        case .whipPanBlur: return 8
+        case .glitchCut: return 9
+        case .lightLeak: return 10
+        }
+    }
+}
+
+/// One media layer fed into `MetalFrameRenderer.compositeFrame(...)`.
+/// Uses the locked center-origin normalized coordinate contract: `(0, 0)` is
+/// canvas center, `pos` is a canvas fraction, and `scale = (1, 1)` is fit-to-canvas.
+public struct CompositorLayerFrame {
+    public var pixelBuffer: CVPixelBuffer?
+    public var texture: MTLTexture?
+    public var desqueeze = DesqueezeParameters()
+    public var stabilizationTransform = StabilizationTransform()
+    public var chromaKey: ChromaKeySettings?
+    public var shapeMask: ShapeMaskSettings?
+    public var aiMaskTexture: MTLTexture?
+    public var aiMaskFeather: Float = 0
+    public var aiMaskInvert: Bool = false
+    public var grade = GradeSettings()
+    public var lut: Lut3DTexture?
+    public var fx = FXSettings()
+    public var posX: Float = 0
+    public var posY: Float = 0
+    public var scaleX: Float = 1
+    public var scaleY: Float = 1
+    public var rotationDeg: Float = 0
+    public var opacity: Float = 1
+    public var blendMode: BlendModeKind = .normal
+    public var flipH: Bool = false
+    public var flipV: Bool = false
+    /// Left, Top, Right, Bottom fractions cut off (`0...0.9`).
+    public var crop: (Float, Float, Float, Float) = (0, 0, 0, 0)
+    /// `nil` or `false` = aspect-fit; `true` = aspect-fill.
+    public var fill: Bool?
+    public var time: Double = 0
+
+    public init(pixelBuffer: CVPixelBuffer) {
+        self.pixelBuffer = pixelBuffer
+    }
+
+    public init(texture: MTLTexture) {
+        self.texture = texture
+    }
+}
+
+/// One region effect layer applied to the flattened composite beneath it.
+public struct CompositorRegionEffect: Equatable, Sendable {
+    public var kind: RegionEffectKind
+    public var intensity: Float
+    public var opacity: Float
+    public var shapeMask: ShapeMaskSettings?
+    public var time: Double
+
+    public init(
+        kind: RegionEffectKind,
+        intensity: Float = 0.5,
+        opacity: Float = 1.0,
+        shapeMask: ShapeMaskSettings? = nil,
+        time: Double = 0
+    ) {
+        self.kind = kind
+        self.intensity = intensity
+        self.opacity = opacity
+        self.shapeMask = shapeMask
+        self.time = time
+    }
+}
+
+/// Active GPU transition between two evaluated layers on `TrackRef::Video`.
+public struct CompositorTransitionFrame {
+    public var kind: TransitionEffectKind
+    public var progress: Float
+    public var from: CompositorLayerFrame
+    public var to: CompositorLayerFrame
+    public var time: Double
+
+    public init(
+        kind: TransitionEffectKind,
+        progress: Float,
+        from: CompositorLayerFrame,
+        to: CompositorLayerFrame,
+        time: Double = 0
+    ) {
+        self.kind = kind
+        self.progress = progress
+        self.from = from
+        self.to = to
+        self.time = time
     }
 }
 
@@ -111,11 +501,18 @@ public struct OverlayLayer {
     public var texture: MTLTexture
     public var rect: CGRect
     public var opacity: Float
+    public var rotationDeg: Float
 
-    public init(texture: MTLTexture, rect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), opacity: Float = 1) {
+    public init(
+        texture: MTLTexture,
+        rect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1),
+        opacity: Float = 1,
+        rotationDeg: Float = 0
+    ) {
         self.texture = texture
         self.rect = rect
         self.opacity = opacity
+        self.rotationDeg = rotationDeg
     }
 }
 

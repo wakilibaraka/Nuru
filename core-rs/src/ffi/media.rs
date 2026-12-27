@@ -109,6 +109,108 @@ pub fn grade_reference(
     Ok(out)
 }
 
+/// Extended Phase 12 grade controls matching `core-rs/src/grade.rs::GradeParams`.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct ExtendedGradeSettings {
+    pub lut_strength: f32,
+    pub temperature: f32,
+    pub tint: f32,
+    pub exposure: f32,
+    pub shadows: f32,
+    pub highlights: f32,
+    pub contrast: f32,
+    pub saturation: f32,
+    pub vibrance: f32,
+    pub hue: f32,
+    pub lift: f32,
+    pub gamma: f32,
+    pub gain: f32,
+    /// "none" | "black_white" | "sepia" | "vintage" | "cinema" | "cold"
+    pub style: String,
+    pub style_amount: f32,
+}
+
+fn parse_grade_style(name: &str) -> Result<grade::Style, NuruError> {
+    match name {
+        "none" => Ok(grade::Style::None),
+        "black_white" => Ok(grade::Style::BlackWhite),
+        "sepia" => Ok(grade::Style::Sepia),
+        "vintage" => Ok(grade::Style::Vintage),
+        "cinema" => Ok(grade::Style::Cinema),
+        "cold" => Ok(grade::Style::Cold),
+        other => Err(err(format!("unknown grade style '{other}'"))),
+    }
+}
+
+/// CPU parity oracle for the extended Phase 12 GPU grade shader.
+#[uniffi::export]
+pub fn grade_reference_extended(
+    lut_path: Option<String>,
+    settings: ExtendedGradeSettings,
+    rgb: Vec<f32>,
+) -> Result<Vec<f32>, NuruError> {
+    if rgb.len() % 3 != 0 {
+        return Err(err("rgb must be RGB triplets"));
+    }
+    let style = parse_grade_style(&settings.style)?;
+    let lut3d = match &lut_path {
+        Some(p) => Some(
+            lut::load(std::path::Path::new(p))
+                .map_err(|e| err(format!("could not load LUT: {e}")))?,
+        ),
+        None => None,
+    };
+    let params = GradeParams {
+        lut: lut_path,
+        lut_strength: settings.lut_strength,
+        temperature: settings.temperature,
+        tint: settings.tint,
+        brightness: settings.exposure,
+        shadows: settings.shadows,
+        highlights: settings.highlights,
+        contrast: settings.contrast,
+        saturation: settings.saturation,
+        style,
+        style_amount: settings.style_amount,
+        vibrance: settings.vibrance,
+        hue: settings.hue,
+        lift: settings.lift,
+        gamma: settings.gamma,
+        gain: settings.gain,
+        ..Default::default()
+    }
+    .clamped();
+    let mut out = Vec::with_capacity(rgb.len());
+    for c in rgb.chunks_exact(3) {
+        let o = grade::apply(&params, lut3d.as_ref(), [c[0], c[1], c[2]]);
+        out.extend_from_slice(&o);
+    }
+    Ok(out)
+}
+
+/// CPU parity oracle for the tunable YCbCr chroma key shader (returns RGBA quads, `4 * N` floats).
+#[uniffi::export]
+pub fn chroma_key_reference(
+    key: super::types::ChromaKeyInfo,
+    rgb: Vec<f32>,
+) -> Result<Vec<f32>, NuruError> {
+    if rgb.len() % 3 != 0 {
+        return Err(err("rgb must be RGB triplets"));
+    }
+    let ck = grade::ChromaKey {
+        color: key.color,
+        strength: key.strength,
+        softness: key.softness,
+        spill: key.spill,
+    };
+    let mut out = Vec::with_capacity((rgb.len() / 3) * 4);
+    for c in rgb.chunks_exact(3) {
+        let (despilled, alpha) = ck.apply([c[0], c[1], c[2]]);
+        out.extend_from_slice(&[despilled[0], despilled[1], despilled[2], alpha]);
+    }
+    Ok(out)
+}
+
 /// One named lens preset from `core-rs/src/desqueeze.rs` (Sirui anamorphics).
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct LensInfo {

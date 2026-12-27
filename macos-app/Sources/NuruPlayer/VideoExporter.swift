@@ -344,10 +344,32 @@ private func runNativeWrite(
         }
     }
 
-    // Timeline composition: fast single-track path or stacked multi-track V1/V2+ compositor.
+    // Timeline composition: fast single-track path or hybrid Metal multi-layer compositor.
     let timescale: CMTimeScale = 600
-    let useCompositor = clips.contains(where: \.needsCompositor)
-    let built = try VideoPlaybackEngine.buildVideoComposition(clips: clips, includeAudioTrack: true)
+    let useCompositor = clips.contains(where: \.needsMetalCompositor)
+    let reverseCache = ReversePlaybackCache()
+    defer {
+        reverseCache.purge()
+        renderer.purgeCompositorPool()
+    }
+    let compositorContext: NuruCompositorContext? = useCompositor
+        ? NuruCompositorContext(
+            renderer: renderer,
+            reverseCache: reverseCache,
+            overlayCompositor: overlayCompositor,
+            renderParametersProvider: { baseParameters },
+            clipLooks: request.settings.clipLooks,
+            clipLUTs: clipLUTs,
+            overlayItems: request.settings.overlays,
+            stabilizationProvider: { _, pb, t in
+                stabilizer.process(pixelBuffer: pb, settings: request.settings.stabilization, timestamp: t)
+            },
+            appliesGlobalGradeAndOverlays: true
+        )
+        : nil
+    let built = try VideoPlaybackEngine.buildVideoComposition(
+        clips: clips, includeAudioTrack: true, compositorContext: compositorContext
+    )
     let composition = built.composition
     let videoTrack = built.primaryVideoTrack
     let audioTrack = composition.tracks(withMediaType: .audio).first
@@ -391,9 +413,13 @@ private func runNativeWrite(
     ]
     let videoOutput: AVAssetReaderOutput
     if useCompositor, let videoComp = built.videoComposition {
+        let compSettings: [String: Any] = [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(codec.targetPixelFormat),
+            kCVPixelBufferMetalCompatibilityKey as String: true,
+        ]
         let compOutput = AVAssetReaderVideoCompositionOutput(
             videoTracks: composition.tracks(withMediaType: .video),
-            videoSettings: readerSettings
+            videoSettings: compSettings
         )
         compOutput.videoComposition = videoComp
         compOutput.alwaysCopiesSampleData = false
@@ -608,36 +634,46 @@ private func runNativeWrite(
             throw ExportError.write("no pixel buffer from the writer pool")
         }
         let seconds = CMTimeGetSeconds(pts)
-        var parameters = baseParameters
-        parameters.time = seconds
-        parameters.stabilizationTransform = stabilizer.process(
-            pixelBuffer: sourceBuffer,
-            settings: request.settings.stabilization,
-            timestamp: seconds
-        )
-        if let active = clips.last(where: { seconds >= $0.start && seconds < $0.start + $0.duration }),
-           let look = request.settings.clipLooks[active.id] {
-            parameters.grade = look.grade
-            parameters.crop = CropParameters(
-                aspect: look.cropAspect, centerX: look.cropCenterX, centerY: look.cropCenterY
+        if useCompositor {
+            // Compositor already applied grade/LUT/desqueeze/masks/FX/overlays.
+            var passthrough = RenderParameters()
+            passthrough.grade.bypass = true
+            try renderer.render(
+                pixelBuffer: sourceBuffer, into: targetBuffer, parameters: passthrough,
+                wait: true, fitToCanvas: true
             )
-            var desqueeze = request.settings.desqueeze
-            desqueeze.factor = look.desqueezeFactor
-            parameters.desqueeze = desqueeze
-            // A saved look owns its LUT: nil clears the global LUT for this clip.
-            parameters.lut = look.lutPath.flatMap { clipLUTs[$0] }
-        }
-        if !request.settings.overlays.isEmpty {
-            overlayCompositor.compose(
-                items: request.settings.overlays, at: seconds,
-                pictureAspect: Double(outputWidth) / Double(max(outputHeight, 1)),
-                into: &parameters
+        } else {
+            var parameters = baseParameters
+            parameters.time = seconds
+            parameters.stabilizationTransform = stabilizer.process(
+                pixelBuffer: sourceBuffer,
+                settings: request.settings.stabilization,
+                timestamp: seconds
+            )
+            if let active = clips.last(where: { seconds >= $0.start && seconds < $0.start + $0.duration }),
+               let look = request.settings.clipLooks[active.id] {
+                parameters.grade = look.grade
+                parameters.crop = CropParameters(
+                    aspect: look.cropAspect, centerX: look.cropCenterX, centerY: look.cropCenterY
+                )
+                var desqueeze = request.settings.desqueeze
+                desqueeze.factor = look.desqueezeFactor
+                parameters.desqueeze = desqueeze
+                // A saved look owns its LUT: nil clears the global LUT for this clip.
+                parameters.lut = look.lutPath.flatMap { clipLUTs[$0] }
+            }
+            if !request.settings.overlays.isEmpty {
+                overlayCompositor.compose(
+                    items: request.settings.overlays, at: seconds,
+                    pictureAspect: Double(outputWidth) / Double(max(outputHeight, 1)),
+                    into: &parameters
+                )
+            }
+            try renderer.render(
+                pixelBuffer: sourceBuffer, into: targetBuffer, parameters: parameters,
+                wait: true, fitToCanvas: true
             )
         }
-        try renderer.render(
-            pixelBuffer: sourceBuffer, into: targetBuffer, parameters: parameters,
-            wait: true, fitToCanvas: true
-        )
         while !videoInput.isReadyForMoreMediaData {
             if request.cancelFlag?.isCancelled == true {
                 writer.cancelWriting()

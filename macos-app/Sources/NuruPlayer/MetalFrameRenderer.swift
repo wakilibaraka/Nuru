@@ -77,6 +77,11 @@ public struct FrameFormat: Equatable, Sendable {
             isTenBit = false
             isBiPlanar = false
             isFullRange = true
+        case kCVPixelFormatType_64RGBAHalf:
+            pixelFormatName = "64RGBAHalf (16-bit float)"
+            isTenBit = true
+            isBiPlanar = false
+            isFullRange = true
         case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange:
             pixelFormatName = "420v (8-bit biplanar video range)"
             isTenBit = false
@@ -143,6 +148,157 @@ struct GradeUniforms {
     var pad3: Float = 0
     var pad4: Float = 0
     var pad5: Float = 0
+    var vibrance: Float = 0
+    var hue: Float = 0
+    var lift: Float = 0
+    var gamma: Float = 0
+    var gain: Float = 0
+    var style: Float = 0
+    var styleAmount: Float = 1
+    var pad6: Float = 0
+}
+
+/// Normalised target rect (top-left origin) + opacity + rotation for one overlay quad.
+struct OverlayUniforms {
+    var x0: Float = 0
+    var y0: Float = 0
+    var x1: Float = 1
+    var y1: Float = 1
+    var opacity: Float = 1
+    var rotationRad: Float = 0
+    var targetAspect: Float = 1
+    var pad0: Float = 0
+}
+
+/// Uniforms matching `CompositorLayerUniforms` in `MetalCompositorShaders.swift`.
+struct CompositorLayerUniforms {
+    var posX: Float = 0
+    var posY: Float = 0
+    var scaleX: Float = 1
+    var scaleY: Float = 1
+    var rotationRad: Float = 0
+    var opacity: Float = 1
+    var blendMode: Int32 = 0
+    var flipH: Int32 = 0
+    var flipV: Int32 = 0
+    var cropL: Float = 0
+    var cropT: Float = 0
+    var cropR: Float = 0
+    var cropB: Float = 0
+    var canvasAspect: Float = 16.0 / 9.0
+    var layerAspect: Float = 16.0 / 9.0
+    var fillMode: Int32 = 0
+    var keepX: Float = 0
+    var keepY: Float = 0
+    var keepW: Float = 1
+    var keepH: Float = 1
+    var stabZoom: Float = 1
+    var stabOffsetX: Float = 0
+    var stabOffsetY: Float = 0
+    var keyEnabled: Int32 = 0
+    var keyR: Float = 0
+    var keyG: Float = 0.694
+    var keyB: Float = 0.251
+    var keyStrength: Float = 50
+    var keySoftness: Float = 30
+    var keySpill: Float = 70
+    var shapeEnabled: Int32 = 0
+    var shapeKind: Int32 = 0
+    var shapeCX: Float = 0
+    var shapeCY: Float = 0
+    var shapeW: Float = 0.6
+    var shapeH: Float = 0.6
+    var shapeRotRad: Float = 0
+    var shapeCornerRadius: Float = 0.08
+    var shapeFeather: Float = 0.02
+    var shapeInvert: Int32 = 0
+    var aiMaskEnabled: Int32 = 0
+    var aiMaskFeather: Float = 0
+    var aiMaskInvert: Int32 = 0
+    var padA: Float = 0
+}
+
+struct RegionFXUniforms {
+    var kind: Int32 = 0
+    var intensity: Float = 0.5
+    var opacity: Float = 1
+    var time: Float = 0
+    var texW: Float = 1
+    var texH: Float = 1
+    var shapeEnabled: Int32 = 0
+    var shapeKind: Int32 = 0
+    var shapeCX: Float = 0
+    var shapeCY: Float = 0
+    var shapeW: Float = 0.6
+    var shapeH: Float = 0.6
+    var shapeRotRad: Float = 0
+    var shapeCornerRadius: Float = 0.08
+    var shapeFeather: Float = 0.02
+    var shapeInvert: Int32 = 0
+    var canvasAspect: Float = 16.0 / 9.0
+    var pad0: Float = 0
+}
+
+struct TransitionUniforms {
+    var kind: Int32 = 0
+    var progress: Float = 0
+    var time: Float = 0
+    var canvasAspect: Float = 16.0 / 9.0
+}
+
+/// Thread-safe pool of `rgba16Float` ping-pong render targets keyed by canvas size.
+final class CompositorTexturePool: @unchecked Sendable {
+    private let device: MTLDevice
+    private let lock = NSLock()
+    private var width = 0
+    private var height = 0
+    private var ping: MTLTexture?
+    private var pong: MTLTexture?
+    private var transA: MTLTexture?
+    private var transB: MTLTexture?
+
+    init(device: MTLDevice) {
+        self.device = device
+    }
+
+    func targets(width w: Int, height h: Int) throws -> (ping: MTLTexture, pong: MTLTexture, transA: MTLTexture, transB: MTLTexture) {
+        let tw = max(2, w)
+        let th = max(2, h)
+        lock.lock()
+        defer { lock.unlock() }
+        if width != tw || height != th || ping == nil || pong == nil || transA == nil || transB == nil {
+            width = tw
+            height = th
+            ping = try makeTarget(w: tw, h: th)
+            pong = try makeTarget(w: tw, h: th)
+            transA = try makeTarget(w: tw, h: th)
+            transB = try makeTarget(w: tw, h: th)
+        }
+        return (ping!, pong!, transA!, transB!)
+    }
+
+    func purge() {
+        lock.lock()
+        width = 0
+        height = 0
+        ping = nil
+        pong = nil
+        transA = nil
+        transB = nil
+        lock.unlock()
+    }
+
+    private func makeTarget(w: Int, h: Int) throws -> MTLTexture {
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float, width: w, height: h, mipmapped: false
+        )
+        desc.usage = [.renderTarget, .shaderRead]
+        desc.storageMode = .private
+        guard let tex = device.makeTexture(descriptor: desc) else {
+            throw MetalFrameError.textureCreationFailed(-10, 0)
+        }
+        return tex
+    }
 }
 
 /// Normalised source crop (keep rect) passed to the vertex shader for
@@ -158,23 +314,6 @@ struct VertexUniforms {
     var stabOffsetY: Float = 0
 }
 
-/// Normalised target rect (top-left origin) + opacity for one overlay quad.
-struct OverlayUniforms {
-    var x0: Float = 0
-    var y0: Float = 0
-    var x1: Float = 1
-    var y1: Float = 1
-    var opacity: Float = 1
-}
-
-/// GPU reference wipe uniforms (Slice 7.3).
-struct ReferenceUniforms {
-    var mode: Float = 0
-    var fraction: Float = 0.5
-    var hasRef: Float = 0
-    var pad: Float = 0
-}
-
 /// Source keep rect and display aspect after desqueeze and crop. The vertex
 /// shader maps the frame through `keep*`; the viewer and export use `aspect`.
 public struct FrameGeometry: Equatable, Sendable {
@@ -185,6 +324,14 @@ public struct FrameGeometry: Equatable, Sendable {
     public var aspect: Double
 }
 
+/// GPU reference wipe uniforms (Slice 7.3).
+struct ReferenceUniforms {
+    var mode: Float = 0
+    var fraction: Float = 0.5
+    var hasRef: Float = 0
+    var pad: Float = 0
+}
+
 /// Wraps CVPixelBuffers as Metal textures through one texture cache and draws
 /// them into an MTKView drawable (or an offscreen texture for tests/benchmarks).
 public final class MetalFrameRenderer {
@@ -193,8 +340,16 @@ public final class MetalFrameRenderer {
     private let textureCache: CVMetalTextureCache
     private let pipelines: [String: MTLRenderPipelineState]
     private let overlayPipelines: [MTLPixelFormat: MTLRenderPipelineState]
+    private let compositorLayerBGRA: MTLRenderPipelineState
+    private let compositorLayerYUV: MTLRenderPipelineState
+    private let compositorRegionFX: MTLRenderPipelineState
+    private let compositorTransition: MTLRenderPipelineState
+    private let compositorBlitPipelines: [MTLPixelFormat: MTLRenderPipelineState]
+    private let compositorPool: CompositorTexturePool
     private let fallbackLUT: MTLTexture
     private let fallbackReferenceTexture: MTLTexture
+    private let fallbackAIMaskTexture: MTLTexture
+    private let transparentTexture: MTLTexture
 
     public init(device: MTLDevice? = nil) throws {
         guard let dev = device ?? MTLCreateSystemDefaultDevice() else {
@@ -215,7 +370,7 @@ public final class MetalFrameRenderer {
 
         let library: MTLLibrary
         do {
-            library = try dev.makeLibrary(source: Self.shaderSource, options: nil)
+            library = try dev.makeLibrary(source: Self.shaderSource + "\n" + Self.compositorShaderSource, options: nil)
         } catch {
             throw MetalFrameError.pipelineFailed("\(error)")
         }
@@ -237,6 +392,32 @@ public final class MetalFrameRenderer {
             )
         }
         overlayPipelines = overlays
+
+        compositorLayerBGRA = try Self.makePipeline(
+            device: dev, library: library, vertex: "compositor_vertex",
+            fragment: "compositor_layer_bgra", pixelFormat: .rgba16Float
+        )
+        compositorLayerYUV = try Self.makePipeline(
+            device: dev, library: library, vertex: "compositor_vertex",
+            fragment: "compositor_layer_yuv", pixelFormat: .rgba16Float
+        )
+        compositorRegionFX = try Self.makePipeline(
+            device: dev, library: library, vertex: "compositor_vertex",
+            fragment: "compositor_region_fx_fragment", pixelFormat: .rgba16Float
+        )
+        compositorTransition = try Self.makePipeline(
+            device: dev, library: library, vertex: "compositor_vertex",
+            fragment: "compositor_transition_fragment", pixelFormat: .rgba16Float
+        )
+        var blits: [MTLPixelFormat: MTLRenderPipelineState] = [:]
+        for format in [MTLPixelFormat.bgra8Unorm, .rgba16Float] {
+            blits[format] = try Self.makePipeline(
+                device: dev, library: library, vertex: "compositor_vertex",
+                fragment: "compositor_blit_fragment", pixelFormat: format
+            )
+        }
+        compositorBlitPipelines = blits
+        compositorPool = CompositorTexturePool(device: dev)
 
         let lutDescriptor = MTLTextureDescriptor()
         lutDescriptor.textureType = .type3D
@@ -270,6 +451,40 @@ public final class MetalFrameRenderer {
             withBytes: &blackPixel, bytesPerRow: 4
         )
         fallbackReferenceTexture = fallbackRef
+
+        let maskDesc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .r8Unorm, width: 1, height: 1, mipmapped: false
+        )
+        maskDesc.usage = [.shaderRead]
+        maskDesc.storageMode = .shared
+        guard let fallbackMask = dev.makeTexture(descriptor: maskDesc) else {
+            throw MetalFrameError.textureCreationFailed(-4, 0)
+        }
+        var whiteMask: [UInt8] = [255]
+        fallbackMask.replace(
+            region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0,
+            withBytes: &whiteMask, bytesPerRow: 1
+        )
+        fallbackAIMaskTexture = fallbackMask
+
+        let clearDesc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float, width: 1, height: 1, mipmapped: false
+        )
+        clearDesc.usage = [.shaderRead]
+        clearDesc.storageMode = .shared
+        guard let clearTex = dev.makeTexture(descriptor: clearDesc) else {
+            throw MetalFrameError.textureCreationFailed(-5, 0)
+        }
+        var zeroHalf: [Float16] = [0, 0, 0, 0]
+        clearTex.replace(
+            region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0,
+            withBytes: &zeroHalf, bytesPerRow: 8
+        )
+        transparentTexture = clearTex
+    }
+
+    public func purgeCompositorPool() {
+        compositorPool.purge()
     }
 
     private static func pipelineKey(_ fragment: String, _ format: MTLPixelFormat) -> String {
@@ -277,10 +492,11 @@ public final class MetalFrameRenderer {
     }
 
     private static func makePipeline(
-        device: MTLDevice, library: MTLLibrary, fragment: String, pixelFormat: MTLPixelFormat
+        device: MTLDevice, library: MTLLibrary, vertex: String = "frame_vertex",
+        fragment: String, pixelFormat: MTLPixelFormat
     ) throws -> MTLRenderPipelineState {
         let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = library.makeFunction(name: "frame_vertex")
+        descriptor.vertexFunction = library.makeFunction(name: vertex)
         descriptor.fragmentFunction = library.makeFunction(name: fragment)
         descriptor.colorAttachments[0].pixelFormat = pixelFormat
         do {
@@ -556,6 +772,39 @@ public final class MetalFrameRenderer {
         return data as Data
     }
 
+    /// Direct Metal Capture Frame from a decoded `CVPixelBuffer` (no UI screenshot hacks).
+    /// Strips `referenceWipe` and writes a full-resolution lossless PNG unless `maxWidth` is set.
+    @discardableResult
+    public func captureFramePNG(
+        pixelBuffer: CVPixelBuffer,
+        parameters: RenderParameters,
+        outputURL: URL,
+        maxWidth: Int? = nil
+    ) throws -> (width: Int, height: Int) {
+        let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
+        let srcW = max(1, CVPixelBufferGetWidth(pixelBuffer))
+        let outW = maxWidth.map { min(srcW, max(64, $0)) } ?? srcW
+        let outH = max(2, Int((Double(outW) / max(geometry.aspect, 0.1)).rounded()))
+        let target = try makeOffscreenTexture(width: outW, height: outH)
+        var cleanParams = parameters
+        cleanParams.referenceWipe = ReferenceWipeParameters()
+        try render(pixelBuffer: pixelBuffer, into: target, parameters: cleanParams, wait: true)
+        let cg = try readBack(target)
+        try FileManager.default.createDirectory(
+            at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        guard let dest = CGImageDestinationCreateWithURL(
+            outputURL as CFURL, UTType.png.identifier as CFString, 1, nil
+        ) else {
+            throw MetalFrameError.renderFailed("Could not create PNG destination")
+        }
+        CGImageDestinationAddImage(dest, cg, nil)
+        guard CGImageDestinationFinalize(dest) else {
+            throw MetalFrameError.renderFailed("Could not finalize PNG file")
+        }
+        return (outW, outH)
+    }
+
     // MARK: Render targets
 
     /// An offscreen BGRA texture that tests and the benchmark can read back.
@@ -613,6 +862,14 @@ public final class MetalFrameRenderer {
                 pipeline: try pipeline("bgra_fragment", colorFormat), plane0: texture, plane1: nil,
                 retained: [cv], usesYUV: false, isFullRange: format.isFullRange
             )
+        case kCVPixelFormatType_64RGBAHalf:
+            let (cv, texture) = try wrap(
+                plane: 0, metalFormat: .rgba16Float, width: lumaW, height: lumaH
+            )
+            return Bound(
+                pipeline: try pipeline("bgra_fragment", colorFormat), plane0: texture, plane1: nil,
+                retained: [cv], usesYUV: false, isFullRange: true
+            )
         case kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
              kCVPixelFormatType_420YpCbCr8BiPlanarFullRange:
             let chromaW = CVPixelBufferGetWidthOfPlane(pixelBuffer, 1)
@@ -650,9 +907,11 @@ public final class MetalFrameRenderer {
         }
     }
 
-    private func makeUniforms(bound: Bound, parameters: RenderParameters) -> GradeUniforms {
+    private func makeUniforms(
+        grade: GradeSettings, fx: FXSettings, lut: Lut3DTexture?,
+        time: Double, isFullRange: Bool
+    ) -> GradeUniforms {
         var uniforms = GradeUniforms()
-        let grade = parameters.grade
         uniforms.lutStrength = grade.lutStrength
         uniforms.temperature = grade.temperature
         uniforms.tint = grade.tint
@@ -662,15 +921,21 @@ public final class MetalFrameRenderer {
         uniforms.contrast = grade.contrast
         uniforms.saturation = grade.saturation
         uniforms.bypass = grade.bypass ? 1 : 0
-        uniforms.fullRange = bound.isFullRange ? 1 : 0
-        let fx = parameters.fx
+        uniforms.fullRange = isFullRange ? 1 : 0
         uniforms.pad0 = fx.blackAndWhite ? 1 : 0
         uniforms.pad1 = max(0, min(fx.grain, 1))
         uniforms.pad2 = max(0, min(fx.vignette, 1))
         uniforms.pad3 = max(0, min(fx.blur, 1))
         uniforms.pad4 = fx.chromaKey ? 1 : 0
-        uniforms.pad5 = Float(parameters.time)
-        if let lut = parameters.lut {
+        uniforms.pad5 = Float(time)
+        uniforms.vibrance = grade.vibrance
+        uniforms.hue = grade.hue
+        uniforms.lift = grade.lift
+        uniforms.gamma = grade.gamma
+        uniforms.gain = grade.gain
+        uniforms.style = grade.style.shaderValue
+        uniforms.styleAmount = grade.styleAmount
+        if let lut {
             uniforms.lutEnabled = 1
             uniforms.lutSize = Float(lut.size)
             uniforms.domainMinR = lut.domainMin[0]
@@ -681,6 +946,13 @@ public final class MetalFrameRenderer {
             uniforms.domainMaxB = lut.domainMax[2]
         }
         return uniforms
+    }
+
+    private func makeUniforms(bound: Bound, parameters: RenderParameters) -> GradeUniforms {
+        makeUniforms(
+            grade: parameters.grade, fx: parameters.fx, lut: parameters.lut,
+            time: parameters.time, isFullRange: bound.isFullRange
+        )
     }
 
     private func encode(
@@ -754,7 +1026,10 @@ public final class MetalFrameRenderer {
                 y0: Float(py0 / Double(targetSize.height)),
                 x1: Float(px1 / Double(targetSize.width)),
                 y1: Float(py1 / Double(targetSize.height)),
-                opacity: max(0, min(layer.opacity, 1))
+                opacity: max(0, min(layer.opacity, 1)),
+                rotationRad: layer.rotationDeg * .pi / 180.0,
+                targetAspect: Float(targetSize.width / max(targetSize.height, 1)),
+                pad0: 0
             )
             encoder.setViewport(MTLViewport(
                 originX: 0, originY: 0,
@@ -925,6 +1200,336 @@ public final class MetalFrameRenderer {
         }
     }
 
+    /// Composite multiple layers, optional GPU transition, region FX layers, and
+    /// post-grade overlays into a `CVPixelBuffer` using pooled `rgba16Float` targets.
+    /// Stamps ITU-R BT.709 color tags onto the destination pixel buffer.
+    public func compositeFrame(
+        layers: [CompositorLayerFrame],
+        regionEffects: [CompositorRegionEffect] = [],
+        overlays: [OverlayLayer] = [],
+        transition: CompositorTransitionFrame? = nil,
+        into target: CVPixelBuffer,
+        referenceWipe: ReferenceWipeParameters = ReferenceWipeParameters(),
+        wait: Bool = true
+    ) throws {
+        let width = CVPixelBufferGetWidth(target)
+        let height = CVPixelBufferGetHeight(target)
+        let format = CVPixelBufferGetPixelFormatType(target)
+        let metalFormat: MTLPixelFormat
+        switch format {
+        case kCVPixelFormatType_64RGBAHalf: metalFormat = .rgba16Float
+        case kCVPixelFormatType_32BGRA: metalFormat = .bgra8Unorm
+        default: throw MetalFrameError.unsupportedPixelFormat(format)
+        }
+        var cvTexture: CVMetalTexture?
+        let status = CVMetalTextureCacheCreateTextureFromImage(
+            kCFAllocatorDefault, textureCache, target, nil, metalFormat, width, height, 0, &cvTexture
+        )
+        guard status == kCVReturnSuccess, let cvTexture,
+              let texture = CVMetalTextureGetTexture(cvTexture) else {
+            throw MetalFrameError.textureCreationFailed(9, status)
+        }
+        try compositeFrame(
+            layers: layers,
+            regionEffects: regionEffects,
+            overlays: overlays,
+            transition: transition,
+            into: texture,
+            referenceWipe: referenceWipe,
+            wait: wait
+        )
+        withExtendedLifetime(cvTexture) {}
+        Self.stampRec709ColorTags(target)
+    }
+
+    /// Composite multiple layers, optional GPU transition, region FX layers, and
+    /// post-grade overlays into an `MTLTexture` using pooled `rgba16Float` targets.
+    /// Pass order:
+    ///   1. Decode (10-bit/8-bit YCbCr or RGBA) & Desqueeze
+    ///   2. Cached 2-Pass Stab Warp (with clamp-to-edge)
+    ///   3. Tunable YCbCr Chroma Key (+ spill) & Shape/AI Masks
+    ///   4. Premultiply Alpha
+    ///   5. Per-Layer 3D LUT & Extended Color Grade (straight despilled RGB)
+    ///   6. Keyframed 2D Affine Transform & 24 Blend Modes (gamma-encoded Rec.709 rgba16Float)
+    ///   7. Region FX Layers (on flattened composite beneath)
+    ///   8. Post-Grade Text / Captions / Stickers / Handwriting
+    public func compositeFrame(
+        layers: [CompositorLayerFrame],
+        regionEffects: [CompositorRegionEffect] = [],
+        overlays: [OverlayLayer] = [],
+        transition: CompositorTransitionFrame? = nil,
+        into target: MTLTexture,
+        referenceWipe: ReferenceWipeParameters = ReferenceWipeParameters(),
+        wait: Bool = true
+    ) throws {
+        let outW = target.width
+        let outH = target.height
+        let canvasAspect = Float(outW) / Float(max(outH, 1))
+        let pool = try compositorPool.targets(width: outW, height: outH)
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            throw MetalFrameError.noCommandQueue
+        }
+        var retained: [AnyObject] = []
+
+        var currentDst = pool.ping
+        var currentScratch = pool.pong
+
+        // Clear working buffer to transparent premultiplied black.
+        let clearDesc = MTLRenderPassDescriptor()
+        clearDesc.colorAttachments[0].texture = currentDst
+        clearDesc.colorAttachments[0].loadAction = .clear
+        clearDesc.colorAttachments[0].storeAction = .store
+        clearDesc.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        if let clearEnc = commandBuffer.makeRenderCommandEncoder(descriptor: clearDesc) {
+            clearEnc.endEncoding()
+        }
+
+        // Helper to encode one media layer over `dstTex` into `outTex`.
+        func encodeLayer(
+            _ layer: CompositorLayerFrame,
+            dstTex: MTLTexture,
+            outTex: MTLTexture
+        ) throws {
+            let sourcePlane0: MTLTexture
+            let sourcePlane1: MTLTexture?
+            let isYUV: Bool
+            let isFullRange: Bool
+            let srcW: Double
+            let srcH: Double
+            if let pb = layer.pixelBuffer {
+                let bound = try bind(pb, colorFormat: .rgba16Float)
+                sourcePlane0 = bound.plane0
+                sourcePlane1 = bound.plane1
+                isYUV = bound.usesYUV
+                isFullRange = bound.isFullRange
+                srcW = Double(CVPixelBufferGetWidth(pb))
+                srcH = Double(CVPixelBufferGetHeight(pb))
+                retained.append(contentsOf: bound.retained)
+            } else if let tex = layer.texture {
+                sourcePlane0 = tex
+                sourcePlane1 = nil
+                isYUV = false
+                isFullRange = true
+                srcW = Double(tex.width)
+                srcH = Double(tex.height)
+            } else {
+                return
+            }
+
+            let d = layer.desqueeze
+            let keepW = max(Double(d.keepW), 1e-6)
+            let keepH = max(Double(d.keepH), 1e-6)
+            let layerAspect = d.outputAspect ?? ((srcW * keepW) * max(d.factor, 1.0) / max(srcH * keepH, 1e-6))
+
+            var lu = CompositorLayerUniforms()
+            lu.posX = layer.posX
+            lu.posY = layer.posY
+            lu.scaleX = max(layer.scaleX, 1e-4)
+            lu.scaleY = max(layer.scaleY, 1e-4)
+            lu.rotationRad = layer.rotationDeg * .pi / 180.0
+            lu.opacity = max(0, min(layer.opacity, 1))
+            lu.blendMode = layer.blendMode.shaderValue
+            lu.flipH = layer.flipH ? 1 : 0
+            lu.flipV = layer.flipV ? 1 : 0
+            lu.cropL = max(0, min(layer.crop.0, 0.9))
+            lu.cropT = max(0, min(layer.crop.1, 0.9))
+            lu.cropR = max(0, min(layer.crop.2, 0.9))
+            lu.cropB = max(0, min(layer.crop.3, 0.9))
+            lu.canvasAspect = canvasAspect
+            lu.layerAspect = Float(max(layerAspect, 1e-4))
+            lu.fillMode = (layer.fill == true) ? 1 : 0
+            lu.keepX = d.keepX
+            lu.keepY = d.keepY
+            lu.keepW = d.keepW
+            lu.keepH = d.keepH
+            lu.stabZoom = max(layer.stabilizationTransform.zoom, 1)
+            lu.stabOffsetX = layer.stabilizationTransform.offsetX
+            lu.stabOffsetY = layer.stabilizationTransform.offsetY
+            if let ck = layer.chromaKey, ck.enabled {
+                lu.keyEnabled = 1
+                lu.keyR = Float((ck.color >> 16) & 0xFF) / 255.0
+                lu.keyG = Float((ck.color >> 8) & 0xFF) / 255.0
+                lu.keyB = Float(ck.color & 0xFF) / 255.0
+                lu.keyStrength = ck.strength
+                lu.keySoftness = ck.softness
+                lu.keySpill = ck.spill
+            }
+            if let sm = layer.shapeMask {
+                lu.shapeEnabled = 1
+                lu.shapeKind = sm.kind.shaderValue
+                lu.shapeCX = sm.cx
+                lu.shapeCY = sm.cy
+                lu.shapeW = sm.w
+                lu.shapeH = sm.h
+                lu.shapeRotRad = sm.rotationDeg * .pi / 180.0
+                lu.shapeCornerRadius = sm.cornerRadius
+                lu.shapeFeather = sm.feather
+                lu.shapeInvert = sm.invert ? 1 : 0
+            }
+            if layer.aiMaskTexture != nil {
+                lu.aiMaskEnabled = 1
+                lu.aiMaskFeather = layer.aiMaskFeather
+                lu.aiMaskInvert = layer.aiMaskInvert ? 1 : 0
+            }
+            var gu = makeUniforms(
+                grade: layer.grade, fx: layer.fx, lut: layer.lut,
+                time: layer.time, isFullRange: isFullRange
+            )
+
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = outTex
+            pass.colorAttachments[0].loadAction = .dontCare
+            pass.colorAttachments[0].storeAction = .store
+            guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+            enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(outW), height: Double(outH), znear: 0, zfar: 1))
+            enc.setFragmentBytes(&gu, length: MemoryLayout<GradeUniforms>.stride, index: 0)
+            enc.setFragmentBytes(&lu, length: MemoryLayout<CompositorLayerUniforms>.stride, index: 1)
+            if isYUV, let plane1 = sourcePlane1 {
+                enc.setRenderPipelineState(compositorLayerYUV)
+                enc.setFragmentTexture(sourcePlane0, index: 0)
+                enc.setFragmentTexture(plane1, index: 1)
+                enc.setFragmentTexture(layer.lut?.texture ?? fallbackLUT, index: 2)
+                enc.setFragmentTexture(layer.aiMaskTexture ?? fallbackAIMaskTexture, index: 3)
+                enc.setFragmentTexture(dstTex, index: 4)
+            } else {
+                enc.setRenderPipelineState(compositorLayerBGRA)
+                enc.setFragmentTexture(sourcePlane0, index: 0)
+                enc.setFragmentTexture(dstTex, index: 1)
+                enc.setFragmentTexture(layer.lut?.texture ?? fallbackLUT, index: 2)
+                enc.setFragmentTexture(layer.aiMaskTexture ?? fallbackAIMaskTexture, index: 3)
+            }
+            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            enc.endEncoding()
+        }
+
+        // Optional inline overlap transition on Video lane.
+        if let tr = transition {
+            try encodeLayer(tr.from, dstTex: transparentTexture, outTex: pool.transA)
+            try encodeLayer(tr.to, dstTex: transparentTexture, outTex: pool.transB)
+            var tu = TransitionUniforms(
+                kind: tr.kind.shaderValue,
+                progress: max(0, min(tr.progress, 1)),
+                time: Float(tr.time),
+                canvasAspect: canvasAspect
+            )
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = currentDst
+            pass.colorAttachments[0].loadAction = .dontCare
+            pass.colorAttachments[0].storeAction = .store
+            if let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) {
+                enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(outW), height: Double(outH), znear: 0, zfar: 1))
+                enc.setRenderPipelineState(compositorTransition)
+                enc.setFragmentBytes(&tu, length: MemoryLayout<TransitionUniforms>.stride, index: 0)
+                enc.setFragmentTexture(pool.transA, index: 0)
+                enc.setFragmentTexture(pool.transB, index: 1)
+                enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                enc.endEncoding()
+            }
+        }
+
+        // Passes 1–6: Media layers bottom-up.
+        for layer in layers {
+            try encodeLayer(layer, dstTex: currentDst, outTex: currentScratch)
+            swap(&currentDst, &currentScratch)
+        }
+
+        // Pass 7: Region FX layers (on flattened composite beneath them).
+        for fx in regionEffects {
+            var fu = RegionFXUniforms()
+            fu.kind = fx.kind.shaderValue
+            fu.intensity = fx.intensity
+            fu.opacity = fx.opacity
+            fu.time = Float(fx.time)
+            fu.texW = Float(outW)
+            fu.texH = Float(outH)
+            fu.canvasAspect = canvasAspect
+            if let sm = fx.shapeMask {
+                fu.shapeEnabled = 1
+                fu.shapeKind = sm.kind.shaderValue
+                fu.shapeCX = sm.cx
+                fu.shapeCY = sm.cy
+                fu.shapeW = sm.w
+                fu.shapeH = sm.h
+                fu.shapeRotRad = sm.rotationDeg * .pi / 180.0
+                fu.shapeCornerRadius = sm.cornerRadius
+                fu.shapeFeather = sm.feather
+                fu.shapeInvert = sm.invert ? 1 : 0
+            }
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = currentScratch
+            pass.colorAttachments[0].loadAction = .dontCare
+            pass.colorAttachments[0].storeAction = .store
+            if let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) {
+                enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(outW), height: Double(outH), znear: 0, zfar: 1))
+                enc.setRenderPipelineState(compositorRegionFX)
+                enc.setFragmentBytes(&fu, length: MemoryLayout<RegionFXUniforms>.stride, index: 0)
+                enc.setFragmentTexture(currentDst, index: 0)
+                enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                enc.endEncoding()
+            }
+            swap(&currentDst, &currentScratch)
+        }
+
+        // Pass 8: Blit to target + Post-Grade Overlays (text, captions, stickers, handwriting).
+        guard let blitState = compositorBlitPipelines[target.pixelFormat] else {
+            throw MetalFrameError.pipelineFailed("missing compositor_blit @\(target.pixelFormat.rawValue)")
+        }
+        let finalPass = MTLRenderPassDescriptor()
+        finalPass.colorAttachments[0].texture = target
+        finalPass.colorAttachments[0].loadAction = .clear
+        finalPass.colorAttachments[0].storeAction = .store
+        finalPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        guard let finalEnc = commandBuffer.makeRenderCommandEncoder(descriptor: finalPass) else {
+            throw MetalFrameError.noCommandQueue
+        }
+        let fullViewport = MTLViewport(originX: 0, originY: 0, width: Double(outW), height: Double(outH), znear: 0, zfar: 1)
+        var refUniforms = ReferenceUniforms(
+            mode: referenceWipe.isActive ? referenceWipe.mode.shaderValue : 0,
+            fraction: min(max(referenceWipe.fraction, 0), 1),
+            hasRef: referenceWipe.texture != nil ? 1 : 0,
+            pad: 0
+        )
+        finalEnc.setViewport(fullViewport)
+        finalEnc.setRenderPipelineState(blitState)
+        finalEnc.setFragmentBytes(&refUniforms, length: MemoryLayout<ReferenceUniforms>.stride, index: 1)
+        finalEnc.setFragmentTexture(currentDst, index: 0)
+        finalEnc.setFragmentTexture(referenceWipe.texture ?? fallbackReferenceTexture, index: 3)
+        finalEnc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        if !overlays.isEmpty {
+            encodeOverlays(
+                overlays, into: finalEnc,
+                pictureViewport: fullViewport,
+                targetSize: CGSize(width: outW, height: outH),
+                pixelFormat: target.pixelFormat
+            )
+        }
+        finalEnc.endEncoding()
+        commandBuffer.commit()
+        withExtendedLifetime(retained) {}
+        if wait {
+            commandBuffer.waitUntilCompleted()
+            if let error = commandBuffer.error {
+                throw MetalFrameError.renderFailed("\(error)")
+            }
+        }
+    }
+
+    /// Pass 9: stamp ITU-R BT.709 color tags onto an output `CVPixelBuffer`.
+    public static func stampRec709ColorTags(_ pixelBuffer: CVPixelBuffer) {
+        CVBufferSetAttachment(
+            pixelBuffer, kCVImageBufferColorPrimariesKey,
+            kCVImageBufferColorPrimaries_ITU_R_709_2, .shouldPropagate
+        )
+        CVBufferSetAttachment(
+            pixelBuffer, kCVImageBufferTransferFunctionKey,
+            kCVImageBufferTransferFunction_ITU_R_709_2, .shouldPropagate
+        )
+        CVBufferSetAttachment(
+            pixelBuffer, kCVImageBufferYCbCrMatrixKey,
+            kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate
+        )
+    }
+
     /// Source keep rect and display aspect for a frame. Start from desqueeze
     /// (keep rect + output aspect), then centre-crop the displayed picture to
     /// `parameters.crop.aspect` when set.
@@ -1020,6 +1625,14 @@ public final class MetalFrameRenderer {
         float pad3;
         float pad4;
         float pad5;
+        float vibrance;
+        float hue;
+        float lift;
+        float gamma;
+        float gain;
+        float style;
+        float styleAmount;
+        float pad6;
     };
 
     struct VertexUniforms {
@@ -1131,10 +1744,61 @@ public final class MetalFrameRenderer {
             float k = u.contrast > 0.0 ? 1.0 + u.contrast / 100.0 : 1.0 + u.contrast / 200.0;
             c = clamp((c - 0.435) * k + 0.435, 0.0, 1.0);
         }
+        if (u.lift != 0.0 || u.gamma != 0.0 || u.gain != 0.0) {
+            float liftOff = (u.lift / 100.0) * 0.2;
+            float gainMul = 1.0 + (u.gain / 100.0) * 0.5;
+            float gammaExp = exp2(-u.gamma / 100.0);
+            c = clamp(pow(clamp(c * gainMul + liftOff, 0.0, 1.0), float3(gammaExp)), 0.0, 1.0);
+        }
+        if (u.hue != 0.0) {
+            float rad = u.hue * (3.14159265359 / 180.0);
+            float sa = sin(rad);
+            float ca = cos(rad);
+            float k = (1.0 - ca) / 3.0;
+            float s = sa / 1.73205080757;
+            float m00 = ca + k;
+            float m01 = k - s;
+            float m02 = k + s;
+            c = clamp(float3(
+                c.r * m00 + c.g * m01 + c.b * m02,
+                c.r * m02 + c.g * m00 + c.b * m01,
+                c.r * m01 + c.g * m02 + c.b * m00
+            ), 0.0, 1.0);
+        }
         if (u.saturation != 0.0) {
             float yy = dot(c, float3(0.2126, 0.7152, 0.0722));
             float k = 1.0 + u.saturation / 100.0;
             c = clamp(yy + (c - yy) * k, 0.0, 1.0);
+        }
+        if (u.vibrance != 0.0) {
+            float yy = dot(c, float3(0.2126, 0.7152, 0.0722));
+            float maxC = max(c.r, max(c.g, c.b));
+            float minC = min(c.r, min(c.g, c.b));
+            float sat = maxC - minC;
+            float k = 1.0 + (u.vibrance / 100.0) * (1.0 - sat);
+            c = clamp(yy + (c - yy) * k, 0.0, 1.0);
+        }
+        if (u.style > 0.5) {
+            float sy = dot(c, float3(0.2126, 0.7152, 0.0722));
+            float3 sc = c;
+            if (u.style < 1.5) { // BlackWhite
+                sc = float3(sy);
+            } else if (u.style < 2.5) { // Sepia
+                sc = float3(sy * 1.07 + 0.02, sy * 0.89, sy * 0.68);
+            } else if (u.style < 3.5) { // Vintage
+                sc = float3(
+                    0.08 + mix(sy, c.r, 0.7) * (0.98 - 0.08),
+                    0.06 + mix(sy, c.g, 0.7) * (0.93 - 0.06),
+                    0.10 + mix(sy, c.b, 0.7) * (0.80 - 0.10)
+                );
+            } else if (u.style < 4.5) { // Cinema
+                float sh = (1.0 - sy) * 0.10;
+                float hi = sy * 0.08;
+                sc = float3(c.r - sh + hi, c.g + sh * 0.25 + hi * 0.3, c.b + sh - hi);
+            } else { // Cold
+                sc = mix(float3(sy), c, 0.7) * float3(0.82, 0.95, 1.10);
+            }
+            c = clamp(mix(c, sc, clamp(u.styleAmount, 0.0, 1.0)), 0.0, 1.0);
         }
         return c;
     }
@@ -1145,6 +1809,9 @@ public final class MetalFrameRenderer {
         float x1;
         float y1;
         float opacity;
+        float rotationRad;
+        float targetAspect;
+        float pad0;
     };
 
     struct OverlayOut {
@@ -1156,6 +1823,14 @@ public final class MetalFrameRenderer {
                                      constant OverlayUniforms &o [[buffer(0)]]) {
         float2 c = float2((vid & 1) == 0 ? 0.0 : 1.0, (vid & 2) == 0 ? 0.0 : 1.0);
         float2 p = float2(mix(o.x0, o.x1, c.x), mix(o.y0, o.y1, c.y));
+        if (abs(o.rotationRad) > 1e-5) {
+            float2 center = float2((o.x0 + o.x1) * 0.5, (o.y0 + o.y1) * 0.5);
+            float2 d = float2((p.x - center.x) * o.targetAspect, p.y - center.y);
+            float ca = cos(o.rotationRad);
+            float sa = sin(o.rotationRad);
+            float2 r = float2(d.x * ca - d.y * sa, d.x * sa + d.y * ca);
+            p = float2(center.x + r.x / max(o.targetAspect, 1e-4), center.y + r.y);
+        }
         OverlayOut out;
         out.position = float4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
         out.uv = c;

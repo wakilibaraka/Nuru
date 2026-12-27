@@ -57,11 +57,40 @@ public struct TimelineClip: Equatable, Sendable {
     public var fadeOut: Double
     /// Base clip opacity (`0.0...1.0`).
     public var opacity: Double
+    // --- Phase 12.2 compositor fields (all default-valued for source compatibility) ---
+    public var blendMode: BlendModeKind
+    public var posX: Double
+    public var posY: Double
+    public var scaleX: Double
+    public var scaleY: Double
+    public var rotationDeg: Double
+    public var flipH: Bool
+    public var flipV: Bool
+    /// Shares cut off: left, top, right, bottom.
+    public var crop: [Double]
+    public var chromaKey: ChromaKeySettings?
+    public var shapeMask: ShapeMaskSettings?
+    public var grade: GradeSettings?
+    public var reversed: Bool
+    public var transition: TransitionEffectKind?
+    public var transitionDuration: Double
 
     public init(
         id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double,
         speed: Double = 1.0, trackIndex: Int = 0,
-        fadeIn: Double = 0.0, fadeOut: Double = 0.0, opacity: Double = 1.0
+        fadeIn: Double = 0.0, fadeOut: Double = 0.0, opacity: Double = 1.0,
+        blendMode: BlendModeKind = .normal,
+        posX: Double = 0.0, posY: Double = 0.0,
+        scaleX: Double = 1.0, scaleY: Double = 1.0,
+        rotationDeg: Double = 0.0,
+        flipH: Bool = false, flipV: Bool = false,
+        crop: [Double] = [0.0, 0.0, 0.0, 0.0],
+        chromaKey: ChromaKeySettings? = nil,
+        shapeMask: ShapeMaskSettings? = nil,
+        grade: GradeSettings? = nil,
+        reversed: Bool = false,
+        transition: TransitionEffectKind? = nil,
+        transitionDuration: Double = 0.0
     ) {
         self.id = id
         self.url = url
@@ -73,13 +102,69 @@ public struct TimelineClip: Equatable, Sendable {
         self.fadeIn = max(0, fadeIn)
         self.fadeOut = max(0, fadeOut)
         self.opacity = max(0, min(1, opacity))
+        self.blendMode = blendMode
+        self.posX = posX
+        self.posY = posY
+        self.scaleX = max(0.05, scaleX)
+        self.scaleY = max(0.05, scaleY)
+        self.rotationDeg = rotationDeg
+        self.flipH = flipH
+        self.flipV = flipV
+        self.crop = crop
+        self.chromaKey = chromaKey
+        self.shapeMask = shapeMask
+        self.grade = grade
+        self.reversed = reversed
+        self.transition = transition
+        self.transitionDuration = max(0, transitionDuration)
     }
 
     public var end: Double { start + duration }
 
-    /// Whether this clip needs multi-track compositing or opacity ramps.
-    public var needsCompositor: Bool {
-        trackIndex > 0 || fadeIn > 0.0005 || fadeOut > 0.0005 || opacity < 0.999
+    /// Whether this clip requires the hybrid Metal multi-layer compositor.
+    public var needsMetalCompositor: Bool {
+        trackIndex > 0
+            || fadeIn > 0.0005
+            || fadeOut > 0.0005
+            || opacity < 0.999
+            || blendMode != .normal
+            || abs(posX) > 1e-4
+            || abs(posY) > 1e-4
+            || abs(scaleX - 1.0) > 1e-4
+            || abs(scaleY - 1.0) > 1e-4
+            || abs(rotationDeg) > 1e-4
+            || flipH
+            || flipV
+            || crop.contains(where: { abs($0) > 1e-4 })
+            || (chromaKey?.enabled == true)
+            || shapeMask != nil
+            || grade != nil
+            || reversed
+            || transition != nil
+    }
+
+    /// Back-compat alias for `needsMetalCompositor`.
+    public var needsCompositor: Bool { needsMetalCompositor }
+
+    func strictlyOccludesBelow(sourceSize: CGSize, canvasSize: CGSize) -> Bool {
+        guard blendMode == .normal,
+              opacity >= 0.999,
+              fadeIn <= 0.0005,
+              fadeOut <= 0.0005,
+              abs(posX) < 1e-4,
+              abs(posY) < 1e-4,
+              abs(rotationDeg.truncatingRemainder(dividingBy: 360.0)) < 1e-4,
+              scaleX >= 0.999,
+              scaleY >= 0.999,
+              crop.allSatisfy({ abs($0) < 1e-4 }),
+              chromaKey?.enabled != true,
+              shapeMask == nil,
+              transition == nil,
+              sourceSize.width > 0, sourceSize.height > 0,
+              canvasSize.width > 0, canvasSize.height > 0 else {
+            return false
+        }
+        return abs(sourceSize.width / sourceSize.height - canvasSize.width / canvasSize.height) < 0.01
     }
 
     /// Linear opacity at timeline time `t` within this clip.
@@ -149,6 +234,10 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public let renderer: MetalFrameRenderer?
     public let rendererError: String?
     public let requestedPixelFormat: OSType
+    /// Chunk-cached reverse playback cache shared with `NuruMetalVideoCompositor`.
+    public let reverseCache = ReversePlaybackCache()
+    /// True when the active player item runs through `NuruMetalVideoCompositor`.
+    @Published public private(set) var isUsingMetalCompositor = false
 
     @Published public private(set) var stats = PlaybackStats()
     /// Essential playback: hold back per-frame/periodic `@Published` clock and
@@ -269,13 +358,100 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
             CMTime(value: CMTimeValue((max(0, seconds) * Double(timescale)).rounded()), timescale: timescale)
         }
 
-        /// Build top-down instructions from `uniqueTimes`, excluding `hiddenTracks`
-        /// from every layer list (and therefore from decoding where AVFoundation
-        /// honours empty/partial layer stacks).
-        func videoComposition(hiddenTracks: Set<Int>) -> AVMutableVideoComposition? {
+        /// Build top-down/bottom-up instructions from `uniqueTimes`.
+        /// When `compositorContext != nil`, emits `NuruVideoCompositionInstruction`
+        /// driven by `NuruMetalVideoCompositor`; otherwise keeps Apple's lightweight
+        /// layer-instruction path for track hide/show only.
+        func videoComposition(
+            hiddenTracks: Set<Int>,
+            compositorContext: NuruCompositorContext? = nil
+        ) -> AVMutableVideoComposition? {
             guard useCompositor || !hiddenTracks.isEmpty,
                   naturalSize.width > 0, naturalSize.height > 0 else { return nil }
             let canvas = naturalSize
+
+            if let compositorContext, useCompositor {
+                var instructions: [AVVideoCompositionInstructionProtocol] = []
+                for i in 0..<max(0, uniqueTimes.count - 1) {
+                    let t0 = uniqueTimes[i]
+                    let t1 = uniqueTimes[i + 1]
+                    let mid = (t0 + t1) * 0.5
+                    let startCM = clock(t0)
+                    let endCM = clock(t1)
+                    let durCM = CMTimeSubtract(endCM, startCM)
+                    guard durCM.isValid, CMTimeCompare(durCM, .zero) > 0 else { continue }
+                    let range = CMTimeRange(start: startCM, duration: durCM)
+
+                    let active = placed
+                        .filter { $0.start <= mid && mid < $0.end && !hiddenTracks.contains($0.clip.trackIndex) }
+                        .sorted {
+                            if $0.clip.trackIndex != $1.clip.trackIndex {
+                                return $0.clip.trackIndex < $1.clip.trackIndex
+                            }
+                            return $0.start < $1.start
+                        }
+
+                    // Detect inline overlap transition on Video lane (trackIndex == 0).
+                    var transition: NuruInstructionTransition?
+                    let v1 = active.filter { $0.clip.trackIndex == 0 }
+                    if v1.count >= 2 {
+                        let prev = v1[v1.count - 2]
+                        let cur = v1[v1.count - 1]
+                        if let txKind = cur.clip.transition {
+                            let ovStart = max(prev.start, cur.start)
+                            let ovEnd = min(prev.end, cur.end)
+                            if ovEnd > ovStart + 1.0 / 600.0 {
+                                transition = NuruInstructionTransition(
+                                    kind: txKind,
+                                    fromLayer: NuruInstructionLayer(
+                                        clip: prev.clip, trackID: prev.track.trackID,
+                                        start: prev.start, end: prev.end
+                                    ),
+                                    toLayer: NuruInstructionLayer(
+                                        clip: cur.clip, trackID: cur.track.trackID,
+                                        start: cur.start, end: cur.end
+                                    ),
+                                    overlapStart: ovStart,
+                                    overlapEnd: ovEnd
+                                )
+                            }
+                        }
+                    }
+
+                    // Strict occlusion culling matching core-rs/src/render_plan.rs.
+                    var keepFrom = 0
+                    if transition == nil {
+                        for idx in (0..<active.count).reversed() {
+                            if active[idx].clip.strictlyOccludesBelow(
+                                sourceSize: active[idx].sourceSize, canvasSize: canvas
+                            ) {
+                                keepFrom = idx
+                                break
+                            }
+                        }
+                    }
+                    let kept = active[keepFrom...].map {
+                        NuruInstructionLayer(
+                            clip: $0.clip, trackID: $0.track.trackID,
+                            start: $0.start, end: $0.end
+                        )
+                    }
+                    instructions.append(NuruVideoCompositionInstruction(
+                        timeRange: range,
+                        layers: kept,
+                        transition: transition,
+                        context: compositorContext
+                    ))
+                }
+                let videoComp = AVMutableVideoComposition()
+                videoComp.customVideoCompositorClass = NuruMetalVideoCompositor.self
+                videoComp.renderSize = canvas
+                let renderFPS = fps > 1 ? fps : 24.0
+                videoComp.frameDuration = CMTime(seconds: 1.0 / renderFPS, preferredTimescale: timescale)
+                videoComp.instructions = instructions
+                return videoComp
+            }
+
             // Aspect-fit a source frame into the render canvas (same geometry as the viewer).
             let fitTransform: (CGSize) -> CGAffineTransform = { src in
                 guard src.width > 0, src.height > 0 else { return .identity }
@@ -314,10 +490,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                     layerInstructions.append(layer)
                     // Opaque occlusion culling: skip lower tracks only when this layer
                     // fills the render canvas (same aspect) and is fully opaque.
-                    let fillsFrame = entry.sourceSize.width > 0 && entry.sourceSize.height > 0
-                        && abs(entry.sourceSize.width / entry.sourceSize.height
-                            - canvas.width / canvas.height) < 0.01
-                    if fillsFrame && a0 >= 0.999 && a1 >= 0.999 {
+                    if entry.clip.strictlyOccludesBelow(sourceSize: entry.sourceSize, canvasSize: canvas) {
                         break
                     }
                 }
@@ -336,7 +509,8 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     /// Shared builder for single-track fast path and stacked multi-track V1/V2+ compositing.
     public static func buildVideoComposition(
         clips: [TimelineClip],
-        includeAudioTrack: Bool = true
+        includeAudioTrack: Bool = true,
+        compositorContext: NuruCompositorContext? = nil
     ) throws -> (
         composition: AVMutableComposition,
         videoComposition: AVMutableVideoComposition?,
@@ -346,8 +520,8 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         fps: Double
     ) {
         let plan = try makeCompositionPlan(clips: clips, includeAudioTrack: includeAudioTrack)
-        return (plan.composition, plan.videoComposition(hiddenTracks: []), plan.primaryVideoTrack,
-                plan.duration, plan.naturalSize, plan.fps)
+        return (plan.composition, plan.videoComposition(hiddenTracks: [], compositorContext: compositorContext),
+                plan.primaryVideoTrack, plan.duration, plan.naturalSize, plan.fps)
     }
 
     static func makeCompositionPlan(
@@ -374,6 +548,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
             CMTime(value: CMTimeValue((max(0, seconds) * Double(timescale)).rounded()), timescale: timescale)
         }
         var trackByIndex: [Int: AVMutableCompositionTrack] = [:]
+        var trackEndByKey: [Int: Double] = [:]
         var placed: [(clip: TimelineClip, track: AVMutableCompositionTrack, start: Double, end: Double, sourceSize: CGSize)] = []
         var end = 0.0
         var firstSize = CGSize.zero
@@ -390,9 +565,16 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
             let length = min(clip.duration * speed, sourceSeconds - inpoint)
             guard length > 1.0 / 240.0 else { continue }
 
+            let start = max(0, clip.start)
+            let placedDuration = length / speed
             let lane = useCompositor ? clip.trackIndex : 0
+            // Allocate A/B alternate tracks if two clips on the same lane overlap (inline transitions).
+            var trackKey = lane * 2
+            if useCompositor, let lastEnd = trackEndByKey[trackKey], start < lastEnd - 1.0 / 600.0 {
+                trackKey = lane * 2 + 1
+            }
             let videoTrack: AVMutableCompositionTrack
-            if let existing = trackByIndex[lane] {
+            if let existing = trackByIndex[trackKey] {
                 videoTrack = existing
             } else {
                 guard let created = composition.addMutableTrack(
@@ -400,12 +582,10 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                 ) else {
                     throw TimelineError.noVideoTrack
                 }
-                trackByIndex[lane] = created
+                trackByIndex[trackKey] = created
                 videoTrack = created
             }
-
-            let start = max(0, clip.start)
-            let placedDuration = length / speed
+            trackEndByKey[trackKey] = max(trackEndByKey[trackKey] ?? 0, start + placedDuration)
             let insertedAt = clock(start)
             let sourceLen = clock(length)
             let timelineLen = clock(placedDuration)
@@ -490,12 +670,32 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         )
     }
 
+    private var liveCompositorContext: NuruCompositorContext?
+
+    private func makeLiveCompositorContext() -> NuruCompositorContext? {
+        guard let renderer else { return nil }
+        let ctx = NuruCompositorContext(
+            renderer: renderer,
+            reverseCache: reverseCache,
+            overlayCompositor: overlayCompositor,
+            renderParametersProvider: { [weak self] in
+                self?.renderParameters ?? RenderParameters()
+            },
+            overlayItems: overlayItems,
+            appliesGlobalGradeAndOverlays: true
+        )
+        liveCompositorContext = ctx
+        return ctx
+    }
+
     public func loadTimelineSync(
         clips: [TimelineClip], audioClips: [AudioMixClip] = [], hiddenTracks: Set<Int> = []
     ) throws {
         let plan = try Self.makeCompositionPlan(clips: clips, includeAudioTrack: true)
+        let ctx = plan.useCompositor ? makeLiveCompositorContext() : nil
+        isUsingMetalCompositor = (ctx != nil)
         let item = AVPlayerItem(asset: plan.composition)
-        item.videoComposition = plan.videoComposition(hiddenTracks: hiddenTracks)
+        item.videoComposition = plan.videoComposition(hiddenTracks: hiddenTracks, compositorContext: ctx)
         try install(
             item: item,
             duration: plan.duration,
@@ -517,8 +717,27 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public func setHiddenVideoTracks(_ hidden: Set<Int>) {
         hiddenVideoTracks = hidden
         guard let plan = compositionPlan, let item = player.currentItem else { return }
-        item.videoComposition = plan.videoComposition(hiddenTracks: hidden)
+        let ctx = plan.useCompositor ? (liveCompositorContext ?? makeLiveCompositorContext()) : nil
+        item.videoComposition = plan.videoComposition(hiddenTracks: hidden, compositorContext: ctx)
         frameRevision &+= 1
+    }
+
+    /// Direct Metal Capture Frame from the current frame buffer (no UI screenshot hacks).
+    @discardableResult
+    public func captureCurrentFramePNG(to outputURL: URL, maxWidth: Int? = nil) throws -> (width: Int, height: Int) {
+        guard let renderer else {
+            throw MetalFrameError.noDevice
+        }
+        guard let buffer = lastPixelBuffer ?? copyPixelBuffer(at: currentTime) else {
+            throw MetalFrameError.renderFailed("No decoded frame available to capture")
+        }
+        var params = isUsingMetalCompositor ? RenderParameters() : renderParameters
+        if isUsingMetalCompositor {
+            params.grade.bypass = true
+        }
+        return try renderer.captureFramePNG(
+            pixelBuffer: buffer, parameters: params, outputURL: outputURL, maxWidth: maxWidth
+        )
     }
 
     /// Live audio mix update (mute/solo/gain/hide) without rebuilding video.
@@ -544,7 +763,11 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         audioMixClips = []
         audioMixingActive = false
         compositionPlan = nil
+        liveCompositorContext = nil
+        isUsingMetalCompositor = false
         hiddenVideoTracks = []
+        reverseCache.purge()
+        renderer?.purgeCompositorPool()
         stallGuard.reset()
         player.isMuted = isMuted
         player.pause()
@@ -569,6 +792,11 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     /// Title/PiP clips active during playback (Slice 4.2).
     public func setOverlays(_ items: [OverlayItem]) {
         overlayItems = items
+        if let ctx = liveCompositorContext {
+            ctx.lock.lock()
+            ctx.overlayItems = items
+            ctx.lock.unlock()
+        }
         updateOverlays(at: currentTime)
     }
 
@@ -611,8 +839,11 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         item: AVPlayerItem, duration seconds: Double, width: Int, height: Int, fps: Double
     ) throws {
         stabilizer.reset()
+        let outputPixelFormat = isUsingMetalCompositor
+            ? kCVPixelFormatType_64RGBAHalf
+            : requestedPixelFormat
         let attributes: [String: Any] = [
-            kCVPixelBufferPixelFormatTypeKey as String: Int(requestedPixelFormat),
+            kCVPixelBufferPixelFormatTypeKey as String: Int(outputPixelFormat),
             kCVPixelBufferMetalCompatibilityKey as String: true,
         ]
         let videoOutput = AVPlayerItemVideoOutput(pixelBufferAttributes: attributes)
@@ -620,7 +851,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
 
         var fresh = PlaybackStats()
         fresh.durationSeconds = seconds
-        fresh.requestedFormatName = FrameFormat.describe(requestedPixelFormat)
+        fresh.requestedFormatName = FrameFormat.describe(outputPixelFormat)
         fresh.videoWidth = width
         fresh.videoHeight = height
         fresh.sourceFrameRate = fps
