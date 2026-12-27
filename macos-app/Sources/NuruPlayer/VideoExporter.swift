@@ -547,9 +547,14 @@ private func runNativeWrite(
                     }
                     if let error = audioReader.error { throw ExportError.read(error.localizedDescription) }
                     while !audioInput.isReadyForMoreMediaData {
+                        if request.cancelFlag?.isCancelled == true {
+                            audioReader.cancelReading()
+                            audioInput.markAsFinished()
+                            return
+                        }
                         if let error = audioBox.get() { throw error }
-                        if writer.status == .failed {
-                            throw ExportError.write(writer.error?.localizedDescription ?? "writer failed")
+                        if writer.status != .writing {
+                            throw ExportError.write(writer.error?.localizedDescription ?? "writer stopped")
                         }
                         Thread.sleep(forTimeInterval: 0.002)
                     }
@@ -625,9 +630,14 @@ private func runNativeWrite(
             wait: true, fitToCanvas: true
         )
         while !videoInput.isReadyForMoreMediaData {
+            if request.cancelFlag?.isCancelled == true {
+                writer.cancelWriting()
+                reader.cancelReading()
+                throw ExportError.write("Export cancelled")
+            }
             if let error = audioBox.get() { throw error }
-            if writer.status == .failed {
-                throw ExportError.write(writer.error?.localizedDescription ?? "writer failed")
+            if writer.status != .writing {
+                throw ExportError.write(writer.error?.localizedDescription ?? "writer stopped")
             }
             Thread.sleep(forTimeInterval: 0.002)
         }
@@ -653,9 +663,10 @@ private func runNativeWrite(
     }
     // Atomic publish: only now does the file appear under its real name.
     if FileManager.default.fileExists(atPath: outputURL.path) {
-        try FileManager.default.removeItem(at: outputURL)
+        _ = try FileManager.default.replaceItemAt(outputURL, withItemAt: partURL)
+    } else {
+        try FileManager.default.moveItem(at: partURL, to: outputURL)
     }
-    try FileManager.default.moveItem(at: partURL, to: outputURL)
     published = true
     progress?(1.0)
 
@@ -806,6 +817,12 @@ private func runFFmpegExport(
     process.standardOutput = FileHandle.nullDevice
     try process.run()
     let errorData = stderr.fileHandleForReading.readDataToEndOfFile()
+    if request.cancelFlag?.isCancelled == true {
+        if process.isRunning { process.terminate() }
+        process.waitUntilExit()
+        try? fm.removeItem(at: partURL)
+        throw ExportError.write("Export cancelled")
+    }
     process.waitUntilExit()
     guard process.terminationStatus == 0 else {
         try? fm.removeItem(at: partURL)
@@ -814,9 +831,10 @@ private func runFFmpegExport(
         throw ExportError.write("ffmpeg failed (\(process.terminationStatus)): \(message)")
     }
     if fm.fileExists(atPath: request.outputURL.path) {
-        try fm.removeItem(at: request.outputURL)
+        _ = try fm.replaceItemAt(request.outputURL, withItemAt: partURL)
+    } else {
+        try fm.moveItem(at: partURL, to: request.outputURL)
     }
-    try fm.moveItem(at: partURL, to: request.outputURL)
     progress?(1.0)
 
     let elapsed = CACurrentMediaTime() - started
@@ -913,7 +931,8 @@ public final class ExportController: ObservableObject {
         Task.detached {
             do {
                 var planned = [request]
-                if !batchSizeIds.isEmpty, !request.codec.isFFmpeg || request.codec != .gif {
+                if !batchSizeIds.isEmpty,
+                   !request.codec.isFFmpeg || (request.codec != .gif && request.codec != .flac && request.codec != .opus) {
                     let duration = request.clips.map { $0.start + $0.duration }.max() ?? 0
                     planned = try ExportPlanner.batchRequests(from: request, sizeIds: batchSizeIds, duration: duration)
                 }
@@ -926,10 +945,11 @@ public final class ExportController: ObservableObject {
                     }
                     reports.append(result.report())
                 }
+                let lastURL = requests.last?.outputURL ?? request.outputURL
                 await MainActor.run {
                     self.progress = 1
                     self.summary = reports.joined(separator: "\n\n")
-                    self.lastOutputURL = request.outputURL
+                    self.lastOutputURL = lastURL
                     self.isExporting = false
                 }
             } catch {

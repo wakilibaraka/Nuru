@@ -21,11 +21,11 @@ cargo build --manifest-path core-rs/Cargo.toml --release --lib --target "$TARGET
 echo "==> generate Swift bindings, header and modulemap"
 rm -rf "$BIND_OUT" "$HEADERS"
 mkdir -p "$BIND_OUT" "$HEADERS"
-cargo run --quiet --manifest-path core-rs/Cargo.toml --features uniffi-bindgen --bin uniffi-bindgen-swift -- \
+(cd "$ROOT/core-rs" && cargo run --quiet --features uniffi-bindgen --bin uniffi-bindgen-swift -- \
     --swift-sources --headers --modulemap \
     --module-name NuruCoreFFI --modulemap-filename module.modulemap \
     --config "$ROOT/core-rs/uniffi.toml" \
-    "$LIB" "$BIND_OUT"
+    "$ROOT/$LIB" "$ROOT/$BIND_OUT")
 
 mkdir -p "$GEN" "$APP/Frameworks"
 rm -f "$GEN"/*.swift

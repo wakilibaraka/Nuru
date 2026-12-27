@@ -150,7 +150,7 @@ final class KiooLanAndWipeTests: XCTestCase {
             token: "654321",
             advertiseBonjour: false,
             lutProvider: { [LutEntry(id: "sample.cube", name: "Sample", category: "Test", url: lutURL)] },
-            referencePNGProvider: { box.refData }
+            referencePNGProvider: { done in done(box.refData) }
         )
         let gotCallback = expectation(description: "session callback")
         server.onSessionReceived = { loaded in

@@ -52,7 +52,6 @@ public final class CleanFeedController: NSObject, ObservableObject, NSWindowDele
     private var renderView: PlayerRenderView?
     private var screenObserver: NSObjectProtocol?
     private var engineCancellable: AnyCancellable?
-    private var externalDisplaysObserver: NSObjectProtocol?
 
     public override init() {
         super.init()

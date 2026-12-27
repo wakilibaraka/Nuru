@@ -169,8 +169,14 @@ pub struct KiooRoughCutReport {
     pub canvas_height: u32,
 }
 
-/// Maps Kioo's integer clip colour tag (`0..7`) or string name to Nuru's tag name.
+/// Maps Kioo's `color_label`, string `color_tag`, or integer `color_tag` (`1..=7`;
+/// `0` is Kioo's untagged default) to Nuru's tag name.
 fn color_tag_value(v: &Value) -> Option<String> {
+    if let Some(label) = str_field(v, &["color_label", "colorLabel"]) {
+        if !label.eq_ignore_ascii_case("none") {
+            return Some(label);
+        }
+    }
     if let Some(s) = str_field(v, &["color_tag", "colorTag"]) {
         return Some(s);
     }
@@ -178,10 +184,13 @@ fn color_tag_value(v: &Value) -> Option<String> {
         .get("color_tag")
         .or_else(|| v.get("colorTag"))
         .and_then(Value::as_i64)?;
+    if idx <= 0 {
+        return None;
+    }
     const TAGS: [&str; 8] = [
         "amber", "teal", "violet", "rose", "emerald", "sky", "orange", "slate",
     ];
-    TAGS.get(idx.clamp(0, 7) as usize).map(|s| s.to_string())
+    TAGS.get((idx as usize).min(7)).map(|s| s.to_string())
 }
 
 fn offset_minutes(raw: &str) -> Option<i32> {
@@ -189,9 +198,12 @@ fn offset_minutes(raw: &str) -> Option<i32> {
     if s.eq_ignore_ascii_case("z") {
         return Some(0);
     }
-    let sign = match s.chars().next()? {
-        '+' => 1,
-        '-' => -1,
+    if !s.is_ascii() {
+        return None;
+    }
+    let sign = match s.as_bytes().first()? {
+        b'+' => 1,
+        b'-' => -1,
         _ => return None,
     };
     let rest = &s[1..];
@@ -202,9 +214,16 @@ fn offset_minutes(raw: &str) -> Option<i32> {
     } else {
         return None;
     };
+    if hh.is_empty()
+        || mm.is_empty()
+        || !hh.bytes().all(|b| b.is_ascii_digit())
+        || !mm.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
     let h: i32 = hh.parse().ok()?;
     let m: i32 = mm.parse().ok()?;
-    if h > 23 || m > 59 {
+    if !(0..=23).contains(&h) || !(0..=59).contains(&m) {
         return None;
     }
     Some(sign * (h * 60 + m))
@@ -468,9 +487,11 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
     let camera = root.get("camera");
     let camera_model = camera
         .and_then(|c| str_field(c, &["model"]))
+        .or_else(|| str_field(&root, &["camera_model", "cameraModel"]))
         .unwrap_or_else(|| "DC-S5M2".into());
     let camera_firmware = camera
         .and_then(|c| str_field(c, &["firmware"]))
+        .or_else(|| str_field(&root, &["camera_firmware", "cameraFirmware"]))
         .unwrap_or_else(|| "3.74".into());
     let delivery_aspect =
         str_field(&root, &["delivery_aspect", "deliveryAspect"]).unwrap_or_else(|| "16:9".into());
@@ -686,12 +707,16 @@ fn aspect_ratio_value(aspect: &str) -> Option<f64> {
     if let Some((w, h)) = trimmed.split_once(':') {
         let wf = w.trim().parse::<f64>().ok()?;
         let hf = h.trim().parse::<f64>().ok()?;
-        if wf > 0.0 && hf > 0.0 {
-            return Some(wf / hf);
+        if wf.is_finite() && hf.is_finite() && wf > 0.0 && hf > 0.0 {
+            let ratio = wf / hf;
+            if ratio.is_finite() && ratio > 0.1 && ratio < 10.0 {
+                return Some(ratio);
+            }
         }
+        return None;
     }
     let single = trimmed.parse::<f64>().ok()?;
-    if single > 0.1 && single < 10.0 {
+    if single.is_finite() && single > 0.1 && single < 10.0 {
         Some(single)
     } else {
         None
@@ -726,15 +751,23 @@ fn coverage_from(raw: &str) -> Coverage {
 }
 
 fn resolve_media_path(media_dir: &Path, file_name: &str) -> String {
-    let candidate = media_dir.join(file_name);
-    if candidate.exists() {
-        return candidate.to_string_lossy().into_owned();
-    }
-    let direct = PathBuf::from(file_name);
-    if direct.exists() {
-        return direct.to_string_lossy().into_owned();
-    }
-    candidate.to_string_lossy().into_owned()
+    use std::path::Component;
+    let raw = Path::new(file_name);
+    let escapes = raw.is_absolute()
+        || raw.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        });
+    let safe_rel = if escapes {
+        raw.file_name()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("unknown"))
+    } else {
+        raw.to_path_buf()
+    };
+    media_dir.join(safe_rel).to_string_lossy().into_owned()
 }
 
 /// Build a chronological rough cut on `project` from a parsed `KiooSession`.

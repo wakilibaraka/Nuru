@@ -114,17 +114,22 @@ public enum SessionStore {
         ensureDirectory(snapshotsDirectory)
         let stamp = Int(Date().timeIntervalSince1970)
         let target = snapshotsDirectory.appendingPathComponent("snapshot-\(stamp).pfilm")
+        let viewerTarget = snapshotsDirectory.appendingPathComponent("snapshot-\(stamp).json")
         do {
+            if fm.fileExists(atPath: target.path) {
+                try fm.removeItem(at: target)
+            }
             try fm.copyItem(at: recoveryProjectURL, to: target)
             if let data = try? Data(contentsOf: viewerURL) {
-                try? data.write(to: snapshotsDirectory.appendingPathComponent("snapshot-\(stamp).json"), options: .atomic)
+                try? data.write(to: viewerTarget, options: .atomic)
             }
         } catch {
             return nil
         }
         let snapshots = snapshotFiles()
-        if snapshots.count > max(1, limit) {
-            for old in snapshots.prefix(snapshots.count - limit) {
+        let keep = max(1, limit)
+        if snapshots.count > keep {
+            for old in snapshots.dropFirst(keep) {
                 try? fm.removeItem(at: old.url)
                 try? fm.removeItem(at: snapshotsDirectory.appendingPathComponent("snapshot-\(old.stamp).json"))
             }
@@ -165,8 +170,20 @@ public enum SessionStore {
         return try? JSONDecoder().decode(ViewerSnapshot.self, from: data)
     }
 
-    /// Forget the recovery copy (used by New Project and after a clean reset).
-    public static func clearRecovery() {
-        try? FileManager.default.removeItem(at: recoveryDirectory)
+    /// Forget the active recovery copy (used by New Project and after a clean reset).
+    /// Preserves timestamped backups in `snapshots/` by default.
+    public static func clearRecovery(preserveSnapshots: Bool = true) {
+        let fm = FileManager.default
+        if !preserveSnapshots {
+            try? fm.removeItem(at: recoveryDirectory)
+            return
+        }
+        try? fm.removeItem(at: recoveryProjectURL)
+        try? fm.removeItem(at: viewerURL)
+        if let items = try? fm.contentsOfDirectory(at: recoveryDirectory, includingPropertiesForKeys: nil) {
+            for item in items where item.lastPathComponent != "snapshots" {
+                try? fm.removeItem(at: item)
+            }
+        }
     }
 }

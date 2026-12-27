@@ -36,4 +36,4 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.0.2/osv-scanner_linux_amd64
           echo "3abcfd7126c453a00421487e721b296e0cb68085bd431d6cef60872774170fc8  $RUNNER_TEMP/osv-scanner" | sha256sum -c
           chmod +x "$RUNNER_TEMP/osv-scanner"
-          "$RUNNER_TEMP/osv-scanner" scan source -L Cargo.lock
+          "$RUNNER_TEMP/osv-scanner" scan source -L core-rs/Cargo.lock

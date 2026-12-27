@@ -95,6 +95,9 @@ pub fn delete_range(p: &mut Project, a: f64, b: f64, scope: Scope) -> Clipboard 
     let ripple = scope == Scope::All;
     let len = b - a;
     for t in scope.tracks() {
+        if is_track_locked(p, t) {
+            continue;
+        }
         let old = std::mem::take(&mut p.track_mut(t).clips);
         let mut keep = Vec::new();
         for c in old {
@@ -152,6 +155,9 @@ pub fn cut_range(p: &mut Project, a: f64, b: f64, scope: Scope) -> Clipboard {
 /// Split every clip on the scoped tracks that crosses `t`.
 pub fn split_at(p: &mut Project, t: f64, scope: Scope) {
     for tr in scope.tracks() {
+        if is_track_locked(p, tr) {
+            continue;
+        }
         let old = std::mem::take(&mut p.track_mut(tr).clips);
         let mut out = Vec::new();
         for c in old {
@@ -171,10 +177,13 @@ pub fn split_at(p: &mut Project, t: f64, scope: Scope) {
     }
 }
 
-/// Open a gap of `len` seconds at `at` on every track.
+/// Open a gap of `len` seconds at `at` on every unlocked track.
 pub fn insert_gap(p: &mut Project, at: f64, len: f64) {
     split_at(p, at, Scope::All);
     for t in Project::all_tracks() {
+        if is_track_locked(p, t) {
+            continue;
+        }
         for c in p.track_mut(t).clips.iter_mut() {
             if c.start >= at - EPS {
                 c.start += len;
@@ -184,9 +193,12 @@ pub fn insert_gap(p: &mut Project, at: f64, len: f64) {
     crate::captions::shift(&mut p.captions, at, len);
 }
 
-/// Everything (every track, and captions) starting at or after `at` moves.
+/// Everything (every unlocked track, and captions) starting at or after `at` moves.
 fn shift_from(p: &mut Project, at: f64, by: f64, except: u64) {
     for t in Project::all_tracks() {
+        if is_track_locked(p, t) {
+            continue;
+        }
         for c in p.track_mut(t).clips.iter_mut() {
             if c.id != except && c.start >= at - EPS {
                 c.start = (c.start + by).max(0.0);
@@ -1146,9 +1158,21 @@ pub fn delete_clips(p: &mut Project, ids: &[u64], ripple: bool) -> Clipboard {
                 p.track_mut(t).clips.retain(|c| !id_set.contains(&c.id));
             }
         }
-        // Delete video spans in reverse order so earlier indices stay valid.
-        video_spans.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        // Merge overlapping/adjacent video spans (e.g. crossfade transitions) so
+        // deleting two joined clips never eats into the unselected neighbor.
+        video_spans.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let mut merged: Vec<(f64, f64)> = Vec::with_capacity(video_spans.len());
         for (a, b) in video_spans {
+            if let Some(last) = merged.last_mut() {
+                if a <= last.1 + EPS {
+                    last.1 = last.1.max(b);
+                    continue;
+                }
+            }
+            merged.push((a, b));
+        }
+        // Delete merged video spans in reverse order so earlier indices stay valid.
+        for (a, b) in merged.into_iter().rev() {
             delete_range(p, a, b, Scope::All);
         }
     } else {

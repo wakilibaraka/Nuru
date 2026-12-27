@@ -787,6 +787,21 @@ public enum PhotoStudioExport {
         return CGImageDestinationFinalize(destination)
     }
 
+    private static func uniqueOutputURL(
+        in folder: URL, stem: String, ext: String, source: URL, used: inout Set<String>
+    ) -> URL {
+        let suffix = ext.isEmpty ? "" : ".\(ext)"
+        var candidate = folder.appendingPathComponent("\(stem)\(suffix)")
+        var n = 2
+        while used.contains(candidate.path.lowercased())
+            || MediaPoolOrganizer.isSameFile(source, candidate) {
+            candidate = folder.appendingPathComponent("\(stem)_\(n)\(suffix)")
+            n += 1
+        }
+        used.insert(candidate.path.lowercased())
+        return candidate
+    }
+
     /// Render and write photos. Blocking; call off the main actor.
     public static func exportBatch(
         urls: [URL], store: PhotoStore, renderer: PhotoStudioRenderer,
@@ -795,26 +810,33 @@ public enum PhotoStudioExport {
     ) -> (count: Int, errors: [String]) {
         var count = 0
         var errors: [String] = []
+        var used: Set<String> = []
         let total = urls.count
         for (index, url) in urls.enumerated() {
-            let recipe = store.recipe(for: url)
-            guard let image = renderer.render(url: url, recipe: recipe, maxDimension: maxDimension) else {
-                errors.append("Could not render \(url.lastPathComponent)")
+            autoreleasepool {
+                let recipe = store.recipe(for: url)
+                guard let image = renderer.render(url: url, recipe: recipe, maxDimension: maxDimension) else {
+                    errors.append("Could not render \(url.lastPathComponent)")
+                    progress?(index + 1, total)
+                    return
+                }
+                let final = recipe.borderFrame
+                    ? (PhotoBorderFrame.addBorder(
+                        to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
+                        file: url.lastPathComponent
+                    ) ?? image)
+                    : image
+                let out = uniqueOutputURL(
+                    in: folder,
+                    stem: url.deletingPathExtension().lastPathComponent,
+                    ext: format.fileExtension,
+                    source: url,
+                    used: &used
+                )
+                if write(final, to: out, format: format) { count += 1 }
+                else { errors.append("Could not write \(out.lastPathComponent)") }
                 progress?(index + 1, total)
-                continue
             }
-            let final = recipe.borderFrame
-                ? (PhotoBorderFrame.addBorder(
-                    to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
-                    file: url.lastPathComponent
-                ) ?? image)
-                : image
-            let out = folder.appendingPathComponent(
-                url.deletingPathExtension().lastPathComponent + "." + format.fileExtension
-            )
-            if write(final, to: out, format: format) { count += 1 }
-            else { errors.append("Could not write \(out.lastPathComponent)") }
-            progress?(index + 1, total)
         }
         return (count, errors)
     }
@@ -832,24 +854,33 @@ public enum PhotoStudioExport {
         var errors: [String] = []
         for aspect in chosen {
             let sub = folder.appendingPathComponent("Carousel_\(aspect.name)", isDirectory: true)
+            var used: Set<String> = []
             for url in urls {
-                var recipe = store.recipe(for: url)
-                recipe.cropAspect = aspect.aspect
-                guard let image = renderer.render(url: url, recipe: recipe, maxDimension: maxDimension) else {
-                    errors.append("Could not render \(url.lastPathComponent) as \(aspect.name)")
-                    done += 1; progress?(done, total); continue
+                autoreleasepool {
+                    var recipe = store.recipe(for: url)
+                    recipe.cropAspect = aspect.aspect
+                    guard let image = renderer.render(url: url, recipe: recipe, maxDimension: maxDimension) else {
+                        errors.append("Could not render \(url.lastPathComponent) as \(aspect.name)")
+                        done += 1; progress?(done, total); return
+                    }
+                    let final = recipe.borderFrame
+                        ? (PhotoBorderFrame.addBorder(
+                            to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
+                            file: url.lastPathComponent
+                        ) ?? image)
+                        : image
+                    let out = uniqueOutputURL(
+                        in: sub,
+                        stem: url.deletingPathExtension().lastPathComponent,
+                        ext: "jpg",
+                        source: url,
+                        used: &used
+                    )
+                    if write(final, to: out, format: .jpeg) { count += 1 }
+                    else { errors.append("Could not write \(out.lastPathComponent)") }
+                    done += 1
+                    progress?(done, total)
                 }
-                let final = recipe.borderFrame
-                    ? (PhotoBorderFrame.addBorder(
-                        to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
-                        file: url.lastPathComponent
-                    ) ?? image)
-                    : image
-                let out = sub.appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".jpg")
-                if write(final, to: out, format: .jpeg) { count += 1 }
-                else { errors.append("Could not write \(out.lastPathComponent)") }
-                done += 1
-                progress?(done, total)
             }
         }
         return (count, errors)
@@ -859,9 +890,19 @@ public enum PhotoStudioExport {
     @discardableResult
     public static func cloneAlbum(items: [PhotoItem], to folder: URL) -> Int {
         var count = 0
+        var usedByBucket: [String: Set<String>] = [:]
         for item in items {
-            let bucket = folder.appendingPathComponent("Album_\(item.rating.title)", isDirectory: true)
-            let target = bucket.appendingPathComponent(item.name)
+            let bucketName = "Album_\(item.rating.title)"
+            let bucket = folder.appendingPathComponent(bucketName, isDirectory: true)
+            var used = usedByBucket[bucketName] ?? []
+            let target = uniqueOutputURL(
+                in: bucket,
+                stem: item.url.deletingPathExtension().lastPathComponent,
+                ext: item.url.pathExtension,
+                source: item.url,
+                used: &used
+            )
+            usedByBucket[bucketName] = used
             if MediaPoolOrganizer.cloneFile(from: item.url, to: target) { count += 1 }
         }
         return count

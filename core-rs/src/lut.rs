@@ -96,10 +96,17 @@ fn floats(line: &str, n: usize, lineno: usize) -> Result<Vec<f32>, LutError> {
             msg: format!("expected {n} numbers, found {}", v.len()),
         });
     }
+    if v.iter().any(|x| !x.is_finite()) {
+        return Err(LutError::Parse {
+            line: lineno,
+            msg: "non-finite number".into(),
+        });
+    }
     Ok(v)
 }
 
 pub fn parse_cube(text: &str) -> Result<Lut3d, LutError> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut title = String::new();
     let mut size3 = 0usize;
     let mut size1 = 0usize;
@@ -177,6 +184,9 @@ pub fn parse_cube(text: &str) -> Result<Lut3d, LutError> {
             alpha: None,
         })
     } else if size1 > 0 {
+        if size1 < 2 {
+            return Err(LutError::Empty);
+        }
         if rows.len() != size1 {
             return Err(LutError::WrongCount {
                 expected: size1,
@@ -191,6 +201,7 @@ pub fn parse_cube(text: &str) -> Result<Lut3d, LutError> {
 
 /// `.lut`: cube syntax if it has cube keywords, otherwise Discreet 1D.
 pub fn parse_lut(text: &str) -> Result<Lut3d, LutError> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     if text.contains("LUT_3D_SIZE") || text.contains("LUT_1D_SIZE") {
         return parse_cube(text);
     }
@@ -216,6 +227,12 @@ pub fn parse_lut(text: &str) -> Result<Lut3d, LutError> {
             line: i + 1,
             msg: "not a number".into(),
         })?;
+        if v.iter().any(|x| !x.is_finite()) {
+            return Err(LutError::Parse {
+                line: i + 1,
+                msg: "non-finite number".into(),
+            });
+        }
         let row = match v.len() {
             1 => [v[0]; 3],
             3 => [v[0], v[1], v[2]],
@@ -234,12 +251,15 @@ pub fn parse_lut(text: &str) -> Result<Lut3d, LutError> {
     }
     // Some writers list the channels one after another (all R, then all G,
     // then all B) as single values: 3 x declared length.
-    if declared_len > 0 && rows.len() == declared_len * 3 {
+    if declared_len > 0 && declared_len.checked_mul(3) == Some(rows.len()) {
         let n = declared_len;
         let merged: Vec<[f32; 3]> = (0..n)
             .map(|k| [rows[k][0], rows[n + k][0], rows[2 * n + k][0]])
             .collect();
         rows = merged;
+    }
+    if rows.len() < 2 {
+        return Err(LutError::Empty);
     }
     // Integer tables: scale by the output bit depth guessed from the max.
     let scale = if max_val <= 1.0 {

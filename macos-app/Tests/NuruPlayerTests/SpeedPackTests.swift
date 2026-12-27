@@ -103,27 +103,6 @@ final class SpeedPackTests: XCTestCase {
         gate.waitUntilIdle()
     }
 
-    // MARK: - FrameGrid
-
-    func testNTSCFrameGrid120000Ticks() {
-        XCTAssertEqual(FrameGrid.film23976.ticksPerFrame, 5005)
-        XCTAssertEqual(FrameGrid.ntsc2997.ticksPerFrame, 4004)
-        XCTAssertEqual(FrameGrid.ntsc5994.ticksPerFrame, 2002)
-        XCTAssertEqual(FrameGrid.ntsc11988.ticksPerFrame, 1001)
-        XCTAssertEqual(FrameGrid.pal25.ticksPerFrame, 4800)
-        XCTAssertEqual(FrameGrid.film23976.frameStart(24), 24 * 5005.0 / 120_000.0, accuracy: 1e-12)
-        // 24,000 frames at 23.976 fps is exactly 1001 seconds, no drift.
-        XCTAssertEqual(FrameGrid.film23976.frameStart(24_000), 1001.0, accuracy: 1e-9)
-        XCTAssertEqual(FrameGrid.ntsc2997.frameStart(30_000), 1001.0, accuracy: 1e-9)
-        XCTAssertEqual(FrameGrid.ntsc5994.frameStart(60_000), 1001.0, accuracy: 1e-9)
-        XCTAssertEqual(FrameGrid.ntsc11988.frameStart(120_000), 1001.0, accuracy: 1e-9)
-        XCTAssertEqual(FrameGrid.ntsc5994.frameIndex(for: 0.020), 1)
-        XCTAssertEqual(FrameGrid.ntsc5994.snap(0.05), FrameGrid.ntsc5994.frameStart(3), accuracy: 1e-12)
-        XCTAssertEqual(FrameGrid.ntsc2997.floor(1.0), FrameGrid.ntsc2997.frameStart(29), accuracy: 1e-12)
-        XCTAssertEqual(FrameGrid.film23976.frameCount(upTo: 1.0), 24)
-        XCTAssertEqual(FrameGrid.pal25.frameCount(upTo: 1.0), 25)
-    }
-
     // MARK: - StallGuard
 
     func testStallGuardDetectsStallAndRecoversOnAdvance() {

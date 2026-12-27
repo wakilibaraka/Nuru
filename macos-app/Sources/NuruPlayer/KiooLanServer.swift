@@ -18,10 +18,23 @@ public final class KiooLanServer: @unchecked Sendable {
     public static let maxSessionBytes = 8 * 1024 * 1024
     public static let maxLutBytes = 8 * 1024 * 1024
     public static let maxReferenceBytes = 20 * 1024 * 1024
+    public static let maxConcurrentConnections = 8
+    public static let readTimeoutSeconds: TimeInterval = 10.0
+
+    private final class RequestBuffer {
+        var data = Data()
+        var headerEnd: Int?
+        var contentLength = 0
+        var headersVerified = false
+        var timeoutWork: DispatchWorkItem?
+        var closed = false
+    }
 
     private let queue = DispatchQueue(label: "baraka.nuru.kioo-lan")
     private let lock = NSLock()
     private var listener: NWListener?
+    private var activeConnections: Int = 0
+    private var badPinTimestamps: [Date] = []
     private var _port: UInt16 = 0
     private var _token: String
     private var _isRunning = false
@@ -32,7 +45,7 @@ public final class KiooLanServer: @unchecked Sendable {
     public let serviceName: String
     public let advertiseBonjour: Bool
     public var lutProvider: @Sendable () -> [LutEntry]
-    public var referencePNGProvider: @Sendable () -> Data?
+    public var referencePNGProvider: @Sendable (@escaping @Sendable (Data?) -> Void) -> Void
     public var onSessionReceived: (@Sendable (KiooSessionLoadResult) -> Void)?
     public var onStateChanged: (@Sendable () -> Void)?
 
@@ -42,7 +55,7 @@ public final class KiooLanServer: @unchecked Sendable {
         token: String? = nil,
         advertiseBonjour: Bool = true,
         lutProvider: @escaping @Sendable () -> [LutEntry] = { LutLibrary.scan() },
-        referencePNGProvider: @escaping @Sendable () -> Data? = { nil }
+        referencePNGProvider: @escaping @Sendable (@escaping @Sendable (Data?) -> Void) -> Void = { $0(nil) }
     ) {
         self.inboxDir = inboxDir ?? SessionStore.supportDirectory.appendingPathComponent("KiooInbox", isDirectory: true)
         self.serviceName = serviceName
@@ -291,79 +304,154 @@ public final class KiooLanServer: @unchecked Sendable {
 
     // MARK: - Connection handling
 
+    private func isRateLimited() -> Bool {
+        let cutoff = Date().addingTimeInterval(-60)
+        lock.lock(); defer { lock.unlock() }
+        badPinTimestamps.removeAll { $0 < cutoff }
+        return badPinTimestamps.count >= 10
+    }
+
+    private func recordBadPin() {
+        let cutoff = Date().addingTimeInterval(-60)
+        lock.lock()
+        badPinTimestamps.removeAll { $0 < cutoff }
+        badPinTimestamps.append(Date())
+        lock.unlock()
+    }
+
+    private func releaseConnection() {
+        lock.lock()
+        activeConnections = max(0, activeConnections - 1)
+        lock.unlock()
+    }
+
     private func handleConnection(_ conn: NWConnection) {
+        let ip: String
         if case let .hostPort(host, _) = conn.endpoint {
-            let ip: String
             switch host {
             case .ipv4(let v4): ip = "\(v4)"
             case .ipv6(let v6): ip = "\(v6)"
             case .name(let name, _): ip = name
             @unknown default: ip = ""
             }
-            if !ip.isEmpty && !Self.isSafeLocalIP(ip) {
-                conn.start(queue: queue)
-                sendResponse(conn, status: 403, reason: "Forbidden", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"LAN/loopback only\"}".utf8))
-                return
-            }
+        } else {
+            ip = ""
         }
+        guard !ip.isEmpty && Self.isSafeLocalIP(ip) else {
+            conn.start(queue: queue)
+            sendResponse(conn, status: 403, reason: "Forbidden", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"LAN/loopback only\"}".utf8))
+            return
+        }
+        lock.lock()
+        if activeConnections >= Self.maxConcurrentConnections {
+            lock.unlock()
+            conn.start(queue: queue)
+            sendResponse(conn, status: 503, reason: "Service Unavailable", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Server busy\"}".utf8))
+            return
+        }
+        activeConnections += 1
+        lock.unlock()
+
         conn.start(queue: queue)
-        readRequest(conn, buffer: Data(), headerEnd: nil, contentLength: 0)
+        let reqBuf = RequestBuffer()
+        let timeout = DispatchWorkItem { [weak self] in
+            guard !reqBuf.closed else { return }
+            reqBuf.closed = true
+            self?.releaseConnection()
+            conn.cancel()
+        }
+        reqBuf.timeoutWork = timeout
+        queue.asyncAfter(deadline: .now() + Self.readTimeoutSeconds, execute: timeout)
+        readRequest(conn, state: reqBuf)
     }
 
-    private func readRequest(_ conn: NWConnection, buffer: Data, headerEnd: Int?, contentLength: Int) {
+    private func finishConnection(_ conn: NWConnection, state: RequestBuffer, status: Int, reason: String, contentType: String, body: Data) {
+        guard !state.closed else { return }
+        state.closed = true
+        state.timeoutWork?.cancel()
+        state.timeoutWork = nil
+        releaseConnection()
+        sendResponse(conn, status: status, reason: reason, contentType: contentType, body: body)
+    }
+
+    private func readRequest(_ conn: NWConnection, state: RequestBuffer) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
             guard let self else { conn.cancel(); return }
+            if state.closed { return }
             if error != nil {
+                state.closed = true
+                state.timeoutWork?.cancel()
+                self.releaseConnection()
                 conn.cancel()
                 return
             }
-            var acc = buffer
             if let data, !data.isEmpty {
-                acc.append(data)
+                state.data.append(data)
             }
-            if acc.count > Self.maxSessionBytes + 65536 {
-                self.sendResponse(conn, status: 413, reason: "Payload Too Large", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Body exceeds 8 MB limit\"}".utf8))
+            if state.data.count > Self.maxSessionBytes + 65536 {
+                self.finishConnection(conn, state: state, status: 413, reason: "Payload Too Large", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Body exceeds 8 MB limit\"}".utf8))
                 return
             }
 
-            var resolvedHeaderEnd = headerEnd
-            var resolvedLength = contentLength
-            if resolvedHeaderEnd == nil {
-                if let range = acc.range(of: Data("\r\n\r\n".utf8)) {
-                    resolvedHeaderEnd = range.upperBound
-                    let headData = acc[..<range.lowerBound]
+            if state.headerEnd == nil {
+                if let range = state.data.range(of: Data("\r\n\r\n".utf8)) {
+                    state.headerEnd = range.upperBound
+                    let headData = state.data[..<range.lowerBound]
                     let headText = String(data: headData, encoding: .utf8) ?? ""
+                    var headers: [String: String] = [:]
                     for line in headText.components(separatedBy: "\r\n").dropFirst() {
                         if let colon = line.firstIndex(of: ":") {
                             let key = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
                             let val = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-                            if key == "content-length", let len = Int(val) {
-                                resolvedLength = max(0, len)
-                            }
+                            headers[key] = val
                         }
                     }
-                    if resolvedLength > Self.maxSessionBytes {
-                        self.sendResponse(conn, status: 413, reason: "Payload Too Large", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Body exceeds 8 MB limit\"}".utf8))
+                    // Verify pairing token before buffering up to 8 MB of body.
+                    if self.isRateLimited() {
+                        self.finishConnection(conn, state: state, status: 429, reason: "Too Many Requests", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Too many failed attempts\"}".utf8))
                         return
                     }
-                } else if isComplete || acc.count > 65536 {
-                    self.sendResponse(conn, status: 400, reason: "Bad Request", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Malformed HTTP request\"}".utf8))
+                    let providedToken = headers["x-nuru-token"] ?? ""
+                    guard !providedToken.isEmpty, Self.constantTimeEqual(providedToken, self.token) else {
+                        self.recordBadPin()
+                        self.finishConnection(conn, state: state, status: 401, reason: "Unauthorized", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Invalid pairing token\"}".utf8))
+                        return
+                    }
+                    state.headersVerified = true
+                    if let lenStr = headers["content-length"], let len = Int(lenStr) {
+                        state.contentLength = max(0, len)
+                    }
+                    if state.contentLength > Self.maxSessionBytes {
+                        self.finishConnection(conn, state: state, status: 413, reason: "Payload Too Large", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Body exceeds 8 MB limit\"}".utf8))
+                        return
+                    }
+                } else if isComplete || state.data.count > 65536 {
+                    self.finishConnection(conn, state: state, status: 400, reason: "Bad Request", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Malformed HTTP request\"}".utf8))
                     return
                 }
             }
 
-            if let end = resolvedHeaderEnd {
-                let bodyCount = acc.count - end
-                if bodyCount >= resolvedLength || isComplete {
-                    self.routeRequest(conn, raw: acc, headerEnd: end, contentLength: resolvedLength)
+            if let end = state.headerEnd {
+                let bodyCount = state.data.count - end
+                if bodyCount >= state.contentLength || isComplete {
+                    state.timeoutWork?.cancel()
+                    state.timeoutWork = nil
+                    let raw = state.data
+                    state.data = Data()
+                    state.closed = true
+                    self.releaseConnection()
+                    self.routeRequest(conn, raw: raw, headerEnd: end, contentLength: state.contentLength)
                     return
                 }
             }
             if isComplete {
+                state.closed = true
+                state.timeoutWork?.cancel()
+                self.releaseConnection()
                 conn.cancel()
                 return
             }
-            self.readRequest(conn, buffer: acc, headerEnd: resolvedHeaderEnd, contentLength: resolvedLength)
+            self.readRequest(conn, state: state)
         }
     }
 
@@ -502,15 +590,20 @@ public final class KiooLanServer: @unchecked Sendable {
     }
 
     private func handleGetReference(_ conn: NWConnection) {
-        guard let data = referencePNGProvider(), !data.isEmpty else {
-            sendResponse(conn, status: 404, reason: "Not Found", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"No frame loaded\"}".utf8))
-            return
+        referencePNGProvider { [weak self] data in
+            guard let self else { conn.cancel(); return }
+            self.queue.async {
+                guard let data, !data.isEmpty else {
+                    self.sendResponse(conn, status: 404, reason: "Not Found", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"No frame loaded\"}".utf8))
+                    return
+                }
+                guard data.count <= Self.maxReferenceBytes else {
+                    self.sendResponse(conn, status: 413, reason: "Payload Too Large", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Reference exceeds 20 MB\"}".utf8))
+                    return
+                }
+                self.sendResponse(conn, status: 200, reason: "OK", contentType: "image/png", body: data)
+            }
         }
-        guard data.count <= Self.maxReferenceBytes else {
-            sendResponse(conn, status: 413, reason: "Payload Too Large", contentType: "application/json", body: Data("{\"ok\":false,\"error\":\"Reference exceeds 20 MB\"}".utf8))
-            return
-        }
-        sendResponse(conn, status: 200, reason: "OK", contentType: "image/png", body: data)
     }
 
     private func sendResponse(_ conn: NWConnection, status: Int, reason: String, contentType: String, body: Data) {

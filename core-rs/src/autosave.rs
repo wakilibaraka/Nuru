@@ -7,9 +7,13 @@ use crate::project::Project;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+fn data_home() -> PathBuf {
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from("/nonexistent"))
+}
+
 pub fn dir() -> PathBuf {
     dirs::state_dir()
-        .unwrap_or_else(crate::engines::data_home)
+        .unwrap_or_else(data_home)
         .join("Nuru/recovery")
 }
 

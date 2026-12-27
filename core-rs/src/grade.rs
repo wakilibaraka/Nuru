@@ -229,17 +229,18 @@ impl GradeParams {
             && self.key.is_none()
     }
 
-    /// Clamp every field into its documented range.
+    /// Clamp every field into its documented range (replacing NaN/Inf with 0.0).
     pub fn clamped(mut self) -> Self {
-        self.lut_strength = self.lut_strength.clamp(0.0, 1.0);
-        self.temperature = self.temperature.clamp(-100.0, 100.0);
-        self.tint = self.tint.clamp(-100.0, 100.0);
-        self.brightness = self.brightness.clamp(-3.0, 3.0);
-        self.shadows = self.shadows.clamp(-100.0, 100.0);
-        self.highlights = self.highlights.clamp(-100.0, 100.0);
-        self.contrast = self.contrast.clamp(-100.0, 100.0);
-        self.saturation = self.saturation.clamp(-100.0, 100.0);
-        self.style_amount = self.style_amount.clamp(0.0, 1.0);
+        let f = |v: f32, lo: f32, hi: f32| if v.is_finite() { v.clamp(lo, hi) } else { 0.0 };
+        self.lut_strength = f(self.lut_strength, 0.0, 1.0);
+        self.temperature = f(self.temperature, -100.0, 100.0);
+        self.tint = f(self.tint, -100.0, 100.0);
+        self.brightness = f(self.brightness, -3.0, 3.0);
+        self.shadows = f(self.shadows, -100.0, 100.0);
+        self.highlights = f(self.highlights, -100.0, 100.0);
+        self.contrast = f(self.contrast, -100.0, 100.0);
+        self.saturation = f(self.saturation, -100.0, 100.0);
+        self.style_amount = f(self.style_amount, 0.0, 1.0);
         self
     }
 
@@ -336,38 +337,6 @@ pub fn bake(p: &GradeParams, lut: Option<&crate::lut::Lut3d>, size: usize) -> cr
     t.title = "baked grade".into();
     t
 }
-
-/// Fragment shader: one trilinear lookup in the baked table, stored as a 2D
-/// atlas (see `Lut3d::atlas_rgba`). GLSL 1.00 style; GstGL rewrites it for
-/// the GL version in use, like its own default shaders.
-pub const FRAGMENT: &str = r#"
-#ifdef GL_ES
-precision highp float;
-#endif
-varying vec2 v_texcoord;
-uniform sampler2D tex;
-uniform sampler2D lut;
-uniform float lut_size;
-
-vec4 tap(float r, float g, float b) {
-    float n = lut_size;
-    return texture2D(lut, vec2((b * n + r + 0.5) / (n * n), (g + 0.5) / n));
-}
-
-void main() {
-    vec4 src = texture2D(tex, v_texcoord);
-    float n = lut_size;
-    vec3 p = clamp(src.rgb, 0.0, 1.0) * (n - 1.0);
-    vec3 i0 = min(floor(p), vec3(n - 2.0));
-    vec3 t = p - i0;
-    vec4 x00 = mix(tap(i0.r, i0.g, i0.b),             tap(i0.r + 1.0, i0.g, i0.b),             t.r);
-    vec4 x10 = mix(tap(i0.r, i0.g + 1.0, i0.b),       tap(i0.r + 1.0, i0.g + 1.0, i0.b),       t.r);
-    vec4 x01 = mix(tap(i0.r, i0.g, i0.b + 1.0),       tap(i0.r + 1.0, i0.g, i0.b + 1.0),       t.r);
-    vec4 x11 = mix(tap(i0.r, i0.g + 1.0, i0.b + 1.0), tap(i0.r + 1.0, i0.g + 1.0, i0.b + 1.0), t.r);
-    vec4 o = mix(mix(x00, x10, t.g), mix(x01, x11, t.g), t.b);
-    gl_FragColor = vec4(o.rgb, src.a * o.a);
-}
-"#;
 
 #[cfg(test)]
 mod tests {

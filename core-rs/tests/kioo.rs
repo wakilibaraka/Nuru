@@ -162,3 +162,40 @@ fn legacy_missing_timezone_still_parses() {
     assert_eq!(session.takes[0].rating, KiooRating::Circle);
     assert!(session.captured_tz_offset.is_none());
 }
+
+#[test]
+fn adversarial_kioo_json_and_native_parity() {
+    // Non-ASCII 4-byte offset must not panic; traversal paths stay inside media_dir;
+    // top-level camera_model/camera_firmware and color_tag=0 / color_label preserve intent.
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "Parity Check",
+      "camera_model": "DC-S5M2X",
+      "camera_firmware": "2.1",
+      "delivery_aspect": "inf:inf",
+      "takes": [{
+        "id": "t1", "scene": 1, "shot": "A", "take": 1, "slate": "S01A-T01",
+        "started_at": "2026-01-01T12:00:00+aéa", "duration_seconds": 3.0,
+        "rating": "circle", "camera_file": "../../etc/passwd"
+      }],
+      "photo_culls": [
+        { "file_name": "UNTAGGED.JPG", "cull": "pick", "color_tag": 0 },
+        { "file_name": "BLUE.JPG", "cull": "keep", "color_tag": 0, "color_label": "blue" }
+      ]
+    }"#;
+    let session = parse_kioo_session_str(raw).expect("parse adversarial Kioo JSON");
+    assert_eq!(session.camera_model, "DC-S5M2X");
+    assert_eq!(session.camera_firmware, "2.1");
+    assert_eq!(session.photo_culls[0].color_tag, None);
+    assert_eq!(session.photo_culls[1].color_tag.as_deref(), Some("blue"));
+
+    let mut project = Project::default();
+    let report = build_rough_cut(&mut project, &session, Path::new("/media/shoot"), false, false);
+    assert_eq!(report.video_clips_added, 1);
+    let clip = &project.track(TrackRef::Video).clips[0];
+    if let nuru_core::project::ClipKind::Media { path, .. } = &clip.kind {
+        assert_eq!(path, "/media/shoot/passwd");
+    } else {
+        panic!("expected media clip");
+    }
+}

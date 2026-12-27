@@ -300,12 +300,16 @@ public enum MediaPoolOrganizer {
         return items.sorted { $0.url.path.localizedStandardCompare($1.url.path) == .orderedAscending }
     }
 
-    private static func safeName(_ value: String) -> String {
+    public static func safeName(_ value: String) -> String {
         let cleaned = value
             .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: "\\", with: "-")
             .replacingOccurrences(of: ":", with: "-")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? "Untagged" : cleaned
+        if cleaned.isEmpty || cleaned == "." || cleaned == ".." {
+            return "Untagged"
+        }
+        return cleaned
     }
 
     public static func sorted(_ items: [MediaItem], by order: MediaSortOrder) -> [MediaItem] {
@@ -508,7 +512,8 @@ public enum MediaPoolOrganizer {
             if token == "n" {
                 result += "\(index)"
             } else if token.hasPrefix("n:") {
-                let width = Int(token.dropFirst(2)) ?? 0
+                let rawWidth = Int(token.dropFirst(2)) ?? 0
+                let width = rawWidth > 0 ? min(rawWidth, 12) : 0
                 result += width > 0 ? String(format: "%0\(width)d", index) : "\(index)"
             } else {
                 result += "{\(token)}"
@@ -562,19 +567,42 @@ public enum MediaPoolOrganizer {
 
     // MARK: - Zero-copy APFS clone export
 
+    /// Returns true if two URLs refer to the same file on disk (handles APFS case-insensitivity).
+    public static func isSameFile(_ a: URL, _ b: URL) -> Bool {
+        if a.standardizedFileURL.path.caseInsensitiveCompare(b.standardizedFileURL.path) == .orderedSame {
+            return true
+        }
+        if let idA = try? a.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier as? NSObject,
+           let idB = try? b.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier as? NSObject {
+            return idA.isEqual(idB)
+        }
+        return false
+    }
+
     /// Clone one file with `clonefile(2)` (copy-on-write, no extra disk blocks on
     /// APFS); falls back to a normal copy across volumes or non-APFS targets.
+    /// Never deletes the source or destroys an existing destination on failure.
     @discardableResult
     public static func cloneFile(from source: URL, to destination: URL) -> Bool {
-        try? FileManager.default.createDirectory(
-            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        if FileManager.default.fileExists(atPath: destination.path) {
-            try? FileManager.default.removeItem(at: destination)
+        let fm = FileManager.default
+        if isSameFile(source, destination) { return true }
+        let parent = destination.deletingLastPathComponent()
+        try? fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        let temp = parent.appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp")
+        defer { try? fm.removeItem(at: temp) }
+        if clonefile(source.path, temp.path, 0) != 0 {
+            do {
+                try fm.copyItem(at: source, to: temp)
+            } catch {
+                return false
+            }
         }
-        if clonefile(source.path, destination.path, 0) == 0 { return true }
         do {
-            try FileManager.default.copyItem(at: source, to: destination)
+            if fm.fileExists(atPath: destination.path) {
+                _ = try fm.replaceItemAt(destination, withItemAt: temp)
+            } else {
+                try fm.moveItem(at: temp, to: destination)
+            }
             return true
         } catch {
             return false
