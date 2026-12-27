@@ -3,7 +3,7 @@
 
 use nuru_core::kioo_import::{
     build_rough_cut, match_proxy_to_camera, parse_delivery_canvas, parse_kioo_session_file,
-    KiooRating,
+    parse_kioo_session_str, KiooRating,
 };
 use nuru_core::project::{Project, TrackRef};
 use std::path::Path;
@@ -74,4 +74,91 @@ fn matches_proxy_to_camera_without_guessing() {
         match_proxy_to_camera(Some("UNKNOWN.mp4"), None, &candidates),
         None
     );
+}
+
+#[test]
+fn parses_kioo_native_photo_culls_labels_tz_and_location() {
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "Nairobi Day 1",
+      "exported_at": "2026-12-27T01:00:00+03:00",
+      "captured_tz_offset": "+03:00",
+      "location": { "lat": -1.2921, "lon": 36.8219, "place_label": "Nairobi", "accuracy_m": 25 },
+      "delivery_aspect": "16:9",
+      "takes": [{
+        "id": "t1", "scene": 1, "shot": "A", "take": 1, "slate": "S01A-T01",
+        "started_at": "2026-12-27T02:00:00.000+03:00", "duration_seconds": 4.0,
+        "rating": "circle", "color_tag": 3, "proxy_file": "KIOO_S01A-T01.mkv"
+      }],
+      "photo_culls": [
+        { "file_name": "P1.JPG", "cull": "pick", "color_tag": 2, "custom_label": "Hero", "look_recipe": "WARM400", "updated_at": "2026-12-27T01:00:00+03:00" },
+        { "file_name": "P2.JPG", "cull": "reject", "color_tag": "amber" },
+        { "file": "P3.JPG", "rating": "keep", "color_tag": 5 }
+      ],
+      "shoot_catalog": {
+        "schema": "kioo_shoot_catalog_v1",
+        "file_tags": {
+          "P1.JPG": { "color_label": "red", "custom_label": "Hero" }
+        }
+      }
+    }"#;
+    let session = parse_kioo_session_str(raw).expect("parse native Kioo JSON");
+    assert_eq!(session.session_name, "Nairobi Day 1");
+    assert_eq!(session.captured_tz_offset.as_deref(), Some("+03:00"));
+    assert_eq!(
+        session.location.as_ref().and_then(|v| v.get("place_label")).and_then(|v| v.as_str()),
+        Some("Nairobi")
+    );
+    assert_eq!(session.takes[0].color_tag, Some(3));
+    assert_eq!(session.photo_culls.len(), 3);
+    assert_eq!(session.photo_culls[0].file, "P1.JPG");
+    assert_eq!(session.photo_culls[0].rating, KiooRating::Circle);
+    assert_eq!(session.photo_culls[0].color_tag.as_deref(), Some("violet"));
+    assert_eq!(session.photo_culls[0].custom_label.as_deref(), Some("Hero"));
+    assert_eq!(session.photo_culls[1].rating, KiooRating::Ng);
+    assert_eq!(session.photo_culls[1].color_tag.as_deref(), Some("amber"));
+    assert_eq!(session.photo_culls[2].file, "P3.JPG");
+    assert_eq!(session.photo_culls[2].rating, KiooRating::Keep);
+    assert_eq!(session.photo_culls[2].color_tag.as_deref(), Some("sky"));
+    assert!(session.shoot_catalog.is_some());
+}
+
+#[test]
+fn rough_cut_orders_takes_by_instant_across_dst_offset_boundary() {
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "DST Fall Back",
+      "delivery_aspect": "16:9",
+      "captured_tz_offset": "+01:00",
+      "takes": [
+        {
+          "id": "first", "scene": 1, "shot": "A", "take": 1, "slate": "S01A-T01",
+          "started_at": "2026-10-25T02:30:00.000+02:00", "duration_seconds": 2.0,
+          "rating": "circle", "proxy_file": "KIOO_S01A-T01.mkv"
+        },
+        {
+          "id": "second", "scene": 1, "shot": "A", "take": 2, "slate": "S01A-T02",
+          "started_at": "2026-10-25T02:10:00.000+01:00", "duration_seconds": 2.0,
+          "rating": "circle", "proxy_file": "KIOO_S01A-T02.mkv"
+        }
+      ]
+    }"#;
+    let session = parse_kioo_session_str(raw).expect("parse DST session");
+    let mut project = Project::default();
+    let report = build_rough_cut(&mut project, &session, Path::new("/media"), false, false);
+    assert_eq!(report.video_clips_added, 2);
+    let clips = &project.track(TrackRef::Video).clips;
+    assert_eq!(clips[0].rename.as_deref(), Some("S01A-T01"));
+    assert_eq!(clips[1].rename.as_deref(), Some("S01A-T02"));
+    assert!(clips[0].start < clips[1].start);
+}
+
+#[test]
+fn legacy_missing_timezone_still_parses() {
+    let raw = r#"{"takes":[{"slate":"S01A-T01","started_at":"2026-12-25T10:00:00","rating":"circle"}]}"#;
+    let session = parse_kioo_session_str(raw).expect("parse legacy naive time");
+    assert_eq!(session.schema, "unknown");
+    assert_eq!(session.takes.len(), 1);
+    assert_eq!(session.takes[0].rating, KiooRating::Circle);
+    assert!(session.captured_tz_offset.is_none());
 }

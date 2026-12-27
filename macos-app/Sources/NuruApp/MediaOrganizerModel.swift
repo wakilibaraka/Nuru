@@ -58,8 +58,10 @@ final class MediaOrganizerModel: ObservableObject {
         scannedFolder = folder
         let store = tagStore
         Task.detached(priority: .userInitiated) {
-            let found = MediaPoolOrganizer.scan(folder: folder, tagStore: store)
             let loadedCatalog = KiooShootCatalog.loadFromShootFolder(folder)
+            let found = MediaPoolOrganizer.scan(
+                folder: folder, tagStore: store, shootCatalog: loadedCatalog
+            )
             await MainActor.run {
                 self.items = found
                 if let loadedCatalog {

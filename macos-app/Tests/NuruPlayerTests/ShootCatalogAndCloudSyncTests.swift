@@ -159,4 +159,39 @@ final class ShootCatalogAndCloudSyncTests: XCTestCase {
         XCTAssertEqual(loaded?.activeShoot?.name, "Sabbath")
         XCTAssertEqual(loaded?.chapterWindows.first?.subcategory, "Sermon")
     }
+
+    func testKiooColorAndCustomLabelsReachNuruBins() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try writePng(to: dir.appendingPathComponent("P1.png"), width: 40, height: 30)
+        try writePng(to: dir.appendingPathComponent("P2.png"), width: 40, height: 30)
+        let json = """
+        {
+          "schema": "kioo_session_v1",
+          "session_name": "Label Day",
+          "shoot_catalog": {
+            "schema": "kioo_shoot_catalog_v1",
+            "active_shoot_id": "shoot_1",
+            "shoots": [{"id":"shoot_1","name":"Sabbath","preset_id":"church_sabbath","category_label":"Church / Sabbath","parent_event_name":"","day_label":"","created_at_ms":1000,"subcategories":["Sermon"],"active_subcategory":"Sermon","active":true}],
+            "chapter_windows": [{"shoot_id":"shoot_1","shoot_name":"Sabbath","parent_event_name":"","category_label":"Church / Sabbath","subcategory":"Sermon","start_ms":1000,"end_ms":5000}],
+            "file_tags": {
+              "P1.png": {"file_name":"P1.png","shoot_id":"shoot_1","shoot_name":"Sabbath","parent_event_name":"","category_label":"Church / Sabbath","subcategory":"Sermon","genre":"portraits","manual_override":true,"color_label":"red","custom_label":"Hero"}
+            }
+          }
+        }
+        """
+        try json.write(to: dir.appendingPathComponent("kioo_session_v1.json"), atomically: true, encoding: .utf8)
+        let catalog = try XCTUnwrap(KiooShootCatalog.loadFromShootFolder(dir))
+        XCTAssertEqual(catalog.fileTags["P1.png"]?.colorTag, .rose)
+        XCTAssertEqual(catalog.fileTags["P1.png"]?.customLabel, "Hero")
+        let scanned = MediaPoolOrganizer.scan(folder: dir, shootCatalog: catalog)
+        XCTAssertEqual(scanned.first { $0.name == "P1.png" }?.colorTag, .rose)
+        XCTAssertNil(scanned.first { $0.name == "P2.png" }?.colorTag)
+        let colorBins = MediaPoolOrganizer.groups(items: scanned, by: .colorTag, shootCatalog: catalog)
+        XCTAssertEqual(colorBins.first { $0.id == "rose" }?.items.map(\.name), ["P1.png"])
+        let shootBins = MediaPoolOrganizer.groups(items: scanned, by: .shootChapter, shootCatalog: catalog)
+        XCTAssertTrue(shootBins.contains { $0.title.contains("Sermon") && $0.title.contains("Hero") })
+        let genreBins = MediaPoolOrganizer.groups(items: scanned, by: .genre, shootCatalog: catalog)
+        XCTAssertEqual(genreBins.first { $0.title == "Portraits" }?.items.map(\.name), ["P1.png"])
+    }
 }

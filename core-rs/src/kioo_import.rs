@@ -91,6 +91,10 @@ pub struct KiooTake {
     pub rating: KiooRating,
     pub notes: String,
     pub shoot_context: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_tag: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub captured_tz_offset: Option<String>,
     pub proxy_file: Option<String>,
     pub camera_file: Option<String>,
     pub bcam_file: Option<String>,
@@ -113,6 +117,8 @@ pub struct KiooPhotoCull {
     pub rating: KiooRating,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_tag: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_label: Option<String>,
 }
 
 /// One look recipe row in `kioo_session_v1.json` (`look_recipes`).
@@ -147,6 +153,10 @@ pub struct KiooSession {
     pub look_recipe_count: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shoot_catalog: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub captured_tz_offset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<Value>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,6 +167,114 @@ pub struct KiooRoughCutReport {
     pub skipped_unrated: u32,
     pub canvas_width: u32,
     pub canvas_height: u32,
+}
+
+/// Maps Kioo's integer clip colour tag (`0..7`) or string name to Nuru's tag name.
+fn color_tag_value(v: &Value) -> Option<String> {
+    if let Some(s) = str_field(v, &["color_tag", "colorTag"]) {
+        return Some(s);
+    }
+    let idx = v
+        .get("color_tag")
+        .or_else(|| v.get("colorTag"))
+        .and_then(Value::as_i64)?;
+    const TAGS: [&str; 8] = [
+        "amber", "teal", "violet", "rose", "emerald", "sky", "orange", "slate",
+    ];
+    TAGS.get(idx.clamp(0, 7) as usize).map(|s| s.to_string())
+}
+
+fn offset_minutes(raw: &str) -> Option<i32> {
+    let s = raw.trim();
+    if s.eq_ignore_ascii_case("z") {
+        return Some(0);
+    }
+    let sign = match s.chars().next()? {
+        '+' => 1,
+        '-' => -1,
+        _ => return None,
+    };
+    let rest = &s[1..];
+    let (hh, mm) = if let Some((h, m)) = rest.split_once(':') {
+        (h, m)
+    } else if rest.len() == 4 {
+        (&rest[..2], &rest[2..])
+    } else {
+        return None;
+    };
+    let h: i32 = hh.parse().ok()?;
+    let m: i32 = mm.parse().ok()?;
+    if h > 23 || m > 59 {
+        return None;
+    }
+    Some(sign * (h * 60 + m))
+}
+
+/// Civil date to days since 1970-01-01 (Howard Hinnant's algorithm).
+fn days_from_civil(year: i64, month: u32, day: u32) -> Option<i64> {
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (month as i64 + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146097 + doe - 719468)
+}
+
+/// Parses ISO-8601 `started_at`/`ended_at` into epoch milliseconds.
+/// Naive timestamps use the take or session `captured_tz_offset`.
+fn iso_epoch_ms(raw: &str, default_offset: Option<&str>) -> Option<i64> {
+    let text = raw.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let (date, time) = text.split_once('T').or_else(|| text.split_once(' '))?;
+    let mut date_parts = date.split('-');
+    let year: i64 = date_parts.next()?.parse().ok()?;
+    let month: u32 = date_parts.next()?.parse().ok()?;
+    let day: u32 = date_parts.next()?.parse().ok()?;
+    let days = days_from_civil(year, month, day)?;
+
+    let (time_core, offset_part) = if let Some(stripped) = time.strip_suffix('Z').or_else(|| time.strip_suffix('z')) {
+        (stripped, Some("Z"))
+    } else if let Some(pos) = time.rfind(['+', '-']) {
+        let (core, suffix) = time.split_at(pos);
+        (core, Some(suffix))
+    } else {
+        (time, None)
+    };
+    let (hms, frac) = match time_core.split_once('.') {
+        Some((a, b)) => (a, Some(b)),
+        None => (time_core, None),
+    };
+    let mut hms_parts = hms.split(':');
+    let hour: i64 = hms_parts.next()?.parse().ok()?;
+    let minute: i64 = hms_parts.next()?.parse().ok()?;
+    let second: f64 = hms_parts.next()?.parse().ok()?;
+    if !(0..=23).contains(&hour) || !(0..=59).contains(&minute) || !(0.0..60.0).contains(&second) {
+        return None;
+    }
+    let frac_ms = frac
+        .map(|f| {
+            let digits: String = f.chars().take(3).collect();
+            let padded = format!("{:0<3}", digits);
+            padded.parse::<i64>().unwrap_or(0)
+        })
+        .unwrap_or(0);
+    let offset = offset_part.or(default_offset).and_then(offset_minutes).unwrap_or(0);
+    let secs = days * 86_400 + hour * 3_600 + minute * 60;
+    Some((secs - offset as i64 * 60) * 1_000 + (second as i64) * 1_000 + frac_ms)
+}
+
+fn capture_sort_key(take: &KiooTake, session_offset: Option<&str>) -> (bool, i64) {
+    let offset = take.captured_tz_offset.as_deref().or(session_offset);
+    match iso_epoch_ms(&take.started_at, offset) {
+        Some(ms) => (false, ms),
+        None => (true, 0),
+    }
 }
 
 fn str_field(v: &Value, keys: &[&str]) -> Option<String> {
@@ -312,6 +430,8 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
         notes: str_field(v, &["notes"]).unwrap_or_default(),
         shoot_context: str_field(v, &["shoot_context", "shootContext"])
             .unwrap_or_else(|| "Standard".into()),
+        color_tag: i64_field(v, &["color_tag", "colorTag"]),
+        captured_tz_offset: str_field(v, &["captured_tz_offset", "capturedTzOffset"]),
         proxy_file: str_field(v, &["proxy_file", "proxyFile"]),
         camera_file: str_field(v, &["camera_file", "cameraFile"]),
         bcam_file: str_field(v, &["bcam_file", "bCamFile"]),
@@ -396,10 +516,13 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
             arr.iter()
                 .filter_map(|item| {
                     let file = str_field(item, &["file", "file_name", "path"])?;
+                    let rating_raw = str_field(item, &["rating"])
+                        .or_else(|| str_field(item, &["cull"]));
                     Some(KiooPhotoCull {
                         file,
-                        rating: KiooRating::parse(str_field(item, &["rating"]).as_deref()),
-                        color_tag: str_field(item, &["color_tag", "colorTag"]),
+                        rating: KiooRating::parse(rating_raw.as_deref()),
+                        color_tag: color_tag_value(item),
+                        custom_label: str_field(item, &["custom_label", "customLabel"]),
                     })
                 })
                 .collect()
@@ -445,6 +568,8 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         photo_cull_count,
         look_recipe_count,
         shoot_catalog: root.get("shoot_catalog").filter(|v| !v.is_null()).cloned(),
+        captured_tz_offset: str_field(&root, &["captured_tz_offset", "capturedTzOffset"]),
+        location: root.get("location").filter(|v| !v.is_null()).cloned(),
     })
 }
 
@@ -641,7 +766,11 @@ pub fn build_rough_cut(
             _ => report.skipped_unrated += 1,
         }
     }
-    selected.sort_by(|a, b| a.started_at.cmp(&b.started_at).then_with(|| a.slate.cmp(&b.slate)));
+    selected.sort_by(|a, b| {
+        capture_sort_key(a, session.captured_tz_offset.as_deref())
+            .cmp(&capture_sort_key(b, session.captured_tz_offset.as_deref()))
+            .then_with(|| a.slate.cmp(&b.slate))
+    });
 
     let mut cursor = project.duration();
     let crop_aspect = aspect_ratio_value(&session.delivery_aspect);

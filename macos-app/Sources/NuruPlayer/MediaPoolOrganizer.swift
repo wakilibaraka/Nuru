@@ -264,20 +264,27 @@ public enum MediaPoolOrganizer {
         return String(format: "%.2f:1", ratio)
     }
 
-    public static func item(for url: URL, tagStore: MediaTagStore? = nil) -> MediaItem? {
+    public static func item(
+        for url: URL, tagStore: MediaTagStore? = nil, shootCatalog: KiooShootCatalog? = nil
+    ) -> MediaItem? {
         guard let kind = kind(for: url) else { return nil }
         let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
         let date = (attrs?[.creationDate] as? Date) ?? (attrs?[.modificationDate] as? Date)
         let (aspect, lens) = probe(url: url, kind: kind)
+        let catalogTag = shootCatalog?.fileTags[url.lastPathComponent] ?? shootCatalog?.fileTags[url.path]
+        let colorTag = tagStore?.colorTag(for: url.path) ?? catalogTag?.colorTag
         return MediaItem(
             url: url, kind: kind, captureDate: date,
             session: session(for: url, date: date), aspect: aspect, lens: lens,
-            rating: rating(for: url), colorTag: tagStore?.colorTag(for: url.path)
+            rating: rating(for: url), colorTag: colorTag
         )
     }
 
     /// Recursively scan a shoot folder (skips hidden files and `.pfilm`/sidecars).
-    public static func scan(folder: URL, tagStore: MediaTagStore? = nil, limit: Int = 5000) -> [MediaItem] {
+    public static func scan(
+        folder: URL, tagStore: MediaTagStore? = nil, shootCatalog: KiooShootCatalog? = nil,
+        limit: Int = 5000
+    ) -> [MediaItem] {
         guard let enumerator = FileManager.default.enumerator(
             at: folder,
             includingPropertiesForKeys: [.isRegularFileKey],
@@ -288,7 +295,7 @@ public enum MediaPoolOrganizer {
             if items.count >= limit { break }
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
             if NuruCloudSyncExporter.isCloudSyncPath(url) { continue }
-            if let item = item(for: url, tagStore: tagStore) { items.append(item) }
+            if let item = item(for: url, tagStore: tagStore, shootCatalog: shootCatalog) { items.append(item) }
         }
         return items.sorted { $0.url.path.localizedStandardCompare($1.url.path) == .orderedAscending }
     }

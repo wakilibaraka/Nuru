@@ -309,6 +309,8 @@ public struct KiooMediaCategoryTag: Codable, Equatable, Sendable {
     public var subcategory: String
     public var genre: String?
     public var manualOverride: Bool
+    public var colorLabel: String?
+    public var customLabel: String?
 
     enum CodingKeys: String, CodingKey {
         case genre, subcategory
@@ -318,12 +320,15 @@ public struct KiooMediaCategoryTag: Codable, Equatable, Sendable {
         case parentEventName = "parent_event_name"
         case categoryLabel = "category_label"
         case manualOverride = "manual_override"
+        case colorLabel = "color_label"
+        case customLabel = "custom_label"
     }
 
     public init(
         fileName: String, shootId: String = "", shootName: String = "",
         parentEventName: String = "", categoryLabel: String = "",
-        subcategory: String = "", genre: String? = nil, manualOverride: Bool = false
+        subcategory: String = "", genre: String? = nil, manualOverride: Bool = false,
+        colorLabel: String? = nil, customLabel: String? = nil
     ) {
         self.fileName = fileName
         self.shootId = shootId
@@ -333,6 +338,20 @@ public struct KiooMediaCategoryTag: Codable, Equatable, Sendable {
         self.subcategory = subcategory
         self.genre = genre
         self.manualOverride = manualOverride
+        self.colorLabel = colorLabel
+        self.customLabel = customLabel
+    }
+
+    /// Maps Kioo's MediaColorLabel to the nearest shared Nuru clip colour tag.
+    public var colorTag: NuruClipColorTag? {
+        switch (colorLabel ?? "").trimmingCharacters(in: .whitespaces).lowercased() {
+        case "red": return .rose
+        case "amber": return .amber
+        case "green": return .emerald
+        case "blue": return .sky
+        case "purple": return .violet
+        default: return nil
+        }
     }
 
     public var groupTitle: String {
@@ -341,6 +360,8 @@ public struct KiooMediaCategoryTag: Codable, Equatable, Sendable {
         if !shootName.isEmpty { parts.append(shootName) }
         else if !categoryLabel.isEmpty { parts.append(categoryLabel) }
         if !subcategory.isEmpty { parts.append("› \(subcategory)") }
+        let custom = (customLabel ?? "").trimmingCharacters(in: .whitespaces)
+        if !custom.isEmpty { parts.append("· \(custom)") }
         return parts.isEmpty ? "Unassigned" : parts.joined(separator: " ")
     }
 }
