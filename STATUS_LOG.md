@@ -8,6 +8,15 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Phase 11 docs sync, manual rebuild and live check
+
+- Docs: refreshed README test badge/summary and PLAN Phase 11 gate to the current verified counts — Rust **138**, Swift **105** (135 + 104 at the gate, re-verified after handoff fixes). Chapters 05 and 08 now carry the full soak set: idle CPU **0.0 %**, playback CPU **4.95–6.90 %** (median **5.94 %**), **0 dropped frames** across **21,799** rendered frames, **214.6 MB** peak RSS, 4K export **2.23× realtime**. Chapter 02 already had the verified numbers. `docs/manual/README.md` now says built at Phases 1–11.
+- Tests: `cargo test --manifest-path core-rs/Cargo.toml` → **138 passed, 0 failed**; `swift test --package-path macos-app` → **105 XCTest cases passed, 0 failed**.
+- Manual: `python3 docs/manual/scripts/build_manual.py` rebuilt `docs/manual/build/Nuru-User-Manual-v2.html` and the **50-page** A4 PDF from this docs commit.
+- Live check: `./scripts/smoke-installed.sh macos-app/build/Nuru.app <4K S5II clip 105241_video_05.MP4>` → Nuru **0.5.1 (6)** launched with the real 4K media, diagnostics log written, stayed alive 6 s, no crash report.
+
+---
+
 ## 2026-12-27 — Phase 11 gate passed: Essential 4K playback CPU, 4K export and manual rebuild (`a08879d`)
 
 - Code fixes (`a08879d`): transport timecode and timeline playhead now use 0.5 s leaf timers when paused or in compact Essential playback; audio meter taps are disabled in Essential and coalesced in other modes; 1× time pitch is bypassed (`AVAudioUnitTimePitch` is optional); engine `currentTime`/`stats` publishes stop during compact playback and resume on pause/stop; `PlayerRenderView` skips only a buffer already shown by that view (object identity), so Clean Feed's second view still receives new frames; `SO_NOSIGPIPE` guards command-bus sockets.

@@ -51,7 +51,9 @@ While paused, the viewer draws only when the picture changes (seek, pause,
 grade, crop, desqueeze) and stops after the frame settles; while playing it draws
 at the source frame rate. In the Phase 11 15-minute 4K soak in Essential, idle
 CPU was **0.0 %** and RSS was about **144 MB** while paused (peak **214.6 MB**
-while playing).
+while playing). Playing 4K used **4.95–6.90 % CPU** (median **5.94 %**) with
+**0 dropped frames** across 21,799 rendered frames, and 4K export ran at
+**2.23× realtime**.
 
 **Opening files and window behavior:** Nuru is a single-window editor. Info.plist
 registers `public.movie` and the `baraka.nuru.pfilm` project type, and disables

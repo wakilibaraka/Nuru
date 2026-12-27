@@ -8,7 +8,7 @@ Godowsky (The-Cate-Tech), rebuilt with SwiftUI, AVFoundation, VideoToolbox and
 Metal around a pure Rust core, and paired with the **Kioo** field monitor through
 data files only.
 
-> **Manual status:** v2.0, Kioo-matched 8-chapter edition, built at Phases 1–10
+> **Manual status:** v2.0, Kioo-matched 8-chapter edition, built at Phases 1–11
 > (zero-copy 10-bit player, LUT Library/grade, desqueeze, crop + aspect/social
 > info, guides, multi-track timeline with audio, trim handles, drag move,
 > copy/paste, autosave/recovery, `.pfilm` files, preview quality, hardware HEVC

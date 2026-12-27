@@ -64,7 +64,8 @@
 - Nuru is ad-hoc signed for local use, not notarised.
 - On Apple M3, the 15-minute 4K S5II soak in Essential kept playback at
   **4.95–6.90 % CPU** (median **5.94 %**) with **0 dropped frames** and
-  **214.6 MB** peak memory. An earlier run with the window frontmost recorded
+  **214.6 MB** peak memory; idle CPU was **0.0 %** and 4K export ran at
+  **2.23× realtime**. An earlier run with the window frontmost recorded
   4.94–6.93 % in 14 of 15 samples and one **10.85 %** sample while macOS
   compiled in the background (`ANECompilerService`). Short spikes can occur at
   look switches, during autosave at pause, or under external system load.
