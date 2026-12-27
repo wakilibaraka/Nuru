@@ -159,16 +159,11 @@ extension PlayerScreen {
                                 .offset(x: -scrollX)
                                 .frame(width: viewW, height: rulerH, alignment: .leading)
                                 .overlay(alignment: .topLeading) {
-                                    let x = CGFloat(playheadFrac) * contentW - scrollX
-                                    if (0...viewW).contains(x) {
-                                        RoundedRectangle(cornerRadius: 2)
-                                            .fill(palette.accentRed)
-                                            .frame(width: 9, height: 11)
-                                            .frame(width: 20, height: rulerH)
-                                            .contentShape(Rectangle())
-                                            .gesture(timelineScrubGesture(contentW: contentW, total: total, scrollX: scrollX))
-                                            .offset(x: x - 10)
-                                    }
+                                    TimelinePlayheadCap(
+                                        engine: engine, contentW: contentW, scrollX: scrollX,
+                                        viewW: viewW, rulerH: rulerH, total: total, palette: palette
+                                    )
+                                    .gesture(timelineScrubGesture(contentW: contentW, total: total, scrollX: scrollX))
                                 }
                                 .contentShape(Rectangle())
                                 .gesture(timelineScrubGesture(contentW: contentW, total: total, scrollX: scrollX))
@@ -233,12 +228,12 @@ extension PlayerScreen {
                                             .allowsHitTesting(false)
                                     }
 
-                                    // Playhead stem
-                                    Rectangle()
-                                        .fill(palette.accentRed)
-                                        .frame(width: 1.5, height: tracksH)
-                                        .offset(x: CGFloat(playheadFrac) * contentW - 0.75, y: 0)
-                                        .allowsHitTesting(false)
+                                    // Playhead stem (leaf timer keeps it moving
+                                    // without recomputing the player body).
+                                    TimelinePlayheadStem(
+                                        engine: engine, contentW: contentW,
+                                        total: total, height: tracksH, palette: palette
+                                    )
                                 }
                                 .frame(width: contentW, height: tracksH, alignment: .topLeading)
                                 .offset(x: -scrollX)
@@ -264,7 +259,69 @@ extension PlayerScreen {
         .background(palette.canvasBg)
     }
 
-    // MARK: - Toolbar
+    /// Leaf playhead cap. Own timer + live player time during compact playback.
+private struct TimelinePlayheadCap: View {
+    @ObservedObject var engine: VideoPlaybackEngine
+    let contentW: CGFloat
+    let scrollX: CGFloat
+    let viewW: CGFloat
+    let rulerH: CGFloat
+    let total: Double
+    let palette: NuruPalette
+    @State private var tick = 0.0
+    private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        let t = engine.isPlaying ? tick : engine.livePlaybackTime
+        let x = CGFloat(min(max(t / max(total, 0.01), 0), 1)) * contentW - scrollX
+        Group {
+            if (0...viewW).contains(x) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(palette.accentRed)
+                    .frame(width: 9, height: 11)
+                    .frame(width: 20, height: rulerH)
+                    .contentShape(Rectangle())
+                    .offset(x: x - 10)
+            } else {
+                Color.clear.frame(width: 0, height: 0)
+            }
+        }
+        .onReceive(timer) { _ in
+            if engine.isPlaying { tick = engine.livePlaybackTime }
+        }
+        .onChange(of: engine.isPlaying) { _, playing in
+            if playing { tick = engine.livePlaybackTime }
+        }
+    }
+}
+
+/// Leaf playhead stem for the stacked lanes.
+private struct TimelinePlayheadStem: View {
+    @ObservedObject var engine: VideoPlaybackEngine
+    let contentW: CGFloat
+    let total: Double
+    let height: CGFloat
+    let palette: NuruPalette
+    @State private var tick = 0.0
+    private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        let t = engine.isPlaying ? tick : engine.livePlaybackTime
+        Rectangle()
+            .fill(palette.accentRed)
+            .frame(width: 1.5, height: height)
+            .offset(x: CGFloat(min(max(t / max(total, 0.01), 0), 1)) * contentW - 0.75, y: 0)
+            .allowsHitTesting(false)
+            .onReceive(timer) { _ in
+                if engine.isPlaying { tick = engine.livePlaybackTime }
+            }
+            .onChange(of: engine.isPlaying) { _, playing in
+                if playing { tick = engine.livePlaybackTime }
+            }
+    }
+}
+
+// MARK: - Toolbar
 
     var timelineToolbar: some View {
         HStack(spacing: 6) {
@@ -639,19 +696,7 @@ extension PlayerScreen {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.surfacePanel)
         .overlay(alignment: .bottom) {
-            GeometryReader { geo in
-                let level = CGFloat(min(max(audioTrackLevels[audioMeterKey(slot)] ?? 0, 0), 1))
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.surfaceElevated)
-                    Capsule()
-                        .fill(level > 0.85 ? palette.accentRed : (level > 0.6 ? palette.accentAmber : palette.accentOk))
-                        .frame(width: max(1, geo.size.width * level))
-                }
-                .frame(height: 2)
-                .padding(.horizontal, 4)
-                .padding(.bottom, 1)
-            }
-            .allowsHitTesting(false)
+            TrackMeterBar(mixer: engine.audioMixer, meterKey: audioMeterKey(slot), palette: palette)
         }
         .overlay(NuruHairline(palette: palette), alignment: .bottom)
         .contextMenu {
@@ -673,7 +718,30 @@ extension PlayerScreen {
         }
     }
 
-    // MARK: - Lanes & Clip Cards
+    /// Small leaf so live meter updates do not invalidate the whole PlayerScreen.
+private struct TrackMeterBar: View {
+    @ObservedObject var mixer: AudioEngineMixer
+    let meterKey: String
+    let palette: NuruPalette
+
+    var body: some View {
+        Canvas { context, size in
+            let level = CGFloat(min(max(mixer.trackLevels[meterKey] ?? 0, 0), 1))
+            let barWidth = max(0, size.width - 8)
+            let track = Path(roundedRect: CGRect(x: 4, y: 0, width: barWidth, height: 2), cornerRadius: 1)
+            context.fill(track, with: .color(palette.surfaceElevated))
+            let lit = Path(roundedRect: CGRect(x: 4, y: 0, width: max(1, barWidth * level), height: 2), cornerRadius: 1)
+            let color = level > 0.85 ? palette.accentRed : (level > 0.6 ? palette.accentAmber : palette.accentOk)
+            context.fill(lit, with: .color(color))
+        }
+        .frame(height: 3)
+        .padding(.horizontal, 4)
+        .padding(.bottom, 1)
+        .allowsHitTesting(false)
+    }
+}
+
+// MARK: - Lanes & Clip Cards
 
     func trackLane(
         slot: TrackSlot,

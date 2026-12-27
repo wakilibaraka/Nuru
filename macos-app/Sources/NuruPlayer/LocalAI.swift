@@ -1045,6 +1045,13 @@ public final class LocalCommandServer: @unchecked Sendable {
 
     private func serve(_ client: Int32) {
         defer { close(client) }
+        // A client can time out and close before the reply is written. Without
+        // SO_NOSIGPIPE that write raises SIGPIPE for the whole app process.
+        var noSigPipe: Int32 = 1
+        _ = setsockopt(
+            client, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe,
+            socklen_t(MemoryLayout<Int32>.size)
+        )
         var data = Data()
         var byte: UInt8 = 0
         while data.count < 65536 {
@@ -1100,6 +1107,11 @@ public enum LocalCommandClient {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return (false, "{\"ok\":false,\"error\":\"could not open a local socket\"}") }
         defer { close(fd) }
+        var noSigPipe: Int32 = 1
+        _ = setsockopt(
+            fd, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe,
+            socklen_t(MemoryLayout<Int32>.size)
+        )
         var tv = timeval(tv_sec: Int(timeout), tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))

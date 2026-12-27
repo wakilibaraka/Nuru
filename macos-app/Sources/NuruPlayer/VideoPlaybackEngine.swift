@@ -151,12 +151,10 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public let requestedPixelFormat: OSType
 
     @Published public private(set) var stats = PlaybackStats()
+    /// Essential playback: hold back per-frame/periodic `@Published` clock and
+    /// stats updates. Leaf views read `livePlaybackTime` on their own timers,
+    /// so PlayerScreen does not recompute its whole body during playback.
     public var compactPlaybackUpdates = false
-    /// Background UI publish period for compact (Essential) playback. The video
-    /// still runs at source rate; only the playhead/timecode leaf reads live
-    /// player time between whole-body updates.
-    public var compactUIPublishInterval = 0.5
-    private var lastCompactUIPublish = 0.0
     private var frameStats = PlaybackStats()
     @Published public var renderParameters = RenderParameters()
     @Published public private(set) var isPlaying = false
@@ -787,15 +785,12 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public func syncClock() {
         let now = CMTimeGetSeconds(player.currentTime())
         let active = player.timeControlStatus != .paused
-        let wall = ProcessInfo.processInfo.systemUptime
-        let throttleUI = compactPlaybackUpdates && active
-        let publishUI = !throttleUI || wall - lastCompactUIPublish >= compactUIPublishInterval
+        let publishUI = !(compactPlaybackUpdates && active)
         if publishUI, now.isFinite, now != currentTime { currentTime = now }
-        if !compactPlaybackUpdates || !overlayItems.isEmpty { updateOverlays(at: now.isFinite ? now : currentTime) }
-        if compactPlaybackUpdates, publishUI {
-            lastCompactUIPublish = wall
-            if frameStats != stats { stats = frameStats }
+        if !compactPlaybackUpdates || (publishUI && !overlayItems.isEmpty) {
+            updateOverlays(at: now.isFinite ? now : currentTime)
         }
+        if publishUI, frameStats != stats { stats = frameStats }
         if isPlaying != active { isPlaying = active }
         let waiting: String? = player.reasonForWaitingToPlay?.rawValue
         let playingNow = isPlaying

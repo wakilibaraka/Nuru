@@ -1668,36 +1668,41 @@ extension PlayerScreen {
     }
 }
 
-/// Leaf view for the transport scrub slider and timecode. `TimelineView`
-/// refreshes only this strip while playing, so Essential playback does not
-/// recompute the whole player body at 10 Hz.
+/// Leaf view for the transport scrub slider and timecode. Essential playback
+/// does not publish engine clock ticks, so this strip runs its own timer.
 private struct TransportClockView: View {
     @ObservedObject var engine: VideoPlaybackEngine
     let palette: NuruPalette
     let fps: Double
+    @State private var displayTime = 0.0
+    private let clock = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !engine.isPlaying)) { _ in
-            let t = engine.livePlaybackTime
-            let maxTime = max(engine.duration, 0.01)
-            HStack(spacing: 8) {
-                Slider(
-                    value: Binding(
-                        get: { t },
-                        set: { engine.seek(to: $0) }
-                    ),
-                    in: 0...maxTime
-                )
-                .tint(palette.accentAmber)
-                .disabled(!engine.hasMedia)
+        let t = engine.isPlaying ? displayTime : engine.livePlaybackTime
+        let maxTime = max(engine.duration, 0.01)
+        HStack(spacing: 8) {
+            Slider(
+                value: Binding(
+                    get: { t },
+                    set: { engine.seek(to: $0) }
+                ),
+                in: 0...maxTime
+            )
+            .tint(palette.accentAmber)
+            .disabled(!engine.hasMedia)
 
-                Text("\(VideoPlaybackEngine.format(seconds: t, fps: fps)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: fps))")
-                    .font(NuruTypography.mono(size: 11, weight: .medium))
-                    .foregroundStyle(palette.textPrimary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+            Text("\(VideoPlaybackEngine.format(seconds: t, fps: fps)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: fps))")
+                .font(NuruTypography.mono(size: 11, weight: .medium))
+                .foregroundStyle(palette.textPrimary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .frame(minWidth: 160, maxWidth: .infinity)
+        .onReceive(clock) { _ in
+            if engine.isPlaying { displayTime = engine.livePlaybackTime }
+        }
+        .onChange(of: engine.isPlaying) { _, playing in
+            if playing { displayTime = engine.livePlaybackTime }
+        }
     }
 }

@@ -173,7 +173,6 @@ struct PlayerScreen: View {
     @State var showPhotoStudio = false
     @State var autoDuckEnabled = false
     @State var normalizeExportLUFS = false
-    @State var audioTrackLevels: [String: Float] = [:]
     @State var clipToolBusy = false
     @State var hoverGapTrack: TrackSlot?
 
@@ -328,9 +327,6 @@ struct PlayerScreen: View {
         }
         .onChange(of: showWipe) { _, on in
             if on { refreshOverlayAnalysis(isPlaying: engine.isPlaying) }
-        }
-        .onReceive(engine.audioMixer.$trackLevels) { levels in
-            audioTrackLevels = levels
         }
         .onReceive(NotificationCenter.default.publisher(for: .nuruAddMediaURL)) { note in
             if let url = note.object as? URL { addOrganizerMedia(url) }
@@ -3106,6 +3102,9 @@ struct PlayerScreen: View {
         let mode = shellLayout.experienceMode
         engine.previewQuality = mode == .essential ? .quarter : previewQuality
         engine.compactPlaybackUpdates = mode == .essential
+        engine.audioMixer.metersEnabled = mode != .essential
+        engine.audioMixer.meterFlushInterval = mode == .essential ? 1.0 / 5.0 : 1.0 / 15.0
+        if mode == .essential { engine.audioMixer.resetMeters() }
         if !mode.showsAdvancedMonitoring {
             showScopes = false
             showWipe = false

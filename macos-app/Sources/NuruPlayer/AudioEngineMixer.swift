@@ -8,6 +8,7 @@
 import AVFoundation
 import Combine
 import Foundation
+import QuartzCore
 
 /// One audio clip for the mixer, in timeline seconds.
 public struct AudioMixClip: Equatable, Sendable {
@@ -102,19 +103,21 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         let clip: AudioMixClip
         let file: AVAudioFile
         let player: AVAudioPlayerNode
-        let timePitch: AVAudioUnitTimePitch
+        let timePitch: AVAudioUnitTimePitch?
         let eq: AVAudioUnitEQ?
         let meterNode: AVAudioNode
+        let meterInstalled: Bool
         let isNarration: Bool
 
         init(clip: AudioMixClip, file: AVAudioFile, player: AVAudioPlayerNode,
-             timePitch: AVAudioUnitTimePitch, eq: AVAudioUnitEQ?) {
+             timePitch: AVAudioUnitTimePitch?, eq: AVAudioUnitEQ?, meterInstalled: Bool) {
             self.clip = clip
             self.file = file
             self.player = player
             self.timePitch = timePitch
             self.eq = eq
-            self.meterNode = eq ?? timePitch
+            self.meterNode = eq ?? timePitch ?? player
+            self.meterInstalled = meterInstalled
             self.isNarration = clip.role == .narration
         }
     }
@@ -123,6 +126,13 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
     private var scrubVoice: AVAudioPlayerNode?
     private var masterMuted = false
     private var meterGeneration = 0
+    private let meterLock = NSLock()
+    private var latestLevels: [String: Float] = [:]
+    private var meterFlushScheduled = false
+    /// Meter publish period. Essential lowers this for lighter UI work.
+    public var meterFlushInterval: CFTimeInterval = 1.0 / 15.0
+    /// Essential turns meter taps off to keep playback light.
+    public var metersEnabled = true
 
     public init() {}
 
@@ -133,7 +143,7 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
     public var activeVoiceCount: Int { voices.count }
 
     /// Current time-pitch rates of active voices (test / diagnostics).
-    public var activeRates: [Float] { voices.map { $0.timePitch.rate } }
+    public var activeRates: [Float] { voices.map { $0.timePitch?.rate ?? 1.0 } }
 
     public func setMuted(_ muted: Bool) {
         masterMuted = muted
@@ -175,20 +185,29 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             guard frames > 16, sourceStart >= 0 else { continue }
 
             let player = AVAudioPlayerNode()
-            let timePitch = AVAudioUnitTimePitch()
-            timePitch.rate = Float(speed)
-            timePitch.pitch = 0 // preserve pitch at every speed (10%..800%)
-            timePitch.overlap = 8
-            let eq = Self.makeEQIfNeeded(for: clip)
             engine.attach(player)
-            engine.attach(timePitch)
-            engine.connect(player, to: timePitch, format: file.processingFormat)
+            // At 1x the time-pitch unit has no work to do; bypassing it keeps
+            // normal-speed playback on the lighter player -> EQ/mix path.
+            let timePitch: AVAudioUnitTimePitch?
+            if abs(speed - 1.0) > 0.0001 {
+                let unit = AVAudioUnitTimePitch()
+                unit.rate = Float(speed)
+                unit.pitch = 0 // preserve pitch at every speed (10%..800%)
+                unit.overlap = 8
+                engine.attach(unit)
+                engine.connect(player, to: unit, format: file.processingFormat)
+                timePitch = unit
+            } else {
+                timePitch = nil
+            }
+            let eq = Self.makeEQIfNeeded(for: clip)
+            let chainEnd: AVAudioNode = timePitch ?? player
             if let eq {
                 engine.attach(eq)
-                engine.connect(timePitch, to: eq, format: file.processingFormat)
+                engine.connect(chainEnd, to: eq, format: file.processingFormat)
                 engine.connect(eq, to: engine.mainMixerNode, format: file.processingFormat)
             } else {
-                engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+                engine.connect(chainEnd, to: engine.mainMixerNode, format: file.processingFormat)
             }
             player.volume = masterMuted ? 0 : Float(max(0, min(clip.volume, 2.0)))
             let count = AVAudioFrameCount(min(frames, Double(UInt32.max - 1)))
@@ -199,8 +218,12 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
                 at: nil,
                 completionHandler: nil
             )
-            let voice = Voice(clip: clip, file: file, player: player, timePitch: timePitch, eq: eq)
-            installMeter(on: voice.meterNode, key: clip.meterKey, isNarration: voice.isNarration)
+            let metered = metersEnabled
+            let voice = Voice(
+                clip: clip, file: file, player: player,
+                timePitch: timePitch, eq: eq, meterInstalled: metered
+            )
+            if metered { installMeter(on: voice.meterNode, key: clip.meterKey) }
             voices.append(voice)
             pending.append((player, max(clip.start - time, 0) + 0.06))
         }
@@ -258,6 +281,10 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
 
     public func stop(keepError: Bool = false) {
         meterGeneration &+= 1
+        meterLock.lock()
+        latestLevels.removeAll(keepingCapacity: true)
+        meterFlushScheduled = false
+        meterLock.unlock()
         if let scrub = scrubVoice {
             scrub.stop()
             engine.detach(scrub)
@@ -265,9 +292,9 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         }
         for voice in voices {
             voice.player.stop()
-            voice.meterNode.removeTap(onBus: 0)
+            if voice.meterInstalled { voice.meterNode.removeTap(onBus: 0) }
             engine.detach(voice.player)
-            engine.detach(voice.timePitch)
+            if let timePitch = voice.timePitch { engine.detach(timePitch) }
             if let eq = voice.eq { engine.detach(eq) }
         }
         voices.removeAll()
@@ -312,11 +339,10 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         return eq
     }
 
-    private func installMeter(on node: AVAudioNode, key: String, isNarration: Bool) {
-        meterGeneration &+= 1
+    private func installMeter(on node: AVAudioNode, key: String) {
         let generation = meterGeneration
         node.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
-            guard let channels = buffer.floatChannelData, buffer.frameLength > 0 else { return }
+            guard let self, let channels = buffer.floatChannelData, buffer.frameLength > 0 else { return }
             let n = Int(buffer.frameLength)
             let data = channels[0]
             var sum: Float = 0
@@ -327,11 +353,49 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             let rms = sqrt(sum / Float(n))
             // Map RMS 0..0.5 to a 0..1 meter level.
             let level = min(max(rms * 2.0, 0), 1)
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.meterGeneration == generation else { return }
-                self.trackLevels[key] = level
-                if isNarration { self.narrationLevel = level }
+            self.meterLock.lock()
+            guard self.meterGeneration == generation else {
+                self.meterLock.unlock()
+                return
             }
+            self.latestLevels[key] = level
+            let schedule = !self.meterFlushScheduled
+            if schedule { self.meterFlushScheduled = true }
+            self.meterLock.unlock()
+            if schedule {
+                // Coalesce taps from every voice into one leaf update at 15 Hz
+                // instead of publishing a new dictionary for every audio buffer.
+                let interval = self.meterFlushInterval
+                DispatchQueue.main.asyncAfter(deadline: .now() + interval) { [weak self] in
+                    self?.flushMeterLevels(generation: generation)
+                }
+            }
+        }
+    }
+
+    /// Clear meter values and pending flushes (used when meters turn off).
+    public func resetMeters() {
+        meterGeneration &+= 1
+        meterLock.lock()
+        latestLevels.removeAll(keepingCapacity: true)
+        meterFlushScheduled = false
+        meterLock.unlock()
+        trackLevels = [:]
+        narrationLevel = 0
+    }
+
+    private func flushMeterLevels(generation: Int) {
+        meterLock.lock()
+        guard meterGeneration == generation else {
+            meterLock.unlock()
+            return
+        }
+        let snapshot = latestLevels
+        meterFlushScheduled = false
+        meterLock.unlock()
+        if trackLevels != snapshot { trackLevels = snapshot }
+        if let narration = snapshot["narration"], narrationLevel != narration {
+            narrationLevel = narration
         }
     }
 

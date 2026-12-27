@@ -136,7 +136,13 @@ public final class PlayerRenderView: MTKView, MTKViewDelegate {
         } else if !engine.isPlaying, let settled = engine.copyPixelBuffer(at: engine.currentTime) {
             lastBuffer = settled
         } else if engine.isPlaying, let shared = engine.latestPixelBuffer() {
-            // Clean Feed (second MTKView) reads the same newest frame as the main viewer.
+            // Clean Feed has its own view and timer; skip only when this view
+            // already shows this exact buffer (timer ticked before the next
+            // decoded frame arrived).
+            if let current = lastBuffer,
+               Unmanaged.passUnretained(current).toOpaque() == Unmanaged.passUnretained(shared).toOpaque() {
+                return
+            }
             lastBuffer = shared
         }
         guard let pixelBuffer = lastBuffer else { return }
