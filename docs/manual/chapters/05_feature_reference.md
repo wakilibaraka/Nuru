@@ -320,11 +320,15 @@ the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
   or the timeline **Stab** menu. Light, Standard and Strong crop about 4 %, 7.5 %
   and 12 % from each side and smooth camera shake from a 64×36 luma motion
   estimate. The crop transform is also baked into exported video. Slow pans
-  stay visible; the path resets on seek or cut. Stabilization is not saved in
-  `.pfilm` yet; set it before export. Checked in the built app on a 1080p 10-bit
-  4:2:2 clip: the picker shows `Crop 4% / 8% / 12% each side`, the preview
-  scales the picture by 1.087× / 1.176× / 1.316×, and a Standard H.264 export
-  bakes the 1.176× crop.
+  stay visible; the path resets on seek or cut. The selected strength is saved
+  with the viewer session, so autosave and recovery restore it when you reopen
+  Nuru; an exported `.pfilm` file alone does not carry viewer settings. The
+  strength is hidden in Essential and returns in Creator or Cinema Pro. Checked
+  in the built app on a 1080p 10-bit 4:2:2 clip: the picker shows
+  `Crop 4% / 8% / 12% each side`, the timeline **Stab** menu checks the active
+  strength and switches it, the preview scales the picture by 1.087× / 1.176× /
+  1.316×, a Strong H.264 export bakes the 1.316× crop, and Strong survives quit
+  and relaunch.
 - **Titles (CoreText):** **Add Title…** opens a sheet with templates mapped from
   `nuru-core` `titles.rs`, text, size (0.02–0.30 of picture height), bold, box
   behind text and opaque title card. Titles go on **Overlay 1 or 2** at the
@@ -353,8 +357,8 @@ lose work:
    lock, so only a dead run's copy can be recovered. The lock disappears with the
    process on a crash or force-quit.
 2. `session.pfilm` + `viewer.json`: fallback project copy (clips, cuts, names,
-   order) and viewer settings (grade, LUT, desqueeze, crop, playhead, preview
-   quality, mute).
+   order) and viewer settings (grade, LUT, desqueeze, crop, stabilization
+   strength, playhead, preview quality, mute).
 
 Both are written 0.7 s after an edit or viewer change, when playback pauses, when
 the window closes and when Nuru quits. On launch Nuru asks the core to recover

@@ -8,6 +8,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Stabilization persistence, timeline Stab menu and live re-check (`18ca192`)
+
+- Code (`18ca192`): `ViewerSnapshot.stabilization` (optional `StabilizationStrength`) saved in `recovery/viewer.json`; `recoverySnapshot()` / `restoreSession()` / `restoreSnapshot(_:)` restore it and `newProject()` resets it to Off; legacy `viewer.json` without the key stays Off. Timeline **Stab** menu added to the toolbar (Creator/Cinema Pro) with Off/Light/Standard/Strong and a checkmark on the active strength; menu and Effects picker both call `setStabilizationStrength` and autosave. `ModeEffectsKeeper` hides stabilization in Essential and restores it in Creator/Cinema Pro.
+- Tests: `swift test --package-path macos-app` → **116 NuruPlayerTests + 3 NuruCoreTests = 119 passed, 0 failed**. New `StabilizationTests.testViewerSnapshotRoundTripKeepsStabilizationStrength` (Strong round trip + legacy JSON nil) and `ModePerformanceTests.testEssentialHidesAndRestoresStabilization`.
+- Live check (rebuilt `macos-app/build/Nuru.app` on `S5II_1080p_10bit_422.MOV`): Effects picker showed Off/Light/Standard/Strong; timeline Stab menu listed all four with the checkmark moving to Strong; choosing Strong set `Crop 12% each side`, status `Stabilization: Strong · crop 12% each side`, and zoomed preview middle bars to 134 px from 102 px uncropped (1.316×). Essential hid Effects/Stab and returned the preview to 1.0×; Creator and Cinema Pro restored Strong. Autosave wrote `"stabilization":"strong"` to viewer.json; after quit and relaunch Nuru showed Strong and the 1.316× crop again. Strong H.264 export: 1920×1080, 71 frames, 2.96 s, 3.27 MB, bar edges 120/542/962/1384/1805 vs expected 118/539/960/1382/1802 (frame inspected).
+- Manual: rebuilt from this docs commit.
+- Gaps: returning from Essential falls back to the Color inspector tab (existing tab-visibility rule); `.pfilm` files still do not carry viewer settings (only recovery/autosave viewer.json does).
+
+---
+
 ## 2026-12-27 — Video stabilization for preview and export (`cf1c304`)
 
 - Code (`cf1c304`): new `VideoStabilizer` estimates global frame translation from a 64×36 luma grid (Lucas–Kanade, BGRA and 8/10-bit YUV), smooths the camera path with a time-based low-pass and returns a zoom/offset crop transform for the Metal vertex shader. `Off / Light / Standard / Strong` crop 0 / 4 / 7.5 / 12 % per side and keep slow pans. Controls are in the Effects inspector and timeline row; the same transform is baked in native export and the ffmpeg fallback.

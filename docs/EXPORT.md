@@ -58,8 +58,10 @@ A 2.39:1 film is fitted inside with black bars.
 
 ## Stabilization
 Export uses the same `Stabilization` strength (`Off / Light / Standard / Strong`)
-selected in the Effects inspector. The crop/zoom transform is baked per frame
-in both the native VideoToolbox path and the ffmpeg fallback; output resolution
+selected in the Effects inspector or the timeline **Stab** menu. The selected
+strength is saved in `viewer.json` with the viewer session, so autosave and
+recovery restore it on reopen. The crop/zoom transform is baked per frame in
+both the native VideoToolbox path and the ffmpeg fallback; output resolution
 and aspect stay the same.
 
 A clip can be longer than its source video track (for example, a 3.0 s
