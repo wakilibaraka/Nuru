@@ -69,6 +69,9 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
     case undo
     case redo
     case addMarker
+    case addBookmark
+    case captureFrame
+    case toggleReverse
     case zoomIn
     case zoomOut
     case zoomToFit
@@ -115,6 +118,9 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .undo: return "Undo"
         case .redo: return "Redo"
         case .addMarker: return "Add Marker"
+        case .addBookmark: return "Add Beat Pin / Bookmark"
+        case .captureFrame: return "Capture Frame"
+        case .toggleReverse: return "Reverse Clip (live)"
         case .zoomIn: return "Zoom Timeline In"
         case .zoomOut: return "Zoom Timeline Out"
         case .zoomToFit: return "Zoom Timeline to Fit"
@@ -135,7 +141,7 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .markIn, .markOut, .split, .deleteClip, .rippleDelete,
              .copy, .cut, .paste, .duplicate, .selectAll, .deselectAll,
              .detachAudio, .slipForward, .slipBackward, .copyGrade, .pasteGrade, .closeGaps,
-             .groupClips, .ungroupClips, .undo, .redo, .addMarker:
+             .groupClips, .ungroupClips, .undo, .redo, .addMarker, .addBookmark, .captureFrame, .toggleReverse:
             return "Editing"
         case .zoomIn, .zoomOut, .zoomToFit, .muteToggle:
             return "Timeline & Audio"
@@ -332,6 +338,9 @@ public final class KeymapManager: ObservableObject {
         .redo: KeyBinding(KeyChord("z", [.command, .shift]), alternates: [KeyChord("y", .command)]),
         .zoomToFit: KeyBinding(KeyChord("0", .command), alternates: [KeyChord("z", .shift)]),
         .addMarker: KeyBinding(KeyChord("m")),
+        .addBookmark: KeyBinding(KeyChord("m", .option)),
+        .captureFrame: KeyBinding(KeyChord("p", [.command, .option])),
+        .toggleReverse: KeyBinding(KeyChord("r", .option)),
         .toggleBypass: KeyBinding(KeyChord("b", .option)),
         .toggleDesqueeze: KeyBinding(KeyChord("d")),
         .cycleGuides: KeyBinding(KeyChord("g", .option)),

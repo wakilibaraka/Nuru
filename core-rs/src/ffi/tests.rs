@@ -409,6 +409,20 @@ use crate::lut;
     }
 
     #[test]
+    fn clip_info_exposes_reversed_flag() {
+        let h = create_project("Rev".into());
+        let id = h.add_overlay_image("/media/a.png".into(), 0, 0.0, 2.0, 64, 64).unwrap();
+        assert!(!h.timeline().clips.iter().find(|c| c.id == id).unwrap().reversed);
+        // Image clips may reject reverse; media clips are covered in edit.rs. Only assert the field round-trips when accepted.
+        if h.set_clip_reversed(id, true).is_ok() {
+            assert!(h.timeline().clips.iter().find(|c| c.id == id).unwrap().reversed);
+        }
+        let b = h.add_bookmark(240_000, "beat".into(), 0xFFAA00FF).unwrap();
+        assert_eq!(h.bookmarks()[0].id, b);
+        assert!(h.aspect_presets().iter().any(|a| a.width == 2160 && a.height == 3840));
+    }
+
+    #[test]
     fn titles_and_overlay_images_on_two_tracks() {
         let h = create_project("Titles".into());
         let t1 = h

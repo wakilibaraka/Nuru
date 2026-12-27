@@ -165,6 +165,7 @@ struct PlayerScreen: View {
     @State var showExportPopover = false
     @State var lutSearchText = ""
     @State var markers: [TimelineMarker] = []
+    @State var timecodeMilliseconds = false
     @State var shuttleSpeed: Float = 0
     @State var keyEventMonitor: Any?
     @StateObject var mediaOrganizer = MediaOrganizerModel()
@@ -1141,7 +1142,8 @@ struct PlayerScreen: View {
                 id: clip.id, url: URL(fileURLWithPath: path),
                 start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
                 speed: clip.speed, trackIndex: trackIndex,
-                fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
+                fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
+                reversed: clip.reversed
             )
         }
         let audioClips: [AudioMixClip] = info.clips.compactMap { clip in
@@ -2924,6 +2926,9 @@ struct PlayerScreen: View {
         case .undo: undoEdit()
         case .redo: redoEdit()
         case .addMarker: addMarkerAtPlayhead()
+        case .addBookmark: addBookmarkAtPlayhead()
+        case .captureFrame: captureFrameAtPlayhead()
+        case .toggleReverse: toggleLiveReverse()
         case .zoomIn: setTimelineZoom(timelineZoom * 1.4)
         case .zoomOut: setTimelineZoom(timelineZoom / 1.4)
         case .zoomToFit: zoomTimelineToFit()

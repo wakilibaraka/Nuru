@@ -372,6 +372,12 @@ private struct TimelinePlayheadStem: View {
                 .disabled((timeline?.groups ?? []).isEmpty)
                 .help("Ungroup clips")
             }
+            if shellLayout.experienceMode != .essential {
+                Button("Pin") { addBookmarkAtPlayhead() }
+                    .help("Add Beat Pin / Bookmark (\(keymap.binding(for: .addBookmark).primary.displayString))")
+                Button(timecodeMilliseconds ? "ms" : "TC") { timecodeMilliseconds.toggle() }
+                    .help("Toggle timecode: frames / milliseconds")
+            }
             if shellLayout.experienceMode.showsProTools {
                 Button("Clean Feed") { toggleCleanFeed() }
                     .foregroundStyle(CleanFeedController.shared.isShowing ? palette.accentAmber : palette.textPrimary)
@@ -507,6 +513,10 @@ private struct TimelinePlayheadStem: View {
                     .offset(x: mx - 3, y: 10)
                     .help("\(marker.label) @ \(VideoPlaybackEngine.format(seconds: marker.time, fps: timelineFPS))")
                     .onTapGesture { engine.seek(to: marker.time) }
+            }
+            if shellLayout.experienceMode != .essential {
+                RulerBookmarks(bookmarks: projectBookmarks, total: total, contentW: contentW, palette: palette,
+                               onSeek: { engine.seek(to: $0) }, onRemove: removeBookmark)
             }
             // Hover skimming (Slice 9.0): amber skim line + paged JPEG sketch.
             if let skim = skimTime, total > 0 {
@@ -1094,6 +1104,10 @@ private struct TrackMeterBar: View {
                 if clip.kind == "media" {
                     Button("Reverse Clip") { selectClip(clip.id); reverseSelectedClip() }
                 }
+            }
+            if shellLayout.experienceMode != .essential, clip.kind == "media" {
+                Button(clip.reversed ? "Unreverse (live)" : "Reverse (live)") { selectClip(clip.id); toggleLiveReverse() }
+                Button("Capture Frame (⌥⌘P)") { captureFrameAtPlayhead() }
             }
             Button("Rename Clip…") { selectClip(clip.id); beginRenameSelected() }
             if clip.kind == "media" {

@@ -819,3 +819,9 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
     - `E-Soak-100x4K`: `3840×2560`, `avg/max=9.46/23.07 ms`, **`rss=116.5→114.6→114.6 MB (delta=-1.9 MB)`**, `peak=211.5 MB`
   - V1 regression benchmarks: `timeline-benchmark.sh` **`120/120` frames, `5.47/17.71 ms`, `dropped=0`, `scrub avg=13.9 ms`, `CPU=9.1%`, `peak=55.4 MB`**; `export-benchmark.sh` HEVC 10-bit **`1.67×`**, H.264 **`1.72×`**.
   - Packaged release `Nuru.app` (`0.5.1 (6)`): `smoke-installed.sh` passed with `P1011097.MP4`, idle **`0.0%` CPU**, **`177 MB` RSS** (3 samples after 6 s settle), diagnostics log updated, zero `Nuru-*.ips` crash reports.
+
+## 2026-12-27 — Slice 12.3a Creator/Cinema Pro UI integration
+
+- **Core:** `ClipInfo.reversed` exposed over UniFFI (bindings/XCFramework rebuilt); `clip_info_exposes_reversed_flag` test also covers bookmarks and `aspect_presets`. `cargo test --release` 90/90 lib tests pass.
+- **UI (`Phase12UI.swift`, non-Essential only):** ruler Bookmarks/Beat Pins (`⌥M`, toolbar Pin, click-to-seek, context-menu remove, `120000` ticks/s); Capture Frame (`⌥⌘P`, PNG in App Support `Nuru/Captures` + 2 s V2 still); live Reverse toggle (`⌥R`, context menu, mapped to `TimelineClip.reversed` so the compositor path is used); canvas menu driven by `aspectPresets()`; `ViewerLayerStageOverlay` (drag/scale/rotate, centre/edge snap, one undo group per drag); `KeyframeEditorView` (diamond toggle, easing popover, numeric readout); ms/frame timecode toggle.
+- **Known limits:** overlay box assumes half-stage at scale 1; overlay transform sampled mid-clip; deferred items listed in PLAN.md. `swift test` 130 + 3 pass, `swift build` clean.

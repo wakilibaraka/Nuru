@@ -136,6 +136,8 @@ pub struct ClipInfo {
     pub transition: Option<String>,
     /// Per-clip look JSON saved in the .pfilm (empty = none).
     pub look_json: String,
+    /// Live reverse playback flag (`ClipFx::reversed`).
+    pub reversed: bool,
     /// Present for Title clips; nil for media/images.
     pub title: Option<TitleInfo>,
 }
@@ -306,6 +308,7 @@ pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         voice_isolation: c.fx.voice_isolation,
         transition: transition_name(c.fx.transition),
         look_json: c.look_json.clone(),
+        reversed: c.fx.reversed,
         title,
     }
 }

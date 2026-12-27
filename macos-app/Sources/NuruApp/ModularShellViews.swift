@@ -797,6 +797,29 @@ extension PlayerScreen {
                     if guideMode != .off && !showWipe {
                         GuideOverlay(aspect: pictureAspect, mode: guideMode)
                     }
+                    if shellLayout.experienceMode != .essential, let layer = selectedOverlayLayer {
+                        ViewerLayerStageOverlay(layer: layer, aspect: pictureAspect) { t in commitLayerTransform(layer.clipId, t) }
+                        if let project, let clip = timeline?.clips.first(where: { $0.id == layer.clipId }) {
+                            VStack {
+                                Spacer()
+                                KeyframeEditorView(
+                                    project: project, clipId: layer.clipId,
+                                    clipLocalTicks: Int64(((engine.currentTime - clip.start) * nuruTicksPerSecond).rounded()),
+                                    currentValue: { ch in
+                                        switch ch {
+                                        case "pos_x": return layer.posX
+                                        case "pos_y": return layer.posY
+                                        case "scale_x": return layer.scaleX
+                                        case "scale_y": return layer.scaleY
+                                        case "rotation_deg": return layer.rotationDeg
+                                        default: return layer.opacity
+                                        }
+                                    }, onChange: { reloadTimeline(seekTo: engine.currentTime); scheduleAutosave() })
+                                    .padding(6).background(palette.surfaceElevated).clipShape(RoundedRectangle(cornerRadius: 6))
+                                    .padding(8)
+                            }
+                        }
+                    }
                 }
             } else {
                 emptyState
@@ -1009,7 +1032,7 @@ extension PlayerScreen {
                 .help("Go to end")
             }
 
-            TransportClockView(engine: engine, palette: palette, fps: timelineFPS)
+            TransportClockView(engine: engine, palette: palette, fps: timelineFPS, milliseconds: timecodeMilliseconds)
 
             NuruHairline(palette: palette, vertical: true).frame(height: 16)
 
@@ -1533,9 +1556,11 @@ extension PlayerScreen {
             Spacer()
             Menu("Set Canvas") {
                 Button("Auto (first clip)") { setProjectCanvas(nil, nil) }
-                Button("1920 × 1080") { setProjectCanvas(1920, 1080) }
-                Button("1080 × 1920") { setProjectCanvas(1080, 1920) }
-                Button("1080 × 1080") { setProjectCanvas(1080, 1080) }
+                ForEach(project?.aspectPresets() ?? [], id: \.name) { preset in
+                    Button("\(preset.name) · \(preset.width) × \(preset.height)") {
+                        setProjectCanvas(preset.width, preset.height)
+                    }
+                }
             }
             .controlSize(.small)
         }
@@ -1698,8 +1723,13 @@ private struct TransportClockView: View {
     @ObservedObject var engine: VideoPlaybackEngine
     let palette: NuruPalette
     let fps: Double
+    var milliseconds = false
     @State private var displayTime = 0.0
     private let clock = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+
+    private func tc(_ s: Double) -> String {
+        milliseconds ? String(format: "%.0f ms", max(0, s) * 1000) : VideoPlaybackEngine.format(seconds: s, fps: fps)
+    }
 
     var body: some View {
         let t = engine.isPlaying ? displayTime : engine.livePlaybackTime
@@ -1715,7 +1745,7 @@ private struct TransportClockView: View {
             .tint(palette.accentAmber)
             .disabled(!engine.hasMedia)
 
-            Text("\(VideoPlaybackEngine.format(seconds: t, fps: fps)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: fps))")
+            Text("\(tc(t)) / \(tc(engine.duration))")
                 .font(NuruTypography.mono(size: 11, weight: .medium))
                 .foregroundStyle(palette.textPrimary)
                 .lineLimit(1)

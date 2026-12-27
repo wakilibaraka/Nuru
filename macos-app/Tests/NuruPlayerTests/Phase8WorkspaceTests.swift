@@ -129,6 +129,9 @@ final class Phase8WorkspaceTests: XCTestCase {
         XCTAssertEqual(manager.resolve(chord: KeyChord("g", [.option, .command])), .groupClips)
         XCTAssertEqual(manager.resolve(chord: KeyChord("e", [.command, .shift])), .export)
         XCTAssertEqual(manager.resolve(chord: KeyChord("m")), .addMarker)
+        XCTAssertEqual(manager.resolve(chord: KeyChord("m", .option)), .addBookmark)
+        XCTAssertEqual(manager.resolve(chord: KeyChord("p", [.command, .option])), .captureFrame)
+        XCTAssertEqual(manager.resolve(chord: KeyChord("r", .option)), .toggleReverse)
 
         manager.activePreset = .finalCutPro
         XCTAssertEqual(manager.resolve(chord: KeyChord("v")), .muteToggle)
