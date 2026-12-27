@@ -789,6 +789,7 @@ struct PlayerScreen: View {
             desqueezeFactor = snapshot.desqueezeFactor
             cropAspect = snapshot.cropAspect
             engine.renderParameters.crop = CropParameters(aspect: snapshot.cropAspect)
+            engine.renderParameters.stabilization.strength = snapshot.stabilization ?? .off
             if let lutPath = snapshot.lutPath, FileManager.default.fileExists(atPath: lutPath) {
                 loadLUTFile(URL(fileURLWithPath: lutPath), schedule: false)
             } else {
@@ -1077,7 +1078,7 @@ struct PlayerScreen: View {
     }
 
     func recoverySnapshot() -> ViewerSnapshot {
-        ViewerSnapshot(
+        var snapshot = ViewerSnapshot(
             grade: engine.renderParameters.grade,
             lutPath: loadedLutPath?.path,
             desqueezeFactor: desqueezeFactor,
@@ -1087,6 +1088,8 @@ struct PlayerScreen: View {
             isMuted: engine.isMuted,
             markers: markers.isEmpty ? nil : markers
         )
+        snapshot.stabilization = engine.renderParameters.stabilization.strength
+        return snapshot
     }
 
     func startCoreAutosave(_ project: ProjectHandle) {
@@ -2685,11 +2688,13 @@ struct PlayerScreen: View {
         let effects = keeper.resolve(
             mode: mode,
             currentFX: engine.renderParameters.fx,
-            currentWipeMode: engine.renderParameters.referenceWipe.mode
+            currentWipeMode: engine.renderParameters.referenceWipe.mode,
+            currentStabilization: engine.renderParameters.stabilization
         )
         effectsKeeper = keeper
         engine.renderParameters.fx = effects.fx
         engine.renderParameters.referenceWipe.mode = effects.wipeMode
+        engine.renderParameters.stabilization = effects.stabilization
         if mode == .essential {
             audioScrubEnabled = false
             skimTime = nil
@@ -2699,6 +2704,14 @@ struct PlayerScreen: View {
             }
         }
         applyDesqueeze(factor: desqueezeFactor)
+    }
+
+    func setStabilizationStrength(_ strength: StabilizationStrength) {
+        engine.renderParameters.stabilization.strength = strength
+        statusMessage = strength == .off
+            ? "Stabilization: Off"
+            : "Stabilization: \(strength.displayName) · crop \(strength.cropPercent)% each side"
+        scheduleAutosave()
     }
 
     @discardableResult

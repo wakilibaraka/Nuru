@@ -38,6 +38,8 @@ public struct ViewerSnapshot: Codable, Equatable, Sendable {
     public var previewQuality: String?
     public var isMuted: Bool = false
     public var markers: [TimelineMarker]?
+    /// Saved stabilization strength; nil in older viewer.json files (treated as off).
+    public var stabilization: StabilizationStrength?
 
     public init() {}
 

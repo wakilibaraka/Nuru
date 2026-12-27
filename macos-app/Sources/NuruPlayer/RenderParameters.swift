@@ -149,18 +149,24 @@ public enum ReferenceWipeMode: String, CaseIterable, Sendable, Equatable {
 public struct ModeEffectsKeeper: Equatable, Sendable {
     public private(set) var savedFX: FXSettings?
     public private(set) var savedWipeMode: ReferenceWipeMode?
+    public private(set) var savedStabilization: StabilizationSettings?
 
     public init() {}
 
-    /// Effects to use in `mode`. Entering Essential hides FX and keeps them for
-    /// the return to Creator or Cinema Pro; wipe modes return in Cinema Pro.
+    /// Effects to use in `mode`. Entering Essential hides FX, wipe and
+    /// stabilization and keeps them for the return to Creator or Cinema Pro;
+    /// wipe modes return only in Cinema Pro.
     public mutating func resolve(
-        mode: NuruExperienceMode, currentFX: FXSettings, currentWipeMode: ReferenceWipeMode
-    ) -> (fx: FXSettings, wipeMode: ReferenceWipeMode) {
+        mode: NuruExperienceMode,
+        currentFX: FXSettings,
+        currentWipeMode: ReferenceWipeMode,
+        currentStabilization: StabilizationSettings = StabilizationSettings()
+    ) -> (fx: FXSettings, wipeMode: ReferenceWipeMode, stabilization: StabilizationSettings) {
         if mode == .essential {
             if !currentFX.isNeutral { savedFX = currentFX }
             if currentWipeMode != .off { savedWipeMode = currentWipeMode }
-            return (FXSettings(), .off)
+            if currentStabilization.isEnabled { savedStabilization = currentStabilization }
+            return (FXSettings(), .off, StabilizationSettings())
         }
         let fx: FXSettings
         if let saved = savedFX {
@@ -177,11 +183,18 @@ public struct ModeEffectsKeeper: Equatable, Sendable {
             if currentWipeMode != .off { savedWipeMode = currentWipeMode }
             wipeMode = .off
         }
-        return (fx, wipeMode)
+        let stabilization: StabilizationSettings
+        if let saved = savedStabilization {
+            stabilization = saved
+            savedStabilization = nil
+        } else {
+            stabilization = currentStabilization
+        }
+        return (fx, wipeMode, stabilization)
     }
 
     public var hasSavedEffects: Bool {
-        savedFX.map { !$0.isNeutral } ?? false
+        (savedFX.map { !$0.isNeutral } ?? false) || (savedStabilization?.isEnabled ?? false)
     }
 }
 

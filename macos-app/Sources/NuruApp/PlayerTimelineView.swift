@@ -395,6 +395,23 @@ private struct TimelinePlayheadStem: View {
                 .help("Clip tools, audio processing and utility windows")
                 .fixedSize()
             }
+            if shellLayout.experienceMode != .essential {
+                Menu("Stab") {
+                    ForEach(StabilizationStrength.allCases, id: \.self) { strength in
+                        Button {
+                            setStabilizationStrength(strength)
+                        } label: {
+                            if engine.renderParameters.stabilization.strength == strength {
+                                Label(strength.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(strength.displayName)
+                            }
+                        }
+                    }
+                }
+                .help("Stabilization · crop \(engine.renderParameters.stabilization.strength.cropPercent)% each side")
+                .fixedSize()
+            }
             Divider().frame(height: 14)
             Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward") }
                 .disabled(!(timeline?.canUndo ?? false))

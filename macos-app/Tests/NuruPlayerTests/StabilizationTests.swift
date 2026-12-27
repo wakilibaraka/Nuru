@@ -89,6 +89,23 @@ final class StabilizationTests: XCTestCase {
         XCTAssertEqual(params.stabilization.strength, .strong)
     }
 
+    func testViewerSnapshotRoundTripKeepsStabilizationStrength() throws {
+        var snapshot = ViewerSnapshot()
+        snapshot.stabilization = .strong
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nuru-viewer-stab-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        SessionStore.saveViewer(snapshot, to: url)
+        let loaded = try XCTUnwrap(SessionStore.loadViewer(from: url))
+        XCTAssertEqual(loaded.stabilization, .strong)
+        XCTAssertEqual(loaded.stabilization?.cropPercent, 12)
+
+        // Older viewer.json without `stabilization` must decode as unset (off).
+        let legacy = #"{"lutStrength":1,"temperature":0,"tint":0,"exposure":0,"shadows":0,"highlights":0,"contrast":0,"saturation":0,"bypass":false,"desqueezeFactor":1,"playhead":0,"isMuted":false}"#
+        let decoded = try JSONDecoder().decode(ViewerSnapshot.self, from: Data(legacy.utf8))
+        XCTAssertNil(decoded.stabilization)
+    }
+
     // MARK: Motion estimation
 
     func testEstimateShiftRecoversSyntheticTranslation() {

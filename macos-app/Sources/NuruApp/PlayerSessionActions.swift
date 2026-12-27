@@ -67,6 +67,7 @@ extension PlayerScreen {
                 desqueezeFactor = snapshot.desqueezeFactor
                 cropAspect = snapshot.cropAspect
                 engine.renderParameters.crop = CropParameters(aspect: snapshot.cropAspect)
+                engine.renderParameters.stabilization.strength = snapshot.stabilization ?? .off
                 if let quality = snapshot.previewQuality.flatMap(PreviewQuality.init(rawValue:)) {
                     previewQuality = quality
                     engine.previewQuality = quality
@@ -124,6 +125,7 @@ extension PlayerScreen {
         cropAspect = nil
         desqueezeFactor = 1.0
         engine.renderParameters.desqueeze = DesqueezeParameters()
+        engine.renderParameters.stabilization.strength = .off
         engine.unload()
         configureModePlayback()
         UserDefaults.standard.removeObject(forKey: "nuru.lastProjectPath")

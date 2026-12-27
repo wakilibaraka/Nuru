@@ -68,6 +68,34 @@ final class ModePerformanceTests: XCTestCase {
         XCTAssertTrue(out.fx.isNeutral)
     }
 
+    func testEssentialHidesAndRestoresStabilization() {
+        var keeper = ModeEffectsKeeper()
+        let strong = StabilizationSettings(strength: .strong)
+        var out = keeper.resolve(
+            mode: .creator, currentFX: FXSettings(), currentWipeMode: .off,
+            currentStabilization: strong
+        )
+        XCTAssertEqual(out.stabilization, strong, "Creator keeps stabilization")
+        out = keeper.resolve(
+            mode: .essential, currentFX: FXSettings(), currentWipeMode: .off,
+            currentStabilization: strong
+        )
+        XCTAssertEqual(out.stabilization.strength, .off, "Essential hides stabilization")
+        XCTAssertTrue(keeper.hasSavedEffects)
+        out = keeper.resolve(
+            mode: .creator, currentFX: FXSettings(), currentWipeMode: .off,
+            currentStabilization: out.stabilization
+        )
+        XCTAssertEqual(out.stabilization, strong, "Creator restores the saved stabilization")
+        XCTAssertFalse(keeper.hasSavedEffects)
+        out = keeper.resolve(
+            mode: .cinemaPro, currentFX: FXSettings(), currentWipeMode: .off,
+            currentStabilization: strong
+        )
+        XCTAssertEqual(out.stabilization, strong, "Cinema Pro keeps stabilization")
+        XCTAssertFalse(keeper.hasSavedEffects)
+    }
+
     func testEssentialAllowsTwoPictureAndTwoAudioClips() throws {
         let project = NuruCore.createProject(name: "Essential budget")
         try project.setEssentialLimits(enabled: true)

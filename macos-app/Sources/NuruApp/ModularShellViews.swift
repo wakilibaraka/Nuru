@@ -1459,7 +1459,7 @@ extension PlayerScreen {
         }
         Picker("Stabilization", selection: Binding(
             get: { engine.renderParameters.stabilization.strength },
-            set: { engine.renderParameters.stabilization.strength = $0; scheduleAutosave() }
+            set: { setStabilizationStrength($0) }
         )) {
             ForEach(StabilizationStrength.allCases, id: \.self) { strength in
                 Text(strength.displayName).tag(strength)
