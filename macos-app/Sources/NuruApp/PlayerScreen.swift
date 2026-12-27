@@ -3448,6 +3448,7 @@ struct PlayerScreen: View {
         settings.desqueeze = engine.renderParameters.desqueeze
         settings.crop = engine.renderParameters.crop
         settings.fx = engine.renderParameters.fx
+        settings.stabilization = engine.renderParameters.stabilization
         settings.overlays = overlayItems + captionOverlayItems()
         // Export the same multi-track audio the live mixer plays: camera,
         // Audio 1–4 and narration, with clip volume, mute/solo and speed.

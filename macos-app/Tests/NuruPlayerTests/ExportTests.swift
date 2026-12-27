@@ -192,6 +192,38 @@ final class ExportTests: XCTestCase {
             gradedMean, rawMean))
         XCTAssertGreaterThan(gradedMean, rawMean * 1.15, "exposure grade is baked into the export")
     }
+    func testExportBakesStabilizationCrop() throws {
+        let real = repoRoot().appendingPathComponent(
+            "test-media/kioo-live/Movies/Kioo/Camera/P1011097.MP4")
+        try XCTSkipUnless(
+            FileManager.default.fileExists(atPath: real.path),
+            "no real Lumix clip; run scripts/prepare-test-media.sh")
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let clip = TimelineClip(id: 1, url: real, start: 0, inpoint: 0, duration: 0.4)
+        let raw = try runExport(ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: ExportRenderSettings(),
+            outputURL: dir.appendingPathComponent("raw.mp4")))
+        var settings = ExportRenderSettings()
+        settings.stabilization.strength = .strong
+        let stabilizer = try runExport(ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: settings,
+            outputURL: dir.appendingPathComponent("stabilized.mp4")))
+        XCTAssertEqual(stabilizer.width, raw.width)
+        XCTAssertEqual(stabilizer.height, raw.height)
+        XCTAssertGreaterThan(stabilizer.framesWritten, 3)
+
+        // Strong stabilization zooms the 1.316x crop and shifts the window, so
+        // the baked picture must differ from the raw frame across the width.
+        let rawFrame = try bgraFrame(url: raw.outputURL, frameIndex: 3)
+        let stabFrame = try bgraFrame(url: stabilizer.outputURL, frameIndex: 3)
+        XCTAssertEqual(rawFrame.cols.count, stabFrame.cols.count)
+        let meanAbsDiff = zip(rawFrame.cols, stabFrame.cols)
+            .map { abs($0 - $1) }.reduce(0, +) / Double(max(rawFrame.cols.count, 1))
+        XCTAssertGreaterThan(meanAbsDiff, 1.0, "stabilization crop is baked into exported frames")
+    }
+
     func testProResPlannerAtomicPartAndFFmpegFallback() throws {
         let anam = repoRoot().appendingPathComponent(
             "test-media/synthetic/anamorphic_1.6x_squeezed_1920x1280.MOV")

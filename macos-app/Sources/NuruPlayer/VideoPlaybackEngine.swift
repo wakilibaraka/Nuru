@@ -190,6 +190,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     }
 
     private var output: AVPlayerItemVideoOutput?
+    private let stabilizer = VideoStabilizer()
     private var lastPixelBuffer: CVPixelBuffer?
     private var endObserver: NSObjectProtocol?
     private var compositionPlan: CompositionPlan?
@@ -537,6 +538,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     /// Clear the player (empty timeline).
     public func unload() {
         audioMixer.stop()
+        stabilizer.reset()
         overlayItems = []
         renderParameters.overlays = []
         audioMixClips = []
@@ -595,9 +597,20 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         return d.outputAspect ?? (displayed.isFinite && displayed > 0.05 ? displayed : 16.0 / 9.0)
     }
 
+    /// Stabilization crop transform for one frame (preview). Resets on seek,
+    /// paused redraw or strength change inside `VideoStabilizer`.
+    public func stabilizationTransform(for pixelBuffer: CVPixelBuffer, at time: Double) -> StabilizationTransform {
+        stabilizer.process(
+            pixelBuffer: pixelBuffer,
+            settings: renderParameters.stabilization,
+            timestamp: time
+        )
+    }
+
     private func install(
         item: AVPlayerItem, duration seconds: Double, width: Int, height: Int, fps: Double
     ) throws {
+        stabilizer.reset()
         let attributes: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: Int(requestedPixelFormat),
             kCVPixelBufferMetalCompatibilityKey as String: true,

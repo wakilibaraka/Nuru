@@ -1372,6 +1372,18 @@ private struct TrackMeterBar: View {
                 fxSlider("Vignette", \.vignette)
                 fxSlider("Blur", \.blur)
                 Divider().frame(height: 14)
+                Menu("Stab: \(engine.renderParameters.stabilization.strength.displayName)") {
+                    ForEach(StabilizationStrength.allCases, id: \.self) { strength in
+                        Button(strength.displayName) {
+                            engine.renderParameters.stabilization.strength = strength
+                            scheduleAutosave()
+                        }
+                    }
+                }
+                .controlSize(.small)
+                .fixedSize()
+                .help("Video stabilization (preview + export). Stronger settings crop more.")
+                Divider().frame(height: 14)
                 Button("Add Title…") {
                     titleOverlayIndex = 0
                     titleTemplateName = ""

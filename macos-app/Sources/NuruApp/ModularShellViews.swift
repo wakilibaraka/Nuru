@@ -1447,6 +1447,30 @@ extension PlayerScreen {
         inspectorFXSlider("Blur", \.blur)
         NuruHairline(palette: palette)
         HStack(spacing: 6) {
+            Text("STABILIZATION")
+                .font(NuruTypography.mono(size: 9, weight: .semibold))
+                .foregroundStyle(palette.textMuted)
+            Spacer()
+            if engine.renderParameters.stabilization.strength != .off {
+                Text("Crop \(engine.renderParameters.stabilization.strength.cropPercent)% each side")
+                    .font(NuruTypography.mono(size: 9))
+                    .foregroundStyle(palette.textMuted)
+            }
+        }
+        Picker("Stabilization", selection: Binding(
+            get: { engine.renderParameters.stabilization.strength },
+            set: { engine.renderParameters.stabilization.strength = $0; scheduleAutosave() }
+        )) {
+            ForEach(StabilizationStrength.allCases, id: \.self) { strength in
+                Text(strength.displayName).tag(strength)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.small)
+        .help("Smooths camera shake in preview and export. Slow pans are kept; stronger settings crop more.")
+        NuruHairline(palette: palette)
+        HStack(spacing: 6) {
             Button("Add Title…") {
                 titleOverlayIndex = 0
                 titleTemplateName = ""

@@ -138,6 +138,7 @@ public struct ExportRenderSettings: Sendable {
     public var desqueeze = DesqueezeParameters()
     public var crop = CropParameters()
     public var fx = FXSettings()
+    public var stabilization = StabilizationSettings()
     public var overlays: [OverlayItem] = []
     /// Camera + audio tracks + narration from the live mixer. Empty keeps
     /// the older source-camera-only path.
@@ -154,6 +155,7 @@ public struct ExportRenderSettings: Sendable {
         desqueeze: DesqueezeParameters = DesqueezeParameters(),
         crop: CropParameters = CropParameters(),
         fx: FXSettings = FXSettings(),
+        stabilization: StabilizationSettings = StabilizationSettings(),
         overlays: [OverlayItem] = [],
         audioMix: [AudioMixClip] = []
     ) {
@@ -162,6 +164,7 @@ public struct ExportRenderSettings: Sendable {
         self.desqueeze = desqueeze
         self.crop = crop
         self.fx = fx
+        self.stabilization = stabilization
         self.overlays = overlays
         self.audioMix = audioMix
     }
@@ -313,6 +316,8 @@ private func runNativeWrite(
     baseParameters.desqueeze = request.settings.desqueeze
     baseParameters.crop = request.settings.crop
     baseParameters.fx = request.settings.fx
+    baseParameters.stabilization = request.settings.stabilization
+    let stabilizer = VideoStabilizer()
     let overlayCompositor = OverlayCompositor(device: renderer.device)
     if let lut = request.settings.lut {
         baseParameters.lut = try renderer.makeLUTTexture(
@@ -591,6 +596,11 @@ private func runNativeWrite(
         let seconds = CMTimeGetSeconds(pts)
         var parameters = baseParameters
         parameters.time = seconds
+        parameters.stabilizationTransform = stabilizer.process(
+            pixelBuffer: sourceBuffer,
+            settings: request.settings.stabilization,
+            timestamp: seconds
+        )
         if let active = clips.last(where: { seconds >= $0.start && seconds < $0.start + $0.duration }),
            let look = request.settings.clipLooks[active.id] {
             parameters.grade = look.grade

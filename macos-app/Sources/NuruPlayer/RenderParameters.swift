@@ -207,6 +207,10 @@ public struct RenderParameters {
     public var desqueeze = DesqueezeParameters()
     public var crop = CropParameters()
     public var fx = FXSettings()
+    /// User-selected stabilization strength (preview + export).
+    public var stabilization = StabilizationSettings()
+    /// Per-frame crop transform computed by `VideoStabilizer`.
+    public var stabilizationTransform = StabilizationTransform()
     public var referenceWipe = ReferenceWipeParameters()
     /// Title / PiP textures, drawn in order after the picture.
     public var overlays: [OverlayLayer] = []

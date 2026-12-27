@@ -152,6 +152,10 @@ struct VertexUniforms {
     var keepY: Float = 0
     var keepW: Float = 1
     var keepH: Float = 1
+    // Stabilization: zoom inward and shift the crop window (picture units).
+    var stabZoom: Float = 1
+    var stabOffsetX: Float = 0
+    var stabOffsetY: Float = 0
 }
 
 /// Normalised target rect (top-left origin) + opacity for one overlay quad.
@@ -689,11 +693,15 @@ public final class MetalFrameRenderer {
         targetFormat: MTLPixelFormat,
         overlayViewport: MTLViewport? = nil
     ) {
+        let stabilization = parameters.stabilizationTransform
         var vertexUniforms = VertexUniforms(
             keepX: geometry.keepX,
             keepY: geometry.keepY,
             keepW: geometry.keepW,
-            keepH: geometry.keepH
+            keepH: geometry.keepH,
+            stabZoom: max(stabilization.zoom, 1),
+            stabOffsetX: stabilization.offsetX,
+            stabOffsetY: stabilization.offsetY
         )
         var uniforms = makeUniforms(bound: bound, parameters: parameters)
         var refUniforms = ReferenceUniforms(
@@ -1019,6 +1027,9 @@ public final class MetalFrameRenderer {
         float keepY;
         float keepW;
         float keepH;
+        float stabZoom;
+        float stabOffsetX;
+        float stabOffsetY;
     };
 
     struct ReferenceUniforms {
@@ -1049,9 +1060,20 @@ public final class MetalFrameRenderer {
         float2 pos[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
         float2 uv[3]  = { float2(0.0, 1.0),   float2(2.0, 1.0),  float2(0.0, -1.0) };
         float2 base = uv[vid];
+        float2 stab = base;
+        if (v.stabZoom > 1.0001 || abs(v.stabOffsetX) > 1e-6 || abs(v.stabOffsetY) > 1e-6) {
+            float zoom = max(v.stabZoom, 0.001);
+            // Affine in base; must not be clamped here because this vertex
+            // shader draws an oversized triangle. Offsets stay inside the zoom
+            // crop and the texture sampler uses clamp_to_edge.
+            stab = float2(
+                (base.x - 0.5) / zoom + 0.5 + v.stabOffsetX,
+                (base.y - 0.5) / zoom + 0.5 + v.stabOffsetY
+            );
+        }
         VertexOut o;
         o.position = float4(pos[vid], 0.0, 1.0);
-        o.uv = float2(v.keepX + base.x * v.keepW, v.keepY + base.y * v.keepH);
+        o.uv = float2(v.keepX + stab.x * v.keepW, v.keepY + stab.y * v.keepH);
         o.picUV = base;
         return o;
     }
