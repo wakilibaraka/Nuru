@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
 // Slice 12.2: chunk-cached reverse playback for long-GOP footage (S5II HEVC).
-// Decodes short forward GOP-aligned chunks via AVAssetReader into an LRU cache
-// and prefetches chunk (i - 1) asynchronously so backward scrubbing/playback
+// Decodes short forward GOP-aligned chunks via AVAssetReader into a byte-bounded
+// LRU cache, deduplicates in-flight decodes, caches AVURLAsset per URL, and
+// prefetches chunk (i - 1) asynchronously so backward scrubbing/playback
 // never stalls.
 
 import AVFoundation
@@ -18,26 +19,32 @@ public final class ReversePlaybackCache: @unchecked Sendable {
 
     private struct CachedChunk {
         let frames: [(pts: Double, buffer: CVPixelBuffer)]
+        let byteSize: Int
         var lastAccess: UInt64
     }
 
     public let chunkDuration: Double
     public let maxCachedChunks: Int
+    public let maxMemoryBytes: Int
     public let preferredPixelFormat: OSType
 
     private let lock = NSLock()
     private var chunks: [ChunkKey: CachedChunk] = [:]
+    private var totalBytes = 0
+    private var assets: [URL: AVURLAsset] = [:]
     private var accessCounter: UInt64 = 0
-    private var prefetching: Set<ChunkKey> = []
+    private var inFlight: [ChunkKey: DispatchGroup] = [:]
     private let prefetchQueue = DispatchQueue(label: "baraka.nuru.reverse.prefetch", qos: .userInitiated)
 
     public init(
-        chunkDuration: Double = 1.0,
-        maxCachedChunks: Int = 3,
+        chunkDuration: Double = 0.4,
+        maxCachedChunks: Int = 2,
+        maxMemoryBytes: Int = 180 * 1024 * 1024,
         preferredPixelFormat: OSType = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
     ) {
         self.chunkDuration = max(0.25, chunkDuration)
         self.maxCachedChunks = max(1, maxCachedChunks)
+        self.maxMemoryBytes = max(1, maxMemoryBytes)
         self.preferredPixelFormat = preferredPixelFormat
     }
 
@@ -47,17 +54,34 @@ public final class ReversePlaybackCache: @unchecked Sendable {
         return chunks.count
     }
 
+    public var cachedByteCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return totalBytes
+    }
+
     public func purge() {
         lock.lock()
         chunks.removeAll()
-        prefetching.removeAll()
+        totalBytes = 0
+        assets.removeAll()
+        let pending = inFlight
+        inFlight.removeAll()
         lock.unlock()
+        // Any in-flight worker checks membership before storing, so it will
+        // safely drop its decoded frames and leave the group.
+        _ = pending
     }
 
     public func invalidate(url: URL) {
         lock.lock()
-        chunks = chunks.filter { $0.key.url != url }
-        prefetching = prefetching.filter { $0.url != url }
+        for (key, chunk) in chunks where key.url == url {
+            totalBytes -= chunk.byteSize
+            chunks.removeValue(forKey: key)
+        }
+        totalBytes = max(0, totalBytes)
+        assets.removeValue(forKey: url)
+        inFlight = inFlight.filter { $0.key.url != url }
         lock.unlock()
     }
 
@@ -69,21 +93,48 @@ public final class ReversePlaybackCache: @unchecked Sendable {
         let key = ChunkKey(url: url, chunkIndex: chunkIndex)
 
         var frames: [(pts: Double, buffer: CVPixelBuffer)]?
+        var waitGroup: DispatchGroup?
+        var ownerGroup: DispatchGroup?
+
         lock.lock()
         if var hit = chunks[key] {
             accessCounter &+= 1
             hit.lastAccess = accessCounter
             chunks[key] = hit
             frames = hit.frames
+        } else if let existingGroup = inFlight[key] {
+            waitGroup = existingGroup
+        } else {
+            let group = DispatchGroup()
+            group.enter()
+            inFlight[key] = group
+            ownerGroup = group
         }
         lock.unlock()
 
-        if frames == nil {
+        if let waitGroup {
+            waitGroup.wait()
+            lock.lock()
+            if var hit = chunks[key] {
+                accessCounter &+= 1
+                hit.lastAccess = accessCounter
+                chunks[key] = hit
+                frames = hit.frames
+            }
+            lock.unlock()
+        } else if let ownerGroup {
             let decoded = decodeChunk(url: url, chunkIndex: chunkIndex)
-            if !decoded.isEmpty {
+            lock.lock()
+            let stillWanted = inFlight[key] === ownerGroup
+            if stillWanted {
+                inFlight.removeValue(forKey: key)
+            }
+            lock.unlock()
+            if stillWanted && !decoded.isEmpty {
                 storeChunk(decoded, for: key)
                 frames = decoded
             }
+            ownerGroup.leave()
         }
 
         // Prefetch the previous chunk for smooth descending reverse playback.
@@ -98,35 +149,78 @@ public final class ReversePlaybackCache: @unchecked Sendable {
     private func schedulePrefetch(url: URL, chunkIndex: Int) {
         let key = ChunkKey(url: url, chunkIndex: chunkIndex)
         lock.lock()
-        let shouldStart = chunks[key] == nil && !prefetching.contains(key)
-        if shouldStart { prefetching.insert(key) }
+        guard chunks[key] == nil, inFlight[key] == nil else {
+            lock.unlock()
+            return
+        }
+        let group = DispatchGroup()
+        group.enter()
+        inFlight[key] = group
         lock.unlock()
-        guard shouldStart else { return }
 
         prefetchQueue.async { [weak self] in
-            guard let self else { return }
+            guard let self else {
+                group.leave()
+                return
+            }
             let decoded = self.decodeChunk(url: url, chunkIndex: chunkIndex)
             self.lock.lock()
-            let stillWanted = self.prefetching.remove(key) != nil
+            let stillWanted = self.inFlight[key] === group
+            if stillWanted {
+                self.inFlight.removeValue(forKey: key)
+            }
             self.lock.unlock()
             if stillWanted && !decoded.isEmpty {
                 self.storeChunk(decoded, for: key)
             }
+            group.leave()
         }
     }
 
     private func storeChunk(_ frames: [(pts: Double, buffer: CVPixelBuffer)], for key: ChunkKey) {
+        let byteSize = frames.reduce(0) { $0 + Self.estimatedByteSize(of: $1.buffer) }
         lock.lock()
         accessCounter &+= 1
-        chunks[key] = CachedChunk(frames: frames, lastAccess: accessCounter)
-        while chunks.count > maxCachedChunks {
-            if let oldest = chunks.min(by: { $0.value.lastAccess < $1.value.lastAccess })?.key {
-                chunks.removeValue(forKey: oldest)
+        if let old = chunks.removeValue(forKey: key) {
+            totalBytes -= old.byteSize
+        }
+        chunks[key] = CachedChunk(frames: frames, byteSize: byteSize, lastAccess: accessCounter)
+        totalBytes += byteSize
+        while chunks.count > 1 && (chunks.count > maxCachedChunks || totalBytes > maxMemoryBytes) {
+            if let oldest = chunks
+                .filter({ $0.key != key })
+                .min(by: { $0.value.lastAccess < $1.value.lastAccess }) {
+                totalBytes -= oldest.value.byteSize
+                chunks.removeValue(forKey: oldest.key)
             } else {
                 break
             }
         }
+        totalBytes = max(0, totalBytes)
         lock.unlock()
+    }
+
+    private func asset(for url: URL) -> AVURLAsset {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = assets[url] { return cached }
+        let created = AVURLAsset(url: url)
+        assets[url] = created
+        return created
+    }
+
+    private static func estimatedByteSize(of pb: CVPixelBuffer) -> Int {
+        let reported = CVPixelBufferGetDataSize(pb)
+        if reported > 0 { return reported }
+        let planeCount = CVPixelBufferGetPlaneCount(pb)
+        if planeCount > 0 {
+            var sum = 0
+            for p in 0..<planeCount {
+                sum += CVPixelBufferGetBytesPerRowOfPlane(pb, p) * CVPixelBufferGetHeightOfPlane(pb, p)
+            }
+            if sum > 0 { return sum }
+        }
+        return CVPixelBufferGetBytesPerRow(pb) * CVPixelBufferGetHeight(pb)
     }
 
     private func nearestFrame(in frames: [(pts: Double, buffer: CVPixelBuffer)], to time: Double) -> CVPixelBuffer {
@@ -159,7 +253,7 @@ public final class ReversePlaybackCache: @unchecked Sendable {
     private func decodeChunkWithFormat(
         url: URL, start: Double, duration: Double, format: OSType
     ) -> [(pts: Double, buffer: CVPixelBuffer)] {
-        let asset = AVURLAsset(url: url)
+        let asset = asset(for: url)
         guard let track = asset.tracks(withMediaType: .video).first else { return [] }
         let assetDur = CMTimeGetSeconds(asset.duration)
         guard assetDur.isFinite, assetDur > 0, start < assetDur else { return [] }

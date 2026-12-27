@@ -413,6 +413,11 @@ private func runNativeWrite(
     ]
     let videoOutput: AVAssetReaderOutput
     if useCompositor, let videoComp = built.videoComposition {
+        if request.settings.crop.aspect == nil,
+           !request.settings.desqueeze.isActive,
+           (outputWidth < sourceWidth || outputHeight < sourceHeight) {
+            videoComp.renderSize = CGSize(width: outputWidth, height: outputHeight)
+        }
         let compSettings: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: Int(codec.targetPixelFormat),
             kCVPixelBufferMetalCompatibilityKey as String: true,
@@ -638,6 +643,7 @@ private func runNativeWrite(
             // Compositor already applied grade/LUT/desqueeze/masks/FX/overlays.
             var passthrough = RenderParameters()
             passthrough.grade.bypass = true
+            passthrough.crop = request.settings.crop
             try renderer.render(
                 pixelBuffer: sourceBuffer, into: targetBuffer, parameters: passthrough,
                 wait: true, fitToCanvas: true

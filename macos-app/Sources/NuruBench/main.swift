@@ -45,6 +45,8 @@ var previewScale = 1.0
 var addOverlays = false
 var addAudioMix = false
 var pipPath: String?
+var livecheckPhase12 = false
+var clip2Path: String?
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -68,6 +70,12 @@ while !arguments.isEmpty {
         guard let value = arguments.first else { usage() }
         arguments.removeFirst()
         pipPath = value
+    case "--livecheck-phase12":
+        livecheckPhase12 = true
+    case "--clip2":
+        guard let value = arguments.first else { usage() }
+        arguments.removeFirst()
+        clip2Path = value
     case "--desqueeze":
         guard let value = arguments.first, let factor = Double(value) else { usage() }
         arguments.removeFirst()
@@ -136,6 +144,19 @@ func timelineClipsFromProject(url: URL, count: Int) throws -> [TimelineClip] {
             start: clip.start, inpoint: clip.inpoint, duration: clip.duration
         )
     }
+}
+
+// Phase 12 (Slice 12.1 + 12.2) livecheck suite.
+if livecheckPhase12 {
+    let secondURL = URL(fileURLWithPath: clip2Path ?? url.path)
+    guard FileManager.default.fileExists(atPath: secondURL.path) else {
+        FileHandle.standardError.write(Data("no such clip2 file: \(secondURL.path)\n".utf8))
+        exit(2)
+    }
+    let code = MainActor.assumeIsolated {
+        runPhase12Livecheck(clip1URL: url, clip2URL: secondURL, lutPath: lutPath)
+    }
+    exit(code)
 }
 
 // Export benchmark: hardware export with grade/LUT/desqueeze/crop baked in.

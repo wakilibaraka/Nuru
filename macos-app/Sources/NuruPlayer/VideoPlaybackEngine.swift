@@ -536,11 +536,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         let useCompositor = ordered.contains(where: \.needsCompositor)
 
         let composition = AVMutableComposition()
-        let audioTrack = includeAudioTrack
-            ? composition.addMutableTrack(
-                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
-            )
-            : nil
+        var audioTrackByKey: [Int: AVMutableCompositionTrack] = [:]
         let timescale: CMTimeScale = 600
         // Round every boundary the same way so back-to-back instructions meet
         // exactly; a 1/600 s gap makes the video composition invalid for AVAssetReader.
@@ -602,28 +598,40 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                     CMTimeRange(start: insertedAt, duration: sourceLen), toDuration: timelineLen
                 )
             }
-            if lane == 0, let audioTrack, let audioSource = asset.tracks(withMediaType: .audio).first {
-                let range = audioSource.timeRange
-                let audioStart = CMTimeGetSeconds(range.start)
-                let audioDuration = CMTimeGetSeconds(range.duration)
-                let audioIn = audioStart + min(inpoint, max(audioDuration - 0.02, 0))
-                let audioLen = min(length, audioStart + audioDuration - audioIn)
-                if audioLen.isFinite, audioLen > 1.0 / 240.0 {
-                    let audioInserted = clock(start)
-                    let audioSourceLen = clock(audioLen)
-                    try? audioTrack.insertTimeRange(
-                        CMTimeRange(
-                            start: CMTime(seconds: audioIn, preferredTimescale: timescale),
-                            duration: audioSourceLen
-                        ),
-                        of: audioSource,
-                        at: audioInserted
+            if lane == 0, includeAudioTrack, let audioSource = asset.tracks(withMediaType: .audio).first {
+                let targetAudioTrack: AVMutableCompositionTrack?
+                if let existing = audioTrackByKey[trackKey] {
+                    targetAudioTrack = existing
+                } else {
+                    let created = composition.addMutableTrack(
+                        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
                     )
-                    if abs(speed - 1.0) > 0.0001 {
-                        audioTrack.scaleTimeRange(
-                            CMTimeRange(start: audioInserted, duration: audioSourceLen),
-                            toDuration: clock(audioLen / speed)
+                    if let created { audioTrackByKey[trackKey] = created }
+                    targetAudioTrack = created
+                }
+                if let audioTrack = targetAudioTrack {
+                    let range = audioSource.timeRange
+                    let audioStart = CMTimeGetSeconds(range.start)
+                    let audioDuration = CMTimeGetSeconds(range.duration)
+                    let audioIn = audioStart + min(inpoint, max(audioDuration - 0.02, 0))
+                    let audioLen = min(length, audioStart + audioDuration - audioIn)
+                    if audioLen.isFinite, audioLen > 1.0 / 240.0 {
+                        let audioInserted = clock(start)
+                        let audioSourceLen = clock(audioLen)
+                        try? audioTrack.insertTimeRange(
+                            CMTimeRange(
+                                start: CMTime(seconds: audioIn, preferredTimescale: timescale),
+                                duration: audioSourceLen
+                            ),
+                            of: audioSource,
+                            at: audioInserted
                         )
+                        if abs(speed - 1.0) > 0.0001 {
+                            audioTrack.scaleTimeRange(
+                                CMTimeRange(start: audioInserted, duration: audioSourceLen),
+                                toDuration: clock(audioLen / speed)
+                            )
+                        }
                     }
                 }
             }
@@ -734,6 +742,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         var params = isUsingMetalCompositor ? RenderParameters() : renderParameters
         if isUsingMetalCompositor {
             params.grade.bypass = true
+            params.crop = renderParameters.crop
         }
         return try renderer.captureFramePNG(
             pixelBuffer: buffer, parameters: params, outputURL: outputURL, maxWidth: maxWidth
@@ -1092,6 +1101,8 @@ extension FrameFormat {
             return "xf20 (10-bit biplanar full range)"
         case kCVPixelFormatType_32BGRA:
             return "32BGRA (8-bit)"
+        case kCVPixelFormatType_64RGBAHalf:
+            return "64RGBAHalf (16-bit float)"
         default:
             return fourCCString(format)
         }

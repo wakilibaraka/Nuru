@@ -261,20 +261,40 @@ final class CompositorTexturePool: @unchecked Sendable {
         self.device = device
     }
 
-    func targets(width w: Int, height h: Int) throws -> (ping: MTLTexture, pong: MTLTexture, transA: MTLTexture, transB: MTLTexture) {
+    func pingPong(width w: Int, height h: Int) throws -> (ping: MTLTexture, pong: MTLTexture) {
         let tw = max(2, w)
         let th = max(2, h)
         lock.lock()
         defer { lock.unlock() }
-        if width != tw || height != th || ping == nil || pong == nil || transA == nil || transB == nil {
+        if width != tw || height != th || ping == nil || pong == nil {
+            if width != tw || height != th {
+                transA = nil
+                transB = nil
+            }
             width = tw
             height = th
             ping = try makeTarget(w: tw, h: th)
             pong = try makeTarget(w: tw, h: th)
+        }
+        return (ping!, pong!)
+    }
+
+    func transitionTargets(width w: Int, height h: Int) throws -> (transA: MTLTexture, transB: MTLTexture) {
+        let tw = max(2, w)
+        let th = max(2, h)
+        lock.lock()
+        defer { lock.unlock() }
+        if width != tw || height != th || transA == nil || transB == nil {
+            if width != tw || height != th {
+                ping = nil
+                pong = nil
+            }
+            width = tw
+            height = th
             transA = try makeTarget(w: tw, h: th)
             transB = try makeTarget(w: tw, h: th)
         }
-        return (ping!, pong!, transA!, transB!)
+        return (transA!, transB!)
     }
 
     func purge() {
@@ -1265,7 +1285,7 @@ public final class MetalFrameRenderer {
         let outW = target.width
         let outH = target.height
         let canvasAspect = Float(outW) / Float(max(outH, 1))
-        let pool = try compositorPool.targets(width: outW, height: outH)
+        let pool = try compositorPool.pingPong(width: outW, height: outH)
         guard let commandBuffer = commandQueue.makeCommandBuffer() else {
             throw MetalFrameError.noCommandQueue
         }
@@ -1404,8 +1424,9 @@ public final class MetalFrameRenderer {
 
         // Optional inline overlap transition on Video lane.
         if let tr = transition {
-            try encodeLayer(tr.from, dstTex: transparentTexture, outTex: pool.transA)
-            try encodeLayer(tr.to, dstTex: transparentTexture, outTex: pool.transB)
+            let txPool = try compositorPool.transitionTargets(width: outW, height: outH)
+            try encodeLayer(tr.from, dstTex: transparentTexture, outTex: txPool.transA)
+            try encodeLayer(tr.to, dstTex: transparentTexture, outTex: txPool.transB)
             var tu = TransitionUniforms(
                 kind: tr.kind.shaderValue,
                 progress: max(0, min(tr.progress, 1)),
@@ -1420,8 +1441,8 @@ public final class MetalFrameRenderer {
                 enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(outW), height: Double(outH), znear: 0, zfar: 1))
                 enc.setRenderPipelineState(compositorTransition)
                 enc.setFragmentBytes(&tu, length: MemoryLayout<TransitionUniforms>.stride, index: 0)
-                enc.setFragmentTexture(pool.transA, index: 0)
-                enc.setFragmentTexture(pool.transB, index: 1)
+                enc.setFragmentTexture(txPool.transA, index: 0)
+                enc.setFragmentTexture(txPool.transB, index: 1)
                 enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 enc.endEncoding()
             }

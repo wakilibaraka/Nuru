@@ -548,4 +548,182 @@ final class MetalCompositorTests: XCTestCase {
         cache.purge()
         XCTAssertEqual(cache.cachedChunkCount, 0)
     }
+
+    // MARK: 11. Multi-layer export respects global CropParameters
+
+    func testMultiLayerExportRespectsGlobalCropParameters() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nuru-comp-crop-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let redURL = dir.appendingPathComponent("red.mp4")
+        let blueURL = dir.appendingPathComponent("blue.mp4")
+        let outURL = dir.appendingPathComponent("cropped.mp4")
+        try makeColorVideo(url: redURL, width: 160, height: 90, colors: Array(repeating: (255, 0, 0), count: 10))
+        try makeColorVideo(url: blueURL, width: 160, height: 90, colors: Array(repeating: (0, 0, 255), count: 10))
+
+        let c1 = TimelineClip(id: 1, url: redURL, start: 0, inpoint: 0, duration: 0.8, trackIndex: 0)
+        let c2 = TimelineClip(id: 2, url: blueURL, start: 0, inpoint: 0, duration: 0.8, trackIndex: 1, opacity: 0.5)
+        var settings = ExportRenderSettings()
+        settings.crop = CropParameters(aspect: 9.0 / 16.0)
+        let res = try runExport(ExportRequest(clips: [c1, c2], codec: .h264MP4, settings: settings, outputURL: outURL))
+        let aspect = Double(res.width) / Double(max(res.height, 1))
+        XCTAssertEqual(aspect, 9.0 / 16.0, accuracy: 0.03, "expected 9:16 output, got \(res.width)x\(res.height)")
+
+        // Confirm center pixel is blended red+blue (not black letterbox).
+        let asset = AVURLAsset(url: outURL)
+        let reader = try AVAssetReader(asset: asset)
+        let track = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA),
+        ])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var frameBuf: CVPixelBuffer?
+        for _ in 0..<4 {
+            if let s = output.copyNextSampleBuffer() {
+                frameBuf = CMSampleBufferGetImageBuffer(s)
+            }
+        }
+        let pb = try XCTUnwrap(frameBuf)
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+        let stride = CVPixelBufferGetBytesPerRow(pb)
+        let cy = CVPixelBufferGetHeight(pb) / 2
+        let cx = CVPixelBufferGetWidth(pb) / 2
+        let p = try XCTUnwrap(CVPixelBufferGetBaseAddress(pb)).assumingMemoryBound(to: UInt8.self)
+        let idx = cy * stride + cx * 4
+        let r = Double(p[idx + 2]) / 255.0
+        let b = Double(p[idx]) / 255.0
+        XCTAssertEqual(r, 0.5, accuracy: 0.14, "cropped center red")
+        XCTAssertEqual(b, 0.5, accuracy: 0.14, "cropped center blue")
+    }
+
+    // MARK: 12. ReversePlaybackCache memory budget eviction & concurrent dedup
+
+    func testReversePlaybackCacheMemoryBudgetAndConcurrentDedup() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nuru-rev-mem-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let url = dir.appendingPathComponent("mem.mp4")
+        let colors: [(UInt8, UInt8, UInt8)] = (0..<24).map { i in (UInt8(10 + i * 10), 80, 120) }
+        try makeColorVideo(url: url, width: 64, height: 64, fps: 12, colors: colors)
+
+        // Tight byte budget forces eviction down to 1 chunk even when maxCachedChunks is 4.
+        let oneChunkApprox = 64 * 64 * 4 * 6
+        let cache = ReversePlaybackCache(
+            chunkDuration: 0.5, maxCachedChunks: 4, maxMemoryBytes: oneChunkApprox,
+            preferredPixelFormat: kCVPixelFormatType_32BGRA
+        )
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var okCount = 0
+        for _ in 0..<4 {
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                if cache.frame(for: url, at: 1.6) != nil {
+                    lock.lock(); okCount += 1; lock.unlock()
+                }
+                group.leave()
+            }
+        }
+        group.wait()
+        XCTAssertEqual(okCount, 4, "all concurrent requests on same chunk key should succeed")
+        _ = cache.frame(for: url, at: 0.2)
+        XCTAssertEqual(cache.cachedChunkCount, 1, "tight maxMemoryBytes should evict oldest chunk")
+        XCTAssertGreaterThan(cache.cachedByteCount, 0)
+        cache.purge()
+        XCTAssertEqual(cache.cachedChunkCount, 0)
+        XCTAssertEqual(cache.cachedByteCount, 0)
+    }
+
+    // MARK: 13. Live VideoPlaybackEngine compositor playback & cropped Capture Frame PNG
+
+    @MainActor
+    func testLiveEngineCompositorPlaybackAndCaptureFrame() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nuru-live-comp-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let redURL = dir.appendingPathComponent("red.mp4")
+        let greenURL = dir.appendingPathComponent("green.mp4")
+        try makeColorVideo(url: redURL, width: 160, height: 90, fps: 12, colors: Array(repeating: (255, 0, 0), count: 16))
+        try makeColorVideo(url: greenURL, width: 160, height: 90, fps: 12, colors: Array(repeating: (0, 255, 0), count: 16))
+
+        let engine = VideoPlaybackEngine()
+        defer { engine.unload() }
+        engine.renderParameters.crop = CropParameters(aspect: 1.0)
+        let c1 = TimelineClip(id: 1, url: redURL, start: 0, inpoint: 0, duration: 1.2, trackIndex: 0)
+        let c2 = TimelineClip(id: 2, url: greenURL, start: 0, inpoint: 0, duration: 1.2, trackIndex: 1, opacity: 0.5)
+        try engine.loadTimelineSync(clips: [c1, c2])
+        XCTAssertTrue(engine.isUsingMetalCompositor)
+
+        let readyDeadline = Date().addingTimeInterval(4.0)
+        while !engine.isReadyForPlayback && Date() < readyDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        engine.seek(to: 0.3)
+        var gotFrame: CVPixelBuffer?
+        let frameDeadline = Date().addingTimeInterval(4.0)
+        while gotFrame == nil && Date() < frameDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            gotFrame = engine.copyPixelBuffer(at: 0.3)
+        }
+        let pb = try XCTUnwrap(gotFrame, "live AVPlayer compositor must deliver a frame")
+        XCTAssertGreaterThan(CVPixelBufferGetWidth(pb), 0)
+
+        let capURL = dir.appendingPathComponent("capture_1x1.png")
+        let capSize = try engine.captureCurrentFramePNG(to: capURL)
+        XCTAssertEqual(capSize.width, capSize.height, accuracy: 2, "cropped capture must be 1:1")
+        let imgSrc = try XCTUnwrap(CGImageSourceCreateWithURL(capURL as CFURL, nil))
+        let cg = try XCTUnwrap(CGImageSourceCreateImageAtIndex(imgSrc, 0, nil))
+        var px = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        let ctx = try XCTUnwrap(CGContext(
+            data: &px, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: cg.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        let centerIdx = ((cg.height / 2) * cg.width + (cg.width / 2)) * 4
+        XCTAssertGreaterThan(px[centerIdx], 80, "captured frame should show red base")
+        XCTAssertGreaterThan(px[centerIdx + 1], 80, "captured frame should show blended green overlay")
+    }
+
+    // MARK: 14. Inline overlapping V1 transition uses A/B audio tracks and stays valid
+
+    @MainActor
+    func testInlineOverlappingTransitionCompositionIsValidAndDeliversFrames() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nuru-tx-valid-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let aURL = dir.appendingPathComponent("a.mp4")
+        let bURL = dir.appendingPathComponent("b.mp4")
+        try makeColorVideo(url: aURL, width: 160, height: 90, fps: 12, colors: Array(repeating: (255, 0, 0), count: 16))
+        try makeColorVideo(url: bURL, width: 160, height: 90, fps: 12, colors: Array(repeating: (0, 0, 255), count: 16))
+
+        let c1 = TimelineClip(id: 1, url: aURL, start: 0.0, inpoint: 0, duration: 1.0, trackIndex: 0)
+        let c2 = TimelineClip(id: 2, url: bURL, start: 0.5, inpoint: 0, duration: 1.0, trackIndex: 0, transition: .wipeLeft, transitionDuration: 0.5)
+
+        let engine = VideoPlaybackEngine()
+        defer { engine.unload() }
+        try engine.loadTimelineSync(clips: [c1, c2])
+        let item = try XCTUnwrap(engine.player.currentItem)
+        let vc = try XCTUnwrap(item.videoComposition)
+        XCTAssertTrue(vc.isValid(for: item.asset, timeRange: CMTimeRange(start: .zero, duration: item.asset.duration), validationDelegate: nil))
+        XCTAssertEqual(CMTimeGetSeconds(item.asset.duration), 1.5, accuracy: 0.05)
+
+        let readyDeadline = Date().addingTimeInterval(4.0)
+        while !engine.isReadyForPlayback && Date() < readyDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        engine.seek(to: 0.75)
+        var gotFrame: CVPixelBuffer?
+        let frameDeadline = Date().addingTimeInterval(4.0)
+        while gotFrame == nil && Date() < frameDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+            gotFrame = engine.copyPixelBuffer(at: 0.75)
+        }
+        XCTAssertNotNil(gotFrame, "overlapping inline transition must deliver a composited frame")
+    }
 }

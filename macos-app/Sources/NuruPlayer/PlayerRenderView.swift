@@ -151,6 +151,7 @@ public final class PlayerRenderView: MTKView, MTKViewDelegate {
             // Compositor already applied per-layer grade, LUT, FX, masks, and overlays.
             parameters = RenderParameters()
             parameters.grade.bypass = true
+            parameters.crop = engine.renderParameters.crop
             parameters.referenceWipe = engine.renderParameters.referenceWipe
         } else {
             parameters = engine.renderParameters
