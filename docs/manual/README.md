@@ -15,7 +15,8 @@ data files only.
 > 10-bit / H.264 export with audio, Essential / Creator / Cinema Pro modes with
 > performance warnings, clip groups, voiceover, Clean Feed, Kioo handoff, Local
 > AI, the Photo Studio with culling, grade, scopes, EXIF audit, carousels,
-> `.cube` bake and Kioo photo sync, and screenshot automation). Screenshots are
+> `.cube` bake and Kioo photo sync, video stabilization in preview + export,
+> and screenshot automation). Screenshots are
 > captured from the built app on real S5II media by `capture_screenshots.py`.
 
 ## Tiers

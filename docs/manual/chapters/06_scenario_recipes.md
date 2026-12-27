@@ -62,7 +62,9 @@ screenshot in this chapter comes from the built app on the real S5II corpus
    Custom Title…**, a title template, **PiP 1…**, or **PiP 2…**. The title or
    picture lands on an overlay track at the playhead.
 6. Open **Effects** on the right rail. Change B&W, Grain, Vignette, Blur or
-   Chroma key. Open **Color** or **LUTs** to grade the picture.
+   Chroma key. For shaky handheld footage pick **Stabilization → Standard**
+   (or **Strong**); the live preview shows the crop and export bakes the same
+   correction. Open **Color** or **LUTs** to grade the picture.
 7. Check the **Preview** menu. Creator starts at **1/2** preview. Pick **Full**
    for more detail or **1/4** for a faster edit.
 8. Export with the amber **Export ▾** menu. Creator shows all quick targets:

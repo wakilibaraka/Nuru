@@ -29,7 +29,8 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   the toolbar. Click the chip to select the group. **Ungroup** removes it. Group
   and Ungroup are each one undo step and save in `.pfilm`.
 - **Titles, PiP and effects:** **Templates** adds CoreText titles and PiP images
-  on Overlay 1 or 2. **Effects** sets B&W, Grain, Vignette, Blur and Chroma key.
+  on Overlay 1 or 2. **Effects** sets B&W, Grain, Vignette, Blur, Chroma key
+  and **Stabilization** (`Off / Light / Standard / Strong`).
 - **Media Pool organizer:** scan a whole shoot folder, group by Time Session,
   Media Type, Kioo Rating, Lens/Aspect, Color Tag or Smart Bins, and export
   zero-copy APFS clones.

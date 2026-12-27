@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 138, Swift 105 passing" src="https://img.shields.io/badge/tests-Rust%20138%20%C2%B7%20Swift%20105%20passing-1f9d55">
+  <img alt="Tests: Rust 138, Swift 113 passing" src="https://img.shields.io/badge/tests-Rust%20138%20%C2%B7%20Swift%20113%20passing-1f9d55">
   <img alt="Status: Phases 1–11 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%9311%20on%20macOS-3b82f6">
 </p>
 
@@ -42,7 +42,7 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 > edits, autosave/recovery, `.pfilm` files, hardware HEVC/H.264/ProRes export with
 > audio, Local AI captions/assistant and the 0600 Unix-socket command bus. The
 > built app passed a 249-photo real S5II workflow gate (484 files → 235 APFS clones
-> skipped → 249 unique photos, 105 Swift + 138 Rust tests; the Phase 11 15-minute 4K soak
+> skipped → 249 unique photos, 113 Swift + 138 Rust tests; the Phase 11 15-minute 4K soak
 > passed with 0.0% idle CPU, 4.95–6.90% playback CPU, 214.6 MB peak memory and
 > 0 dropped frames). Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.

@@ -315,6 +315,13 @@ the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
   30, vignette corner darker by 40+, grain changes pixels, blur softens a sharp
   edge. Active GPU effects are hidden, not erased, when you switch to Essential;
   they return in Creator or Cinema Pro.
+- **Video stabilization (preview + export):** choose **Off**, **Light**,
+  **Standard** or **Strong** in the **Effects** inspector (Creator/Cinema Pro)
+  or the timeline **Stab** menu. Light, Standard and Strong crop about 4 %, 7.5 %
+  and 12 % from each side and smooth camera shake from a 64×36 luma motion
+  estimate. The crop transform is also baked into exported video. Slow pans
+  stay visible; the path resets on seek or cut. Stabilization is not saved in
+  `.pfilm` yet; set it before export.
 - **Titles (CoreText):** **Add Title…** opens a sheet with templates mapped from
   `nuru-core` `titles.rs`, text, size (0.02–0.30 of picture height), bold, box
   behind text and opaque title card. Titles go on **Overlay 1 or 2** at the

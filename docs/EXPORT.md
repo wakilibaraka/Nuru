@@ -56,6 +56,13 @@ widths match the source) and reports 851:640 sample aspect.
 The Blu-ray player preset is always 1920×1080 (the format requires it).
 A 2.39:1 film is fitted inside with black bars.
 
+## Stabilization
+Export uses the same `Stabilization` strength (`Off / Light / Standard / Strong`)
+selected in the Effects inspector. The crop/zoom transform is baked per frame
+in both the native VideoToolbox path and the ffmpeg fallback; output resolution
+and aspect stay the same.
+
+
 ## From the terminal
 `phosphor-film --export film.pfilm PRESET OUTPUT [SIZE] [FPS]`
 

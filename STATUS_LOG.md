@@ -8,6 +8,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Video stabilization for preview and export (`cf1c304`)
+
+- Code (`cf1c304`): new `VideoStabilizer` estimates global frame translation from a 64×36 luma grid (Lucas–Kanade, BGRA and 8/10-bit YUV), smooths the camera path with a time-based low-pass and returns a zoom/offset crop transform for the Metal vertex shader. `Off / Light / Standard / Strong` crop 0 / 4 / 7.5 / 12 % per side and keep slow pans. Controls are in the Effects inspector and timeline row; the same transform is baked in native export and the ffmpeg fallback.
+- Tests: `swift test --package-path macos-app` → **110 NuruPlayerTests + 3 NuruCoreTests = 113 passed, 0 failed**. New `StabilizationTests` cover settings/Codable, synthetic shift recovery, jitter reduction, crop bounds, timestamp-gap reset, BGRA luma sampling and the Metal crop/offset without black borders; `ExportTests.testExportBakesStabilizationCrop` confirms the crop is baked into exported frames. Rust tests unchanged (138).
+- Build: `./scripts/package-app.sh` built `macos-app/build/Nuru.app` (Swift 6.4, release, 41 s).
+- Manual: rebuilt from this docs commit (see `docs/manual/build/`).
+- Gaps: stabilization UI/slider behaviour and visual quality were not inspected in the live app; the filter is causal (no lookahead), preview resets its path on seek/pause redraw, and crop/desqueeze crops apply the stabilizer offset in displayed-picture space.
+
+---
+
 ## 2026-12-27 — Phase 11 docs sync, manual rebuild and live check
 
 - Docs: refreshed README test badge/summary and PLAN Phase 11 gate to the current verified counts — Rust **138**, Swift **105** (135 + 104 at the gate, re-verified after handoff fixes). Chapters 05 and 08 now carry the full soak set: idle CPU **0.0 %**, playback CPU **4.95–6.90 %** (median **5.94 %**), **0 dropped frames** across **21,799** rendered frames, **214.6 MB** peak RSS, 4K export **2.23× realtime**. Chapter 02 already had the verified numbers. `docs/manual/README.md` now says built at Phases 1–11.
