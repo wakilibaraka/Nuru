@@ -584,6 +584,38 @@ final class ExportTests: XCTestCase {
         return (0, 0, 0)
     }
 
+    func testExportS5II1080pWithStandardStabilization() throws {
+        let clipURL = repoRoot().appendingPathComponent(
+            "test-media/synthetic/S5II_1080p_10bit_422.MOV")
+        try XCTSkipUnless(
+            FileManager.default.fileExists(atPath: clipURL.path),
+            "no S5II synthetic clip; run scripts/prepare-test-media.sh")
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // Audio runs 3.0 s, the video track only 2.961 s (71 frames): the
+        // composed track ends with a black, non-IOSurface pad sample that
+        // used to fail the export with "Could not wrap the pixel buffer".
+        let clip = TimelineClip(id: 1, url: clipURL, start: 0, inpoint: 0, duration: 3.0)
+        var settings = ExportRenderSettings()
+        settings.stabilization.strength = .standard
+        settings.crop = CropParameters(aspect: 16.0 / 9.0)
+        settings.audioMix = [AudioMixClip(
+            id: 1, role: .camera, trackIndex: 0, url: clipURL,
+            start: 0, inpoint: 0, duration: 3.0, volume: 1.0
+        )]
+        let outURL = dir.appendingPathComponent("s5ii-stabilized.mp4")
+        let result = try runExport(ExportRequest(
+            clips: [clip], codec: .h264MP4, settings: settings, outputURL: outURL))
+        XCTAssertEqual(result.width, 1920)
+        XCTAssertEqual(result.height, 1080)
+        XCTAssertEqual(result.framesWritten, 71)
+        XCTAssertEqual(result.durationSeconds, 3.0, accuracy: 0.06)
+        XCTAssertTrue(result.audioIncluded)
+        let frame = try bgraFrame(url: outURL, frameIndex: 10)
+        let litColumns = frame.cols.filter { $0 > 20 }.count
+        XCTAssertGreaterThan(litColumns, 1800, "stabilized crop keeps picture across the frame")
+    }
+
     func testStackedOverlayAndAudioMixExport() throws {
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }

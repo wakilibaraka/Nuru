@@ -574,6 +574,7 @@ private func runNativeWrite(
     }
 
     var framesWritten = 0
+    var skippedPads = 0
     let estimatedFrames = max(1, Int((end * fps).rounded()))
     while let sample = videoOutput.copyNextSampleBuffer() {
         if request.cancelFlag?.isCancelled == true {
@@ -584,6 +585,14 @@ private func runNativeWrite(
         if let error = audioBox.get() { throw error }
         if let error = reader.error { throw ExportError.read(error.localizedDescription) }
         guard let sourceBuffer = CMSampleBufferGetImageBuffer(sample) else { continue }
+        // A clip can be longer than its source video track (e.g. the audio track
+        // pads the duration). AVAssetReader then emits a black, non-IOSurface
+        // pad sample at the track end that Metal cannot wrap; drop it and keep
+        // the last real frame on screen instead of failing the export.
+        guard CVPixelBufferGetIOSurface(sourceBuffer) != nil else {
+            skippedPads += 1
+            continue
+        }
         let pts = CMSampleBufferGetPresentationTimeStamp(sample)
         var targetBuffer: CVPixelBuffer?
         if let pool = adaptor.pixelBufferPool {
@@ -648,6 +657,12 @@ private func runNativeWrite(
         progress?(min(Double(framesWritten) / Double(estimatedFrames), 0.99))
     }
     videoInput.markAsFinished()
+    if skippedPads > 0 {
+        DiagnosticsLog.log("Export: skipped \(skippedPads) non-Metal pad sample(s) at clip end")
+    }
+    if framesWritten == 0 {
+        throw ExportError.read("no Metal-compatible video frames in the source")
+    }
     if reader.status == .failed {
         throw ExportError.read(reader.error?.localizedDescription ?? "reader failed")
     }
