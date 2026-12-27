@@ -12,8 +12,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-e8a33d"></a>
   <img alt="Platform: macOS Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-9aa0ad">
-  <img alt="Tests: Rust 133, Swift 94 passing" src="https://img.shields.io/badge/tests-Rust%20133%20%C2%B7%20Swift%2094%20passing-1f9d55">
-  <img alt="Status: Phases 1–10 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%9310%20on%20macOS-3b82f6">
+  <img alt="Tests: Rust 135, Swift 104 passing" src="https://img.shields.io/badge/tests-Rust%20135%20%C2%B7%20Swift%20104%20passing-1f9d55">
+  <img alt="Status: Phases 1–11 on macOS" src="https://img.shields.io/badge/status-Phases%201%E2%80%9311%20on%20macOS-3b82f6">
 </p>
 
 **Nuru** means *light* in Swahili. It is a native macOS port of
@@ -22,8 +22,10 @@ rebuilt for shooting and cutting Panasonic Lumix S5II / S5IIX footage on Apple S
 10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K open gate, anamorphic lenses, and a
 shoot-to-edit handoff from the **Kioo** field monitor.
 
-> **Status:** Phases 1–10 and Slice 11.1 are implemented; Slice 11.2 (mixed
-> photo+video stress soak) and the final release gate are next. Slice 11.1 rebuilds
+> **Status:** Phases 1–11 are complete. The Phase 11 release gate passed on
+> 2026-12-27: a 901 s Essential soak on 4K S5II HEVC photos and video used 0.0%
+> idle CPU, 4.95–6.90% playback CPU (median 5.94%), 214.6 MB peak memory and
+> 0 dropped frames; 4K export ran at 2.23× realtime. Slice 11.1 rebuilds
 > the living manual as a Kioo-matched 8-chapter **v2.0** (`docs/manual/`), adds
 > `capture_screenshots.py` (seven real-media shots in Darkroom Film and Warm Paper
 > Light), a Contact-Sheet A4 PDF and a synced **Help → Nuru Quick Guide**.
@@ -40,7 +42,9 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 > edits, autosave/recovery, `.pfilm` files, hardware HEVC/H.264/ProRes export with
 > audio, Local AI captions/assistant and the 0600 Unix-socket command bus. The
 > built app passed a 249-photo real S5II workflow gate (484 files → 235 APFS clones
-> skipped → 249 unique photos, 94 Swift + 133 Rust tests). Local app bundle:
+> skipped → 249 unique photos, 104 Swift + 135 Rust tests; the Phase 11 15-minute 4K soak
+> passed with 0.0% idle CPU, 4.95–6.90% playback CPU, 214.6 MB peak memory and
+> 0 dropped frames). Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI

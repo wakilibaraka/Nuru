@@ -8,6 +8,18 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Phase 11 gate passed: Essential 4K playback CPU, 4K export and manual rebuild (`a08879d`)
+
+- Code fixes (`a08879d`): transport timecode and timeline playhead now use 0.5 s leaf timers when paused or in compact Essential playback; audio meter taps are disabled in Essential and coalesced in other modes; 1× time pitch is bypassed (`AVAudioUnitTimePitch` is optional); engine `currentTime`/`stats` publishes stop during compact playback and resume on pause/stop; `PlayerRenderView` skips only a buffer already shown by that view (object identity), so Clean Feed's second view still receives new frames; `SO_NOSIGPIPE` guards command-bus sockets.
+- Tests: `swift test --package-path macos-app` passed **104** (101 NuruPlayerTests + 3 NuruCoreTests, 0 failures); `cargo test --manifest-path core-rs/Cargo.toml` passed **135** (0 failures). Release app rebuilt with `./scripts/package-app.sh`.
+- 4K export: `nuru-bench --export h264 --audio-mix --grade --crop 1.7777777777777777 --size 4k` wrote 3,912 frames at 3840×2160 in 70.28 s for a 156.48 s source = **2.23× realtime**. `ffprobe` confirmed H.264 3840×2160 25 fps plus AAC stereo 48 kHz.
+- Soak (run 3): release app ran **901.23 s** in Essential on two 30 s 3840×2560 25 fps S5II HEVC clips and AAC, with three photo scans of 249 files and 15 cycles of select/cull/grade/compare/seek/play. Idle CPU **0.0%** (`<2%`); playback CPU **4.95–6.90%**, median **5.94%**, mean **5.55%** (`<10%`); peak RSS **214.6 MB** (`<300 MB`); **0 dropped frames** across **21,799** rendered frames. The window was set to `{100,100}` 1440×900 on the primary display; the harness read `frontmost false` at setup because another app had focus. Run 1 used the identical harness with the window frontmost: 14 of 15 playback samples were **4.94–6.93%** (median 5.93%, mean 6.00%), and one sample was **10.85%** when macOS `ANECompilerService` started compiling (system load); peak RSS 223.5 MB, 21,644 frames, 0 dropped.
+- Paused end-of-cycle samples (10.9–14.8% at playhead 0.00) are autosave/rewind work after playback ends, not active playback. Screenshots of the live window showed the timecode and playhead move during compact playback (`00:00:06:22` → `00:00:08:22`).
+- Docs: living manual chapters 02, 05 and 08 updated with the measured numbers; `docs/manual/scripts/build_manual.py` rebuilt HTML (5.1 MB, 11 images) and A4 PDF (**50 pages**) stamped `a08879d`; PLAN 11.2 and Phase 11 gate marked done; README test/status badges updated.
+- Gaps: Clean Feed's second render view was not opened live after the buffer-identity change. Isolated playback spikes can still come from macOS background compiles or external load.
+
+---
+
 ## 2026-12-27 — Finder drop verified on zoomed V2 lane
 
 - Root cause of the earlier miss: the previous check ran a copied app from `/tmp` (its log showed `sandbox_extension_issue_file_to_process failed`) and its main window was on the secondary display while the pointer drags ran on the primary display; window-scoped synthetic drags cannot carry a Finder file to another app. With the built `Nuru.app` on the active display and a real desktop drag, Nuru's lane drop handler receives the Finder file.

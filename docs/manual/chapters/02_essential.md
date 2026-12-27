@@ -140,9 +140,11 @@ playback pauses and the playhead returns to the start, so **Play** restarts.
 
 ## Essential fast path check
 
-On a short 960×540 test project with 2 video clips, 1 music clip and 1 narration
-clip, the rebuilt app used about **16 % CPU in Essential** and about **40 % CPU in
-Creator** while playing, with about **135 MB memory** and **0 dropped frames**.
+In a 15-minute Essential soak on a Mac with two 30 s 3840×2560 25 fps S5II HEVC
+clips and an AAC track, the app used **0.0 % CPU when idle** and **4.95–6.90 %
+CPU while playing** (median **5.94 %**). Peak memory was **214.6 MB** with
+**0 dropped frames** across 21,799 rendered frames. The Nuru window stayed at
+1440×900 on the primary display. The 4K export test ran at **2.23× realtime**.
 Numbers depend on your Mac, footage resolution and frame rate. Use these as a
 relative guide: Essential lowers playback load, and 4K media still needs a faster
 Mac or a lower preview size.

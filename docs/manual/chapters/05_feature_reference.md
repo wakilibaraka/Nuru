@@ -49,8 +49,9 @@ preview reduces Metal fragment work and display scanout, not decoder load:
 
 While paused, the viewer draws only when the picture changes (seek, pause,
 grade, crop, desqueeze) and stops after the frame settles; while playing it draws
-at the source frame rate. With a 4K clip loaded and paused, Nuru's idle CPU fell
-from **40.7 %** to **3.9–4.2 %** (RSS ≈ 121 MB).
+at the source frame rate. In the Phase 11 15-minute 4K soak in Essential, idle
+CPU was **0.0 %** and RSS was about **144 MB** while paused (peak **214.6 MB**
+while playing).
 
 **Opening files and window behavior:** Nuru is a single-window editor. Info.plist
 registers `public.movie` and the `baraka.nuru.pfilm` project type, and disables

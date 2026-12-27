@@ -62,9 +62,12 @@
 ## 8.3 Known limits (honest notes)
 
 - Nuru is ad-hoc signed for local use, not notarised.
-- On Apple M3, Essential quarter preview can exceed 10% CPU with 4K
-  Open-Gate HEVC. The 15-minute S5II soak recorded 4.6–10.1% CPU early in
-  playback and up to 27.3% near the end of the timeline while still playing.
+- On Apple M3, the 15-minute 4K S5II soak in Essential kept playback at
+  **4.95–6.90 % CPU** (median **5.94 %**) with **0 dropped frames** and
+  **214.6 MB** peak memory. An earlier run with the window frontmost recorded
+  4.94–6.93 % in 14 of 15 samples and one **10.85 %** sample while macOS
+  compiled in the background (`ANECompilerService`). Short spikes can occur at
+  look switches, during autosave at pause, or under external system load.
 - Photo Studio double-exposure blends on the CPU and caps the working image at
   3000 px on the long edge. Move it to Metal if 24 MP double-exposure exports are
   needed.
