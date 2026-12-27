@@ -59,6 +59,8 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
     case selectAll
     case deselectAll
     case detachAudio
+    case slipForward
+    case slipBackward
     case copyGrade
     case pasteGrade
     case closeGaps
@@ -103,6 +105,8 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .selectAll: return "Select All"
         case .deselectAll: return "Deselect All"
         case .detachAudio: return "Detach Audio"
+        case .slipForward: return "Slip Clip +1 Frame"
+        case .slipBackward: return "Slip Clip −1 Frame"
         case .copyGrade: return "Copy Grade"
         case .pasteGrade: return "Paste Grade"
         case .closeGaps: return "Close Gaps"
@@ -130,7 +134,7 @@ public enum KeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
             return "Transport"
         case .markIn, .markOut, .split, .deleteClip, .rippleDelete,
              .copy, .cut, .paste, .duplicate, .selectAll, .deselectAll,
-             .detachAudio, .copyGrade, .pasteGrade, .closeGaps,
+             .detachAudio, .slipForward, .slipBackward, .copyGrade, .pasteGrade, .closeGaps,
              .groupClips, .ungroupClips, .undo, .redo, .addMarker:
             return "Editing"
         case .zoomIn, .zoomOut, .zoomToFit, .muteToggle:
@@ -317,6 +321,8 @@ public final class KeymapManager: ObservableObject {
         .selectAll: KeyBinding(KeyChord("a", .command)),
         .deselectAll: KeyBinding(KeyChord("a", [.command, .shift])),
         .detachAudio: KeyBinding(KeyChord("l", [.command, .shift])),
+        .slipForward: KeyBinding(KeyChord("y", [])),
+        .slipBackward: KeyBinding(KeyChord("y", .shift)),
         .copyGrade: KeyBinding(KeyChord("c", [.command, .option])),
         .pasteGrade: KeyBinding(KeyChord("v", [.command, .option])),
         .closeGaps: KeyBinding(KeyChord("g", [.command, .control])),

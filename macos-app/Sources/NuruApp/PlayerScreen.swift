@@ -1508,6 +1508,20 @@ struct PlayerScreen: View {
         }
     }
 
+    /// Slip: move source content under a fixed clip window by whole frames.
+    func slipSelectedClip(frames: Int) {
+        guard let project, let clip = selectedVideoClip else { return }
+        engine.pause()
+        do {
+            _ = try project.slipClip(id: clip.id, deltaSeconds: Double(frames) / timelineFPS)
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Slip \(frames > 0 ? "+" : "−")\(abs(frames)) frame"
+            scheduleAutosave()
+        } catch {
+            statusMessage = "Slip: \(error.localizedDescription)"
+        }
+    }
+
     func detachAudioFromSelected() {
         guard let project, let clip = selectedVideoClip else { return }
         engine.pause()
@@ -2900,6 +2914,8 @@ struct PlayerScreen: View {
         case .selectAll: selectAllClips()
         case .deselectAll: deselectAllClips()
         case .detachAudio: detachAudioFromSelected()
+        case .slipForward: slipSelectedClip(frames: 1)
+        case .slipBackward: slipSelectedClip(frames: -1)
         case .copyGrade: copyGradeFromSelected()
         case .pasteGrade: pasteGradeToSelected()
         case .closeGaps: closeGapsOnSelectedTrack()
