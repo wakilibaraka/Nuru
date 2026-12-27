@@ -49,13 +49,13 @@ extension PlayerScreen {
     var timelineBar: some View {
         let videoSlots = visibleVideoTrackSlots
         let audioSlots = visibleAudioTrackSlots
-        let videoRowH: CGFloat = 46
-        let audioRowH: CGFloat = 40
+        let videoRowH: CGFloat = timelineExpanded ? 62 : 46
+        let audioRowH: CGFloat = timelineExpanded ? 52 : 40
         let rulerH: CGFloat = 18
         let footerH: CGFloat = 22
         let dividerH: CGFloat = 1
         let tracksH = CGFloat(videoSlots.count) * videoRowH + dividerH + CGFloat(audioSlots.count) * audioRowH
-        let contentH = min(max(tracksH, 130), 210)
+        let contentH = min(max(tracksH, 130), timelineExpanded ? 420 : 210)
         let total = max(timeline?.duration ?? 0, 0.01)
         let playheadFrac = timelinePlayheadFraction
 
@@ -377,6 +377,12 @@ private struct TimelinePlayheadStem: View {
                     .help("Add Beat Pin / Bookmark (\(keymap.binding(for: .addBookmark).primary.displayString))")
                 Button(timecodeMilliseconds ? "ms" : "TC") { timecodeMilliseconds.toggle() }
                     .help("Toggle timecode: frames / milliseconds")
+                Button {
+                    timelineExpanded.toggle()
+                } label: {
+                    Image(systemName: timelineExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                }
+                .help(timelineExpanded ? "Compact timeline height" : "Expand timeline height")
             }
             if shellLayout.experienceMode.showsProTools {
                 Button("Clean Feed") { toggleCleanFeed() }
@@ -1016,6 +1022,26 @@ private struct TrackMeterBar: View {
                     lineWidth: selected || group != nil ? 2 : 1
                 )
                 .allowsHitTesting(false)
+
+            // Inline diamond keyframe markers (Creator / Cinema Pro)
+            if shellLayout.experienceMode != .essential {
+                let kfFracs = clipKeyframeFractions(clipId: clip.id, duration: clip.duration)
+                if !kfFracs.isEmpty {
+                    ZStack(alignment: .leading) {
+                        ForEach(Array(kfFracs.enumerated()), id: \.offset) { _, frac in
+                            Image(systemName: "diamond.fill")
+                                .font(.system(size: 6))
+                                .foregroundStyle(palette.accentAmber)
+                                .shadow(color: .black.opacity(0.8), radius: 1, y: 0.5)
+                                .offset(x: min(max(CGFloat(frac) * barWidth - 3, 2), max(barWidth - 8, 2)))
+                        }
+                    }
+                    .frame(width: barWidth, height: 8, alignment: .leading)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 2)
+                    .allowsHitTesting(false)
+                }
+            }
 
             // Trim edge handles + corner fade handles when selected & unlocked
             if selected && !locked {

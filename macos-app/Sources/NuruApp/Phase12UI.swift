@@ -106,6 +106,21 @@ extension PlayerScreen {
             ? String(format: "%.0f ms", max(0, seconds) * 1000)
             : VideoPlaybackEngine.format(seconds: seconds, fps: timelineFPS)
     }
+
+    /// Unique keyframe positions as 0...1 fractions of a clip's duration, across transform/opacity channels.
+    func clipKeyframeFractions(clipId: UInt64, duration: Double) -> [Double] {
+        guard let project, duration > 0 else { return [] }
+        let channels = ["pos_x", "pos_y", "scale_x", "scale_y", "rotation_deg", "opacity"]
+        var uniqueTicks = Set<Int64>()
+        for channel in channels {
+            if let keys = try? project.keyframes(id: clipId, channel: channel) {
+                for key in keys { uniqueTicks.insert(key.timeTicks) }
+            }
+        }
+        return uniqueTicks.sorted().map { ticks in
+            min(max((Double(ticks) / nuruTicksPerSecond) / duration, 0), 1)
+        }
+    }
 }
 
 struct RulerBookmarks: View {

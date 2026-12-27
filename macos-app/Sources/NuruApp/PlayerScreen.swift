@@ -166,6 +166,7 @@ struct PlayerScreen: View {
     @State var lutSearchText = ""
     @State var markers: [TimelineMarker] = []
     @State var timecodeMilliseconds = false
+    @State var timelineExpanded = false
     @State var shuttleSpeed: Float = 0
     @State var keyEventMonitor: Any?
     @StateObject var mediaOrganizer = MediaOrganizerModel()
