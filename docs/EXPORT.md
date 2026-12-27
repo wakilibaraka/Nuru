@@ -62,6 +62,13 @@ selected in the Effects inspector. The crop/zoom transform is baked per frame
 in both the native VideoToolbox path and the ffmpeg fallback; output resolution
 and aspect stay the same.
 
+A clip can be longer than its source video track (for example, a 3.0 s
+container/audio duration against a 2.961 s video track). `AVAssetReader` then
+emits a black pad sample without an IOSurface at the track end. Native export
+drops that pad sample, keeps the last real frame and logs
+`Export: skipped N non-Metal pad sample(s) at clip end`, instead of failing
+with `Could not wrap the pixel buffer (plane 0, code -6660)`.
+
 
 ## From the terminal
 `phosphor-film --export film.pfilm PRESET OUTPUT [SIZE] [FPS]`
