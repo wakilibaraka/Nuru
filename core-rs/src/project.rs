@@ -13,6 +13,9 @@ use crate::titles::TitleSpec;
 use serde::{Deserialize, Serialize};
 
 pub const FILE_VERSION: u32 = 1;
+/// Minor schema version bumped for Phase 12 `ClipKind` / `ClipFx` / `Bookmark`
+/// additions while keeping full `#[serde(default)]` read compatibility with v1.0.
+pub const SCHEMA_MINOR_VERSION: u32 = 1;
 pub const MAX_AUDIO_TRACKS: usize = 8;
 pub const MAX_OVERLAYS: usize = 5;
 /// Smallest clip length an edit may leave behind (one frame at 120 fps).
@@ -21,6 +24,14 @@ const DEFAULT_VISIBLE_TRACKS: u8 = 2;
 
 fn default_visible_tracks() -> u8 {
     DEFAULT_VISIBLE_TRACKS
+}
+
+fn default_white() -> u32 {
+    0xFFFF_FFFF
+}
+
+fn default_half() -> f32 {
+    0.5
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -80,6 +91,26 @@ pub enum ClipKind {
     },
     /// A title card or credits roll.
     Title(TitleSpec),
+    /// A vector/SVG/PNG sticker asset overlay (post-grade).
+    Sticker {
+        asset_id: String,
+        #[serde(default = "default_white")]
+        tint: u32,
+    },
+    /// Freehand drawing strokes overlay with optional draw-in / erase-out times (post-grade).
+    Handwriting {
+        strokes_json: String,
+        #[serde(default)]
+        draw_in_s: f64,
+        #[serde(default)]
+        erase_out_s: f64,
+    },
+    /// Region GPU effect operating on the flattened composite beneath it.
+    EffectLayer {
+        effect: crate::fx::LayerEffectKind,
+        #[serde(default = "default_half")]
+        intensity: f32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -141,6 +172,16 @@ impl Clip {
                     first.to_string()
                 }
             }
+            ClipKind::Sticker { asset_id, .. } => {
+                let trimmed = asset_id.trim();
+                if trimmed.is_empty() {
+                    "Sticker".into()
+                } else {
+                    trimmed.to_string()
+                }
+            }
+            ClipKind::Handwriting { .. } => "Handwriting".into(),
+            ClipKind::EffectLayer { effect, .. } => format!("FX: {}", effect.as_str()),
         }
     }
 
@@ -192,6 +233,16 @@ impl Clip {
             _ => f64::INFINITY,
         }
     }
+}
+
+/// A timeline bookmark or beat pin stored on the exact integer tick grid.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bookmark {
+    pub id: u64,
+    pub time_ticks: crate::keyframes::TimeTicks,
+    pub label: String,
+    #[serde(default)]
+    pub color: u32,
 }
 
 /// Compound clips edited together (Slice 9.2). `color` is 0..=7 into the
@@ -285,6 +336,7 @@ pub const SHAPES: &[(&str, u32, u32)] = &[
     ("Portrait 4:5", 1728, 2160),
     ("Classic 4:3", 2880, 2160),
     ("Cinema 1.85:1", 3996, 2160),
+    ("Cinema 2.35:1 Anamorphic", 3840, 1634),
     ("Cinema 2.39:1", 3840, 1606),
     ("Ultrawide 21:9", 3840, 1646),
 ];
@@ -329,6 +381,8 @@ impl Canvas {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Project {
     pub file_version: u32,
+    #[serde(default)]
+    pub schema_minor: u32,
     pub name: String,
     pub canvas: Canvas,
     /// True while the film's shape follows the first video clip (after
@@ -354,6 +408,9 @@ pub struct Project {
     /// Compound clip groups (Slice 9.2).
     #[serde(default)]
     pub groups: Vec<ClipGroup>,
+    /// Timeline bookmarks / beat pins on the `120,000`-tick grid (Slice 12.1).
+    #[serde(default)]
+    pub bookmarks: Vec<Bookmark>,
     next_id: u64,
 }
 
@@ -371,6 +428,7 @@ impl Default for Project {
     fn default() -> Self {
         Project {
             file_version: FILE_VERSION,
+            schema_minor: SCHEMA_MINOR_VERSION,
             name: "Untitled film".into(),
             canvas: Canvas::default(),
             canvas_auto: true,
@@ -386,6 +444,7 @@ impl Default for Project {
             captions: Vec::new(),
             caption_style: CaptionStyle::default(),
             groups: Vec::new(),
+            bookmarks: Vec::new(),
             next_id: 1,
         }
     }
@@ -428,8 +487,42 @@ impl Project {
         v
     }
 
+    /// Dynamic track list for this project (top overlay down to Narration).
+    pub fn track_refs(&self) -> Vec<TrackRef> {
+        let mut v: Vec<TrackRef> = (0..self.overlay.len())
+            .rev()
+            .map(|i| TrackRef::Overlay(i as u8))
+            .collect();
+        v.push(TrackRef::Video);
+        v.extend((0..self.audio.len()).map(|i| TrackRef::Audio(i as u8)));
+        v.push(TrackRef::Narration);
+        v
+    }
+
+    /// Append a new dynamic overlay lane beyond the default `MAX_OVERLAYS` lanes.
+    pub fn add_overlay_lane(&mut self) -> Result<u8, String> {
+        if self.overlay.len() >= u8::MAX as usize {
+            return Err("overlay lane index space exhausted".into());
+        }
+        let idx = self.overlay.len() as u8;
+        self.overlay.push(Track::new(&format!("Overlay {}", idx + 1)));
+        self.visible_video_tracks = (1 + self.overlay.len()).min(u8::MAX as usize) as u8;
+        Ok(idx)
+    }
+
+    /// Append a new dynamic audio lane beyond the default `MAX_AUDIO_TRACKS` lanes.
+    pub fn add_audio_lane(&mut self) -> Result<u8, String> {
+        if self.audio.len() >= u8::MAX as usize {
+            return Err("audio lane index space exhausted".into());
+        }
+        let idx = self.audio.len() as u8;
+        self.audio.push(Track::new(&format!("Audio {}", idx + 1)));
+        self.visible_audio_tracks = self.audio.len().min(u8::MAX as usize) as u8;
+        Ok(idx)
+    }
+
     pub fn duration(&self) -> f64 {
-        Project::all_tracks()
+        self.track_refs()
             .into_iter()
             .map(|t| self.track(t).end())
             .fold(0.0, f64::max)
@@ -437,7 +530,8 @@ impl Project {
 
     /// Drop deleted clips from groups; a group with fewer than two live clips disappears.
     pub fn prune_groups(&mut self) {
-        let live: Vec<u64> = Project::all_tracks()
+        let live: Vec<u64> = self
+            .track_refs()
             .into_iter()
             .flat_map(|t| self.track(t).clips.iter().map(|c| c.id))
             .collect();
@@ -448,7 +542,7 @@ impl Project {
     }
 
     pub fn find(&self, id: u64) -> Option<(TrackRef, &Clip)> {
-        for t in Project::all_tracks() {
+        for t in self.track_refs() {
             if let Some(c) = self.track(t).clips.iter().find(|c| c.id == id) {
                 return Some((t, c));
             }
@@ -457,7 +551,8 @@ impl Project {
     }
 
     pub fn find_mut(&mut self, id: u64) -> Option<(TrackRef, &mut Clip)> {
-        let t = Project::all_tracks()
+        let t = self
+            .track_refs()
             .into_iter()
             .find(|&t| self.track(t).clips.iter().any(|c| c.id == id))?;
         let c = self.track_mut(t).clips.iter_mut().find(|c| c.id == id)?;
@@ -465,7 +560,9 @@ impl Project {
     }
 
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
-        let json = serde_json::to_string_pretty(self)?;
+        let mut out = self.clone();
+        out.schema_minor = SCHEMA_MINOR_VERSION;
+        let json = serde_json::to_string_pretty(&out)?;
         let tmp = path.with_extension("pfilm.tmp");
         std::fs::write(&tmp, json)?;
         std::fs::rename(tmp, path)
@@ -482,8 +579,8 @@ impl Project {
             let i = p.overlay.len();
             p.overlay.push(Track::new(&format!("Overlay {}", i + 1)));
         }
-        let max_v = (1 + MAX_OVERLAYS) as u8;
-        let max_a = MAX_AUDIO_TRACKS as u8;
+        let max_v = (1 + p.overlay.len()).min(u8::MAX as usize) as u8;
+        let max_a = p.audio.len().min(u8::MAX as usize) as u8;
         p.visible_video_tracks = p.visible_video_tracks.clamp(1, max_v);
         p.visible_audio_tracks = p.visible_audio_tracks.clamp(1, max_a);
         // Ensure tracks with existing clips are always visible when loading older projects.

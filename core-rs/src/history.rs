@@ -13,6 +13,7 @@ pub const DEFAULT_LIMIT: usize = 100;
 pub struct History {
     past: Vec<Project>,
     future: Vec<Project>,
+    pending: Option<Project>,
     limit: usize,
 }
 
@@ -27,17 +28,58 @@ impl History {
         History {
             past: Vec::new(),
             future: Vec::new(),
+            pending: None,
             limit: limit.max(1),
         }
     }
 
     /// Remember the state before a change. Clears the redo stack.
+    /// No-op while a coalesced undo transaction is open.
     pub fn record(&mut self, before: &Project) {
+        if self.pending.is_some() {
+            return;
+        }
         self.past.push(before.clone());
         while self.past.len() > self.limit {
             self.past.remove(0);
         }
         self.future.clear();
+    }
+
+    /// Begin a coalesced undo transaction (e.g. continuous drag or slider scrub).
+    pub fn begin_transaction(&mut self, before: &Project) {
+        if self.pending.is_none() {
+            self.pending = Some(before.clone());
+        }
+    }
+
+    /// Commit an open undo transaction as a single history step iff state changed.
+    pub fn end_transaction(&mut self, current: &Project) -> bool {
+        let Some(before) = self.pending.take() else {
+            return false;
+        };
+        if &before == current {
+            return false;
+        }
+        self.past.push(before);
+        while self.past.len() > self.limit {
+            self.past.remove(0);
+        }
+        self.future.clear();
+        true
+    }
+
+    /// Abort an open undo transaction and restore the project to its pre-drag state.
+    pub fn cancel_transaction(&mut self, current: &mut Project) -> bool {
+        let Some(before) = self.pending.take() else {
+            return false;
+        };
+        *current = before;
+        true
+    }
+
+    pub fn in_transaction(&self) -> bool {
+        self.pending.is_some()
     }
 
     /// Step back. False when there is nothing to undo.
@@ -88,6 +130,7 @@ impl History {
     pub fn clear(&mut self) {
         self.past.clear();
         self.future.clear();
+        self.pending = None;
     }
 }
 

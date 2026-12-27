@@ -38,6 +38,16 @@ pub struct GradeParams {
     /// 0.0..=1.0
     pub style_amount: f32,
     pub key: Option<ChromaKey>,
+    /// -100..=100, saturation-weighted colour boost.
+    pub vibrance: f32,
+    /// -180..=180 degrees hue rotation.
+    pub hue: f32,
+    /// -100..=100 lift (shadows offset).
+    pub lift: f32,
+    /// -100..=100 gamma (midtones power).
+    pub gamma: f32,
+    /// -100..=100 gain (highlights multiplier).
+    pub gain: f32,
 }
 
 /// One-click looks. All are functions of the pixel's colour alone, so they
@@ -211,6 +221,11 @@ impl Default for GradeParams {
             style: Style::None,
             style_amount: 1.0,
             key: None,
+            vibrance: 0.0,
+            hue: 0.0,
+            lift: 0.0,
+            gamma: 0.0,
+            gain: 0.0,
         }
     }
 }
@@ -227,6 +242,11 @@ impl GradeParams {
             && self.saturation == 0.0
             && self.style == Style::None
             && self.key.is_none()
+            && self.vibrance == 0.0
+            && self.hue == 0.0
+            && self.lift == 0.0
+            && self.gamma == 0.0
+            && self.gain == 0.0
     }
 
     /// Clamp every field into its documented range (replacing NaN/Inf with 0.0).
@@ -241,6 +261,11 @@ impl GradeParams {
         self.contrast = f(self.contrast, -100.0, 100.0);
         self.saturation = f(self.saturation, -100.0, 100.0);
         self.style_amount = f(self.style_amount, 0.0, 1.0);
+        self.vibrance = f(self.vibrance, -100.0, 100.0);
+        self.hue = f(self.hue, -180.0, 180.0);
+        self.lift = f(self.lift, -100.0, 100.0);
+        self.gamma = f(self.gamma, -100.0, 100.0);
+        self.gain = f(self.gain, -100.0, 100.0);
         self
     }
 
@@ -289,10 +314,43 @@ pub fn apply(p: &GradeParams, lut: Option<&crate::lut::Lut3d>, rgb: [f32; 3]) ->
             *v = ((*v - 0.435) * k + 0.435).clamp(0.0, 1.0);
         }
     }
+    if p.lift != 0.0 || p.gamma != 0.0 || p.gain != 0.0 {
+        let lift_off = (p.lift / 100.0) * 0.2;
+        let gain_mul = 1.0 + (p.gain / 100.0) * 0.5;
+        let gamma_exp = 2f32.powf(-p.gamma / 100.0);
+        for v in c.iter_mut() {
+            let x = (*v * gain_mul + lift_off).clamp(0.0, 1.0);
+            *v = x.powf(gamma_exp).clamp(0.0, 1.0);
+        }
+    }
     let luma = |c: [f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    if p.hue != 0.0 {
+        // Rodrigues rotation around the luma axis (1, 1, 1) / sqrt(3).
+        let rad = p.hue.to_radians();
+        let (sin_a, cos_a) = rad.sin_cos();
+        let k = (1.0 - cos_a) / 3.0;
+        let s = sin_a / 3.0f32.sqrt();
+        let m00 = cos_a + k;
+        let m01 = k - s;
+        let m02 = k + s;
+        let r = c[0] * m00 + c[1] * m01 + c[2] * m02;
+        let g = c[0] * m02 + c[1] * m00 + c[2] * m01;
+        let b = c[0] * m01 + c[1] * m02 + c[2] * m00;
+        c = [r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0)];
+    }
     if p.saturation != 0.0 {
         let y = luma(c);
         let k = 1.0 + p.saturation / 100.0;
+        for v in c.iter_mut() {
+            *v = (y + (*v - y) * k).clamp(0.0, 1.0);
+        }
+    }
+    if p.vibrance != 0.0 {
+        let y = luma(c);
+        let max_c = c[0].max(c[1]).max(c[2]);
+        let min_c = c[0].min(c[1]).min(c[2]);
+        let sat = max_c - min_c;
+        let k = 1.0 + (p.vibrance / 100.0) * (1.0 - sat);
         for v in c.iter_mut() {
             *v = (y + (*v - y) * k).clamp(0.0, 1.0);
         }

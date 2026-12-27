@@ -8,6 +8,39 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-27 — Slice 12.1: Pure Rust Layer Graph, 120,000-tick Keyframes, RenderPlan, Dynamic Lanes & Undo Coalescing
+
+- Files: `core-rs/src/{keyframes,render_plan,lib,fx,grade,project,edit,history}.rs`, `core-rs/src/ffi/{types,mod}.rs`, `core-rs/tests/keyframes_and_layers.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented all locked Slice 12.1 amendments (zero OS deps, zero pixels/audio across UniFFI, 100% `.pfilm` v1.0 read compatibility):
+  - `keyframes.rs`: exact `TICKS_PER_SECOND = 120_000` (`TimeTicks = i64`, exact 5005/4004/2002/5000/4000/2000 ticks/frame), 8 `Easing` presets incl. cubic-bezier solver (Newton-Raphson + bisection fallback), 12 `KeyframeChannel`s, `KeyframeTrack::{evaluate, upsert, remove_near, slice, shift}`.
+  - `fx.rs`: locked center-origin normalized coordinate contract; 24 `BlendMode`s, 9 `ShapeMaskKind`s + `ShapeMask`, `PanZoom`, 7 `LayerEffectKind`s, `SpatialAudio3D`, `ReverbPreset`, `VoicePreset`, `UpscaleMode`, source-time `AiMaskSpec`, expanded 11 `TransitionKind`s, `#[serde(default)]` `ClipFx` extensions.
+  - `grade.rs`: extended `GradeParams` (`vibrance`, `hue`, `lift`, `gamma`, `gain`, all `#[serde(default)]` and neutral-exact).
+  - `project.rs`: `SCHEMA_MINOR_VERSION = 1`, `Bookmark`s on tick grid, `ClipKind::{Sticker, Handwriting, EffectLayer}`, `Cinema 2.35:1 Anamorphic` shape, dynamic `track_refs()` / `add_overlay_lane()` / `add_audio_lane()` (no artificial 5/8 cap).
+  - `render_plan.rs`: `evaluate_frame(&Project, TimeTicks)` separating `BaseOrOverlayMedia` / `RegionEffect` (flattened composite beneath it) / `PostGradeOverlay` (`Title`/`Sticker`/`Handwriting`), strict occlusion culling (all 8 predicates + inline overlap guard), `needs_metal_compositor` fast-path gate, evaluated audio envelopes/pan/3D/presets.
+  - `edit.rs` & `history.rs`: dynamic-track scoping across all edits, keyframe/PanZoom slicing in `piece()` & shifting in `trim_start()` (preserving source-time `ai_mask` & `stabilization_cache_key`), `slip_clip`, `set_keyframe`/`remove_keyframe`/`clear_keyframe_channel`, `set_layer_transform`, `set_blend_mode`, `set_chroma_key`, `set_shape_mask`, `set_pan_zoom`, `set_clip_reversed`, `set_clip_ai_mask`, `set_clip_stabilization_cache`, `set_clip_upscale_mode`, `insert_freeze_frame`, bookmark ops, and `History::{begin_transaction, end_transaction, cancel_transaction}` undo coalescing.
+  - `ffi/{types,mod}.rs`: additive UniFFI control-plane records & `ProjectHandle` methods (`evaluate_frame`, undo groups, keyframes, masks, chroma key, blend, PanZoom, slip, reverse, AI mask/stab/upscale keys, studio audio, sticker/handwriting/effect layer, freeze frame, bookmarks, aspect presets); switched all `TrackSlot` lookups to `to_ref_in(p)` so out-of-range lanes return `NuruError` cleanly.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **122 passed, 0 failed** (`89` unit + `3` `audio_fx` + `5` `audit_regressions` + `1` `clip_audio_state` + `1` `golden_edit` + `3` `groups` + `8` `keyframes_and_layers` + `7` `kioo` + `2` `local_ai` + `3` `multitrack_and_shortcuts`).
+  - `evaluate_frame(6 keyframed layers)`: **`1.35 µs` avg (release)** / **`10.25 µs` avg (debug)** — well under `50 µs` budget.
+  - `./scripts/build-rust-macos.sh` → succeeded cleanly (Swift bindings + `NuruCoreFFI.xcframework` regenerated).
+  - `swift test --package-path macos-app` → **119 passed, 0 failed** (`116` `NuruPlayerTests` + `3` `NuruCoreTests`; two tight timing tests brushed limits on cold compile — `17.28 ms` vs `16.0 ms` scrub and `10.003 ms` vs `10.0 ms` GPU — and both passed cleanly on warm rerun: `scrubAvg=11.75 ms`, `renderAvg=6.21 ms`, `dropped=0`).
+- Gaps: Metal multi-layer compositor (`12.2`), UI controls (`12.3a`/`12.3b`), studio audio DSP (`12.4`), Vision stab/upscale (`12.5`), and Vision cutout/mask (`12.6`) are queued next; no packaged `Nuru.app` rebuild or GUI livecheck run for Slice 12.1 (pure Rust + UniFFI control plane only).
+
+---
+
+## 2026-12-27 — Phase 12.0: Roadmap Sync & Pre-Phase-12 Baseline Freeze
+
+- Pre-Phase-12 verified baseline (from Phase 11 gate + stabilization persistence `18ca192`):
+  - Idle CPU: **0.0%** (`< 2%`), V1 4K 10-bit S5II playback CPU: **4.95–6.90%** (median **5.94%**, mean **5.55%**, `< 10%`), peak RSS: **214.6 MB** (`< 300 MB`), **0 dropped frames** (21,799 rendered), 4K export: **2.23× realtime** (3,912 frames in 70.28 s).
+  - Pre-12.1 test counts: `cargo test` **138 passed**, `swift test` **119 passed** (`116` `NuruPlayerTests` + `3` `NuruCoreTests`, incl. stabilization persistence tests added after the Phase 11 gate's `105` Swift count).
+- Verified facts locked before Slice 12.1:
+  - (a) `core-rs/src/project.rs` uses `f64` seconds snapped to `Canvas { fps_num, fps_den }`; Slice 12.1 adds exact integer `TICKS_PER_SECOND = 120_000` (`TimeTicks = i64`) for keyframes, bookmarks, inline transition progress, and cut/trim/slip arithmetic while preserving `.pfilm` backward compatibility.
+  - (b) `LocalAI.swift`: `faster-whisper` already emits word-level timestamps (`word_timestamps=True`); `whisper.cpp` (`whisper-cli`) parses segment-level lines only and will be upgraded in Slice 12.3b before kinetic captions.
+  - (c) Minimum macOS target: **`macOS 14.0`** (`macos-app/Package.swift`, Swift 6.0).
+- Synced Phase 12 (`12.1`–`12.7`) and all 5 locked architecture amendments into `PLAN.md`.
+
+---
+
 ## 2026-12-27 — Stabilization persistence, timeline Stab menu and live re-check (`18ca192`)
 
 - Code (`18ca192`): `ViewerSnapshot.stabilization` (optional `StabilizationStrength`) saved in `recovery/viewer.json`; `recoverySnapshot()` / `restoreSession()` / `restoreSnapshot(_:)` restore it and `newProject()` resets it to Off; legacy `viewer.json` without the key stays Off. Timeline **Stab** menu added to the toolbar (Creator/Cinema Pro) with Off/Light/Standard/Strong and a checkmark on the active strength; menu and Effects picker both call `setStabilizationStrength` and autosave. `ModeEffectsKeeper` hides stabilization in Essential and restores it in Creator/Cinema Pro.

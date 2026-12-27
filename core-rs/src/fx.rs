@@ -20,17 +20,45 @@ pub enum TransitionKind {
     SlideUp,
     Push,
     Zoom,
+    WipeLeft,
+    CircleIris,
+    WhipPanBlur,
+    GlitchCut,
+    LightLeak,
 }
 
 impl TransitionKind {
-    pub const ALL: [TransitionKind; 6] = [
+    pub const ALL: [TransitionKind; 11] = [
         TransitionKind::Crossfade,
         TransitionKind::DipBlack,
         TransitionKind::SlideLeft,
         TransitionKind::SlideUp,
         TransitionKind::Push,
         TransitionKind::Zoom,
+        TransitionKind::WipeLeft,
+        TransitionKind::CircleIris,
+        TransitionKind::WhipPanBlur,
+        TransitionKind::GlitchCut,
+        TransitionKind::LightLeak,
     ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            TransitionKind::Crossfade => "crossfade",
+            TransitionKind::DipBlack => "dip_black",
+            TransitionKind::SlideLeft => "slide_left",
+            TransitionKind::SlideUp => "slide_up",
+            TransitionKind::Push => "push",
+            TransitionKind::Zoom => "zoom",
+            TransitionKind::WipeLeft => "wipe_left",
+            TransitionKind::CircleIris => "circle_iris",
+            TransitionKind::WhipPanBlur => "whip_pan_blur",
+            TransitionKind::GlitchCut => "glitch_cut",
+            TransitionKind::LightLeak => "light_leak",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        TransitionKind::ALL.into_iter().find(|t| t.as_str() == s)
+    }
     pub fn label(self) -> &'static str {
         match self {
             TransitionKind::Crossfade => "Crossfade",
@@ -39,8 +67,482 @@ impl TransitionKind {
             TransitionKind::SlideUp => "Slide up",
             TransitionKind::Push => "Push",
             TransitionKind::Zoom => "Zoom in",
+            TransitionKind::WipeLeft => "Wipe left",
+            TransitionKind::CircleIris => "Circle iris",
+            TransitionKind::WhipPanBlur => "Whip pan blur",
+            TransitionKind::GlitchCut => "Glitch cut",
+            TransitionKind::LightLeak => "Light leak",
         }
     }
+}
+
+/// 24 standard compositing blend modes matching the Metal compositor shader.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BlendMode {
+    #[default]
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+    Add,
+    Subtract,
+    Divide,
+    LinearBurn,
+    LinearDodge,
+    VividLight,
+    PinLight,
+    HardMix,
+}
+
+impl BlendMode {
+    pub const ALL: [BlendMode; 24] = [
+        BlendMode::Normal,
+        BlendMode::Multiply,
+        BlendMode::Screen,
+        BlendMode::Overlay,
+        BlendMode::Darken,
+        BlendMode::Lighten,
+        BlendMode::ColorDodge,
+        BlendMode::ColorBurn,
+        BlendMode::HardLight,
+        BlendMode::SoftLight,
+        BlendMode::Difference,
+        BlendMode::Exclusion,
+        BlendMode::Hue,
+        BlendMode::Saturation,
+        BlendMode::Color,
+        BlendMode::Luminosity,
+        BlendMode::Add,
+        BlendMode::Subtract,
+        BlendMode::Divide,
+        BlendMode::LinearBurn,
+        BlendMode::LinearDodge,
+        BlendMode::VividLight,
+        BlendMode::PinLight,
+        BlendMode::HardMix,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            BlendMode::Normal => "normal",
+            BlendMode::Multiply => "multiply",
+            BlendMode::Screen => "screen",
+            BlendMode::Overlay => "overlay",
+            BlendMode::Darken => "darken",
+            BlendMode::Lighten => "lighten",
+            BlendMode::ColorDodge => "color_dodge",
+            BlendMode::ColorBurn => "color_burn",
+            BlendMode::HardLight => "hard_light",
+            BlendMode::SoftLight => "soft_light",
+            BlendMode::Difference => "difference",
+            BlendMode::Exclusion => "exclusion",
+            BlendMode::Hue => "hue",
+            BlendMode::Saturation => "saturation",
+            BlendMode::Color => "color",
+            BlendMode::Luminosity => "luminosity",
+            BlendMode::Add => "add",
+            BlendMode::Subtract => "subtract",
+            BlendMode::Divide => "divide",
+            BlendMode::LinearBurn => "linear_burn",
+            BlendMode::LinearDodge => "linear_dodge",
+            BlendMode::VividLight => "vivid_light",
+            BlendMode::PinLight => "pin_light",
+            BlendMode::HardMix => "hard_mix",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        BlendMode::ALL.into_iter().find(|m| m.as_str() == s)
+    }
+}
+
+/// Parametric SDF mask shapes (evaluated in center-origin normalized coordinates).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShapeMaskKind {
+    #[default]
+    Rect,
+    RoundedRect,
+    Circle,
+    Ellipse,
+    Heart,
+    Star,
+    SplitLine,
+    GradientLinear,
+    GradientRadial,
+}
+
+impl ShapeMaskKind {
+    pub const ALL: [ShapeMaskKind; 9] = [
+        ShapeMaskKind::Rect,
+        ShapeMaskKind::RoundedRect,
+        ShapeMaskKind::Circle,
+        ShapeMaskKind::Ellipse,
+        ShapeMaskKind::Heart,
+        ShapeMaskKind::Star,
+        ShapeMaskKind::SplitLine,
+        ShapeMaskKind::GradientLinear,
+        ShapeMaskKind::GradientRadial,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ShapeMaskKind::Rect => "rect",
+            ShapeMaskKind::RoundedRect => "rounded_rect",
+            ShapeMaskKind::Circle => "circle",
+            ShapeMaskKind::Ellipse => "ellipse",
+            ShapeMaskKind::Heart => "heart",
+            ShapeMaskKind::Star => "star",
+            ShapeMaskKind::SplitLine => "split_line",
+            ShapeMaskKind::GradientLinear => "gradient_linear",
+            ShapeMaskKind::GradientRadial => "gradient_radial",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        ShapeMaskKind::ALL.into_iter().find(|k| k.as_str() == s)
+    }
+}
+
+/// Parametric shape mask in the locked center-origin normalized coordinate contract:
+/// `(cx, cy) = (0, 0)` is the canvas center; `w, h` are canvas width/height fractions.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ShapeMask {
+    pub kind: ShapeMaskKind,
+    pub cx: f32,
+    pub cy: f32,
+    pub w: f32,
+    pub h: f32,
+    pub rotation_deg: f32,
+    pub corner_radius: f32,
+    pub feather: f32,
+    pub invert: bool,
+}
+
+impl Default for ShapeMask {
+    fn default() -> Self {
+        ShapeMask {
+            kind: ShapeMaskKind::RoundedRect,
+            cx: 0.0,
+            cy: 0.0,
+            w: 0.6,
+            h: 0.6,
+            rotation_deg: 0.0,
+            corner_radius: 0.08,
+            feather: 0.02,
+            invert: false,
+        }
+    }
+}
+
+impl ShapeMask {
+    pub fn clamped(mut self) -> Self {
+        let f = |v: f32, lo: f32, hi: f32, or: f32| if v.is_finite() { v.clamp(lo, hi) } else { or };
+        self.cx = f(self.cx, -2.0, 2.0, 0.0);
+        self.cy = f(self.cy, -2.0, 2.0, 0.0);
+        self.w = f(self.w, 0.0, 2.0, 0.6);
+        self.h = f(self.h, 0.0, 2.0, 0.6);
+        self.rotation_deg = f(self.rotation_deg, -3600.0, 3600.0, 0.0);
+        self.corner_radius = f(self.corner_radius, 0.0, 1.0, 0.0);
+        self.feather = f(self.feather, 0.0, 1.0, 0.0);
+        self
+    }
+}
+
+/// Start/end Pan & Zoom (Ken Burns) motion in clip-local normalised progress `0..=1`.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PanZoom {
+    pub start_zoom: f64,
+    pub start_x: f64,
+    pub start_y: f64,
+    pub end_zoom: f64,
+    pub end_x: f64,
+    pub end_y: f64,
+    pub easing: crate::keyframes::Easing,
+}
+
+impl Default for PanZoom {
+    fn default() -> Self {
+        PanZoom {
+            start_zoom: 1.0,
+            start_x: 0.0,
+            start_y: 0.0,
+            end_zoom: 1.15,
+            end_x: 0.0,
+            end_y: 0.0,
+            easing: crate::keyframes::Easing::EaseInOut,
+        }
+    }
+}
+
+impl PanZoom {
+    pub fn evaluate(&self, u: f64) -> (f64, f64, f64) {
+        let e = self.easing.apply(u);
+        (
+            self.start_zoom + (self.end_zoom - self.start_zoom) * e,
+            self.start_x + (self.end_x - self.start_x) * e,
+            self.start_y + (self.end_y - self.start_y) * e,
+        )
+    }
+
+    pub fn slice(&self, u0: f64, u1: f64) -> PanZoom {
+        let (sz, sx, sy) = self.evaluate(u0);
+        let (ez, ex, ey) = self.evaluate(u1);
+        PanZoom {
+            start_zoom: sz,
+            start_x: sx,
+            start_y: sy,
+            end_zoom: ez,
+            end_x: ex,
+            end_y: ey,
+            easing: self.easing,
+        }
+    }
+
+    pub fn clamped(mut self) -> Self {
+        let f = |v: f64, lo: f64, hi: f64, or: f64| if v.is_finite() { v.clamp(lo, hi) } else { or };
+        self.start_zoom = f(self.start_zoom, 0.05, 8.0, 1.0);
+        self.end_zoom = f(self.end_zoom, 0.05, 8.0, 1.0);
+        self.start_x = f(self.start_x, -2.0, 2.0, 0.0);
+        self.start_y = f(self.start_y, -2.0, 2.0, 0.0);
+        self.end_x = f(self.end_x, -2.0, 2.0, 0.0);
+        self.end_y = f(self.end_y, -2.0, 2.0, 0.0);
+        self
+    }
+}
+
+/// Region GPU effect operating on the flattened composite beneath an EffectLayer
+/// (excluding post-grade text/captions/stickers/handwriting above it).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerEffectKind {
+    #[default]
+    GaussianBlur,
+    Mosaic,
+    Glow,
+    ChromaticAberration,
+    Glitch,
+    Sharpen,
+    Vignette,
+}
+
+impl LayerEffectKind {
+    pub const ALL: [LayerEffectKind; 7] = [
+        LayerEffectKind::GaussianBlur,
+        LayerEffectKind::Mosaic,
+        LayerEffectKind::Glow,
+        LayerEffectKind::ChromaticAberration,
+        LayerEffectKind::Glitch,
+        LayerEffectKind::Sharpen,
+        LayerEffectKind::Vignette,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LayerEffectKind::GaussianBlur => "gaussian_blur",
+            LayerEffectKind::Mosaic => "mosaic",
+            LayerEffectKind::Glow => "glow",
+            LayerEffectKind::ChromaticAberration => "chromatic_aberration",
+            LayerEffectKind::Glitch => "glitch",
+            LayerEffectKind::Sharpen => "sharpen",
+            LayerEffectKind::Vignette => "vignette",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        LayerEffectKind::ALL.into_iter().find(|e| e.as_str() == s)
+    }
+}
+
+/// 3D spatial audio placement consumed by `AVAudioEnvironmentNode`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SpatialAudio3D {
+    pub azimuth_deg: f64,
+    pub elevation_deg: f64,
+    pub distance: f64,
+}
+
+impl SpatialAudio3D {
+    pub fn clamped(mut self) -> Self {
+        let f = |v: f64, lo: f64, hi: f64, or: f64| if v.is_finite() { v.clamp(lo, hi) } else { or };
+        self.azimuth_deg = f(self.azimuth_deg, -180.0, 180.0, 0.0);
+        self.elevation_deg = f(self.elevation_deg, -90.0, 90.0, 0.0);
+        self.distance = f(self.distance, 0.1, 20.0, 1.0);
+        self
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReverbPreset {
+    #[default]
+    None,
+    Studio,
+    Room,
+    Hall,
+    Cathedral,
+    Plate,
+}
+
+impl ReverbPreset {
+    pub const ALL: [ReverbPreset; 6] = [
+        ReverbPreset::None,
+        ReverbPreset::Studio,
+        ReverbPreset::Room,
+        ReverbPreset::Hall,
+        ReverbPreset::Cathedral,
+        ReverbPreset::Plate,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ReverbPreset::None => "none",
+            ReverbPreset::Studio => "studio",
+            ReverbPreset::Room => "room",
+            ReverbPreset::Hall => "hall",
+            ReverbPreset::Cathedral => "cathedral",
+            ReverbPreset::Plate => "plate",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        ReverbPreset::ALL.into_iter().find(|r| r.as_str() == s)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VoicePreset {
+    #[default]
+    None,
+    Chipmunk,
+    Deep,
+    Radio,
+    Megaphone,
+    Robot,
+    Echo,
+    Concert,
+}
+
+impl VoicePreset {
+    pub const ALL: [VoicePreset; 8] = [
+        VoicePreset::None,
+        VoicePreset::Chipmunk,
+        VoicePreset::Deep,
+        VoicePreset::Radio,
+        VoicePreset::Megaphone,
+        VoicePreset::Robot,
+        VoicePreset::Echo,
+        VoicePreset::Concert,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            VoicePreset::None => "none",
+            VoicePreset::Chipmunk => "chipmunk",
+            VoicePreset::Deep => "deep",
+            VoicePreset::Radio => "radio",
+            VoicePreset::Megaphone => "megaphone",
+            VoicePreset::Robot => "robot",
+            VoicePreset::Echo => "echo",
+            VoicePreset::Concert => "concert",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        VoicePreset::ALL.into_iter().find(|v| v.as_str() == s)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpscaleMode {
+    #[default]
+    None,
+    /// Apple MetalFX Fast Spatial 2x upscaler.
+    MetalFx2x,
+    /// Optional local CoreML Real-ESRGAN `.mlpackage` 2x upscaler.
+    CoreMlEsrgan2x,
+}
+
+impl UpscaleMode {
+    pub const ALL: [UpscaleMode; 3] = [
+        UpscaleMode::None,
+        UpscaleMode::MetalFx2x,
+        UpscaleMode::CoreMlEsrgan2x,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            UpscaleMode::None => "none",
+            UpscaleMode::MetalFx2x => "metalfx_2x",
+            UpscaleMode::CoreMlEsrgan2x => "coreml_esrgan_2x",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        UpscaleMode::ALL.into_iter().find(|u| u.as_str() == s)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AiMaskMode {
+    #[default]
+    PersonCutout,
+    ObjectTrack,
+    CoreMlMatting,
+}
+
+impl AiMaskMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AiMaskMode::PersonCutout => "person_cutout",
+            AiMaskMode::ObjectTrack => "object_track",
+            AiMaskMode::CoreMlMatting => "coreml_matting",
+        }
+    }
+    pub fn from_str(s: &str) -> Option<Self> {
+        match s {
+            "person_cutout" => Some(AiMaskMode::PersonCutout),
+            "object_track" => Some(AiMaskMode::ObjectTrack),
+            "coreml_matting" => Some(AiMaskMode::CoreMlMatting),
+            _ => None,
+        }
+    }
+}
+
+/// Source-media-indexed AI alpha mask specification (survives `split_at` and `slip_clip`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AiMaskSpec {
+    pub mode: AiMaskMode,
+    /// Cache key referencing a full-range luma MP4 under Nuru's App Support cache.
+    pub cache_key: String,
+    pub feather: f32,
+    pub invert: bool,
+    /// Temporal smoothing window in frames (2–3 recommended).
+    pub temporal_smoothing: u8,
+}
+
+impl AiMaskSpec {
+    pub fn clamped(mut self) -> Self {
+        self.feather = if self.feather.is_finite() {
+            self.feather.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self.temporal_smoothing = self.temporal_smoothing.clamp(0, 5);
+        self
+    }
+}
+
+fn default_one() -> f64 {
+    1.0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -203,6 +705,31 @@ pub struct ClipFx {
     pub eq_high: f64,
     pub voice_isolation: bool,
     pub background: Option<Background>,
+    // --- Phase 12 (center-origin normalized coordinates, #[serde(default)]) ---
+    /// Arbitrary clockwise rotation in degrees (layered on top of 90-degree `rotate`).
+    pub rotation_deg: f64,
+    #[serde(default = "default_one")]
+    pub scale_x: f64,
+    #[serde(default = "default_one")]
+    pub scale_y: f64,
+    pub blend_mode: BlendMode,
+    pub mask: Option<ShapeMask>,
+    /// Clip-local keyframe curves keyed by property channel.
+    pub keyframes: std::collections::BTreeMap<crate::keyframes::KeyframeChannel, crate::keyframes::KeyframeTrack>,
+    /// Start/end Pan & Zoom (Ken Burns) in clip-local `0..=1` progress.
+    pub pan_zoom: Option<PanZoom>,
+    /// Reverse playback flag (host uses chunk-cached reverse playback).
+    pub reversed: bool,
+    /// Stereo pan `-1.0..=1.0`.
+    pub audio_pan: f64,
+    pub spatial_3d: Option<SpatialAudio3D>,
+    pub reverb_preset: ReverbPreset,
+    pub voice_preset: VoicePreset,
+    /// Source-media-indexed AI mask (never invalidated by `split_at` or `slip_clip`).
+    pub ai_mask: Option<AiMaskSpec>,
+    /// Source-media-indexed 2-pass Vision stabilization cache key in App Support.
+    pub stabilization_cache_key: Option<String>,
+    pub upscale_mode: UpscaleMode,
 }
 
 impl ClipFx {
@@ -237,6 +764,22 @@ impl ClipFx {
         n(&mut self.pos[0], -2.0, 2.0, 0.0);
         n(&mut self.pos[1], -2.0, 2.0, 0.0);
         n(&mut self.opacity, 0.0, 1.0, 1.0);
+        n(&mut self.rotation_deg, -3600.0, 3600.0, 0.0);
+        n(&mut self.scale_x, 0.05, 8.0, 1.0);
+        n(&mut self.scale_y, 0.05, 8.0, 1.0);
+        n(&mut self.audio_pan, -1.0, 1.0, 0.0);
+        if let Some(m) = &mut self.mask {
+            *m = m.clamped();
+        }
+        if let Some(pz) = &mut self.pan_zoom {
+            *pz = pz.clamped();
+        }
+        if let Some(sp) = &mut self.spatial_3d {
+            *sp = sp.clamped();
+        }
+        if let Some(ai) = &mut self.ai_mask {
+            *ai = ai.clone().clamped();
+        }
         for v in [&mut self.eq_low, &mut self.eq_mid, &mut self.eq_high] {
             n(v, -12.0, 12.0, 0.0);
         }
@@ -284,6 +827,21 @@ impl Default for ClipFx {
             eq_high: 0.0,
             voice_isolation: false,
             background: None,
+            rotation_deg: 0.0,
+            scale_x: 1.0,
+            scale_y: 1.0,
+            blend_mode: BlendMode::Normal,
+            mask: None,
+            keyframes: std::collections::BTreeMap::new(),
+            pan_zoom: None,
+            reversed: false,
+            audio_pan: 0.0,
+            spatial_3d: None,
+            reverb_preset: ReverbPreset::None,
+            voice_preset: VoicePreset::None,
+            ai_mask: None,
+            stabilization_cache_key: None,
+            upscale_mode: UpscaleMode::None,
         }
     }
 }

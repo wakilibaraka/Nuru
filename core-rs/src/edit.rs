@@ -22,9 +22,9 @@ pub enum Scope {
 }
 
 impl Scope {
-    fn tracks(self) -> Vec<TrackRef> {
+    fn tracks_in(self, p: &Project) -> Vec<TrackRef> {
         match self {
-            Scope::All => Project::all_tracks(),
+            Scope::All => p.track_refs(),
             Scope::One(t) => vec![t],
         }
     }
@@ -66,6 +66,32 @@ fn piece(c: &Clip, a: f64, b: f64) -> Option<Clip> {
         p.fx.fade_out = 0.0;
         p.fx.sound_fade_out = 0.0;
     }
+    // Slice clip-local keyframe curves on the exact 120,000-tick grid so
+    // splitting never causes a jump. Source-time AI masks and 2-pass
+    // stabilization keys are intentionally left untouched.
+    if !c.fx.keyframes.is_empty() {
+        let s_local = crate::keyframes::secs_to_ticks(s - c.start);
+        let e_local = crate::keyframes::secs_to_ticks(e - c.start);
+        p.fx.keyframes = c
+            .fx
+            .keyframes
+            .iter()
+            .filter_map(|(&ch, tr)| {
+                let sliced = tr.slice(s_local, e_local);
+                if sliced.is_empty() {
+                    None
+                } else {
+                    Some((ch, sliced))
+                }
+            })
+            .collect();
+    }
+    if let Some(pz) = c.fx.pan_zoom {
+        let dur = c.duration.max(MIN_LEN);
+        let u0 = ((s - c.start) / dur).clamp(0.0, 1.0);
+        let u1 = ((e - c.start) / dur).clamp(0.0, 1.0);
+        p.fx.pan_zoom = Some(pz.slice(u0, u1));
+    }
     Some(p)
 }
 
@@ -76,7 +102,7 @@ pub fn copy_range(p: &Project, a: f64, b: f64, scope: Scope) -> Clipboard {
         length: b - a,
         items: Vec::new(),
     };
-    for t in scope.tracks() {
+    for t in scope.tracks_in(p) {
         for c in &p.track(t).clips {
             if let Some(mut pc) = piece(c, a, b) {
                 pc.start -= a;
@@ -94,7 +120,7 @@ pub fn delete_range(p: &mut Project, a: f64, b: f64, scope: Scope) -> Clipboard 
     let removed = copy_range(p, a, b, scope);
     let ripple = scope == Scope::All;
     let len = b - a;
-    for t in scope.tracks() {
+    for t in scope.tracks_in(p) {
         if is_track_locked(p, t) {
             continue;
         }
@@ -154,7 +180,7 @@ pub fn cut_range(p: &mut Project, a: f64, b: f64, scope: Scope) -> Clipboard {
 
 /// Split every clip on the scoped tracks that crosses `t`.
 pub fn split_at(p: &mut Project, t: f64, scope: Scope) {
-    for tr in scope.tracks() {
+    for tr in scope.tracks_in(p) {
         if is_track_locked(p, tr) {
             continue;
         }
@@ -180,7 +206,7 @@ pub fn split_at(p: &mut Project, t: f64, scope: Scope) {
 /// Open a gap of `len` seconds at `at` on every unlocked track.
 pub fn insert_gap(p: &mut Project, at: f64, len: f64) {
     split_at(p, at, Scope::All);
-    for t in Project::all_tracks() {
+    for t in p.track_refs() {
         if is_track_locked(p, t) {
             continue;
         }
@@ -195,7 +221,7 @@ pub fn insert_gap(p: &mut Project, at: f64, len: f64) {
 
 /// Everything (every unlocked track, and captions) starting at or after `at` moves.
 fn shift_from(p: &mut Project, at: f64, by: f64, except: u64) {
-    for t in Project::all_tracks() {
+    for t in p.track_refs() {
         if is_track_locked(p, t) {
             continue;
         }
@@ -374,10 +400,10 @@ pub fn add_clip(p: &mut Project, track: TrackRef, clip: Clip, at: f64) -> u64 {
             // Labels, music and effects never push the film apart: use a
             // free neighbouring track (lowest index first), else the first free spot after.
             let siblings: Vec<TrackRef> = match track {
-                TrackRef::Audio(_) => (0..crate::project::MAX_AUDIO_TRACKS as u8)
+                TrackRef::Audio(_) => (0..p.audio.len() as u8)
                     .map(TrackRef::Audio)
                     .collect(),
-                TrackRef::Overlay(_) => (0..crate::project::MAX_OVERLAYS as u8)
+                TrackRef::Overlay(_) => (0..p.overlay.len() as u8)
                     .map(TrackRef::Overlay)
                     .collect(),
                 _ => Vec::new(),
@@ -486,6 +512,12 @@ pub fn trim_start(p: &mut Project, id: u64, by: f64) -> Result<(), String> {
         c.duration -= by;
         if track != TrackRef::Video {
             c.start += by;
+        }
+        if !c.fx.keyframes.is_empty() && by.abs() > 1e-9 {
+            let delta = -crate::keyframes::secs_to_ticks(by);
+            for tr in c.fx.keyframes.values_mut() {
+                tr.shift(delta);
+            }
         }
     }
     Ok(())
@@ -610,7 +642,7 @@ pub fn normalize(p: &mut Project) {
         }
     }
     whole_frames(p);
-    for t in Project::all_tracks() {
+    for t in p.track_refs() {
         if t != TrackRef::Video {
             separate(p, t);
         }
@@ -676,7 +708,8 @@ fn separate(p: &mut Project, t: TrackRef) {
                     | (TrackRef::Overlay(_), TrackRef::Overlay(_))
             )
         };
-        let free = Project::all_tracks()
+        let free = p
+            .track_refs()
             .into_iter()
             .find(|&x| x != t && same_sort(x) && is_free(p, x, b_start, b_end));
         if let Some(x) = free {
@@ -754,7 +787,7 @@ pub fn move_scene(p: &mut Project, id: u64, to: f64) -> Result<(), String> {
             .rev()
             .find(|&i| s >= old[i].0 - EPS && s < old[i].1 - EPS && e <= old[i].1 + 0.05)
     };
-    for tr in Project::all_tracks() {
+    for tr in p.track_refs() {
         if tr == TrackRef::Video {
             continue;
         }
@@ -841,10 +874,10 @@ pub fn detach_sound(p: &mut Project, id: u64) -> Result<u64, String> {
     if c.muted {
         return Err("this clip's sound is already off".into());
     }
-    let free = (0..crate::project::MAX_AUDIO_TRACKS as u8)
+    let free = (0..p.audio.len() as u8)
         .map(TrackRef::Audio)
         .find(|&t| is_free(p, t, c.start, c.end()))
-        .ok_or("all four sound tracks are busy here")?;
+        .ok_or("all sound tracks are busy here")?;
     let mut a = c.clone();
     a.kind = crate::project::ClipKind::Media {
         path,
@@ -936,8 +969,8 @@ pub fn is_track_locked(p: &Project, track: TrackRef) -> bool {
 
 /// Ensure a track index is visible when a clip is moved or added onto it.
 fn ensure_track_visible(p: &mut Project, track: TrackRef) {
-    let max_v = (1 + crate::project::MAX_OVERLAYS) as u8;
-    let max_a = crate::project::MAX_AUDIO_TRACKS as u8;
+    let max_v = (1 + p.overlay.len()).min(u8::MAX as usize) as u8;
+    let max_a = p.audio.len().min(u8::MAX as usize) as u8;
     match track {
         TrackRef::Video => p.visible_video_tracks = p.visible_video_tracks.max(1).min(max_v),
         TrackRef::Overlay(i) => {
@@ -960,9 +993,11 @@ pub fn clip_compatible_with_track(clip: &Clip, target: TrackRef) -> bool {
                 *has_audio
             }
         }
-        crate::project::ClipKind::Image { .. } | crate::project::ClipKind::Title(_) => {
-            target.is_video()
-        }
+        crate::project::ClipKind::Image { .. }
+        | crate::project::ClipKind::Title(_)
+        | crate::project::ClipKind::Sticker { .. }
+        | crate::project::ClipKind::Handwriting { .. }
+        | crate::project::ClipKind::EffectLayer { .. } => target.is_video(),
     }
 }
 
@@ -1013,7 +1048,7 @@ pub fn relocate_clip_to_track(
     let mut target = to.max(0.0);
     // Gather snap edges from ALL tracks so V2 clips snap cleanly to V1/A1 cuts.
     let mut all_edges: Vec<f64> = vec![0.0];
-    for t in Project::all_tracks() {
+    for t in p.track_refs() {
         for c in &p.track(t).clips {
             if c.id != id {
                 all_edges.push(c.start);
@@ -1101,7 +1136,7 @@ pub fn relocate_clip_to_track(
 pub fn copy_clips(p: &Project, ids: &[u64]) -> Clipboard {
     let wanted: std::collections::HashSet<u64> = ids.iter().copied().collect();
     let mut found: Vec<(TrackRef, Clip)> = Vec::new();
-    for t in Project::all_tracks() {
+    for t in p.track_refs() {
         for c in &p.track(t).clips {
             if wanted.contains(&c.id) {
                 found.push((t, c.clone()));
@@ -1153,7 +1188,7 @@ pub fn delete_clips(p: &mut Project, ids: &[u64], ripple: bool) -> Clipboard {
             .map(|c| (c.start, c.end()))
             .collect();
         // Remove non-video selected clips without shifting unrelated timelines first.
-        for t in Project::all_tracks() {
+        for t in p.track_refs() {
             if t != TrackRef::Video && !is_track_locked(p, t) {
                 p.track_mut(t).clips.retain(|c| !id_set.contains(&c.id));
             }
@@ -1176,7 +1211,7 @@ pub fn delete_clips(p: &mut Project, ids: &[u64], ripple: bool) -> Clipboard {
             delete_range(p, a, b, Scope::All);
         }
     } else {
-        for t in Project::all_tracks() {
+        for t in p.track_refs() {
             if !is_track_locked(p, t) {
                 p.track_mut(t).clips.retain(|c| !id_set.contains(&c.id));
             }
@@ -1218,7 +1253,8 @@ pub fn duplicate_clips(p: &mut Project, ids: &[u64]) -> Vec<u64> {
         return vec![];
     }
     let wanted: std::collections::HashSet<u64> = ids.iter().copied().collect();
-    let max_end = Project::all_tracks()
+    let max_end = p
+        .track_refs()
         .into_iter()
         .flat_map(|t| p.track(t).clips.iter())
         .filter(|c| wanted.contains(&c.id))
@@ -1250,7 +1286,7 @@ pub fn detach_audio(p: &mut Project, id: u64) -> Result<u64, String> {
     else {
         return Err("this clip has no embedded audio to detach".into());
     };
-    let target = (0..crate::project::MAX_AUDIO_TRACKS as u8)
+    let target = (0..p.audio.len() as u8)
         .map(TrackRef::Audio)
         .find(|&t| !is_track_locked(p, t) && is_free(p, t, c.start, c.end()))
         .ok_or("all audio tracks are busy or locked here")?;
@@ -1298,6 +1334,341 @@ pub fn close_gaps_on_track(p: &mut Project, track: TrackRef) -> Result<usize, St
         cursor = clip.end().max(cursor);
     }
     Ok(shifted)
+}
+
+// --- Phase 12.1 pure edit operations ---
+
+/// Shift a media clip's `inpoint` by `delta_s` source seconds without changing
+/// its timeline `start` or `duration`. Never invalidates clip-local keyframes,
+/// source-time AI masks, or 2-pass stabilization cache keys.
+pub fn slip_clip(p: &mut Project, id: u64, delta_s: f64) -> Result<f64, String> {
+    if !delta_s.is_finite() {
+        return Err("slip delta must be finite".into());
+    }
+    let (track, src_duration, cur_in, dur, speed) = match p.find(id) {
+        Some((t, c)) => match c.kind {
+            crate::project::ClipKind::Media { src_duration, .. } => {
+                (t, src_duration, c.inpoint, c.duration, c.speed())
+            }
+            _ => return Err("only media clips can be slipped".into()),
+        },
+        None => return Err(format!("no clip with id {id}")),
+    };
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    let max_in = (src_duration - dur * speed).max(0.0);
+    let next_in = (cur_in + delta_s).clamp(0.0, max_in);
+    if let Some((_, c)) = p.find_mut(id) {
+        c.inpoint = next_in;
+    }
+    Ok(next_in)
+}
+
+/// Insert or replace a clip-local keyframe on `channel` at `time_ticks`.
+pub fn set_keyframe(
+    p: &mut Project,
+    id: u64,
+    channel: crate::keyframes::KeyframeChannel,
+    time_ticks: crate::keyframes::TimeTicks,
+    value: f64,
+    easing: crate::keyframes::Easing,
+) -> Result<(), String> {
+    if !value.is_finite() {
+        return Err("keyframe value must be finite".into());
+    }
+    let (track, dur) = p
+        .find(id)
+        .map(|(t, c)| (t, c.duration))
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    let clamped_t = time_ticks.clamp(0, crate::keyframes::secs_to_ticks(dur).max(0));
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.keyframes
+            .entry(channel)
+            .or_default()
+            .upsert(clamped_t, value, easing);
+    }
+    Ok(())
+}
+
+/// Remove a keyframe near `time_ticks` on `channel`.
+pub fn remove_keyframe(
+    p: &mut Project,
+    id: u64,
+    channel: crate::keyframes::KeyframeChannel,
+    time_ticks: crate::keyframes::TimeTicks,
+    tol_ticks: crate::keyframes::TimeTicks,
+) -> Result<bool, String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    let removed = if let Some((_, c)) = p.find_mut(id) {
+        let mut r = false;
+        let mut drop_channel = false;
+        if let Some(tr) = c.fx.keyframes.get_mut(&channel) {
+            r = tr.remove_near(time_ticks, tol_ticks);
+            drop_channel = tr.is_empty();
+        }
+        if drop_channel {
+            c.fx.keyframes.remove(&channel);
+        }
+        r
+    } else {
+        false
+    };
+    Ok(removed)
+}
+
+/// Remove all keyframes on a single channel.
+pub fn clear_keyframe_channel(
+    p: &mut Project,
+    id: u64,
+    channel: crate::keyframes::KeyframeChannel,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.keyframes.remove(&channel);
+    }
+    Ok(())
+}
+
+/// Update a clip's center-origin normalized transform.
+pub fn set_layer_transform(
+    p: &mut Project,
+    id: u64,
+    pos_x: f64,
+    pos_y: f64,
+    scale_x: f64,
+    scale_y: f64,
+    rotation_deg: f64,
+    opacity: f64,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.pos = [pos_x, pos_y];
+        c.fx.scale_x = scale_x;
+        c.fx.scale_y = scale_y;
+        c.fx.rotation_deg = rotation_deg;
+        c.fx.opacity = opacity;
+        c.fx = c.fx.clone().clamped();
+    }
+    Ok(())
+}
+
+pub fn set_blend_mode(
+    p: &mut Project,
+    id: u64,
+    mode: crate::fx::BlendMode,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.blend_mode = mode;
+    }
+    Ok(())
+}
+
+pub fn set_chroma_key(
+    p: &mut Project,
+    id: u64,
+    key: Option<crate::grade::ChromaKey>,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.grade.key = key;
+    }
+    Ok(())
+}
+
+pub fn set_shape_mask(
+    p: &mut Project,
+    id: u64,
+    mask: Option<crate::fx::ShapeMask>,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.mask = mask.map(|m| m.clamped());
+    }
+    Ok(())
+}
+
+pub fn set_pan_zoom(
+    p: &mut Project,
+    id: u64,
+    pan_zoom: Option<crate::fx::PanZoom>,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.pan_zoom = pan_zoom.map(|pz| pz.clamped());
+    }
+    Ok(())
+}
+
+pub fn set_clip_reversed(p: &mut Project, id: u64, reversed: bool) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.reversed = reversed;
+    }
+    Ok(())
+}
+
+pub fn set_clip_ai_mask(
+    p: &mut Project,
+    id: u64,
+    mask: Option<crate::fx::AiMaskSpec>,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.ai_mask = mask.map(|m| m.clamped());
+    }
+    Ok(())
+}
+
+pub fn set_clip_stabilization_cache(
+    p: &mut Project,
+    id: u64,
+    cache_key: Option<String>,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.stabilization_cache_key = cache_key.filter(|s| !s.trim().is_empty());
+    }
+    Ok(())
+}
+
+pub fn set_clip_upscale_mode(
+    p: &mut Project,
+    id: u64,
+    mode: crate::fx::UpscaleMode,
+) -> Result<(), String> {
+    let (track, _) = p
+        .find(id)
+        .ok_or_else(|| format!("no clip with id {id}"))?;
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if let Some((_, c)) = p.find_mut(id) {
+        c.fx.upscale_mode = mode;
+    }
+    Ok(())
+}
+
+/// Insert a captured/freeze-frame PNG still on a video or overlay lane.
+pub fn insert_freeze_frame(
+    p: &mut Project,
+    track: TrackRef,
+    at: f64,
+    path: String,
+    src_w: u32,
+    src_h: u32,
+    duration: f64,
+) -> Result<u64, String> {
+    if !track.is_video() {
+        return Err("freeze frames belong on a video or overlay lane".into());
+    }
+    if is_track_locked(p, track) {
+        return Err(format!("{} is locked", track.short_label()));
+    }
+    if !duration.is_finite() || duration < MIN_LEN {
+        return Err("freeze frame duration must be positive".into());
+    }
+    let clip = Clip::new(
+        crate::project::ClipKind::Image { path, src_w, src_h },
+        at.max(0.0),
+        duration,
+    );
+    let id = add_clip(p, track, clip, at.max(0.0));
+    ensure_track_visible(p, track);
+    Ok(id)
+}
+
+/// Add a timeline bookmark / beat pin on the integer `120,000`-tick grid.
+pub fn add_bookmark(
+    p: &mut Project,
+    time_ticks: crate::keyframes::TimeTicks,
+    label: String,
+    color: u32,
+) -> u64 {
+    let id = p.new_id();
+    p.bookmarks.push(crate::project::Bookmark {
+        id,
+        time_ticks: time_ticks.max(0),
+        label,
+        color,
+    });
+    p.bookmarks.sort_by_key(|b| b.time_ticks);
+    id
+}
+
+pub fn remove_bookmark(p: &mut Project, id: u64) -> bool {
+    let before = p.bookmarks.len();
+    p.bookmarks.retain(|b| b.id != id);
+    p.bookmarks.len() != before
+}
+
+pub fn move_bookmark(
+    p: &mut Project,
+    id: u64,
+    time_ticks: crate::keyframes::TimeTicks,
+) -> Result<(), String> {
+    let bm = p
+        .bookmarks
+        .iter_mut()
+        .find(|b| b.id == id)
+        .ok_or_else(|| format!("no bookmark with id {id}"))?;
+    bm.time_ticks = time_ticks.max(0);
+    p.bookmarks.sort_by_key(|b| b.time_ticks);
+    Ok(())
 }
 
 #[cfg(test)]

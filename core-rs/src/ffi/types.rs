@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Dennis Walter Godowsky
 //! UniFFI data records, enums, and project-to-record conversion helpers.
 
-use crate::project::{Clip, ClipGroup, ClipKind, Project, TrackRef, MAX_AUDIO_TRACKS, MAX_OVERLAYS};
+use crate::project::{Clip, ClipGroup, ClipKind, Project, TrackRef};
 use crate::titles::{Animation, HAlign, VAlign};
 
 #[derive(Debug, uniffi::Error)]
@@ -36,23 +36,23 @@ pub enum TrackSlot {
 }
 
 impl TrackSlot {
-    pub(super) fn to_ref(self) -> Result<TrackRef, NuruError> {
+    pub(super) fn to_ref_in(self, p: &Project) -> Result<TrackRef, NuruError> {
         match self {
             TrackSlot::Video => Ok(TrackRef::Video),
-            TrackSlot::Audio { index } if index < MAX_AUDIO_TRACKS as u32 => {
+            TrackSlot::Audio { index } if (index as usize) < p.audio.len() => {
                 Ok(TrackRef::Audio(index as u8))
             }
             TrackSlot::Narration => Ok(TrackRef::Narration),
-            TrackSlot::Overlay { index } if index < MAX_OVERLAYS as u32 => {
+            TrackSlot::Overlay { index } if (index as usize) < p.overlay.len() => {
                 Ok(TrackRef::Overlay(index as u8))
             }
             TrackSlot::Audio { index } => Err(err(format!(
                 "audio track {index} does not exist (0..{})",
-                MAX_AUDIO_TRACKS - 1
+                p.audio.len().saturating_sub(1)
             ))),
             TrackSlot::Overlay { index } => Err(err(format!(
                 "overlay track {index} does not exist (0..{})",
-                MAX_OVERLAYS - 1
+                p.overlay.len().saturating_sub(1)
             ))),
         }
     }
@@ -212,26 +212,12 @@ pub(super) fn track_info(p: &Project, r: TrackRef) -> TrackInfo {
 }
 
 pub(super) fn transition_name(kind: Option<crate::fx::TransitionKind>) -> Option<String> {
-    kind.map(|k| match k {
-        crate::fx::TransitionKind::Crossfade => "crossfade".into(),
-        crate::fx::TransitionKind::DipBlack => "dip_black".into(),
-        crate::fx::TransitionKind::SlideLeft => "slide_left".into(),
-        crate::fx::TransitionKind::SlideUp => "slide_up".into(),
-        crate::fx::TransitionKind::Push => "push".into(),
-        crate::fx::TransitionKind::Zoom => "zoom".into(),
-    })
+    kind.map(|k| k.as_str().into())
 }
 
 pub(super) fn parse_transition_name(s: &str) -> Result<crate::fx::TransitionKind, NuruError> {
-    match s {
-        "crossfade" => Ok(crate::fx::TransitionKind::Crossfade),
-        "dip_black" => Ok(crate::fx::TransitionKind::DipBlack),
-        "slide_left" => Ok(crate::fx::TransitionKind::SlideLeft),
-        "slide_up" => Ok(crate::fx::TransitionKind::SlideUp),
-        "push" => Ok(crate::fx::TransitionKind::Push),
-        "zoom" => Ok(crate::fx::TransitionKind::Zoom),
-        other => Err(err(format!("unknown transition '{other}'"))),
-    }
+    crate::fx::TransitionKind::from_str(s)
+        .ok_or_else(|| err(format!("unknown transition '{s}'")))
 }
 
 pub(super) fn ensure_unlocked(p: &Project, track: TrackRef) -> Result<(), NuruError> {
@@ -290,6 +276,9 @@ pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
                 }),
             )
         }
+        ClipKind::Sticker { .. } => ("sticker", None, 0, 0, false, None),
+        ClipKind::Handwriting { .. } => ("handwriting", None, 0, 0, false, None),
+        ClipKind::EffectLayer { .. } => ("effect_layer", None, 0, 0, false, None),
     };
     ClipInfo {
         id: c.id,
@@ -330,5 +319,234 @@ pub struct TitleTemplate {
     pub size: f64,
     pub seconds: f64,
     pub over_picture: bool,
+}
+
+// --- Phase 12.1 UniFFI control-plane records (zero pixels/audio cross FFI) ---
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KeyframeInfo {
+    pub time_ticks: i64,
+    pub value: f64,
+    pub easing: String,
+    pub bezier_x1: f32,
+    pub bezier_y1: f32,
+    pub bezier_x2: f32,
+    pub bezier_y2: f32,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct ChromaKeyInfo {
+    pub color: u32,
+    pub strength: f32,
+    pub softness: f32,
+    pub spill: f32,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct ShapeMaskInfo {
+    pub kind: String,
+    pub cx: f32,
+    pub cy: f32,
+    pub w: f32,
+    pub h: f32,
+    pub rotation_deg: f32,
+    pub corner_radius: f32,
+    pub feather: f32,
+    pub invert: bool,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct PanZoomInfo {
+    pub start_zoom: f64,
+    pub start_x: f64,
+    pub start_y: f64,
+    pub end_zoom: f64,
+    pub end_x: f64,
+    pub end_y: f64,
+    pub easing: String,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct AiMaskInfo {
+    pub mode: String,
+    pub cache_key: String,
+    pub feather: f32,
+    pub invert: bool,
+    pub temporal_smoothing: u8,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct SpatialAudio3DInfo {
+    pub azimuth_deg: f64,
+    pub elevation_deg: f64,
+    pub distance: f64,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct TransitionStateInfo {
+    pub kind: String,
+    pub from_clip_id: u64,
+    pub to_clip_id: u64,
+    pub progress: f64,
+    pub overlap_ticks: i64,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct VisualLayerInfo {
+    pub clip_id: u64,
+    pub track: TrackSlot,
+    /// "media" | "region_effect" | "post_grade_overlay"
+    pub role: String,
+    pub clip_local_ticks: i64,
+    pub source_time_ticks: i64,
+    pub reversed: bool,
+    pub pos_x: f64,
+    pub pos_y: f64,
+    pub scale_x: f64,
+    pub scale_y: f64,
+    pub rotation_deg: f64,
+    pub opacity: f64,
+    pub blend_mode: String,
+    pub flip_h: bool,
+    pub flip_v: bool,
+    pub shape_mask: Option<ShapeMaskInfo>,
+    pub chroma_key: Option<ChromaKeyInfo>,
+    pub ai_mask: Option<AiMaskInfo>,
+    pub effect_kind: Option<String>,
+    pub effect_intensity: f32,
+    pub stabilization_cache_key: Option<String>,
+    pub upscale_mode: String,
+    pub in_transition: bool,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct AudioLayerInfo {
+    pub clip_id: u64,
+    pub track: TrackSlot,
+    pub clip_local_ticks: i64,
+    pub source_time_ticks: i64,
+    pub reversed: bool,
+    pub volume: f64,
+    pub pan: f64,
+    pub spatial_3d: Option<SpatialAudio3DInfo>,
+    pub reverb_preset: String,
+    pub voice_preset: String,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct FrameRenderPlanInfo {
+    pub time_ticks: i64,
+    pub visual_layers: Vec<VisualLayerInfo>,
+    pub audio_layers: Vec<AudioLayerInfo>,
+    pub transition: Option<TransitionStateInfo>,
+    pub culled_layer_count: u32,
+    pub needs_metal_compositor: bool,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct BookmarkInfo {
+    pub id: u64,
+    pub time_ticks: i64,
+    pub label: String,
+    pub color: u32,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct AspectPresetInfo {
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+}
+
+pub(super) fn frame_plan_info(plan: &crate::render_plan::FrameRenderPlan) -> FrameRenderPlanInfo {
+    let visual_layers = plan
+        .visual_layers
+        .iter()
+        .map(|l| VisualLayerInfo {
+            clip_id: l.clip_id,
+            track: TrackSlot::from_ref(l.track),
+            role: match l.role {
+                crate::render_plan::VisualLayerRole::BaseOrOverlayMedia => "media",
+                crate::render_plan::VisualLayerRole::RegionEffect => "region_effect",
+                crate::render_plan::VisualLayerRole::PostGradeOverlay => "post_grade_overlay",
+            }
+            .into(),
+            clip_local_ticks: l.clip_local_ticks,
+            source_time_ticks: l.source_time_ticks,
+            reversed: l.reversed,
+            pos_x: l.pos_x,
+            pos_y: l.pos_y,
+            scale_x: l.scale_x,
+            scale_y: l.scale_y,
+            rotation_deg: l.rotation_deg,
+            opacity: l.opacity,
+            blend_mode: l.blend_mode.as_str().into(),
+            flip_h: l.flip_h,
+            flip_v: l.flip_v,
+            shape_mask: l.shape_mask.map(|m| ShapeMaskInfo {
+                kind: m.kind.as_str().into(),
+                cx: m.cx,
+                cy: m.cy,
+                w: m.w,
+                h: m.h,
+                rotation_deg: m.rotation_deg,
+                corner_radius: m.corner_radius,
+                feather: m.feather,
+                invert: m.invert,
+            }),
+            chroma_key: l.grade.key.map(|k| ChromaKeyInfo {
+                color: k.color,
+                strength: k.strength,
+                softness: k.softness,
+                spill: k.spill,
+            }),
+            ai_mask: l.ai_mask.as_ref().map(|a| AiMaskInfo {
+                mode: a.mode.as_str().into(),
+                cache_key: a.cache_key.clone(),
+                feather: a.feather,
+                invert: a.invert,
+                temporal_smoothing: a.temporal_smoothing,
+            }),
+            effect_kind: l.effect.map(|(k, _)| k.as_str().into()),
+            effect_intensity: l.effect.map(|(_, v)| v).unwrap_or(0.0),
+            stabilization_cache_key: l.stabilization_cache_key.clone(),
+            upscale_mode: l.upscale_mode.as_str().into(),
+            in_transition: l.in_transition,
+        })
+        .collect();
+    let audio_layers = plan
+        .audio_layers
+        .iter()
+        .map(|a| AudioLayerInfo {
+            clip_id: a.clip_id,
+            track: TrackSlot::from_ref(a.track),
+            clip_local_ticks: a.clip_local_ticks,
+            source_time_ticks: a.source_time_ticks,
+            reversed: a.reversed,
+            volume: a.volume,
+            pan: a.pan,
+            spatial_3d: a.spatial_3d.map(|s| SpatialAudio3DInfo {
+                azimuth_deg: s.azimuth_deg,
+                elevation_deg: s.elevation_deg,
+                distance: s.distance,
+            }),
+            reverb_preset: a.reverb_preset.as_str().into(),
+            voice_preset: a.voice_preset.as_str().into(),
+        })
+        .collect();
+    FrameRenderPlanInfo {
+        time_ticks: plan.time_ticks,
+        visual_layers,
+        audio_layers,
+        transition: plan.transition.map(|tx| TransitionStateInfo {
+            kind: tx.kind.as_str().into(),
+            from_clip_id: tx.from_clip_id,
+            to_clip_id: tx.to_clip_id,
+            progress: tx.progress,
+            overlap_ticks: tx.overlap_ticks,
+        }),
+        culled_layer_count: plan.culled_layer_count as u32,
+        needs_metal_compositor: plan.needs_metal_compositor,
+    }
 }
 

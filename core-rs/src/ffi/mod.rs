@@ -5,7 +5,7 @@
 use crate::autosave;
 use crate::edit::{self, Scope};
 use crate::history::History;
-use crate::project::{Clip, ClipGroup, ClipKind, Project, TrackRef, MAX_AUDIO_TRACKS, MAX_OVERLAYS, MIN_LEN};
+use crate::project::{Clip, ClipGroup, ClipKind, Project, TrackRef, MIN_LEN};
 use crate::titles::{self, Animation, HAlign, TitleKind, TitleSpec, VAlign};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -100,7 +100,7 @@ const ESSENTIAL_LIMIT_MESSAGE: &str =
 
 fn fits_essential(project: &Project) -> bool {
     let (mut video, mut audio) = (0, 0);
-    for track in Project::all_tracks() {
+    for track in project.track_refs() {
         if track.is_video() {
             video += project.track(track).clips.len();
         } else {
@@ -167,8 +167,8 @@ impl ProjectHandle {
         if !spec.has_video && !spec.has_audio {
             return Err(err("a clip needs video or audio"));
         }
-        let track = spec.track.to_ref()?;
         self.mutate(|p| {
+            let track = spec.track.to_ref_in(p)?;
             ensure_unlocked(p, track)?;
             let kind = ClipKind::Media {
                 path: spec.path.clone(),
@@ -305,7 +305,7 @@ impl ProjectHandle {
         let p = &inner.project;
         let mut clips = Vec::new();
         let mut tracks = Vec::new();
-        for t in Project::all_tracks() {
+        for t in p.track_refs() {
             tracks.push(track_info(p, t));
             for c in &p.track(t).clips {
                 clips.push(clip_info(t, c));
@@ -480,7 +480,6 @@ impl ProjectHandle {
         if !duration.is_finite() || duration < MIN_LEN {
             return Err(err("that isn't a title length"));
         }
-        let track = TrackSlot::Overlay { index: overlay_index }.to_ref()?;
         let halign = match halign.as_str() {
             "left" => HAlign::Left,
             "center" => HAlign::Center,
@@ -509,6 +508,7 @@ impl ProjectHandle {
         };
         let clip = Clip::new(ClipKind::Title(spec), at, duration);
         self.mutate(|p| {
+            let track = TrackSlot::Overlay { index: overlay_index }.to_ref_in(p)?;
             ensure_unlocked(p, track)?;
             Ok(edit::add_clip(p, track, clip, at))
         })
@@ -533,7 +533,6 @@ impl ProjectHandle {
         if !duration.is_finite() || duration < MIN_LEN {
             return Err(err("that isn't a picture length"));
         }
-        let track = TrackSlot::Overlay { index: overlay_index }.to_ref()?;
         let clip = Clip::new(
             ClipKind::Image {
                 path: path.clone(),
@@ -544,6 +543,7 @@ impl ProjectHandle {
             duration,
         );
         self.mutate(|p| {
+            let track = TrackSlot::Overlay { index: overlay_index }.to_ref_in(p)?;
             ensure_unlocked(p, track)?;
             Ok(edit::add_clip(p, track, clip, at))
         })
@@ -623,8 +623,8 @@ impl ProjectHandle {
         track: TrackSlot,
         at: f64,
     ) -> Result<ClipInfo, NuruError> {
-        let target = track.to_ref()?;
         self.mutate(|p| {
+            let target = track.to_ref_in(p)?;
             edit::relocate_clip_to_track(p, id, target, at).map_err(err)?;
             let (t, c) = p
                 .find(id)
@@ -707,8 +707,10 @@ impl ProjectHandle {
 
     /// Close empty gaps on one track (one undo step).
     pub fn close_gaps(&self, track: TrackSlot) -> Result<u32, NuruError> {
-        let tr = track.to_ref()?;
-        self.mutate(|p| edit::close_gaps_on_track(p, tr).map(|n| n as u32).map_err(err))
+        self.mutate(|p| {
+            let tr = track.to_ref_in(p)?;
+            edit::close_gaps_on_track(p, tr).map(|n| n as u32).map_err(err)
+        })
     }
 
     /// Set picture fade-in / fade-out durations (seconds) on one clip.
@@ -867,8 +869,8 @@ impl ProjectHandle {
         locked: Option<bool>,
         gain_db: Option<f64>,
     ) -> Result<TrackInfo, NuruError> {
-        let tr = track.to_ref()?;
         self.mutate(|p| {
+            let tr = track.to_ref_in(p)?;
             let target = p.track_mut(tr);
             if let Some(v) = hidden {
                 target.hidden = v;
@@ -892,26 +894,28 @@ impl ProjectHandle {
         })
     }
 
-    /// Reveal one additional video stacking lane (up to `1 + MAX_OVERLAYS`).
+    /// Reveal one additional video stacking lane, appending dynamically past the default lanes.
     pub fn add_video_track(&self) -> Result<u32, NuruError> {
-        let max_v = (1 + MAX_OVERLAYS) as u8;
         self.mutate(|p| {
-            if p.visible_video_tracks >= max_v {
-                return Err(err(format!("maximum of {max_v} video tracks reached")));
+            let max_loaded = (1 + p.overlay.len()).min(u8::MAX as usize) as u8;
+            if p.visible_video_tracks < max_loaded {
+                p.visible_video_tracks += 1;
+            } else {
+                p.add_overlay_lane().map_err(err)?;
             }
-            p.visible_video_tracks += 1;
             Ok(p.visible_video_tracks as u32)
         })
     }
 
-    /// Reveal one additional audio stacking lane (up to `MAX_AUDIO_TRACKS`).
+    /// Reveal one additional audio stacking lane, appending dynamically past the default lanes.
     pub fn add_audio_track(&self) -> Result<u32, NuruError> {
-        let max_a = MAX_AUDIO_TRACKS as u8;
         self.mutate(|p| {
-            if p.visible_audio_tracks >= max_a {
-                return Err(err(format!("maximum of {max_a} audio tracks reached")));
+            let max_loaded = p.audio.len().min(u8::MAX as usize) as u8;
+            if p.visible_audio_tracks < max_loaded {
+                p.visible_audio_tracks += 1;
+            } else {
+                p.add_audio_lane().map_err(err)?;
             }
-            p.visible_audio_tracks += 1;
             Ok(p.visible_audio_tracks as u32)
         })
     }
@@ -1064,7 +1068,7 @@ impl ProjectHandle {
         self.mutate(|p| {
             let (track, _) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
             ensure_unlocked(p, track)?;
-            for t in Project::all_tracks() {
+            for t in p.track_refs() {
                 for c in &mut p.track_mut(t).clips {
                     c.solo = false;
                 }
@@ -1258,6 +1262,387 @@ impl ProjectHandle {
         if let Some(session) = inner.autosave.take() {
             session.end();
         }
+    }
+
+    // --- Phase 12.1 control-plane methods ---
+
+    /// Begin a coalesced undo transaction (drag, slider scrub, or Bezier edit).
+    pub fn begin_undo_group(&self) {
+        let mut inner = self.lock();
+        let before = inner.project.clone();
+        inner.history.begin_transaction(&before);
+    }
+
+    /// Commit an open coalesced undo transaction as one history step.
+    pub fn end_undo_group(&self) -> bool {
+        let mut inner = self.lock();
+        let current = inner.project.clone();
+        inner.history.end_transaction(&current)
+    }
+
+    /// Abort an open undo transaction and restore the pre-drag project state.
+    pub fn cancel_undo_group(&self) -> bool {
+        let mut inner = self.lock();
+        let mut current = inner.project.clone();
+        let cancelled = inner.history.cancel_transaction(&mut current);
+        if cancelled {
+            inner.project = current;
+        }
+        cancelled
+    }
+
+    /// Evaluate the control-plane render plan at integer `120,000`-tick timestamp.
+    pub fn evaluate_frame(&self, time_ticks: i64) -> FrameRenderPlanInfo {
+        let inner = self.lock();
+        let plan = crate::render_plan::evaluate_frame(&inner.project, time_ticks);
+        frame_plan_info(&plan)
+    }
+
+    /// Shift a media clip's source in-point without changing timeline start or length.
+    pub fn slip_clip(&self, id: u64, delta_seconds: f64) -> Result<f64, NuruError> {
+        self.mutate(|p| edit::slip_clip(p, id, delta_seconds).map_err(err))
+    }
+
+    /// Insert or update a clip-local keyframe on `channel`.
+    pub fn set_keyframe(
+        &self,
+        id: u64,
+        channel: String,
+        time_ticks: i64,
+        value: f64,
+        easing: String,
+        bezier_x1: f32,
+        bezier_y1: f32,
+        bezier_x2: f32,
+        bezier_y2: f32,
+    ) -> Result<(), NuruError> {
+        let ch = crate::keyframes::KeyframeChannel::from_str(&channel)
+            .ok_or_else(|| err(format!("unknown keyframe channel '{channel}'")))?;
+        let ez = crate::keyframes::Easing::from_str_with_bezier(
+            &easing,
+            Some([bezier_x1, bezier_y1, bezier_x2, bezier_y2]),
+        )
+        .ok_or_else(|| err(format!("unknown easing '{easing}'")))?;
+        self.mutate(|p| edit::set_keyframe(p, id, ch, time_ticks, value, ez).map_err(err))
+    }
+
+    pub fn remove_keyframe(
+        &self,
+        id: u64,
+        channel: String,
+        time_ticks: i64,
+        tol_ticks: i64,
+    ) -> Result<bool, NuruError> {
+        let ch = crate::keyframes::KeyframeChannel::from_str(&channel)
+            .ok_or_else(|| err(format!("unknown keyframe channel '{channel}'")))?;
+        self.mutate(|p| edit::remove_keyframe(p, id, ch, time_ticks, tol_ticks).map_err(err))
+    }
+
+    pub fn clear_keyframe_channel(&self, id: u64, channel: String) -> Result<(), NuruError> {
+        let ch = crate::keyframes::KeyframeChannel::from_str(&channel)
+            .ok_or_else(|| err(format!("unknown keyframe channel '{channel}'")))?;
+        self.mutate(|p| edit::clear_keyframe_channel(p, id, ch).map_err(err))
+    }
+
+    pub fn keyframes(&self, id: u64, channel: String) -> Result<Vec<KeyframeInfo>, NuruError> {
+        let ch = crate::keyframes::KeyframeChannel::from_str(&channel)
+            .ok_or_else(|| err(format!("unknown keyframe channel '{channel}'")))?;
+        let inner = self.lock();
+        let (_, clip) = inner
+            .project
+            .find(id)
+            .ok_or_else(|| err(format!("no clip with id {id}")))?;
+        let Some(track) = clip.fx.keyframes.get(&ch) else {
+            return Ok(vec![]);
+        };
+        Ok(track
+            .keys
+            .iter()
+            .map(|k| {
+                let (x1, y1, x2, y2) = match k.easing {
+                    crate::keyframes::Easing::CubicBezier { x1, y1, x2, y2 } => (x1, y1, x2, y2),
+                    _ => (0.25, 0.1, 0.25, 1.0),
+                };
+                KeyframeInfo {
+                    time_ticks: k.time_ticks,
+                    value: k.value,
+                    easing: k.easing.as_str().into(),
+                    bezier_x1: x1,
+                    bezier_y1: y1,
+                    bezier_x2: x2,
+                    bezier_y2: y2,
+                }
+            })
+            .collect())
+    }
+
+    pub fn set_layer_transform(
+        &self,
+        id: u64,
+        pos_x: f64,
+        pos_y: f64,
+        scale_x: f64,
+        scale_y: f64,
+        rotation_deg: f64,
+        opacity: f64,
+    ) -> Result<(), NuruError> {
+        self.mutate(|p| {
+            edit::set_layer_transform(p, id, pos_x, pos_y, scale_x, scale_y, rotation_deg, opacity)
+                .map_err(err)
+        })
+    }
+
+    pub fn set_blend_mode(&self, id: u64, mode: String) -> Result<(), NuruError> {
+        let m = crate::fx::BlendMode::from_str(&mode)
+            .ok_or_else(|| err(format!("unknown blend mode '{mode}'")))?;
+        self.mutate(|p| edit::set_blend_mode(p, id, m).map_err(err))
+    }
+
+    pub fn set_chroma_key(&self, id: u64, key: Option<ChromaKeyInfo>) -> Result<(), NuruError> {
+        let parsed = key.map(|k| crate::grade::ChromaKey {
+            color: k.color,
+            strength: k.strength.clamp(0.0, 100.0),
+            softness: k.softness.clamp(0.0, 100.0),
+            spill: k.spill.clamp(0.0, 100.0),
+        });
+        self.mutate(|p| edit::set_chroma_key(p, id, parsed).map_err(err))
+    }
+
+    pub fn set_shape_mask(&self, id: u64, mask: Option<ShapeMaskInfo>) -> Result<(), NuruError> {
+        let parsed = match mask {
+            Some(m) => {
+                let kind = crate::fx::ShapeMaskKind::from_str(&m.kind)
+                    .ok_or_else(|| err(format!("unknown shape mask '{}'", m.kind)))?;
+                Some(crate::fx::ShapeMask {
+                    kind,
+                    cx: m.cx,
+                    cy: m.cy,
+                    w: m.w,
+                    h: m.h,
+                    rotation_deg: m.rotation_deg,
+                    corner_radius: m.corner_radius,
+                    feather: m.feather,
+                    invert: m.invert,
+                })
+            }
+            None => None,
+        };
+        self.mutate(|p| edit::set_shape_mask(p, id, parsed).map_err(err))
+    }
+
+    pub fn set_pan_zoom(&self, id: u64, pan_zoom: Option<PanZoomInfo>) -> Result<(), NuruError> {
+        let parsed = match pan_zoom {
+            Some(pz) => {
+                let ez = crate::keyframes::Easing::from_str_with_bezier(&pz.easing, None)
+                    .ok_or_else(|| err(format!("unknown easing '{}'", pz.easing)))?;
+                Some(crate::fx::PanZoom {
+                    start_zoom: pz.start_zoom,
+                    start_x: pz.start_x,
+                    start_y: pz.start_y,
+                    end_zoom: pz.end_zoom,
+                    end_x: pz.end_x,
+                    end_y: pz.end_y,
+                    easing: ez,
+                })
+            }
+            None => None,
+        };
+        self.mutate(|p| edit::set_pan_zoom(p, id, parsed).map_err(err))
+    }
+
+    pub fn set_clip_reversed(&self, id: u64, reversed: bool) -> Result<(), NuruError> {
+        self.mutate(|p| edit::set_clip_reversed(p, id, reversed).map_err(err))
+    }
+
+    pub fn set_clip_ai_mask(&self, id: u64, mask: Option<AiMaskInfo>) -> Result<(), NuruError> {
+        let parsed = match mask {
+            Some(a) => {
+                let mode = crate::fx::AiMaskMode::from_str(&a.mode)
+                    .ok_or_else(|| err(format!("unknown AI mask mode '{}'", a.mode)))?;
+                Some(crate::fx::AiMaskSpec {
+                    mode,
+                    cache_key: a.cache_key,
+                    feather: a.feather,
+                    invert: a.invert,
+                    temporal_smoothing: a.temporal_smoothing,
+                })
+            }
+            None => None,
+        };
+        self.mutate(|p| edit::set_clip_ai_mask(p, id, parsed).map_err(err))
+    }
+
+    pub fn set_clip_stabilization_cache(
+        &self,
+        id: u64,
+        cache_key: Option<String>,
+    ) -> Result<(), NuruError> {
+        self.mutate(|p| edit::set_clip_stabilization_cache(p, id, cache_key).map_err(err))
+    }
+
+    pub fn set_clip_upscale_mode(&self, id: u64, mode: String) -> Result<(), NuruError> {
+        let m = crate::fx::UpscaleMode::from_str(&mode)
+            .ok_or_else(|| err(format!("unknown upscale mode '{mode}'")))?;
+        self.mutate(|p| edit::set_clip_upscale_mode(p, id, m).map_err(err))
+    }
+
+    pub fn set_clip_studio_audio(
+        &self,
+        id: u64,
+        pan: f64,
+        reverb_preset: String,
+        voice_preset: String,
+        spatial_3d: Option<SpatialAudio3DInfo>,
+    ) -> Result<(), NuruError> {
+        let reverb = crate::fx::ReverbPreset::from_str(&reverb_preset)
+            .ok_or_else(|| err(format!("unknown reverb preset '{reverb_preset}'")))?;
+        let voice = crate::fx::VoicePreset::from_str(&voice_preset)
+            .ok_or_else(|| err(format!("unknown voice preset '{voice_preset}'")))?;
+        self.mutate(|p| {
+            let (track, _) = p.find(id).ok_or_else(|| err(format!("no clip with id {id}")))?;
+            ensure_unlocked(p, track)?;
+            if let Some((_, c)) = p.find_mut(id) {
+                c.fx.audio_pan = if pan.is_finite() { pan.clamp(-1.0, 1.0) } else { 0.0 };
+                c.fx.reverb_preset = reverb;
+                c.fx.voice_preset = voice;
+                c.fx.spatial_3d = spatial_3d.map(|s| {
+                    crate::fx::SpatialAudio3D {
+                        azimuth_deg: s.azimuth_deg,
+                        elevation_deg: s.elevation_deg,
+                        distance: s.distance,
+                    }
+                    .clamped()
+                });
+            }
+            Ok(())
+        })
+    }
+
+    pub fn add_sticker(
+        &self,
+        asset_id: String,
+        tint: u32,
+        at: f64,
+        duration: f64,
+        track: TrackSlot,
+    ) -> Result<u64, NuruError> {
+        self.mutate(|p| {
+            let tr = track.to_ref_in(p)?;
+            if !tr.is_video() {
+                return Err(err("stickers belong on a video or overlay track"));
+            }
+            ensure_unlocked(p, tr)?;
+            let clip = Clip::new(
+                ClipKind::Sticker { asset_id, tint },
+                at.max(0.0),
+                duration.max(MIN_LEN),
+            );
+            Ok(edit::add_clip(p, tr, clip, at.max(0.0)))
+        })
+    }
+
+    pub fn add_handwriting(
+        &self,
+        strokes_json: String,
+        draw_in_s: f64,
+        erase_out_s: f64,
+        at: f64,
+        duration: f64,
+        track: TrackSlot,
+    ) -> Result<u64, NuruError> {
+        self.mutate(|p| {
+            let tr = track.to_ref_in(p)?;
+            if !tr.is_video() {
+                return Err(err("handwriting belongs on a video or overlay track"));
+            }
+            ensure_unlocked(p, tr)?;
+            let clip = Clip::new(
+                ClipKind::Handwriting {
+                    strokes_json,
+                    draw_in_s: draw_in_s.max(0.0),
+                    erase_out_s: erase_out_s.max(0.0),
+                },
+                at.max(0.0),
+                duration.max(MIN_LEN),
+            );
+            Ok(edit::add_clip(p, tr, clip, at.max(0.0)))
+        })
+    }
+
+    pub fn add_effect_layer(
+        &self,
+        effect: String,
+        intensity: f32,
+        at: f64,
+        duration: f64,
+        track: TrackSlot,
+    ) -> Result<u64, NuruError> {
+        let kind = crate::fx::LayerEffectKind::from_str(&effect)
+            .ok_or_else(|| err(format!("unknown effect layer '{effect}'")))?;
+        self.mutate(|p| {
+            let tr = track.to_ref_in(p)?;
+            if !tr.is_video() {
+                return Err(err("effect layers belong on a video or overlay track"));
+            }
+            ensure_unlocked(p, tr)?;
+            let clip = Clip::new(
+                ClipKind::EffectLayer {
+                    effect: kind,
+                    intensity: intensity.clamp(0.0, 1.0),
+                },
+                at.max(0.0),
+                duration.max(MIN_LEN),
+            );
+            Ok(edit::add_clip(p, tr, clip, at.max(0.0)))
+        })
+    }
+
+    pub fn insert_freeze_frame(
+        &self,
+        track: TrackSlot,
+        at: f64,
+        path: String,
+        src_width: u32,
+        src_height: u32,
+        duration: f64,
+    ) -> Result<u64, NuruError> {
+        self.mutate(|p| {
+            let tr = track.to_ref_in(p)?;
+            edit::insert_freeze_frame(p, tr, at, path, src_width, src_height, duration).map_err(err)
+        })
+    }
+
+    pub fn add_bookmark(&self, time_ticks: i64, label: String, color: u32) -> Result<u64, NuruError> {
+        self.mutate(|p| Ok(edit::add_bookmark(p, time_ticks, label, color)))
+    }
+
+    pub fn remove_bookmark(&self, id: u64) -> Result<bool, NuruError> {
+        self.mutate(|p| Ok(edit::remove_bookmark(p, id)))
+    }
+
+    pub fn bookmarks(&self) -> Vec<BookmarkInfo> {
+        self.lock()
+            .project
+            .bookmarks
+            .iter()
+            .map(|b| BookmarkInfo {
+                id: b.id,
+                time_ticks: b.time_ticks,
+                label: b.label.clone(),
+                color: b.color,
+            })
+            .collect()
+    }
+
+    pub fn aspect_presets(&self) -> Vec<AspectPresetInfo> {
+        crate::project::SHAPES
+            .iter()
+            .map(|&(name, width, height)| AspectPresetInfo {
+                name: name.into(),
+                width,
+                height,
+            })
+            .collect()
     }
 }
 
