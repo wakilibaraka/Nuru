@@ -1,6 +1,6 @@
 # LUT creators — YouTube, Instagram and website links
 
-Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recipe catalog (`docs/lut-collection.md`, `data/lut_collection_v1.json`). Every creator lists their LUTs with category, required base profile, cost, creator recommendation, download link and notes. **28 creators / sources** are listed; **15** have a YouTube channel. Links were checked on 2026-12-28; where a creator has no YouTube, a verified channel is not listed rather than guessed.
+Compiled 2026-12-28. This is the creator view of the 191-entry S5 II LUT & recipe catalog (`docs/lut-collection.md`, `data/lut_collection_v1.json`). Every creator lists their LUTs with category, required base profile, cost, creator recommendation, download link and notes. **46 creators / sources** are listed; **22** have a YouTube channel. Links were checked on 2026-12-28; where a creator has no YouTube, a verified channel is not listed rather than guessed.
 
 ## Quick creator index
 
@@ -15,24 +15,42 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | IWLTBAP (Benjamin IWLTBAP) | https://www.youtube.com/@BenjaminIWLTBAP | https://www.instagram.com/luts/ | https://luts.iwltbap.com/ | 9 |
 | Gabrielle Blackwood | — | https://www.instagram.com/gabrielle_blackwood/ | https://www.gabrielleblackwood.com/ | 8 |
 | Slammy Photography | https://www.youtube.com/@slammyphotography | — | https://selar.com/m/SlammyPhotography | 6 |
+| ARRI | — | — | https://www.arri.com/ | 5 |
 | LumiLUTs | — | — | — | 4 |
 | LUMIX Color Lab (Changyun mirror) + S5II menus | — | — | — | 4 |
 | Jon Simo | — | — | — | 3 |
 | Panasonic VARICAM | — | — | — | 3 |
 | Caleb Hoover | https://www.youtube.com/@CalebHoover | https://instagram.com/hhm_caleb | https://www.hooverheightsmedia.com/store | 2 |
 | Jamie Fenn | https://youtube.com/@JamieFenn | https://instagram.com/jamie_fenn | https://www.jamiefenn.com/color | 2 |
+| Nick Driftwood | https://www.youtube.com/@driftwoodtv | https://www.instagram.com/nickdriftwood/ | https://www.nickdriftwood.com/ | 2 |
+| Nuru original (math-derived) | — | — | https://github.com/wakilibaraka/Nuru | 2 |
 | Panasonic | — | — | — | 2 |
+| Piotr Kwasnik (ALLRAD) | https://www.youtube.com/@masterofcamera | https://www.instagram.com/masterofcamera/ | https://www.allrad.nz/ | 2 |
 | Prince Meyson | https://www.youtube.com/@PrinceMeyson | https://www.instagram.com/princemeyson | https://www.princemeyson.com/about-me | 2 |
 | Sirmee (Samuel Iwor) | https://youtube.com/@sirmee_ | https://instagram.com/_sirmee | https://iworsamuel.com/resources | 2 |
+| V-Log Alchemy | — | — | https://github.com/shenmintao/V-Log-Alchemy | 2 |
+| Ben Turley (LUTCalc) | — | — | https://lutcalc.net/ | 1 |
 | Bransford Media | — | — | — | 1 |
 | Cullen Kelly | https://youtube.com/@CullenKelly | https://instagram.com/cullenkellycolor/ | https://cullenkellycolor.com/toolkit/all | 1 |
 | Devon Williams | — | — | — | 1 |
 | Dunna Did It | https://youtube.com/@dunnadidit | https://instagram.com/dunnadidit | https://www.dunnadidit.com/store | 1 |
+| Emotive Color (GHAlex) | — | — | https://emotivecolor.com/ | 1 |
+| Fede Ranghino | — | https://www.instagram.com/federanghino/ | https://www.federanghino.photo/ | 1 |
+| Filmkit | — | — | https://www.filmkit.net/ | 1 |
+| Filmy (Red Dog Films) | — | https://www.instagram.com/filmy.color/ | https://filmycolor.com/ | 1 |
 | Gerald Undone | https://youtube.com/@geraldundone | https://instagram.com/geraldundone | https://www.geraldundone.com/luts | 1 |
+| GRAINLAB35 | — | — | https://grainlab35.com/ | 1 |
+| HueCraft | https://www.youtube.com/@huecraftcolor | https://www.instagram.com/huecraft.io/ | https://huecraft.io/ | 1 |
+| Jean-François Vibert (PhotoEtMac) | — | https://www.instagram.com/vibertphoto/ | https://photoetmac.com/ | 1 |
+| Joel Famularo (Phantom LUTs) | https://www.youtube.com/@phantomluts | https://www.instagram.com/phantomluts/ | https://www.joelfamularo.com/ | 1 |
+| Juan Melara | https://www.youtube.com/@JuanMelara82 | https://www.instagram.com/juanmelara/ | https://juanmelara.com.au/ | 1 |
 | Kobbyshots | https://www.youtube.com/@Kobbyshots | https://www.instagram.com/kobbyshots/ | — | 1 |
+| Monsieur Camera | https://youtube.com/c/MrCamera | https://instagram.com/monsieurcamera/ | https://monsieurcamera.podia.com/ | 1 |
 | Noam Kroll (CINECOLOR) | https://youtube.com/@CINECOLOR_IO | https://instagram.com/cinecolor.io | https://cinecolor.io/ | 1 |
 | Paul Leeming (Leeming LUT Pro) | https://youtube.com/visceralpsyche | — | https://www.leeminglutpro.com/ | 1 |
-| V-Log Alchemy | — | — | — | 1 |
+| Thijs Kern (OFFWHITECOLOR) | — | — | https://offwhitecolor.com/ | 1 |
+| Tom Bolles | — | https://instagram.com/tom_bolles | https://www.tombolles.net/ | 1 |
+| Visual Park (Akiya Tanaka) | https://youtube.com/@AKIYAMOVIE | https://instagram.com/akiya0104/ | https://visualpark-shop.com/ | 1 |
 | Waqas Qazi | https://youtube.com/channel/UCZ_4tLOd-iu4zBDApQsZZTw | https://www.instagram.com/theqazman | https://waqasqazi.com/ | 1 |
 
 ## Categories in the catalog
@@ -40,11 +58,14 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | Category | Entries | Item numbers in lut-collection.md |
 | --- | --- | --- |
 | Official & Technical | 15 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 109, 110, 160, 164, 165 |
+| Log & Colour Conversions | 7 | 166, 167, 168, 169, 170, 171, 172 |
+| ARRI & Alexa Looks | 9 | 112, 114, 173, 174, 175, 176, 177, 178, 179 |
 | Film Emulation | 37 | 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 113, 115, 124, 125, 126, 128, 129, 132, 133, 161, 162, 163 |
-| Cinematic & Moody | 36 | 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 108, 112, 114, 138, 139, 140, 141, 142, 143, 144, 145, 146, 149, 153, 158, 159 |
+| Cinematic & Moody | 35 | 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 108, 138, 139, 140, 141, 142, 143, 144, 145, 146, 149, 153, 158, 159, 180 |
 | Travel, Street & Everyday | 21 | 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 111, 130, 131, 134, 136, 137 |
 | Black & White | 12 | 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 127, 135 |
 | Skin Tone & Melanin | 24 | 101, 102, 103, 104, 105, 106, 107, 116, 117, 118, 119, 120, 121, 122, 123, 147, 148, 150, 151, 152, 154, 155, 156, 157 |
+| Lightroom Presets & Grades | 11 | 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191 |
 | In-Camera S5II Recipes | 20 | 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100 |
 
 ## LUTs by creator
@@ -144,9 +165,9 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | CameraRig DJI D-Log M → V-Log (Osmo Nano) | Official & Technical | D-Log M (DJI Osmo Nano) → V-Log | Free | — | [Download](https://buymeacoffee.com/camerarig/e/558324) | $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee… |
 | CameraRig DJI D-Log / D-Log2 / D-Log 3x → V-Log | Official & Technical | D-Log / D-Log2 / D-Log 3x (DJI) → V-Log | Free | — | [Download](https://buymeacoffee.com/camerarig/e/562817) | $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee… |
 | CameraRig Realistic Colors | Travel, Street & Everyday | Not stated on product page (check pack README) | Free | — | [Download](https://buymeacoffee.com/camerarig/e/582158) | $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee… |
-| CameraRig ARRI Like Real-Time LUT | Cinematic & Moody | Not stated on product page (Real-Time LUT) | Free | — | [Download](https://buymeacoffee.com/camerarig/e/587029) | $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee… |
+| CameraRig ARRI Like Real-Time LUT | ARRI & Alexa Looks | Not stated on product page (Real-Time LUT) | Free | — | [Download](https://buymeacoffee.com/camerarig/e/587029) | $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee… |
 | CameraRig Kodak Real-Time LUTs | Film Emulation | Not stated on product page (Real-Time LUTs) | Free | — | [Download](https://buymeacoffee.com/camerarig/e/593552) | $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee… |
-| CameraRig ARRI Like 65-point LUT | Cinematic & Moody | Not stated on product page (65-point LUT) | Paid ($9.90) | — | [Download](https://buymeacoffee.com/camerarig/e/587031) | Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying. |
+| CameraRig ARRI Like 65-point LUT | ARRI & Alexa Looks | Not stated on product page (65-point LUT) | Paid ($9.90) | — | [Download](https://buymeacoffee.com/camerarig/e/587031) | Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying. |
 | CameraRig Kodak 65-point LUTs | Film Emulation | Not stated on product page (65-point LUTs) | Paid ($10) | — | [Download](https://buymeacoffee.com/camerarig/e/593559) | Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying. |
 
 ### PhotosByZack
@@ -270,6 +291,21 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | Amazing Skin Tone LUTs | Skin Tone & Melanin | Not stated on Selar page | Paid ($8.28) | — | [Download](https://selar.com/aaun) | Paid Selar checkout; file names, grid size and base profile are not stated on the store page. Not a free download and not fetched by fetch-luts.sh. |
 | Light Skin Tone LUTs Pack | Skin Tone & Melanin | Not stated on Selar page | Paid ($9.03) | — | [Download](https://selar.com/nyhf) | Paid Selar checkout; file names, grid size and base profile are not stated on the store page. Not a free download and not fetched by fetch-luts.sh. |
 
+### ARRI
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://www.arri.com/
+- Entries: 5 (Free: 5, Paid: 0, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| ARRI LogC3 LUT Package | Log & Colour Conversions | ARRI LogC3 / AWG3 | Free | S5 II workflow: V-Log → LogC3 converter (Nuru VLOGLOGC.cube) → ARRI LogC3 LUT → Rec.709. Not compatible with ARRI LogC4 LUTs. | [Download](https://arri.canto.de/direct/other/0gk2u4aiep401b1rqfgatlqn7v/79YhGj_75U5GnJMW6Q3KJn3qYe4/original?content-type=application%2Fzip&name=ARRI+-+LogC3+LUT+Package_data.zip) | Official ARRI package, free of charge from ARRI (ZIP verified: 48 cubes, 33-point and 65-point, plus the ARRI LUT naming guide PDF). No explicit redistribution licence was found, so fetch-luts.sh does not bundle ARRI files. 65-… |
+| ARRI LogC4 LUT Package | Log & Colour Conversions | ARRI LogC4 / AWG4 | Free | Needs LogC4 input: convert V-Log → LogC3 → LogC4 in post, or stay in LogC3 with ARRI LogC3 LUTs on the S5 II. | [Download](https://arri.canto.de/direct/other/k5kk24m2oh7r3f8kp689lek560/DWZqWVyJlemW7LH2hMhu8gxKGiY/original?content-type=application%2Fzip&name=ARRI+-+LogC4+LUT+Package_data.zip) | Official ARRI package, free of charge from ARRI (ZIP verified: 22 cubes, 33-point and 65-point, plus naming guide PDF). LogC4 LUTs cannot be used with LogC3 images or V-Log directly. No explicit redistribution licence was found… |
+| ARRI Look Library LogC3 (to Rec.709) | ARRI & Alexa Looks | ARRI LogC3 / AWG3 | Free | S5 II workflow: V-Log → LogC3 converter (Nuru VLOGLOGC.cube) → ARRI Look Library LogC3 → Rec.709. | [Download](https://arri.canto.de/direct/other/ek5u0jngad2nl4u8tt5gjn241j/N6oQiad-Iu8vcpK40wySOAMP8F0/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC3+%28to+Rec709%29+3D-LUTs_data.zip) | Official ARRI Look Library (ZIP verified: 87 cubes, 33-point, direct LogC3 → Rec.709 render). Free of charge from ARRI; no explicit redistribution licence was found, so fetch-luts.sh does not bundle it. Do not use with V-Log or… |
+| ARRI Look Library LogC3 (log-to-log) | ARRI & Alexa Looks | ARRI LogC3 / AWG3 | Free | S5 II workflow: V-Log → LogC3 → Look Library log-to-log → ARRI LogC3-to-Rec.709 display LUT. Keep LogC3/LogC4 LUTs matched to their input. | [Download](https://arri.canto.de/direct/other/27l7vgn15p6kj0or4labq57f5g/nPgi_Ik_Qd6Z-rpv0-hJ4jopbSA/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC3+%28log-to-log%29+3D+LUTs_data.zip) | Official ARRI Look Library log-to-log set (ZIP verified: 87 cubes, 33-point). Pair it with an ARRI LogC3 display transform; on its own it is not Rec.709. Free of charge from ARRI; no explicit redistribution licence found, so fe… |
+| ARRI Look Library LogC4 (log-to-log) | ARRI & Alexa Looks | ARRI LogC4 / AWG4 | Free | Needs LogC4 input: ARRI LogC4 LUTs cannot be used with LogC3 images. On S5 II stay in LogC3 unless you convert to LogC4 in post. | [Download](https://arri.canto.de/direct/other/24en8gaop944b81avg0hb4fk7l/zr0DY5v-l0AjPX-Lhz17qg5n150/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC4+%28log-to-log%29+3D-LUTs_data.zip) | Official ARRI Look Library for LogC4 (ZIP verified: 87 cubes, 65-point — post-only on S5 II unless converted to 33-point). Not usable with LogC3 images or V-Log directly. Free of charge from ARRI; no explicit redistribution lic… |
+
 ### LumiLUTs
 
 - YouTube: not verified
@@ -348,6 +384,30 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | Fennomenal X1 | Film Emulation | Rec.709 (Fennomenal X1; per page) | Free | — | [Download](https://www.jamiefenn.com/p/free-fenn-x-lut) | $0 Sellfy checkout. BLISS on the same page is a DaVinci Wide Gamut (DWG) LUT, not for S5 II V-Log. Grid size not verified; fetch-luts.sh does not download it. |
 | Jamie Fenn Kodak 2383 & Fuji 351 DWG Film Emulation LUTs | Film Emulation | DaVinci Wide Gamut (DWG) — post only | Free | Post only: convert to DaVinci Wide Gamut in Resolve, apply the LUT, then convert to Rec.709. | [Download](https://www.jamiefenn.com/p/free-dwg-film-emulation-luts) | $0 Sellfy checkout; DaVinci Wide Gamut (DWG) base means post-only on the S5 II. fetch-luts.sh does not download it. |
 
+### Nick Driftwood
+
+- YouTube: https://www.youtube.com/@driftwoodtv
+- Instagram: https://www.instagram.com/nickdriftwood/
+- Website: https://www.nickdriftwood.com/
+- Entries: 2 (Free: 2, Paid: 0, auto-installed by fetch-luts.sh: 1)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nick Driftwood V-Log → ARRI LogC3 Transform LUTs | Log & Colour Conversions | V-Log → ARRI LogC3 | Free | Profile: V-Log → ARRI LogC3. Use an ARRI LogC3 LUT after the transform, never an ARRI LogC4 LUT. | [Download](https://www.youtube.com/watch?v=azX53Njgpcs) | Not a public direct download: the demo video (link below) says the transform LUTs are in the Files menu of Nick Driftwood's 'S Series for Video' Facebook group, so a Facebook account and group join are needed. Grid size, file n… |
+| Nick Driftwood Free Real Time LUT Pack (35 LUTs) | Cinematic & Moody | V-Log (file headers: INPUT V-Log, OUTPUT sRGB) | Free | Profile: V-Log (INPUT: V-Log, OUTPUT: sRGB per the file header). 33-point cubes for Real Time LUT on the S5 II; rename to 8 characters or fewer for the SD card. | [Download](https://www.nickdriftwood.com/wp-content/uploads/2024/11/FREE-Real-Time-LUT-PAck-from-Nick-Driftwood.zip) | Free ZIP verified: 35 cubes, all 33-point, headers read 'For Lumix V-Log Cameras … INPUT: V-Log OUTPUT: sRGB'. Installed by fetch-luts.sh into the Cinematic folder — rename each file to 8 characters or fewer before copying to a… |
+
+### Nuru original (math-derived)
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://github.com/wakilibaraka/Nuru
+- Entries: 2 (Free: 2, Paid: 0, auto-installed by fetch-luts.sh: 2)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nuru V-Log → S-Log3 (S-Gamut3.Cine) | Log & Colour Conversions | V-Log / V-Gamut → S-Log3 / S-Gamut3.Cine | Free | Workflow: V-Log → Nuru VLOGSLOG → S-Log3 creative LUT → Rec.709. 18% grey V-Log 0.423 → S-Log3 0.411. | [Download](https://raw.githubusercontent.com/wakilibaraka/Nuru/main/data/converters/VLOGSLOG.cube) | Original Nuru LUT computed from published Panasonic V-Log and Sony S-Log3 specifications (V-Gamut → S-Gamut3.Cine matrix and log curves); not tested on an S5 II body and not affiliated with Panasonic or Sony. Installed by fetch… |
+| Nuru V-Log → ARRI LogC3 (AWG3, EI 800) | Log & Colour Conversions | V-Log / V-Gamut → ARRI LogC3 / AWG3 (EI 800) | Free | Workflow for ARRI LUTs: V-Log → Nuru VLOGLOGC → ARRI LogC3 LUT → Rec.709. Do not put ARRI LogC4 LUTs after it. | [Download](https://raw.githubusercontent.com/wakilibaraka/Nuru/main/data/converters/VLOGLOGC.cube) | Original Nuru LUT computed from the published Panasonic V-Log curve/primaries and the ARRI LogC3 EI 800 specification (AWG3 matrix + LogC3 curve); not tested on an S5 II body and not affiliated with Panasonic or ARRI. Installed… |
+
 ### Panasonic
 
 - YouTube: not verified
@@ -359,6 +419,18 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | --- | --- | --- | --- | --- | --- | --- |
 | Panasonic VLog to V709 | Official & Technical | V-Log | Free | — | [Download](https://av.jpn.support.panasonic.com/support/share2/eww/en/dsc/lut/VLog_to_V709_forV35_EN.zip) | Do not combine V-Log View Assist with a real-time LUT on the same shot (double conversion). |
 | Panasonic VLog RAW → V-Log | Official & Technical | RAW (ProRes RAW) | Free | — | [Download](https://av.jpn.support.panasonic.com/support/share2/eww/com/dsc/lut/VLog_RAWGamut_to_VLog_VGamut_forS1H_ver100.cube) | For ProRes RAW files, not for internal V-Log footage. S5 II internal RAW output is not offered on the base S5 II. |
+
+### Piotr Kwasnik (ALLRAD)
+
+- YouTube: https://www.youtube.com/@masterofcamera
+- Instagram: https://www.instagram.com/masterofcamera/
+- Website: https://www.allrad.nz/
+- Entries: 2 (Free: 1, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| ALLRAD FILM_Pacific (Free LUT + Lightroom Preset) | Lightroom Presets & Grades | Lightroom XMP preset + .cube photo LUT (S5 II / S5 II X listed among Real Time LUT cameras) | Free | — | [Download](https://www.allrad.nz/products/allrad-free-lut-film-pacific) | $0 checkout; the download is delivered by email, so no direct file URL is visible. The S5 II / S5 II X are listed as Real Time LUT cameras; the .xmp preset is not explicitly said to be tested on S5 II RAW. Grid size of the .cub… |
+| ALLRAD 27 LUMIX Lightroom Presets | Lightroom Presets & Grades | LUMIX RAW files in Lightroom (page names LUMIX RAW generally) | Paid (NZ$56) | — | [Download](https://allrad.nz/products/allrad-lightroom-preset-pack) | Paid checkout (NZ$56), email download; files not downloaded here. The page names LUMIX RAW generally, not the S5 II or RW2 by name. A Lightroom-only preset pack, not a LUT. |
 
 ### Prince Meyson
 
@@ -383,6 +455,29 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | --- | --- | --- | --- | --- | --- | --- |
 | Sirmee Free Dark Skin Tone LUT Pack (8 LUTs) | Skin Tone & Melanin | Not stated on page (check the pack README) | Free | — | [Download](https://nestuge.com/z8yckpncc) | $0 Nestuge checkout; individual LUT names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it. |
 | Tatashe Cinematic LUT Pack Vol 1 | Cinematic & Moody | Rec.709 | Paid ($15) | — | [Download](https://nestuge.com/9mwkyn7kd) | Paid Nestuge checkout ($15); page lists Rec.709 LUTs and 13 files, grid size not stated. Not a free download and not fetched by fetch-luts.sh. |
+
+### V-Log Alchemy
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://github.com/shenmintao/V-Log-Alchemy
+- Entries: 2 (Free: 2, Paid: 0, auto-installed by fetch-luts.sh: 2)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| V-Log Alchemy S5II Standard → V-Log | Official & Technical | Standard (adapter) | Free | — | [Download](https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Panasonic-Standard/Conversion/S5IIS2V.cube) | Adapter only — it adds no creative look. Dual LUT needs fw 3.1+. On V-Log footage skip it (double transform). |
+| V-Log Alchemy ARRI Classic 709 (V-Log) | ARRI & Alexa Looks | V-Log | Free | Profile: V-Log (file header #LUMIXPHOTOSTYLE VLOG). Expose V-Log +0.7 to +1.0 EV; use in Real Time LUT or post. | [Download](https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Arri/ARRI_LogC2Video_Classic709_VLog.cube) | Free, Apache-2.0 repository (raw .cube verified: 33-point, #LUMIXPHOTOSTYLE VLOG). It is an independent project by shenmintao, not affiliated with ARRI; it is a look, not a LogC3 conversion. Installed by fetch-luts.sh into ARRI… |
+
+### Ben Turley (LUTCalc)
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://lutcalc.net/
+- Entries: 1 (Free: 1, Paid: 0, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| LUTCalc (log conversion generator) | Log & Colour Conversions | V-Log / V-Gamut → S-Log3, ARRI LogC3/LogC4, C-Log3, BMDFilm Gen 5 and other curves (selectable) | Free | — | [Download](https://github.com/cameramanben/LUTCalc) | A tool, not a ready-made LUT file: you choose the input/output curves, gamuts and grid size, then export the cube. GPL-2.0 source at github.com/cameramanben/LUTCalc; not every curve/gamut pairing was verified in this catalog, s… |
 
 ### Bransford Media
 
@@ -428,6 +523,50 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | --- | --- | --- | --- | --- | --- | --- |
 | Dunna Did It Lumix V-LOG Expose To The Right LUTs | Official & Technical | V-Log | Free | Profile: V-Log. Expose to the right (+0.7 to +1.0 EV) and keep highlights under 95 IRE. | [Download](https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts) | $0 Squarespace checkout; contains MONITOR and GRADING LUTs. File names and grid size are not verified here; fetch-luts.sh does not download it. |
 
+### Emotive Color (GHAlex)
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://emotivecolor.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Emotive Color GHAlex (Panasonic V-Log → ARRI LogC / Alexa match) | ARRI & Alexa Looks | V-Log (S5 II / S5 II X selectable) → ARRI LogC camera match | Paid (price not shown on the page read; checkout-gated) | — | [Download](https://e-junkie.com/ecom/gb.php?c=cart&ejc=2&cl=329756&i=1610178) | Paid, checkout-gated (E-junkie cart); the price and file list are not shown in the page content read for this entry, so confirm both at checkout. It is a measured camera match to ARRI LogC, not a pure V-Log → LogC3/LogC4 specif… |
+
+### Fede Ranghino
+
+- YouTube: not verified
+- Instagram: https://www.instagram.com/federanghino/
+- Website: https://www.federanghino.photo/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fede Ranghino Kroma Pro DC-S5 II DNG Profiles | Lightroom Presets & Grades | S5 II RAW (RW2 and/or DNG); 4 DCP/DNG colour profiles | Paid (€25 sale; normally €40) | — | [Download](https://www.federanghino.photo/kroma-dng-profiles-store/p/panasonic-lumix-dc-s5ii) | Paid checkout (€25 sale, normally €40 per the page); files not downloaded here. These are sensor colour calibration profiles, not film emulation LUTs. Supports S5 II RW2 and/or DNG RAW files; not for JPEG or in-camera LUT use. |
+
+### Filmkit
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://www.filmkit.net/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Filmkit Panasonic Lumix V-Log LUTs | ARRI & Alexa Looks | V-Log (S5 II and S5 II X named on the page) | Paid ($9.95) | — | [Download](https://filmkit.gumroad.com/l/panasonic-v-log-luts) | Paid Gumroad checkout ($9.95); files not downloaded here. Grid size, file names and licence are not stated on the page, and the linked filmkit.net article returned HTTP 404 during the check on 2026-12-28. |
+
+### Filmy (Red Dog Films)
+
+- YouTube: not verified
+- Instagram: https://www.instagram.com/filmy.color/
+- Website: https://filmycolor.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Filmy PowerGrade + LUTs | Lightroom Presets & Grades | Panasonic V-Log / V-Gamut | Paid (US$79) | — | [Download](https://filmycolor.com/products/filmy-powergrade) | Paid checkout (US$79); files not downloaded here. Requires DaVinci Resolve 19 Studio or newer (the free Resolve version is not supported). Lists Panasonic V-Log / V-Gamut among supported inputs. |
+
 ### Gerald Undone
 
 - YouTube: https://youtube.com/@geraldundone
@@ -439,6 +578,61 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | --- | --- | --- | --- | --- | --- | --- |
 | Gerald Undone Panasonic V-Log LUT Pack | Official & Technical | V-Log | Paid ($22.99) | Profile: V-Log. Use the S5 II folder; expose V-Log +0.7 to +1.0 EV over Rec.709. | [Download](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) | Paid ($22.99). Page names an S5 IIX/S9/S5 II folder and a 65-point 'V-Log Undone 65' variant; check grid sizes before loading on the S5 II. Not downloaded by fetch-luts.sh. |
 
+### GRAINLAB35
+
+- YouTube: not verified
+- Instagram: not verified
+- Website: https://grainlab35.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| GRAINLAB35 PowerGrade for Lumix V-Log | Lightroom Presets & Grades | V-Log (Panasonic Lumix) | Paid (€59) | — | [Download](https://payhip.com/b/78hQg) | Paid Payhip checkout (€59); files not downloaded here. Single-user commercial licence, no redistribution or resale. A smaller seller: no named colourist, YouTube or Instagram was verified; site is grainlab35.com. |
+
+### HueCraft
+
+- YouTube: https://www.youtube.com/@huecraftcolor
+- Instagram: https://www.instagram.com/huecraft.io/
+- Website: https://huecraft.io/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| HueCraft DCTL Film System PowerGrade | Lightroom Presets & Grades | V-Log (select the 'Panasonic | V-Log' camera version at purchase) | Paid (US$99) | — | [Download](https://huecraft.io/products/huecraft-dctl-film-system-powergrade) | Paid checkout (US$99); files not downloaded here. Requires DaVinci Resolve Studio 18 or newer (DCTL support) on macOS/Windows. One camera version per purchase; check the licence on the product page. |
+
+### Jean-François Vibert (PhotoEtMac)
+
+- YouTube: not verified
+- Instagram: https://www.instagram.com/vibertphoto/
+- Website: https://photoetmac.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| PhotoEtMac Lumix S5 II / S5 II X Profiles | Lightroom Presets & Grades | S5 II / S5 II X RAW files in Lightroom Classic, Lightroom Cloud and ACR (does not work with JPEGs) | Paid (€59; normally €79) | — | [Download](https://photoetmac.com/produit/panasonic-s5ii-panasonic-s5iix) | Paid checkout (€59 at check, normally €79); files not downloaded here. Camera profiles for RAW only — the page says they do not work with JPEGs. Not for LUMIX Real Time LUT. |
+
+### Joel Famularo (Phantom LUTs)
+
+- YouTube: https://www.youtube.com/@phantomluts
+- Instagram: https://www.instagram.com/phantomluts/
+- Website: https://www.joelfamularo.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Phantom LUTs ARRI Look 5 Pack for Panasonic | ARRI & Alexa Looks | V-Log + V-Gamut (Panasonic S5 II / S5 II X included) | Paid ($49; $79 with 11-LUT bundle) | Profile: V-Log + V-Gamut. Use the 33-point files in-camera and the 65-point files for editing; expose V-Log +0.7 to +1.0 EV. | [Download](https://transactions.sendowl.com/packages/838718/52333CB7/add_to_cart) | Paid checkout ($49 for the 5-LUT ARRI Look Pack, $79 for the 11-LUT bundle per the page); files not downloaded here. 33-point in-camera and 65-point editing grids per the product page. Add to cart goes through SendOwl. |
+
+### Juan Melara
+
+- YouTube: https://www.youtube.com/@JuanMelara82
+- Instagram: https://www.instagram.com/juanmelara/
+- Website: https://juanmelara.com.au/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Juan Melara FilmUnlimited PowerGrades | Lightroom Presets & Grades | Panasonic V-Log / V-Gamut via Resolve Color Space Transform (not ACES-compatible) | Paid (US$119.99; US$129.99 with in-camera LUTs) | — | [Download](https://juanmelara.com.au/products/filmunlimited-flexible-film-emulation) | Paid checkout (US$119.99; US$129.99 with in-camera LUTs); files not downloaded here. Requires Resolve 17.2+ (YRGB or RCM, not ACES-compatible); film grain needs Resolve Studio. PowerGrade grading only; in-camera LUTs are an opt… |
+
 ### Kobbyshots
 
 - YouTube: https://www.youtube.com/@Kobbyshots
@@ -449,6 +643,17 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Kobbyshots INDOOR SKIN LUT (ISL) | Skin Tone & Melanin | Not stated in file (indoor skin-tone LUT; test on Rec.709/Standard or after V-Log→709) | Free | — | [Download](https://drive.google.com/file/d/1jEjwmAnfys2X9Vd3qtZyFG5ImFmIgTkA/view?usp=sharing) | No #LUMIXPHOTOSTYLE tag or base notes in the file. The Google Drive ZIP is about 268 MB and contains two MP4 test files; only ISL.cube is the LUT. It is a 16-point cube, which the S5 II accepts (2–33 points). fetch-luts.sh does… |
+
+### Monsieur Camera
+
+- YouTube: https://youtube.com/c/MrCamera
+- Instagram: https://instagram.com/monsieurcamera/
+- Website: https://monsieurcamera.podia.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Monsieur Camera Lumix S5 II / X Photo Presets | Lightroom Presets & Grades | In-camera Photo Style presets for S5 II / S5 II X / G9 II JPEGs only (not Lightroom) | Paid (€19.99) | — | [Download](https://monsieurcamera.podia.com/lumix-s5ii-x-photo-presets) | Paid checkout (€19.99); files not downloaded here. In-camera JPEG photo presets only — the page explicitly says they are not Lightroom presets, and they are not .cube LUTs for video. |
 
 ### Noam Kroll (CINECOLOR)
 
@@ -472,16 +677,38 @@ Compiled 2026-12-28. This is the creator view of the 165-entry S5 II LUT & recip
 | --- | --- | --- | --- | --- | --- | --- |
 | Leeming LUT Pro 4 for Panasonic S | Official & Technical | V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page) | Paid ($39.99) | Follow the Leeming LUT Pro ETTR exposure workflow at 100% opacity; confirm S5 II support with the vendor. | [Download](https://www.leeminglutpro.com/) | Paid ($39.99). The product page lists S1H, not S5 II by name: confirm S5 II support and grid size before buying. Not downloaded by fetch-luts.sh. |
 
-### V-Log Alchemy
+### Thijs Kern (OFFWHITECOLOR)
 
 - YouTube: not verified
 - Instagram: not verified
-- Website: not verified
-- Entries: 1 (Free: 1, Paid: 0, auto-installed by fetch-luts.sh: 1)
+- Website: https://offwhitecolor.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
 
 | LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| V-Log Alchemy S5II Standard → V-Log | Official & Technical | Standard (adapter) | Free | — | [Download](https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Panasonic-Standard/Conversion/S5IIS2V.cube) | Adapter only — it adds no creative look. Dual LUT needs fw 3.1+. On V-Log footage skip it (double transform). |
+| OFFWHITECOLOR V-Log → S-Log3 Conversion LUT | Log & Colour Conversions | V-Log / V-Gamut → Sony S-Log3 / S-Gamut3.Cine (DCTL also offers S-Gamut3) | Paid (€14.99) | Workflow: V-Log → OFFWHITECOLOR V-Log → S-Log3 → S-Log3 LUT → Rec.709. 18% grey = S-Log3 code 420, 90% white = 598 per the page. | [Download](https://offwhitecolor.com/products/panasonic-v-log-to-s-log3-conversion-lut) | Paid checkout (€14.99); the download is delivered after checkout, so no direct file URL is listed. Ships 65-point and 33-point .cube plus a DCTL (Resolve Studio). Licence terms are not shown on the product page. Free alternativ… |
+
+### Tom Bolles
+
+- YouTube: not verified
+- Instagram: https://instagram.com/tom_bolles
+- Website: https://www.tombolles.net/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tom Bolles CinePrint35 PowerGrades | Lightroom Presets & Grades | Panasonic V-Log cameras (Resolve PowerGrade) | Paid (US$59) | — | [Download](https://shop.tombolles.net/buy?link=pAHad) | Paid checkout (US$59; buy button goes to shop.tombolles.net); files not downloaded here. PowerGrade + monitoring LUTs, not an in-camera LUT; licence and refund terms were not found on the pages checked. |
+
+### Visual Park (Akiya Tanaka)
+
+- YouTube: https://youtube.com/@AKIYAMOVIE
+- Instagram: https://instagram.com/akiya0104/
+- Website: https://visualpark-shop.com/
+- Entries: 1 (Free: 0, Paid: 1, auto-installed by fetch-luts.sh: 0)
+
+| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Visual Park LUMIX Color Palette | Lightroom Presets & Grades | LUMIX RAW photos + V-Log and ARRI LogC3 PowerGrades (mixed bundle; page does not name S5 II) | Paid (US$129 / ¥19,800) | — | [Download](https://visualpark-shop.com/en/product/lumix-color-palette-2) | Paid (US$129 / ¥19,800 per the page); files not downloaded here. The page names LUMIX cameras and RAW, not the S5 II by name, and does not list every file extension. A 14-day refund policy is linked; no separate commercial-use… |
 
 ### Waqas Qazi
 
@@ -507,6 +734,6 @@ These creators or items came up in the dark-skin / YouTube LUT search but are no
 
 ## How this is used in Nuru and Kioo
 
-- **Nuru:** `scripts/fetch-luts.sh` installs the free direct files (Panasonic official/VARICAM/Creator's LUTs, EditClips, PhotosByZack, Bransford 33-point, V-Log Alchemy, Gabrielle Blackwood 33-point GB LUTs, Ross & His JPEGs 14 LUTs, IWLTBAP 9 V-Log LUTs). Checkout-gated, email-gated, paid, 65-point and oversized ZIP items stay catalog-only and are listed above.
-- **Kioo Look Hub:** the S5 II LUT & Recipe Collection has category chips (now including **Skin Tone & Melanin**) and shows the creator links and any creator recommendation when you tap a LUT.
-- **Base profiles differ by creator:** GB LUTs are built for Blackmagic RAW → Rec.709 (not V-Log), Jamie Fenn's DWG pack is for DaVinci Wide Gamut in post, Ross's LUTs use LUMIX Photo Style bases, and CameraRig/DJI conversions are for DJI log footage. Read each card's base profile before baking.
+- **Nuru:** `scripts/fetch-luts.sh` installs the free direct files (Panasonic official/VARICAM/Creator's LUTs, EditClips, PhotosByZack, Bransford 33-point, V-Log Alchemy incl. ARRI Classic 709, Gabrielle Blackwood 33-point GB LUTs, Ross & His JPEGs 14 LUTs, IWLTBAP 9 V-Log LUTs, Nick Driftwood 35 free Real Time LUTs, Nuru original `VLOGSLOG.cube` and `VLOGLOGC.cube` converters). Checkout-gated, email-gated, paid, 65-point, official ARRI packages and oversized ZIP items stay catalog-only and are listed above.
+- **Kioo Look Hub:** the S5 II LUT & Recipe Collection has category chips (including **Log & Colour Conversions**, **ARRI & Alexa Looks**, **Lightroom Presets & Grades** and **Skin Tone & Melanin**) and shows the creator links and any creator recommendation when you tap an entry.
+- **Base profiles differ by creator:** GB LUTs are built for Blackmagic RAW → Rec.709 (not V-Log), Jamie Fenn's DWG pack is for DaVinci Wide Gamut in post, Ross's LUTs use LUMIX Photo Style bases, CameraRig/DJI conversions are for DJI log footage, ARRI LUTs need LogC3 or LogC4 input, and Lightroom presets / Resolve grades are post-only. Read each card's base profile before baking.

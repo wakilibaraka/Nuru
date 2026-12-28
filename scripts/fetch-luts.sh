@@ -394,6 +394,81 @@ Rename files to 8 characters or fewer before copying to an SD card.
 EOF
 fi
 
+# --- 13. Nuru original log converters (V-Log -> S-Log3, V-Log -> LogC3) -----
+# Source: scripts/build_log_converters.py (data/converters/, math-derived from
+# the published Panasonic V-Log, Sony S-Log3 and ARRI LogC3 specs). 33-point.
+CONV_DIR="$LOCAL/converters"
+mkdir -p "$CONV_DIR"
+if python3 "$ROOT/scripts/build_log_converters.py" --out "$CONV_DIR" >/dev/null 2>&1; then
+    install_lut "$CONV_DIR/VLOGSLOG.cube" "Log conversions" "VLOGSLOG.cube"
+    install_lut "$CONV_DIR/VLOGLOGC.cube" "Log conversions" "VLOGLOGC.cube"
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/Nuru-log-converters.txt" <<'EOF'
+Nuru original log converters (VLOGSLOG.cube, VLOGLOGC.cube)
+Source: https://github.com/wakilibaraka/Nuru (data/converters, scripts/build_log_converters.py)
+VLOGSLOG.cube: V-Log/V-Gamut -> Sony S-Log3/S-Gamut3.Cine (33-point)
+VLOGLOGC.cube: V-Log/V-Gamut -> ARRI LogC3/AWG3 EI 800 (33-point)
+Math-derived from published Panasonic, Sony and ARRI specifications.
+Not tested on an S5 II body. Not affiliated with Panasonic, Sony or ARRI.
+Apply as the FIRST transform, then use LUTs built for S-Log3 or ARRI LogC3.
+Do not use ARRI LogC4 LUTs after VLOGLOGC.cube (they need LogC4 input).
+EOF
+fi
+
+# --- 14. V-Log Alchemy ARRI Classic 709 for V-Log (Apache-2.0) ---------------
+# Source: https://github.com/shenmintao/V-Log-Alchemy/tree/main/Luts/Arri
+ARRI_DIR="$LOCAL/vlog-alchemy-arri"
+ARRI_CUBE="$ARRI_DIR/ARRI_Classic709_VLog.cube"
+mkdir -p "$ARRI_DIR"
+if [ ! -f "$ARRI_CUBE" ]; then
+    curl -fsSL --max-time 60 \
+        "https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Arri/ARRI_LogC2Video_Classic709_VLog.cube" \
+        -o "$ARRI_CUBE" || true
+fi
+if [ -f "$ARRI_CUBE" ] && grep -q 'LUT_3D_SIZE 33' "$ARRI_CUBE"; then
+    install_lut "$ARRI_CUBE" "ARRI & Alexa" "ARRI_Classic709_VLog.cube"
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/V-Log-Alchemy-ARRI.txt" <<'EOF'
+V-Log Alchemy - ARRI Classic 709 (ARRI_Classic709_VLog.cube)
+Source: https://github.com/shenmintao/V-Log-Alchemy/tree/main/Luts/Arri
+Licence: Apache-2.0. Base: V-Log (#LUMIXPHOTOSTYLE VLOG), 33-point.
+An ARRI Classic 709 look for V-Log, not an ARRI LogC3 conversion.
+Independent project, not affiliated with ARRI.
+Rename to 8 characters or fewer before copying to an SD card.
+EOF
+fi
+
+# --- 15. Nick Driftwood free Real Time LUT pack (35 V-Log cubes, 33-point) --
+# Source: https://www.nickdriftwood.com/all-cameras/nick-driftwoods-free-real-time-lut-pack
+# File headers: "For Lumix V-Log Cameras ... INPUT: V-Log OUTPUT: sRGB".
+DW_DIR="$LOCAL/nickdriftwood"
+DW_ZIP="$DW_DIR/DW-Free-RTL.zip"
+mkdir -p "$DW_DIR"
+if [ ! -f "$DW_ZIP" ]; then
+    curl -fsSL --max-time 150 -A "$GB_UA" -L \
+        "https://www.nickdriftwood.com/wp-content/uploads/2024/11/FREE-Real-Time-LUT-PAck-from-Nick-Driftwood.zip" \
+        -o "$DW_ZIP" || true
+fi
+if [ -f "$DW_ZIP" ]; then
+    rm -rf "$TMP/dw"
+    mkdir -p "$TMP/dw"
+    unzip -q -o "$DW_ZIP" -d "$TMP/dw" || true
+    find "$TMP/dw" -name '*_RTL.cube' ! -name '._*' -print | while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        if grep -q 'LUT_3D_SIZE 33' "$f" && grep -q 'INPUT: V-Log' "$f"; then
+            install_lut "$f" "Cinematic" "$(basename "$f")"
+        fi
+    done
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/Nick-Driftwood-Free-RTL.txt" <<'EOF'
+Nick Driftwood - Free Real Time LUT pack (35 cubes, 33-point)
+Source: https://www.nickdriftwood.com/all-cameras/nick-driftwoods-free-real-time-lut-pack
+Creator: Nick Driftwood - https://www.youtube.com/@driftwoodtv
+Free pack. File headers: INPUT: V-Log, OUTPUT: sRGB; for Lumix V-Log cameras.
+Rename long file names to 8 characters or fewer before copying to an SD card.
+EOF
+fi
+
 # --- 9. Collection catalog + handoff docs ------------------------------------
 mkdir -p "$APP_LUTS/_catalog"
 [ -f "$ROOT/data/lut_collection_v1.json" ] && cp -f "$ROOT/data/lut_collection_v1.json" "$APP_LUTS/_catalog/"
@@ -410,7 +485,7 @@ for dir in "$APP_LUTS"/*/; do
     n="$(find "$dir" -maxdepth 1 -name '*.cube' | wc -l | tr -d ' ')"
     [ "$n" -gt 0 ] && printf '  %-24s %3s\n' "$name" "$n"
 done
-echo "Manual downloads (not auto-fetched): LumiLUTs (paid), Born Graded (client-side V-Log button), CINECOLOR, CameraRig, Sirmee, Slammy, Prince Meyson, Waqas Qazi, Caleb Hoover, Dunna Did It, Jamie Fenn, Cullen Kelly, Gerald Undone, Leeming LUT Pro (checkout/email/paid), GB 65-point pack (convert to 33-point), Kobbyshots ISL (large Drive ZIP), LUMIX Lab (in-app). See docs/lut-collection.md and docs/luts-creators.md."
+echo "Manual downloads (not auto-fetched): LumiLUTs (paid), Born Graded (client-side V-Log button), CINECOLOR, CameraRig, Sirmee, Slammy, Prince Meyson, Waqas Qazi, Caleb Hoover, Dunna Did It, Jamie Fenn, Cullen Kelly, Gerald Undone, Leeming LUT Pro (checkout/email/paid), GB 65-point pack (convert to 33-point), Kobbyshots ISL (large Drive ZIP), LUMIX Lab (in-app), OFFWHITECOLOR V-Log→S-Log3 (paid), official ARRI LUT packages and Look Library (free from ARRI; not bundled), Joel Famularo Phantom ARRI, Filmkit, Emotive Color GHAlex, Nick Driftwood V-Log→LogC3 (Facebook group), LutCalc (generator), ALLRAD / PhotoEtMac / Kroma / Visual Park / Monsieur Camera presets, Juan Melara / Tom Bolles / HueCraft / Filmy / GRAINLAB35 grades. See docs/lut-collection.md and docs/luts-creators.md."
 if [ "$COUNT" -lt 20 ]; then
     echo "warning: fewer than 20 LUTs installed (network download may have failed)" >&2
     exit 1

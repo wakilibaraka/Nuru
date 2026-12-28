@@ -52,7 +52,7 @@ the bottom Details bar.
 | Titles, PiP overlays, GPU effects (B&W, grain, vignette, blur, chroma key) | **Available** | Templates, Effects |
 | Audio mixer, pitch-preserved speed, Clap Sync, EQ, Voice Isolation, Auto-Duck, −14 LUFS, voiceover | **Available** | Audio sidebar, Tools, Export |
 | Hardware export: HEVC 10-bit MOV, H.264 MP4, ProRes 422 + PCM; ffmpeg fallback formats | **Available** | Export ▾, Export… |
-| LUT Library: 227 free LUTs in 13 categories + 165-entry S5 II catalog + creator doc | **Available** | LUTs inspector + `scripts/fetch-luts.sh` |
+| LUT Library: 265 free LUTs in 14 categories + 191-entry S5 II catalog + creator doc | **Available** | LUTs inspector + `scripts/fetch-luts.sh` |
 | Autosave, crash recovery, `.pfilm` New/Open/Save/Save As | **Available** | File menu, `~/Library/Application Support/Nuru/recovery/` |
 | Local AI: captions (`whisper.cpp` / faster-whisper), GGUF assistant (`llama.cpp`), 0600 command bus | **Available** | Tools → Local AI… |
 | Kioo handoff: session ingest, Circle rough cut, proxy relink, LAN `_nuru._tcp`, photo sync | **Available** | Kioo Ingest & LAN… |

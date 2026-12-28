@@ -247,3 +247,18 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   in JSON/Dart, shown in Kioo's LUT notice). All 165 entries kept.
 - [ ] Live S5 II check of the 20 recipes, 4 Hybrid My Photo Style flows and
   the 65-point → 33-point conversion guidance.
+
+- [x] LUT wave v3 (2026-12-28): **191-entry** catalog (Log & Colour Conversions 7,
+  ARRI & Alexa Looks 9 incl. 2 CameraRig moves, Lightroom Presets & Grades 11;
+  Cinematic 35; total 159 LUT + 17 Recipe + 4 Hybrid + 6 Preset + 5 Grade).
+  New `scripts/build_log_converters.py` generates original 33-point
+  `VLOGSLOG.cube` (V-Log → S-Log3/S-Gamut3.Cine) and `VLOGLOGC.cube` (V-Log →
+  ARRI LogC3/AWG3 EI 800); `fetch-luts.sh` also installs the V-Log Alchemy ARRI
+  Classic 709 look and 35 Nick Driftwood free V-Log Real Time LUTs (265 LUTs,
+  14 categories). Official ARRI packages/Look Library, OFFWHITECOLOR, Phantom
+  LUTs, Filmkit, GHAlex, Lightroom presets and Resolve grades are documented as
+  paid/checkout or not bundled; `docs/luts.md`, README, manual chapters 01/02/05
+  updated and manual rebuilt. 53 entries carry creator recommendations (46
+  creators/sources, 22 with YouTube).
+- [ ] Live S5 II check of the new original V-Log → S-Log3 / V-Log → LogC3
+  converters and the ARRI LogC3 pipeline (not tested on a camera body).

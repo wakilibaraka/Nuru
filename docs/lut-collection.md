@@ -1,4 +1,4 @@
-# Nuru + Kioo — Panasonic Lumix S5 II LUT & Recipe Collection (v2, 165 entries)
+# Nuru + Kioo — Panasonic Lumix S5 II LUT & Recipe Collection (v2, 191 entries)
 
 Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a named, verified source or an original recipe; paid, login/checkout and client-generated downloads are marked. Creator YouTube / Instagram / website links are attached to each card and grouped by creator in [luts-creators.md](luts-creators.md). Detailed cards are grouped by category, and every specific creator recommendation for profile, exposure, opacity or camera settings is flagged.
 
@@ -10,6 +10,8 @@ Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a nam
 - For **V-Log**, expose +0.7 to +1.0 EV hotter than Rec.709 using waveforms (V-Log grey card ≈ 42 IRE; skin ≈ 60–65 IRE after the LUT). V-Log View Assist is monitoring only; Real Time LUT bakes.
 - Photo Style sliders are **−5…+5**. **Color Noise** and **Grain Effect** availability depends on the Photo Style; Color Noise is unavailable for video recording. **Color Tone** is monochrome-only; colour styles use Saturation + Hue.
 - A LUT's base Photo Style is read from its `#LUMIXPHOTOSTYLE` header tag; without a tag the S5 II assumes V-Log. Dual LUT needs firmware 3.1+ and LUT1 supplies the base.
+- **V-Log → other logs:** use a converter as the first node (Nuru `VLOGSLOG.cube` or OFFWHITECOLOR for S-Log3; Nuru `VLOGLOGC.cube`, GHAlex or Nick Driftwood for ARRI LogC3; LutCalc to generate others), then use LUTs built for that target log. **ARRI LUTs need ARRI Log input:** LogC3 LUTs go after a V-Log → LogC3 converter; LogC4 LUTs need LogC4 input and cannot be used on LogC3 images.
+- **Lightroom presets, camera profiles and Resolve grades** (`.xmp`, DCP/DNG, PowerGrade/DCTL) are post-only: they do not load in the S5 II LUT Library and are marked Type `Preset` or `Grade` in the table.
 
 ## Master quick-reference table
 
@@ -126,9 +128,9 @@ Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a nam
 | 109 | CameraRig DJI D-Log M → V-Log (Osmo Nano) | Official & Technical | LUT | D-Log M (DJI Osmo Nano) → V-Log | Free | [Preview](https://www.youtube.com/watch?v=vnsy21-5-Kc) | [Download](https://buymeacoffee.com/camerarig/e/558324) |
 | 110 | CameraRig DJI D-Log / D-Log2 / D-Log 3x → V-Log | Official & Technical | LUT | D-Log / D-Log2 / D-Log 3x (DJI) → V-Log | Free | [Preview](https://www.youtube.com/watch?v=_VuyWUjgVd0) | [Download](https://buymeacoffee.com/camerarig/e/562817) |
 | 111 | CameraRig Realistic Colors | Travel, Street & Everyday | LUT | Not stated on product page (check pack README) | Free | [Preview](https://www.youtube.com/watch?v=-2AlqIO17WQ) | [Download](https://buymeacoffee.com/camerarig/e/582158) |
-| 112 | CameraRig ARRI Like Real-Time LUT | Cinematic & Moody | LUT | Not stated on product page (Real-Time LUT) | Free | [Preview](https://www.youtube.com/watch?v=aXHsY1XfGEE) | [Download](https://buymeacoffee.com/camerarig/e/587029) |
+| 112 | CameraRig ARRI Like Real-Time LUT | ARRI & Alexa Looks | LUT | Not stated on product page (Real-Time LUT) | Free | [Preview](https://www.youtube.com/watch?v=aXHsY1XfGEE) | [Download](https://buymeacoffee.com/camerarig/e/587029) |
 | 113 | CameraRig Kodak Real-Time LUTs | Film Emulation | LUT | Not stated on product page (Real-Time LUTs) | Free | [Preview](https://www.youtube.com/watch?v=5t-ESWqBWIE) | [Download](https://buymeacoffee.com/camerarig/e/593552) |
-| 114 | CameraRig ARRI Like 65-point LUT | Cinematic & Moody | LUT | Not stated on product page (65-point LUT) | Paid ($9.90) | [Preview](https://buymeacoffee.com/camerarig/e/587031) | [Download](https://buymeacoffee.com/camerarig/e/587031) |
+| 114 | CameraRig ARRI Like 65-point LUT | ARRI & Alexa Looks | LUT | Not stated on product page (65-point LUT) | Paid ($9.90) | [Preview](https://buymeacoffee.com/camerarig/e/587031) | [Download](https://buymeacoffee.com/camerarig/e/587031) |
 | 115 | CameraRig Kodak 65-point LUTs | Film Emulation | LUT | Not stated on product page (65-point LUTs) | Paid ($10) | [Preview](https://buymeacoffee.com/camerarig/e/593559) | [Download](https://buymeacoffee.com/camerarig/e/593559) |
 | 116 | GB Blue Mahoe | Skin Tone & Melanin | LUT | Blackmagic RAW (Gen 4/5) → Rec.709 | Free | [Preview](https://www.gabrielleblackwood.com/home/downloads) | [Download](https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip) |
 | 117 | GB Cinnamon | Skin Tone & Melanin | LUT | Blackmagic RAW (Gen 4/5) → Rec.709 | Free | [Preview](https://www.gabrielleblackwood.com/home/downloads) | [Download](https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip) |
@@ -180,10 +182,39 @@ Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a nam
 | 163 | Cullen Kelly Kodak 2383 PFE LUT | Film Emulation | LUT | Not stated on page (Kodak 2383 print-film emulation; check README) | Free | [Preview](https://cullenkellycolor.com/toolkit/all) | [Download](https://cullenkellycolor.com/toolkit/all) |
 | 164 | Gerald Undone Panasonic V-Log LUT Pack | Official & Technical | LUT | V-Log | Paid ($22.99) | [Preview](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) | [Download](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) |
 | 165 | Leeming LUT Pro 4 for Panasonic S | Official & Technical | LUT | V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page) | Paid ($39.99) | [Preview](https://www.leeminglutpro.com/) | [Download](https://www.leeminglutpro.com/) |
+| 166 | Nuru V-Log → S-Log3 (S-Gamut3.Cine) | Log & Colour Conversions | LUT | V-Log / V-Gamut → S-Log3 / S-Gamut3.Cine | Free | [Preview](https://offwhitecolor.com/blogs/insights/panasonic-v-log-to-s-log3-lut-workflow) | [Download](https://raw.githubusercontent.com/wakilibaraka/Nuru/main/data/converters/VLOGSLOG.cube) |
+| 167 | Nuru V-Log → ARRI LogC3 (AWG3, EI 800) | Log & Colour Conversions | LUT | V-Log / V-Gamut → ARRI LogC3 / AWG3 (EI 800) | Free | [Preview](https://www.arri.com/en/learn-help/learn-help-camera-system/image-science/log-c) | [Download](https://raw.githubusercontent.com/wakilibaraka/Nuru/main/data/converters/VLOGLOGC.cube) |
+| 168 | OFFWHITECOLOR V-Log → S-Log3 Conversion LUT | Log & Colour Conversions | LUT | V-Log / V-Gamut → Sony S-Log3 / S-Gamut3.Cine (DCTL also offers S-Gamut3) | Paid (€14.99) | [Preview](https://offwhitecolor.com/products/panasonic-v-log-to-s-log3-conversion-lut) | [Download](https://offwhitecolor.com/products/panasonic-v-log-to-s-log3-conversion-lut) |
+| 169 | ARRI LogC3 LUT Package | Log & Colour Conversions | LUT | ARRI LogC3 / AWG3 | Free | [Preview](https://www.arri.com/en/learn/image-science/arri-look-files) | [Download](https://arri.canto.de/direct/other/0gk2u4aiep401b1rqfgatlqn7v/79YhGj_75U5GnJMW6Q3KJn3qYe4/original?content-type=application%2Fzip&name=ARRI+-+LogC3+LUT+Package_data.zip) |
+| 170 | ARRI LogC4 LUT Package | Log & Colour Conversions | LUT | ARRI LogC4 / AWG4 | Free | [Preview](https://www.arri.com/en/learn/image-science/arri-look-files) | [Download](https://arri.canto.de/direct/other/k5kk24m2oh7r3f8kp689lek560/DWZqWVyJlemW7LH2hMhu8gxKGiY/original?content-type=application%2Fzip&name=ARRI+-+LogC4+LUT+Package_data.zip) |
+| 171 | LUTCalc (log conversion generator) | Log & Colour Conversions | LUT | V-Log / V-Gamut → S-Log3, ARRI LogC3/LogC4, C-Log3, BMDFilm Gen 5 and other curves (selectable) | Free | [Preview](https://lutcalc.net/features) | [Download](https://github.com/cameramanben/LUTCalc) |
+| 172 | Nick Driftwood V-Log → ARRI LogC3 Transform LUTs | Log & Colour Conversions | LUT | V-Log → ARRI LogC3 | Free | [Preview](https://www.youtube.com/watch?v=azX53Njgpcs) | [Download](https://www.youtube.com/watch?v=azX53Njgpcs) |
+| 173 | ARRI Look Library LogC3 (to Rec.709) | ARRI & Alexa Looks | LUT | ARRI LogC3 / AWG3 | Free | [Preview](https://www.arri.com/en/learn/image-science/arri-look-files) | [Download](https://arri.canto.de/direct/other/ek5u0jngad2nl4u8tt5gjn241j/N6oQiad-Iu8vcpK40wySOAMP8F0/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC3+%28to+Rec709%29+3D-LUTs_data.zip) |
+| 174 | ARRI Look Library LogC3 (log-to-log) | ARRI & Alexa Looks | LUT | ARRI LogC3 / AWG3 | Free | [Preview](https://www.arri.com/en/learn/image-science/arri-look-files) | [Download](https://arri.canto.de/direct/other/27l7vgn15p6kj0or4labq57f5g/nPgi_Ik_Qd6Z-rpv0-hJ4jopbSA/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC3+%28log-to-log%29+3D+LUTs_data.zip) |
+| 175 | ARRI Look Library LogC4 (log-to-log) | ARRI & Alexa Looks | LUT | ARRI LogC4 / AWG4 | Free | [Preview](https://www.arri.com/en/learn/image-science/arri-look-files) | [Download](https://arri.canto.de/direct/other/24en8gaop944b81avg0hb4fk7l/zr0DY5v-l0AjPX-Lhz17qg5n150/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC4+%28log-to-log%29+3D-LUTs_data.zip) |
+| 176 | V-Log Alchemy ARRI Classic 709 (V-Log) | ARRI & Alexa Looks | LUT | V-Log | Free | [Preview](https://github.com/shenmintao/V-Log-Alchemy/tree/main/Luts/Arri) | [Download](https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Arri/ARRI_LogC2Video_Classic709_VLog.cube) |
+| 177 | Phantom LUTs ARRI Look 5 Pack for Panasonic | ARRI & Alexa Looks | LUT | V-Log + V-Gamut (Panasonic S5 II / S5 II X included) | Paid ($49; $79 with 11-LUT bundle) | [Preview](https://www.joelfamularo.com/colour-panasonic) | [Download](https://transactions.sendowl.com/packages/838718/52333CB7/add_to_cart) |
+| 178 | Filmkit Panasonic Lumix V-Log LUTs | ARRI & Alexa Looks | LUT | V-Log (S5 II and S5 II X named on the page) | Paid ($9.95) | [Preview](https://filmkit.gumroad.com/l/panasonic-v-log-luts) | [Download](https://filmkit.gumroad.com/l/panasonic-v-log-luts) |
+| 179 | Emotive Color GHAlex (Panasonic V-Log → ARRI LogC / Alexa match) | ARRI & Alexa Looks | LUT | V-Log (S5 II / S5 II X selectable) → ARRI LogC camera match | Paid (price not shown on the page read; checkout-gated) | [Preview](https://emotivecolor.com/buy) | [Download](https://e-junkie.com/ecom/gb.php?c=cart&ejc=2&cl=329756&i=1610178) |
+| 180 | Nick Driftwood Free Real Time LUT Pack (35 LUTs) | Cinematic & Moody | LUT | V-Log (file headers: INPUT V-Log, OUTPUT sRGB) | Free | [Preview](https://www.nickdriftwood.com/all-cameras/nick-driftwoods-free-real-time-lut-pack) | [Download](https://www.nickdriftwood.com/wp-content/uploads/2024/11/FREE-Real-Time-LUT-PAck-from-Nick-Driftwood.zip) |
+| 181 | ALLRAD FILM_Pacific (Free LUT + Lightroom Preset) | Lightroom Presets & Grades | Preset | Lightroom XMP preset + .cube photo LUT (S5 II / S5 II X listed among Real Time LUT cameras) | Free | [Preview](https://www.allrad.nz/products/allrad-free-lut-film-pacific) | [Download](https://www.allrad.nz/products/allrad-free-lut-film-pacific) |
+| 182 | ALLRAD 27 LUMIX Lightroom Presets | Lightroom Presets & Grades | Preset | LUMIX RAW files in Lightroom (page names LUMIX RAW generally) | Paid (NZ$56) | [Preview](https://allrad.nz/products/allrad-lightroom-preset-pack) | [Download](https://allrad.nz/products/allrad-lightroom-preset-pack) |
+| 183 | PhotoEtMac Lumix S5 II / S5 II X Profiles | Lightroom Presets & Grades | Preset | S5 II / S5 II X RAW files in Lightroom Classic, Lightroom Cloud and ACR (does not work with JPEGs) | Paid (€59; normally €79) | [Preview](https://photoetmac.com/produit/panasonic-s5ii-panasonic-s5iix) | [Download](https://photoetmac.com/produit/panasonic-s5ii-panasonic-s5iix) |
+| 184 | Fede Ranghino Kroma Pro DC-S5 II DNG Profiles | Lightroom Presets & Grades | Preset | S5 II RAW (RW2 and/or DNG); 4 DCP/DNG colour profiles | Paid (€25 sale; normally €40) | [Preview](https://www.federanghino.photo/kroma-dng-profiles-store/p/panasonic-lumix-dc-s5ii) | [Download](https://www.federanghino.photo/kroma-dng-profiles-store/p/panasonic-lumix-dc-s5ii) |
+| 185 | Visual Park LUMIX Color Palette | Lightroom Presets & Grades | Preset | LUMIX RAW photos + V-Log and ARRI LogC3 PowerGrades (mixed bundle; page does not name S5 II) | Paid (US$129 / ¥19,800) | [Preview](https://visualpark-shop.com/en/product/lumix-color-palette-2) | [Download](https://visualpark-shop.com/en/product/lumix-color-palette-2) |
+| 186 | Monsieur Camera Lumix S5 II / X Photo Presets | Lightroom Presets & Grades | Preset | In-camera Photo Style presets for S5 II / S5 II X / G9 II JPEGs only (not Lightroom) | Paid (€19.99) | [Preview](https://monsieurcamera.podia.com/lumix-s5ii-x-photo-presets) | [Download](https://monsieurcamera.podia.com/lumix-s5ii-x-photo-presets) |
+| 187 | Juan Melara FilmUnlimited PowerGrades | Lightroom Presets & Grades | Grade | Panasonic V-Log / V-Gamut via Resolve Color Space Transform (not ACES-compatible) | Paid (US$119.99; US$129.99 with in-camera LUTs) | [Preview](https://juanmelara.com.au/products/filmunlimited-flexible-film-emulation) | [Download](https://juanmelara.com.au/products/filmunlimited-flexible-film-emulation) |
+| 188 | Tom Bolles CinePrint35 PowerGrades | Lightroom Presets & Grades | Grade | Panasonic V-Log cameras (Resolve PowerGrade) | Paid (US$59) | [Preview](https://www.tombolles.net/cineprint35/p/powergrade) | [Download](https://shop.tombolles.net/buy?link=pAHad) |
+| 189 | HueCraft DCTL Film System PowerGrade | Lightroom Presets & Grades | Grade | V-Log (select the 'Panasonic | V-Log' camera version at purchase) | Paid (US$99) | [Preview](https://huecraft.io/products/huecraft-dctl-film-system-powergrade) | [Download](https://huecraft.io/products/huecraft-dctl-film-system-powergrade) |
+| 190 | Filmy PowerGrade + LUTs | Lightroom Presets & Grades | Grade | Panasonic V-Log / V-Gamut | Paid (US$79) | [Preview](https://filmycolor.com/products/filmy-powergrade) | [Download](https://filmycolor.com/products/filmy-powergrade) |
+| 191 | GRAINLAB35 PowerGrade for Lumix V-Log | Lightroom Presets & Grades | Grade | V-Log (Panasonic Lumix) | Paid (€59) | [Preview](https://grainlab35.com/) | [Download](https://payhip.com/b/78hQg) |
+
+**Type note:** `LUT` = `.cube`/`.vlt` or built-in look (including log conversions and ARRI/Alexa looks); `Recipe` / `Hybrid` = in-camera Photo Style recipes; `Preset` = Lightroom `.xmp` preset, DCP/DNG camera profile or in-camera still-photo preset; `Grade` = DaVinci Resolve PowerGrade/DCTL. Presets and grades are not `.cube` LUTs. The column heading keeps the original wording.
+
 
 ## Creator recommendations at a glance (exposure / profile)
 
-41 of 165 entries have a specific recommendation from the creator or source. Entries not listed in a category below have no published recommendation beyond the required base profile and the general S5 II guidance on each card (Rec.709/Standard base, normal exposure, start at 80% opacity; V-Log: +0.7 to +1.0 EV).
+53 of 191 entries have a specific recommendation from the creator or source. Entries not listed in a category below have no published recommendation beyond the required base profile and the general S5 II guidance on each card (Rec.709/Standard base, normal exposure, start at 80% opacity; V-Log: +0.7 to +1.0 EV).
 
 ### Official & Technical
 
@@ -193,6 +224,27 @@ Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a nam
 | 160 | Dunna Did It Lumix V-LOG Expose To The Right LUTs | V-Log | Profile: V-Log. Expose to the right (+0.7 to +1.0 EV) and keep highlights under 95 IRE. |
 | 164 | Gerald Undone Panasonic V-Log LUT Pack | V-Log | Profile: V-Log. Use the S5 II folder; expose V-Log +0.7 to +1.0 EV over Rec.709. |
 | 165 | Leeming LUT Pro 4 for Panasonic S | V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page) | Follow the Leeming LUT Pro ETTR exposure workflow at 100% opacity; confirm S5 II support with the vendor. |
+
+### Log & Colour Conversions
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 166 | Nuru V-Log → S-Log3 (S-Gamut3.Cine) | V-Log / V-Gamut → S-Log3 / S-Gamut3.Cine | Workflow: V-Log → Nuru VLOGSLOG → S-Log3 creative LUT → Rec.709. 18% grey V-Log 0.423 → S-Log3 0.411. |
+| 167 | Nuru V-Log → ARRI LogC3 (AWG3, EI 800) | V-Log / V-Gamut → ARRI LogC3 / AWG3 (EI 800) | Workflow for ARRI LUTs: V-Log → Nuru VLOGLOGC → ARRI LogC3 LUT → Rec.709. Do not put ARRI LogC4 LUTs after it. |
+| 168 | OFFWHITECOLOR V-Log → S-Log3 Conversion LUT | V-Log / V-Gamut → Sony S-Log3 / S-Gamut3.Cine (DCTL also offers S-Gamut3) | Workflow: V-Log → OFFWHITECOLOR V-Log → S-Log3 → S-Log3 LUT → Rec.709. 18% grey = S-Log3 code 420, 90% white = 598 per the page. |
+| 169 | ARRI LogC3 LUT Package | ARRI LogC3 / AWG3 | S5 II workflow: V-Log → LogC3 converter (Nuru VLOGLOGC.cube) → ARRI LogC3 LUT → Rec.709. Not compatible with ARRI LogC4 LUTs. |
+| 170 | ARRI LogC4 LUT Package | ARRI LogC4 / AWG4 | Needs LogC4 input: convert V-Log → LogC3 → LogC4 in post, or stay in LogC3 with ARRI LogC3 LUTs on the S5 II. |
+| 172 | Nick Driftwood V-Log → ARRI LogC3 Transform LUTs | V-Log → ARRI LogC3 | Profile: V-Log → ARRI LogC3. Use an ARRI LogC3 LUT after the transform, never an ARRI LogC4 LUT. |
+
+### ARRI & Alexa Looks
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 173 | ARRI Look Library LogC3 (to Rec.709) | ARRI LogC3 / AWG3 | S5 II workflow: V-Log → LogC3 converter (Nuru VLOGLOGC.cube) → ARRI Look Library LogC3 → Rec.709. |
+| 174 | ARRI Look Library LogC3 (log-to-log) | ARRI LogC3 / AWG3 | S5 II workflow: V-Log → LogC3 → Look Library log-to-log → ARRI LogC3-to-Rec.709 display LUT. Keep LogC3/LogC4 LUTs matched to their input. |
+| 175 | ARRI Look Library LogC4 (log-to-log) | ARRI LogC4 / AWG4 | Needs LogC4 input: ARRI LogC4 LUTs cannot be used with LogC3 images. On S5 II stay in LogC3 unless you convert to LogC4 in post. |
+| 176 | V-Log Alchemy ARRI Classic 709 (V-Log) | V-Log | Profile: V-Log (file header #LUMIXPHOTOSTYLE VLOG). Expose V-Log +0.7 to +1.0 EV; use in Real Time LUT or post. |
+| 177 | Phantom LUTs ARRI Look 5 Pack for Panasonic | V-Log + V-Gamut (Panasonic S5 II / S5 II X included) | Profile: V-Log + V-Gamut. Use the 33-point files in-camera and the 65-point files for editing; expose V-Log +0.7 to +1.0 EV. |
 
 ### Film Emulation
 
@@ -232,6 +284,7 @@ Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a nam
 | --- | --- | --- | --- |
 | 55 | Faded Summer (Caleb Hoover) | Rec.709 (after V-Log→709) | Apply after a V-Log→Rec.709 conversion (or on a Rec.709/Standard base). On Cinelike D2/V2 it works at 80–100% when white balance matches. |
 | 144 | IWLTBAP 9110 | V-Log | Try it at 50% opacity (author's suggestion). |
+| 180 | Nick Driftwood Free Real Time LUT Pack (35 LUTs) | V-Log (file headers: INPUT V-Log, OUTPUT sRGB) | Profile: V-Log (INPUT: V-Log, OUTPUT: sRGB per the file header). 33-point cubes for Real Time LUT on the S5 II; rename to 8 characters or fewer for the SD card. |
 
 ### Travel, Street & Everyday
 
@@ -264,24 +317,42 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **IWLTBAP (Benjamin IWLTBAP)** — 9 entries · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
 - **Gabrielle Blackwood** — 8 entries · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
 - **Slammy Photography** — 6 entries · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+- **ARRI** — 5 entries · [Website](https://www.arri.com/)
 - **LumiLUTs** — 4 entries · No personal YouTube/Instagram/website verified
 - **LUMIX Color Lab (Changyun mirror) + S5II menus** — 4 entries · No personal YouTube/Instagram/website verified
 - **Jon Simo** — 3 entries · No personal YouTube/Instagram/website verified
 - **Panasonic VARICAM** — 3 entries · No personal YouTube/Instagram/website verified
 - **Caleb Hoover** — 2 entries · [YouTube](https://www.youtube.com/@CalebHoover) · [Instagram](https://instagram.com/hhm_caleb) · [Website](https://www.hooverheightsmedia.com/store)
 - **Jamie Fenn** — 2 entries · [YouTube](https://youtube.com/@JamieFenn) · [Instagram](https://instagram.com/jamie_fenn) · [Website](https://www.jamiefenn.com/color)
+- **Nick Driftwood** — 2 entries · [YouTube](https://www.youtube.com/@driftwoodtv) · [Instagram](https://www.instagram.com/nickdriftwood/) · [Website](https://www.nickdriftwood.com/)
+- **Nuru original (math-derived)** — 2 entries · [Website](https://github.com/wakilibaraka/Nuru)
 - **Panasonic** — 2 entries · No personal YouTube/Instagram/website verified
+- **Piotr Kwasnik (ALLRAD)** — 2 entries · [YouTube](https://www.youtube.com/@masterofcamera) · [Instagram](https://www.instagram.com/masterofcamera/) · [Website](https://www.allrad.nz/)
 - **Prince Meyson** — 2 entries · [YouTube](https://www.youtube.com/@PrinceMeyson) · [Instagram](https://www.instagram.com/princemeyson) · [Website](https://www.princemeyson.com/about-me)
 - **Sirmee (Samuel Iwor)** — 2 entries · [YouTube](https://youtube.com/@sirmee_) · [Instagram](https://instagram.com/_sirmee) · [Website](https://iworsamuel.com/resources)
+- **V-Log Alchemy** — 2 entries · [Website](https://github.com/shenmintao/V-Log-Alchemy)
+- **Ben Turley (LUTCalc)** — 1 entry · [Website](https://lutcalc.net/)
 - **Bransford Media** — 1 entry · No personal YouTube/Instagram/website verified
 - **Cullen Kelly** — 1 entry · [YouTube](https://youtube.com/@CullenKelly) · [Instagram](https://instagram.com/cullenkellycolor/) · [Website](https://cullenkellycolor.com/toolkit/all)
 - **Devon Williams** — 1 entry · No personal YouTube/Instagram/website verified
 - **Dunna Did It** — 1 entry · [YouTube](https://youtube.com/@dunnadidit) · [Instagram](https://instagram.com/dunnadidit) · [Website](https://www.dunnadidit.com/store)
+- **Emotive Color (GHAlex)** — 1 entry · [Website](https://emotivecolor.com/)
+- **Fede Ranghino** — 1 entry · [Instagram](https://www.instagram.com/federanghino/) · [Website](https://www.federanghino.photo/)
+- **Filmkit** — 1 entry · [Website](https://www.filmkit.net/)
+- **Filmy (Red Dog Films)** — 1 entry · [Instagram](https://www.instagram.com/filmy.color/) · [Website](https://filmycolor.com/)
 - **Gerald Undone** — 1 entry · [YouTube](https://youtube.com/@geraldundone) · [Instagram](https://instagram.com/geraldundone) · [Website](https://www.geraldundone.com/luts)
+- **GRAINLAB35** — 1 entry · [Website](https://grainlab35.com/)
+- **HueCraft** — 1 entry · [YouTube](https://www.youtube.com/@huecraftcolor) · [Instagram](https://www.instagram.com/huecraft.io/) · [Website](https://huecraft.io/)
+- **Jean-François Vibert (PhotoEtMac)** — 1 entry · [Instagram](https://www.instagram.com/vibertphoto/) · [Website](https://photoetmac.com/)
+- **Joel Famularo (Phantom LUTs)** — 1 entry · [YouTube](https://www.youtube.com/@phantomluts) · [Instagram](https://www.instagram.com/phantomluts/) · [Website](https://www.joelfamularo.com/)
+- **Juan Melara** — 1 entry · [YouTube](https://www.youtube.com/@JuanMelara82) · [Instagram](https://www.instagram.com/juanmelara/) · [Website](https://juanmelara.com.au/)
 - **Kobbyshots** — 1 entry · [YouTube](https://www.youtube.com/@Kobbyshots) · [Instagram](https://www.instagram.com/kobbyshots/)
+- **Monsieur Camera** — 1 entry · [YouTube](https://youtube.com/c/MrCamera) · [Instagram](https://instagram.com/monsieurcamera/) · [Website](https://monsieurcamera.podia.com/)
 - **Noam Kroll (CINECOLOR)** — 1 entry · [YouTube](https://youtube.com/@CINECOLOR_IO) · [Instagram](https://instagram.com/cinecolor.io) · [Website](https://cinecolor.io/)
 - **Paul Leeming (Leeming LUT Pro)** — 1 entry · [YouTube](https://youtube.com/visceralpsyche) · [Website](https://www.leeminglutpro.com/)
-- **V-Log Alchemy** — 1 entry · No personal YouTube/Instagram/website verified
+- **Thijs Kern (OFFWHITECOLOR)** — 1 entry · [Website](https://offwhitecolor.com/)
+- **Tom Bolles** — 1 entry · [Instagram](https://instagram.com/tom_bolles) · [Website](https://www.tombolles.net/)
+- **Visual Park (Akiya Tanaka)** — 1 entry · [YouTube](https://youtube.com/@AKIYAMOVIE) · [Instagram](https://instagram.com/akiya0104/) · [Website](https://visualpark-shop.com/)
 - **Waqas Qazi** — 1 entry · [YouTube](https://youtube.com/channel/UCZ_4tLOd-iu4zBDApQsZZTw) · [Instagram](https://www.instagram.com/theqazman) · [Website](https://waqasqazi.com/)
 
 ## Detailed cards by category
@@ -323,7 +394,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/lut/s1h_raw_lut/index.html).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Expose ProRes RAW on the Ninja V with waveform/false colour; no in-camera exposure shift.
 - **Note:** For ProRes RAW files, not for internal V-Log footage. S5 II internal RAW output is not offered on the base S5 II.
 
@@ -458,7 +529,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `Standard (adapter)`  
 **File(s):** `S5IIS2V.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE STD)  
 **Source:** [V-Log Alchemy](https://github.com/shenmintao/V-Log-Alchemy) · **Download / source:** https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Panasonic-Standard/Conversion/S5IIS2V.cube
-**Creator:** V-Log Alchemy (no personal YouTube/Instagram/website verified)
+**Creator:** V-Log Alchemy · [Website](https://github.com/shenmintao/V-Log-Alchemy)
 
 **1. Look & aesthetic.** LUT1 adapter that maps the S5 II Standard Photo Style into V-Log, so My Photo Style can run dual-LUT recipes (adapter in LUT1, any V-Log look in LUT2) on firmware 3.1+.
 
@@ -624,6 +695,350 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Follow the Leeming LUT Pro ETTR exposure instructions.
 - **Note:** Paid ($39.99). The product page lists S1H, not S5 II by name: confirm S5 II support and grid size before buying. Not downloaded by fetch-luts.sh.
+
+### Log & Colour Conversions (7 entries)
+
+#### 166. Nuru V-Log → S-Log3 (S-Gamut3.Cine)
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log / V-Gamut → S-Log3 / S-Gamut3.Cine`  
+**File(s):** `VLOGSLOG.cube` · **Format:** .cube 33-point (V-Log input; no #LUMIXPHOTOSTYLE tag)  
+**Source:** [Nuru original](https://offwhitecolor.com/blogs/insights/panasonic-v-log-to-s-log3-lut-workflow) · **Download / source:** https://raw.githubusercontent.com/wakilibaraka/Nuru/main/data/converters/VLOGSLOG.cube
+**Creator:** Nuru original (math-derived) · [Website](https://github.com/wakilibaraka/Nuru)
+
+**1. Look & aesthetic.** Nuru original conversion LUT that maps Panasonic V-Log / V-Gamut into Sony S-Log3 / S-Gamut3.Cine with the published V-Log and S-Log3 curves. Apply it first, then load S-Log3 creative LUTs or use a Resolve Color Space Transform as you would on Sony footage.
+
+**2. Expected input profile:** `V-Log / V-Gamut → S-Log3 / S-Gamut3.Cine`. First-node converter for V-Log / V-Gamut input that outputs S-Log3 / S-Gamut3.Cine. On S5 II V-Log, apply it before S-Log3 LUTs or a CST. On Rec.709 output or after VLog_to_V709 it double-applies a log transform and looks wrong. It is a conversion, not a finished Rec.709 look.
+
+**Creator recommendation (profile / exposure / settings):** Workflow: V-Log → Nuru VLOGSLOG → S-Log3 creative LUT → Rec.709. 18% grey V-Log 0.423 → S-Log3 0.411.
+
+**Visual preview / reference:** [Open preview or reference page](https://offwhitecolor.com/blogs/insights/panasonic-v-log-to-s-log3-lut-workflow).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post: first node V-Log → S-Log3, then apply S-Log3 LUTs. It is a conversion, not a finished Rec.709 look. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform (do not blend). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log normally (+0.7 to +1.0 EV over Rec.709). 18% grey V-Log 0.423 maps to S-Log3 0.411; 90% white maps to ≈0.596.
+- **Note:** Original Nuru LUT computed from published Panasonic V-Log and Sony S-Log3 specifications (V-Gamut → S-Gamut3.Cine matrix and log curves); not tested on an S5 II body and not affiliated with Panasonic or Sony. Installed by fetch-luts.sh into Log conversions as VLOGSLOG.cube (≤8 characters, SD safe). 33-point only.
+
+#### 167. Nuru V-Log → ARRI LogC3 (AWG3, EI 800)
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log / V-Gamut → ARRI LogC3 / AWG3 (EI 800)`  
+**File(s):** `VLOGLOGC.cube` · **Format:** .cube 33-point (V-Log input; no #LUMIXPHOTOSTYLE tag)  
+**Source:** [Nuru original](https://www.arri.com/en/learn-help/learn-help-camera-system/image-science/log-c) · **Download / source:** https://raw.githubusercontent.com/wakilibaraka/Nuru/main/data/converters/VLOGLOGC.cube
+**Creator:** Nuru original (math-derived) · [Website](https://github.com/wakilibaraka/Nuru)
+
+**1. Look & aesthetic.** Nuru original conversion LUT that maps Panasonic V-Log / V-Gamut into ARRI LogC3 / ARRI Wide Gamut 3 at EI 800, so official ARRI LogC3 LUTs and the ARRI Look Library LogC3 can be applied to S5 II V-Log footage.
+
+**2. Expected input profile:** `V-Log / V-Gamut → ARRI LogC3 / AWG3 (EI 800)`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** Workflow for ARRI LUTs: V-Log → Nuru VLOGLOGC → ARRI LogC3 LUT → Rec.709. Do not put ARRI LogC4 LUTs after it.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.arri.com/en/learn-help/learn-help-camera-system/image-science/log-c).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post: first node V-Log → LogC3, then an ARRI LogC3 LUT → Rec.709. Not for ARRI LogC4 LUTs. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform (do not blend). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log normally (+0.7 to +1.0 EV over Rec.709). 18% grey V-Log 0.423 maps to LogC3 0.391 (EI 800).
+- **Note:** Original Nuru LUT computed from the published Panasonic V-Log curve/primaries and the ARRI LogC3 EI 800 specification (AWG3 matrix + LogC3 curve); not tested on an S5 II body and not affiliated with Panasonic or ARRI. Installed by fetch-luts.sh into Log conversions as VLOGLOGC.cube (≤8 characters, SD safe). Feed it to ARRI LogC3 LUTs only — ARRI LogC4 LUTs need a LogC4 input.
+
+#### 168. OFFWHITECOLOR V-Log → S-Log3 Conversion LUT
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Paid (€14.99) · **Required base profile:** `V-Log / V-Gamut → Sony S-Log3 / S-Gamut3.Cine (DCTL also offers S-Gamut3)`  
+**Format:** .cube 65-point and 33-point + .dctl (Resolve Studio)  
+**Source:** [OFFWHITECOLOR](https://offwhitecolor.com/products/panasonic-v-log-to-s-log3-conversion-lut) · **Download / source:** https://offwhitecolor.com/products/panasonic-v-log-to-s-log3-conversion-lut
+**Creator:** Thijs Kern (OFFWHITECOLOR) · [Website](https://offwhitecolor.com/)
+
+**1. Look & aesthetic.** Paid technical log-to-log conversion from OFFWHITECOLOR (colourist Thijs Kern): maps V-Log / V-Gamut to Sony S-Log3 / S-Gamut3.Cine from the published specifications, with no look, tone mapping or gamut compression, so S-Log3 creative LUTs behave as they do on Sony footage.
+
+**2. Expected input profile:** `V-Log / V-Gamut → Sony S-Log3 / S-Gamut3.Cine (DCTL also offers S-Gamut3)`. First-node converter for V-Log / V-Gamut input that outputs S-Log3 / S-Gamut3.Cine. On S5 II V-Log, apply it before S-Log3 LUTs or a CST. On Rec.709 output or after VLog_to_V709 it double-applies a log transform and looks wrong. It is a conversion, not a finished Rec.709 look.
+
+**Creator recommendation (profile / exposure / settings):** Workflow: V-Log → OFFWHITECOLOR V-Log → S-Log3 → S-Log3 LUT → Rec.709. 18% grey = S-Log3 code 420, 90% white = 598 per the page.
+
+**Visual preview / reference:** [Open preview or reference page](https://offwhitecolor.com/products/panasonic-v-log-to-s-log3-conversion-lut).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post: first node V-Log → S-Log3, then S-Log3 LUTs. 65-point cube and DCTL are post-only; the 33-point cube can be loaded on the S5 II. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform (do not blend). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** 18% grey maps to S-Log3 code 420 and 90% white to 598 per the product page; expose V-Log normally.
+- **Note:** Paid checkout (€14.99); the download is delivered after checkout, so no direct file URL is listed. Ships 65-point and 33-point .cube plus a DCTL (Resolve Studio). Licence terms are not shown on the product page. Free alternative: Nuru VLOGSLOG.cube (33-point, not camera-tested).
+
+#### 169. ARRI LogC3 LUT Package
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Free · **Required base profile:** `ARRI LogC3 / AWG3`  
+**Format:** .cube 33-point and 65-point (48 cubes in ZIP + naming PDF)  
+**Source:** [ARRI](https://www.arri.com/en/learn-help/learn-help-camera-system/image-science/log-c) · **Download / source:** https://arri.canto.de/direct/other/0gk2u4aiep401b1rqfgatlqn7v/79YhGj_75U5GnJMW6Q3KJn3qYe4/original?content-type=application%2Fzip&name=ARRI+-+LogC3+LUT+Package_data.zip
+**Creator:** ARRI · [Website](https://www.arri.com/)
+
+**1. Look & aesthetic.** Official ARRI LUT package for LogC3 / AWG3 input: display transforms such as ARRI_LogC3-to-Gamma24_Rec709_D65-v1 in 33-point and 65-point grids, for finishing LogC3 footage to Rec.709, P3 or Rec.2020 gamma 2.4/2.6.
+
+**2. Expected input profile:** `ARRI LogC3 / AWG3`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** S5 II workflow: V-Log → LogC3 converter (Nuru VLOGLOGC.cube) → ARRI LogC3 LUT → Rec.709. Not compatible with ARRI LogC4 LUTs.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.arri.com/en/learn/image-science/arri-look-files).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Normal exposure after conversion; the LUT expects LogC3 EI 800 from V-Log → LogC3.
+- **Note:** Official ARRI package, free of charge from ARRI (ZIP verified: 48 cubes, 33-point and 65-point, plus the ARRI LUT naming guide PDF). No explicit redistribution licence was found, so fetch-luts.sh does not bundle ARRI files. 65-point files are post-only on S5 II. ARRI LogC3 LUTs cannot be used on LogC4 images.
+
+#### 170. ARRI LogC4 LUT Package
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Free · **Required base profile:** `ARRI LogC4 / AWG4`  
+**Format:** .cube 33-point and 65-point (22 cubes in ZIP + naming PDF)  
+**Source:** [ARRI](https://www.arri.com/en/learn-help/learn-help-camera-system/image-science/log-c) · **Download / source:** https://arri.canto.de/direct/other/k5kk24m2oh7r3f8kp689lek560/DWZqWVyJlemW7LH2hMhu8gxKGiY/original?content-type=application%2Fzip&name=ARRI+-+LogC4+LUT+Package_data.zip
+**Creator:** ARRI · [Website](https://www.arri.com/)
+
+**1. Look & aesthetic.** Official ARRI LUT package for LogC4 / AWG4: LogC4-to-Rec.709 (gamma 2.4 and 2.6) display transforms and conversion LUTs in 33-point and 65-point grids. Not usable on LogC3 or V-Log footage directly.
+
+**2. Expected input profile:** `ARRI LogC4 / AWG4`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** Needs LogC4 input: convert V-Log → LogC3 → LogC4 in post, or stay in LogC3 with ARRI LogC3 LUTs on the S5 II.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.arri.com/en/learn/image-science/arri-look-files).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Do the exposure/curve match in the LogC3 → LogC4 transform; the package expects LogC4 EI 800.
+- **Note:** Official ARRI package, free of charge from ARRI (ZIP verified: 22 cubes, 33-point and 65-point, plus naming guide PDF). LogC4 LUTs cannot be used with LogC3 images or V-Log directly. No explicit redistribution licence was found, so fetch-luts.sh does not bundle ARRI files.
+
+#### 171. LUTCalc (log conversion generator)
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log / V-Gamut → S-Log3, ARRI LogC3/LogC4, C-Log3, BMDFilm Gen 5 and other curves (selectable)`  
+**Format:** .cube 17/33/65-point (generated in the browser)  
+**Source:** [LUTCalc (Ben Turley)](https://lutcalc.net/features) · **Download / source:** https://github.com/cameramanben/LUTCalc
+**Creator:** Ben Turley (LUTCalc) · [Website](https://lutcalc.net/)
+
+**1. Look & aesthetic.** Free browser-based LUT generator by Ben Turley for building log-to-log transforms: choose V-Log/V-Gamut as input and a target such as S-Log3, ARRI LogC3/LogC4, Canon C-Log3 or Blackmagic Film Gen 5, then export a .cube. Useful for any V-Log conversion that is not sold as a ready-made cube.
+
+**2. Expected input profile:** `V-Log / V-Gamut → S-Log3, ARRI LogC3/LogC4, C-Log3, BMDFilm Gen 5 and other curves (selectable)`. First-node converter for V-Log / V-Gamut input that outputs S-Log3 / S-Gamut3.Cine. On S5 II V-Log, apply it before S-Log3 LUTs or a CST. On Rec.709 output or after VLog_to_V709 it double-applies a log transform and looks wrong. It is a conversion, not a finished Rec.709 look.
+
+**Visual preview / reference:** [Open preview or reference page](https://lutcalc.net/features).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post: generate a V-Log → target-log cube, apply it as the first node, then use LUTs built for that target log. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV as normal; check the waveform against the target log's grey level after conversion.
+- **Note:** A tool, not a ready-made LUT file: you choose the input/output curves, gamuts and grid size, then export the cube. GPL-2.0 source at github.com/cameramanben/LUTCalc; not every curve/gamut pairing was verified in this catalog, so test charts before a paid shoot. fetch-luts.sh does not download it.
+
+#### 172. Nick Driftwood V-Log → ARRI LogC3 Transform LUTs
+
+**Category:** Log & Colour Conversions · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log → ARRI LogC3`  
+**Format:** Transform LUTs for S5 II V-Log (grid not stated; delivered through a Facebook group Files menu)  
+**Source:** [Nick Driftwood](https://www.youtube.com/watch?v=azX53Njgpcs) · **Download / source:** https://www.youtube.com/watch?v=azX53Njgpcs
+**Creator:** Nick Driftwood · [YouTube](https://www.youtube.com/@driftwoodtv) · [Instagram](https://www.instagram.com/nickdriftwood/) · [Website](https://www.nickdriftwood.com/)
+
+**1. Look & aesthetic.** Nick Driftwood's free transform LUTs that convert Lumix S5 II / S-series V-Log into ARRI LogC3, so ARRI LogC3 LUTs and looks can be used on S5 II footage. He also publishes 35 free Real Time LUTs for V-Log (listed separately).
+
+**2. Expected input profile:** `V-Log → ARRI LogC3`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log → ARRI LogC3. Use an ARRI LogC3 LUT after the transform, never an ARRI LogC4 LUT.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=azX53Njgpcs).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post: V-Log → ARRI LogC3 first, then an ARRI LogC3 LUT → Rec.709. Not for ARRI LogC4 LUTs. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 before converting to LogC3; check skin after the ARRI LUT.
+- **Note:** Not a public direct download: the demo video (link below) says the transform LUTs are in the Files menu of Nick Driftwood's 'S Series for Video' Facebook group, so a Facebook account and group join are needed. Grid size, file names and licence are not verified here. Alternative: Nuru VLOGLOGC.cube or LUTCalc. fetch-luts.sh does not download it.
+
+### ARRI & Alexa Looks (9 entries)
+
+#### 112. CameraRig ARRI Like Real-Time LUT
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Real-Time LUT)`  
+**Format:** .cube (grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587029) · **Download / source:** https://buymeacoffee.com/camerarig/e/587029
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** ARRI Like Real-Time LUT: an ARRI-style colour and highlight response for Lumix Real Time LUT use. The paid 65-point version is listed separately.
+
+**2. Expected input profile:** `Not stated on product page (Real-Time LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=aXHsY1XfGEE).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; protect skin highlights.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 114. CameraRig ARRI Like 65-point LUT
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Paid ($9.90) · **Required base profile:** `Not stated on product page (65-point LUT)`  
+**Format:** .cube 65-point  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587031) · **Download / source:** https://buymeacoffee.com/camerarig/e/587031
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Paid 65-point ARRI-style LUT from CameraRig for DaVinci Resolve and post grading, with a finer 65-point grid than the free Real-Time LUT version.
+
+**2. Expected input profile:** `Not stated on product page (65-point LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/587031).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
+
+#### 173. ARRI Look Library LogC3 (to Rec.709)
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Free · **Required base profile:** `ARRI LogC3 / AWG3`  
+**Format:** .cube 33-point (87 looks in ZIP)  
+**Source:** [ARRI](https://www.arri.com/en/learn/image-science/arri-look-files) · **Download / source:** https://arri.canto.de/direct/other/ek5u0jngad2nl4u8tt5gjn241j/N6oQiad-Iu8vcpK40wySOAMP8F0/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC3+%28to+Rec709%29+3D-LUTs_data.zip
+**Creator:** ARRI · [Website](https://www.arri.com/)
+
+**1. Look & aesthetic.** Official ARRI Look Library for LogC3 cameras (ALEXA, AMIRA, ALEXA Mini), rendered straight to Rec.709: 87 numbered looks covering black-and-white, commercial, fashion, nature, city, period and cross-process styles (for example 1110 Black and White, 2110 Commercial, 3250 Cross, 3211 Vintage, 8170 70s).
+
+**2. Expected input profile:** `ARRI LogC3 / AWG3`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** S5 II workflow: V-Log → LogC3 converter (Nuru VLOGLOGC.cube) → ARRI Look Library LogC3 → Rec.709.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.arri.com/en/learn/image-science/arri-look-files).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** LogC3 EI 800 exposure. Expose V-Log normally (+0.7 to +1.0 EV over Rec.709) before the V-Log → LogC3 conversion; trim shots after the look.
+- **Note:** Official ARRI Look Library (ZIP verified: 87 cubes, 33-point, direct LogC3 → Rec.709 render). Free of charge from ARRI; no explicit redistribution licence was found, so fetch-luts.sh does not bundle it. Do not use with V-Log or LogC4 directly.
+
+#### 174. ARRI Look Library LogC3 (log-to-log)
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Free · **Required base profile:** `ARRI LogC3 / AWG3`  
+**Format:** .cube 33-point (87 looks in ZIP)  
+**Source:** [ARRI](https://www.arri.com/en/learn/image-science/arri-look-files) · **Download / source:** https://arri.canto.de/direct/other/27l7vgn15p6kj0or4labq57f5g/nPgi_Ik_Qd6Z-rpv0-hJ4jopbSA/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC3+%28log-to-log%29+3D+LUTs_data.zip
+**Creator:** ARRI · [Website](https://www.arri.com/)
+
+**1. Look & aesthetic.** Official ARRI Look Library LogC3 log-to-log set: the same 87 numbered ARRI looks as log-to-log grades, so you can apply a look and then choose your own ARRI LogC3-to-Rec.709 display transform (gamma 2.4, P3 or Rec.2020) from the ARRI LogC3 LUT Package.
+
+**2. Expected input profile:** `ARRI LogC3 / AWG3`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** S5 II workflow: V-Log → LogC3 → Look Library log-to-log → ARRI LogC3-to-Rec.709 display LUT. Keep LogC3/LogC4 LUTs matched to their input.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.arri.com/en/learn/image-science/arri-look-files).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Expose V-Log normally; keep the LogC3 display transform last and do not stack a second LogC3 conversion.
+- **Note:** Official ARRI Look Library log-to-log set (ZIP verified: 87 cubes, 33-point). Pair it with an ARRI LogC3 display transform; on its own it is not Rec.709. Free of charge from ARRI; no explicit redistribution licence found, so fetch-luts.sh does not bundle it.
+
+#### 175. ARRI Look Library LogC4 (log-to-log)
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Free · **Required base profile:** `ARRI LogC4 / AWG4`  
+**Format:** .cube 65-point (87 looks in ZIP)  
+**Source:** [ARRI](https://www.arri.com/en/learn/image-science/arri-look-files) · **Download / source:** https://arri.canto.de/direct/other/24en8gaop944b81avg0hb4fk7l/zr0DY5v-l0AjPX-Lhz17qg5n150/original?content-type=application%2Fzip&name=ARRI+Look+Library+LogC4+%28log-to-log%29+3D-LUTs_data.zip
+**Creator:** ARRI · [Website](https://www.arri.com/)
+
+**1. Look & aesthetic.** Official ARRI Look Library for LogC4 cameras (ALEXA 35): 87 numbered log-to-log looks in 65-point cubes, for use with ARRI LogC4 footage and an ARRI LogC4 display render transform.
+
+**2. Expected input profile:** `ARRI LogC4 / AWG4`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Creator recommendation (profile / exposure / settings):** Needs LogC4 input: ARRI LogC4 LUTs cannot be used with LogC3 images. On S5 II stay in LogC3 unless you convert to LogC4 in post.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.arri.com/en/learn/image-science/arri-look-files).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** LogC4 exposure; on S5 II do not feed LogC4 LUTs with V-Log or LogC3 footage.
+- **Note:** Official ARRI Look Library for LogC4 (ZIP verified: 87 cubes, 65-point — post-only on S5 II unless converted to 33-point). Not usable with LogC3 images or V-Log directly. Free of charge from ARRI; no explicit redistribution licence found, so fetch-luts.sh does not bundle it.
+
+#### 176. V-Log Alchemy ARRI Classic 709 (V-Log)
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `ARRI_Classic709_VLog.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE VLOG)  
+**Source:** [V-Log Alchemy](https://github.com/shenmintao/V-Log-Alchemy/tree/main/Luts/Arri) · **Download / source:** https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Arri/ARRI_LogC2Video_Classic709_VLog.cube
+**Creator:** V-Log Alchemy · [Website](https://github.com/shenmintao/V-Log-Alchemy)
+
+**1. Look & aesthetic.** Free ARRI Classic 709 look on V-Log input from the V-Log Alchemy project: an ARRI LogC2Video / Alexa Classic-style Rec.709 colour render for Panasonic V-Log, ready for Real Time LUT on the S5 II.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log (file header #LUMIXPHOTOSTYLE VLOG). Expose V-Log +0.7 to +1.0 EV; use in Real Time LUT or post.
+
+**Visual preview / reference:** [Open preview or reference page](https://github.com/shenmintao/V-Log-Alchemy/tree/main/Luts/Arri).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log base: Real Time LUT (or My Photo Style V-Log + LUT) or post on V-Log. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; skin ≈ 60–65 IRE after the LUT.
+- **Note:** Free, Apache-2.0 repository (raw .cube verified: 33-point, #LUMIXPHOTOSTYLE VLOG). It is an independent project by shenmintao, not affiliated with ARRI; it is a look, not a LogC3 conversion. Installed by fetch-luts.sh into ARRI & Alexa as ARRI_Classic709_VLog.cube — rename to 8 characters or fewer for SD.
+
+#### 177. Phantom LUTs ARRI Look 5 Pack for Panasonic
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Paid ($49; $79 with 11-LUT bundle) · **Required base profile:** `V-Log + V-Gamut (Panasonic S5 II / S5 II X included)`  
+**Format:** .cube 33-point (in-camera/monitoring) and 65-point (editing)  
+**Source:** [Joel Famularo (Phantom LUTs)](https://www.joelfamularo.com/colour-panasonic) · **Download / source:** https://transactions.sendowl.com/packages/838718/52333CB7/add_to_cart
+**Creator:** Joel Famularo (Phantom LUTs) · [YouTube](https://www.youtube.com/@phantomluts) · [Instagram](https://www.instagram.com/phantomluts/) · [Website](https://www.joelfamularo.com/)
+
+**1. Look & aesthetic.** Joel Famularo's ARRI Look 5 Pack for Panasonic (Phantom LUTs): Neutral (ARRI Alexa Rec.709 emulation), Tungsten, Ice Blue, Jamaica and Utopia, built for Panasonic V-Log + V-Gamut cameras including the S5 II / S5 II X.
+
+**2. Expected input profile:** `V-Log + V-Gamut (Panasonic S5 II / S5 II X included)`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log + V-Gamut. Use the 33-point files in-camera and the 65-point files for editing; expose V-Log +0.7 to +1.0 EV.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.joelfamularo.com/colour-panasonic).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log base: Real Time LUT with the 33-point files, or post with the 65-point editing files. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (reduce to taste for a softer look). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; 18% grey V-Log ≈ 42 IRE. Follow the Phantom LUTs PDF for camera exposure notes.
+- **Note:** Paid checkout ($49 for the 5-LUT ARRI Look Pack, $79 for the 11-LUT bundle per the page); files not downloaded here. 33-point in-camera and 65-point editing grids per the product page. Add to cart goes through SendOwl.
+
+#### 178. Filmkit Panasonic Lumix V-Log LUTs
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Paid ($9.95) · **Required base profile:** `V-Log (S5 II and S5 II X named on the page)`  
+**Format:** .cube (8 LUTs; grid not stated)  
+**Source:** [Filmkit](https://filmkit.gumroad.com/l/panasonic-v-log-luts) · **Download / source:** https://filmkit.gumroad.com/l/panasonic-v-log-luts
+**Creator:** Filmkit · [Website](https://www.filmkit.net/)
+
+**1. Look & aesthetic.** Eight paid V-Log LUTs for Panasonic Lumix from Filmkit, including Cinea and Cinea Teal, described as Alexa-like colour for V-Log. The product page names the S5 Mark II and S5 Mark II X as supported cameras.
+
+**2. Expected input profile:** `V-Log (S5 II and S5 II X named on the page)`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://filmkit.gumroad.com/l/panasonic-v-log-luts).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log base per the product page; use in Real Time LUT or post. Check the pack README for the base and grid. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709.
+- **Note:** Paid Gumroad checkout ($9.95); files not downloaded here. Grid size, file names and licence are not stated on the page, and the linked filmkit.net article returned HTTP 404 during the check on 2026-12-28.
+
+#### 179. Emotive Color GHAlex (Panasonic V-Log → ARRI LogC / Alexa match)
+
+**Category:** ARRI & Alexa Looks · **Type:** LUT · **Cost:** Paid (price not shown on the page read; checkout-gated) · **Required base profile:** `V-Log (S5 II / S5 II X selectable) → ARRI LogC camera match`  
+**Format:** .cube 33-point (Core) or 33-point + 65-point (Complete) per the Buy page  
+**Source:** [Emotive Color (GHAlex)](https://emotivecolor.com/buy) · **Download / source:** https://e-junkie.com/ecom/gb.php?c=cart&ejc=2&cl=329756&i=1610178
+**Creator:** Emotive Color (GHAlex) · [Website](https://emotivecolor.com/)
+
+**1. Look & aesthetic.** GHAlex camera-match LUTs from Emotive Color: white-balanced Panasonic V-Log footage (Lumix S5 II and S5 IIx are selectable on the Buy page) matched to an Alexa-style ARRI LogC response, with a LogC variation for ARRI-issued or other LogC display LUTs and direct theatrical/Rec.709 variations.
+
+**2. Expected input profile:** `V-Log (S5 II / S5 II X selectable) → ARRI LogC camera match`. Needs ARRI LogC3/AWG3 input (or LogC4/AWG4 for LogC4 files). On S5 II V-Log, run V-Log → LogC3 first (Nuru VLOGLOGC.cube or GHAlex) and keep LogC3 and LogC4 LUTs matched to their input; ARRI LogC4 LUTs cannot be used on LogC3 images. On Rec.709, V-Log directly or the wrong LogC version it shifts colour and contrast. ARRI and PowerGrade items are post-only on the S5 II.
+
+**Visual preview / reference:** [Open preview or reference page](https://emotivecolor.com/buy).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post: pick the S5 II version, then the LogC variation before an ARRI LogC display LUT, or a direct Rec.709 variation. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (use the package's variation for how much of the match you want). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; white balance in camera as instructed in the GHAlex documentation PDF.
+- **Note:** Paid, checkout-gated (E-junkie cart); the price and file list are not shown in the page content read for this entry, so confirm both at checkout. It is a measured camera match to ARRI LogC, not a pure V-Log → LogC3/LogC4 specification transform. Documentation: emotivecolor.com/files/pdf/GHAlex_Documentation.pdf. Files not downloaded here.
 
 ### Film Emulation (37 entries)
 
@@ -1237,7 +1652,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/593559).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
 
@@ -1427,7 +1842,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://www.jamiefenn.com/p/free-dwg-film-emulation-luts).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Expose normally for Rec.709 before the DWG transform.
 - **Note:** $0 Sellfy checkout; DaVinci Wide Gamut (DWG) base means post-only on the S5 II. fetch-luts.sh does not download it.
 
@@ -1452,7 +1867,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** The free LUT is offered through Cullen Kelly's landing page (freelut.cullenkellycolor.com did not respond during the check on 2026-12-28); use the toolkit page for the current free download. Base profile and grid size are not verified here. fetch-luts.sh does not download it.
 
-### Cinematic & Moody (36 entries)
+### Cinematic & Moody (35 entries)
 
 #### 36. Anamorphic Night
 
@@ -1879,45 +2294,6 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose for night footage; check noise in the shadows before baking.
 - **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
 
-#### 112. CameraRig ARRI Like Real-Time LUT
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Real-Time LUT)`  
-**Format:** .cube (grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587029) · **Download / source:** https://buymeacoffee.com/camerarig/e/587029
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** ARRI Like Real-Time LUT: an ARRI-style colour and highlight response for Lumix Real Time LUT use. The paid 65-point version is listed separately.
-
-**2. Expected input profile:** `Not stated on product page (Real-Time LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=aXHsY1XfGEE).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; protect skin highlights.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-#### 114. CameraRig ARRI Like 65-point LUT
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Paid ($9.90) · **Required base profile:** `Not stated on product page (65-point LUT)`  
-**Format:** .cube 65-point  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587031) · **Download / source:** https://buymeacoffee.com/camerarig/e/587031
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Paid 65-point ARRI-style LUT from CameraRig for DaVinci Resolve and post grading, with a finer 65-point grid than the free Real-Time LUT version.
-
-**2. Expected input profile:** `Not stated on product page (65-point LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/587031).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
-
 #### 138. IWLTBAP 6500
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
@@ -2192,6 +2568,29 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Email signup required (ConvertKit). Faded Summer from this creator is also in Panasonic Creator's LUTs and is installed by fetch-luts.sh. Pack contents and base profile are not verified here.
+
+#### 180. Nick Driftwood Free Real Time LUT Pack (35 LUTs)
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log (file headers: INPUT V-Log, OUTPUT sRGB)`  
+**Format:** .cube 33-point (35 cubes in ZIP)  
+**Source:** [Nick Driftwood](https://www.nickdriftwood.com/all-cameras/nick-driftwoods-free-real-time-lut-pack) · **Download / source:** https://www.nickdriftwood.com/wp-content/uploads/2024/11/FREE-Real-Time-LUT-PAck-from-Nick-Driftwood.zip
+**Creator:** Nick Driftwood · [YouTube](https://www.youtube.com/@driftwoodtv) · [Instagram](https://www.instagram.com/nickdriftwood/) · [Website](https://www.nickdriftwood.com/)
+
+**1. Look & aesthetic.** Free 35-LUT Real Time LUT pack from Nick Driftwood for Lumix V-Log cameras: film stocks (1969, Kodakrome64, Kodakrome64v2, Velvia50, Eterna, EternaFilm, Eternal, EternalFilm), cinematic looks (Bladerunner, SE7EN7/70/8/9Lt/X/X2, Bollywood1, BollySe7En7mix, Rollerball, GoldenEye007, ApocNow1, Apocalypse_Now14, The Face, The Smile), base looks (CineBase01, CineBasePortra, LikePhoto/2/3) and colour looks (Arklight, Driftwood, Melegis, MovietoneN, Popastel, ReelScene1, VelvetDriftwood).
+
+**2. Expected input profile:** `V-Log (file headers: INPUT V-Log, OUTPUT sRGB)`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log (INPUT: V-Log, OUTPUT: sRGB per the file header). 33-point cubes for Real Time LUT on the S5 II; rename to 8 characters or fewer for the SD card.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.nickdriftwood.com/all-cameras/nick-driftwoods-free-real-time-lut-pack).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on V-Log base (file header: INPUT V-Log, OUTPUT sRGB), or post on V-Log. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; skin ≈ 60–65 IRE after the LUT.
+- **Note:** Free ZIP verified: 35 cubes, all 33-point, headers read 'For Lumix V-Log Cameras … INPUT: V-Log OUTPUT: sRGB'. Installed by fetch-luts.sh into the Cinematic folder — rename each file to 8 characters or fewer before copying to an SD card (several names are long). No per-LUT previews; looks were not reviewed on S5 II footage.
 
 ### Travel, Street & Everyday (21 entries)
 
@@ -2949,7 +3348,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ItdrvMBExj4).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. 65-point per the creator's video.
 
@@ -2988,7 +3387,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/524542).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. 65-point per the product title/description.
 
@@ -3048,7 +3447,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
 - **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
 
@@ -3066,7 +3465,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
 - **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
 
@@ -3084,7 +3483,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
 
 **3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Post only:** do not load this file into the LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
 - **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
 - **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
 
@@ -3381,6 +3780,217 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Paid Sellfy checkout ($59 regular, $29.50 sale at check). Pack contents, grid size and base profile are not fully listed on the page; not a free download and not fetched by fetch-luts.sh.
+
+### Lightroom Presets & Grades (11 entries)
+
+#### 181. ALLRAD FILM_Pacific (Free LUT + Lightroom Preset)
+
+**Category:** Lightroom Presets & Grades · **Type:** Preset · **Cost:** Free · **Required base profile:** `Lightroom XMP preset + .cube photo LUT (S5 II / S5 II X listed among Real Time LUT cameras)`  
+**Format:** .xmp Lightroom preset + .cube photo LUT + guide (NZ$0.00 checkout)  
+**Source:** [ALLRAD](https://www.allrad.nz/products/allrad-free-lut-film-pacific) · **Download / source:** https://www.allrad.nz/products/allrad-free-lut-film-pacific
+**Creator:** Piotr Kwasnik (ALLRAD) · [YouTube](https://www.youtube.com/@masterofcamera) · [Instagram](https://www.instagram.com/masterofcamera/) · [Website](https://www.allrad.nz/)
+
+**1. Look & aesthetic.** Free FILM_Pacific pack from ALLRAD (Piotr Kwasnik): a Pacific-film-inspired photo look delivered as both a Lightroom .xmp preset and a .cube photo LUT, with a short guide. The page lists the S5 II and S5 II X among cameras that can use the Real Time LUT.
+
+**2. Expected input profile:** `Lightroom XMP preset + .cube photo LUT (S5 II / S5 II X listed among Real Time LUT cameras)`. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.allrad.nz/products/allrad-free-lut-film-pacific).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Photos: .xmp preset in Lightroom on RAW; or the .cube as an in-camera Real Time LUT on S5 II / S5 II X (listed on page).
+- **Required input / profile:** Lightroom XMP preset + .cube photo LUT (S5 II / S5 II X listed among Real Time LUT cameras). Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+- **Strength / blend:** 100% in Lightroom; 80–100% for the .cube in camera. **Exposure:** Normal photo exposure; protect highlights.
+- **Note:** $0 checkout; the download is delivered by email, so no direct file URL is visible. The S5 II / S5 II X are listed as Real Time LUT cameras; the .xmp preset is not explicitly said to be tested on S5 II RAW. Grid size of the .cube is not stated. fetch-luts.sh does not download it.
+
+#### 182. ALLRAD 27 LUMIX Lightroom Presets
+
+**Category:** Lightroom Presets & Grades · **Type:** Preset · **Cost:** Paid (NZ$56) · **Required base profile:** `LUMIX RAW files in Lightroom (page names LUMIX RAW generally)`  
+**Format:** .xmp (27 Lightroom presets) + PDF guide  
+**Source:** [ALLRAD](https://allrad.nz/products/allrad-lightroom-preset-pack) · **Download / source:** https://allrad.nz/products/allrad-lightroom-preset-pack
+**Creator:** Piotr Kwasnik (ALLRAD) · [YouTube](https://www.youtube.com/@masterofcamera) · [Instagram](https://www.instagram.com/masterofcamera/) · [Website](https://www.allrad.nz/)
+
+**1. Look & aesthetic.** Twenty-seven Lightroom presets from ALLRAD (Piotr Kwasnik) built for LUMIX RAW files, covering film-inspired colour, black-and-white and portrait looks, with a PDF guide.
+
+**2. Expected input profile:** `LUMIX RAW files in Lightroom (page names LUMIX RAW generally)`. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+
+**Visual preview / reference:** [Open preview or reference page](https://allrad.nz/products/allrad-lightroom-preset-pack).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Lightroom / Lightroom Classic: apply the .xmp preset to LUMIX RAW files; not a .cube and not for Real Time LUT.
+- **Required input / profile:** LUMIX RAW files in Lightroom (page names LUMIX RAW generally). Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+- **Strength / blend:** 100% (Lightroom preset); adjust the included sliders to taste. **Exposure:** Normal RAW photo exposure; tune exposure after applying the preset.
+- **Note:** Paid checkout (NZ$56), email download; files not downloaded here. The page names LUMIX RAW generally, not the S5 II or RW2 by name. A Lightroom-only preset pack, not a LUT.
+
+#### 183. PhotoEtMac Lumix S5 II / S5 II X Profiles
+
+**Category:** Lightroom Presets & Grades · **Type:** Preset · **Cost:** Paid (€59; normally €79) · **Required base profile:** `S5 II / S5 II X RAW files in Lightroom Classic, Lightroom Cloud and ACR (does not work with JPEGs)`  
+**Format:** 8 .xmp camera profiles (ZIP)  
+**Source:** [PhotoEtMac](https://photoetmac.com/produit/panasonic-s5ii-panasonic-s5iix) · **Download / source:** https://photoetmac.com/produit/panasonic-s5ii-panasonic-s5iix
+**Creator:** Jean-François Vibert (PhotoEtMac) · [Instagram](https://www.instagram.com/vibertphoto/) · [Website](https://photoetmac.com/)
+
+**1. Look & aesthetic.** Eight .xmp colour/tonal camera profiles for the Lumix S5 II and S5 II X from PhotoEtMac (Jean-François Vibert): a Lightroom/ACR starting point that changes how S5 II RAW files are rendered, as an alternative to Adobe's default profiles.
+
+**2. Expected input profile:** `S5 II / S5 II X RAW files in Lightroom Classic, Lightroom Cloud and ACR (does not work with JPEGs)`. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+
+**Visual preview / reference:** [Open preview or reference page](https://photoetmac.com/produit/panasonic-s5ii-panasonic-s5iix).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Lightroom Classic 8.2.1+ / Lightroom Cloud 3.1+ / ACR: install the .xmp profiles, then apply to S5 II RAW files. Not a .cube.
+- **Required input / profile:** S5 II / S5 II X RAW files in Lightroom Classic, Lightroom Cloud and ACR (does not work with JPEGs). Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+- **Strength / blend:** 100% (profile); combine with Lightroom sliders to taste. **Exposure:** Normal RAW exposure; these profiles target S5 II RAW rendering.
+- **Note:** Paid checkout (€59 at check, normally €79); files not downloaded here. Camera profiles for RAW only — the page says they do not work with JPEGs. Not for LUMIX Real Time LUT.
+
+#### 184. Fede Ranghino Kroma Pro DC-S5 II DNG Profiles
+
+**Category:** Lightroom Presets & Grades · **Type:** Preset · **Cost:** Paid (€25 sale; normally €40) · **Required base profile:** `S5 II RAW (RW2 and/or DNG); 4 DCP/DNG colour profiles`  
+**Format:** 4 DCP/DNG colour profiles (Linear, Flat, Neutral, Standard) + .xmp B&W presets + guide  
+**Source:** [Fede Ranghino](https://www.federanghino.photo/kroma-dng-profiles-store/p/panasonic-lumix-dc-s5ii) · **Download / source:** https://www.federanghino.photo/kroma-dng-profiles-store/p/panasonic-lumix-dc-s5ii
+**Creator:** Fede Ranghino · [Instagram](https://www.instagram.com/federanghino/) · [Website](https://www.federanghino.photo/)
+
+**1. Look & aesthetic.** Kroma Pro DC-S5 II colour profiles from Fede Ranghino: four camera-matching DCP/DNG profiles in Linear, Flat, Neutral and Standard flavours for S5 II RAW files, plus .xmp black-and-white presets and a guide.
+
+**2. Expected input profile:** `S5 II RAW (RW2 and/or DNG); 4 DCP/DNG colour profiles`. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.federanghino.photo/kroma-dng-profiles-store/p/panasonic-lumix-dc-s5ii).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Lightroom / Camera Raw on S5 II RAW (RW2 or DNG): install the DNG profiles per the guide; not a .cube.
+- **Required input / profile:** S5 II RAW (RW2 and/or DNG); 4 DCP/DNG colour profiles. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+- **Strength / blend:** 100% (profile); use the .xmp B&W presets at 100% and adjust. **Exposure:** Normal RAW exposure; the profiles render the S5 II sensor colour.
+- **Note:** Paid checkout (€25 sale, normally €40 per the page); files not downloaded here. These are sensor colour calibration profiles, not film emulation LUTs. Supports S5 II RW2 and/or DNG RAW files; not for JPEG or in-camera LUT use.
+
+#### 185. Visual Park LUMIX Color Palette
+
+**Category:** Lightroom Presets & Grades · **Type:** Preset · **Cost:** Paid (US$129 / ¥19,800) · **Required base profile:** `LUMIX RAW photos + V-Log and ARRI LogC3 PowerGrades (mixed bundle; page does not name S5 II)`  
+**Format:** 5 Lightroom presets, 2 Real Time LUTs, 4 LUTs, 2 Resolve PowerGrades (V-Log, ARRI LogC3)  
+**Source:** [Visual Park](https://visualpark-shop.com/en/product/lumix-color-palette-2) · **Download / source:** https://visualpark-shop.com/en/product/lumix-color-palette-2
+**Creator:** Visual Park (Akiya Tanaka) · [YouTube](https://youtube.com/@AKIYAMOVIE) · [Instagram](https://instagram.com/akiya0104/) · [Website](https://visualpark-shop.com/)
+
+**1. Look & aesthetic.** Visual Park's LUMIX Color Palette bundle: 5 Lightroom presets with skin-tone variants, 2 Real Time LUTs, 4 LUTs and 2 DaVinci Resolve PowerGrades (one V-Log, one ARRI LogC3), built around a film-inspired colour palette for LUMIX cameras.
+
+**2. Expected input profile:** `LUMIX RAW photos + V-Log and ARRI LogC3 PowerGrades (mixed bundle; page does not name S5 II)`. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+
+**Visual preview / reference:** [Open preview or reference page](https://visualpark-shop.com/en/product/lumix-color-palette-2).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Mixed: Lightroom presets for photos, 2 Real Time LUTs for in-camera, 4 LUTs and 2 Resolve PowerGrades (V-Log and ARRI LogC3) for post.
+- **Required input / profile:** LUMIX RAW photos + V-Log and ARRI LogC3 PowerGrades (mixed bundle; page does not name S5 II). Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+- **Strength / blend:** 100% preset/LUT; tune blend to taste. **Exposure:** Normal exposure; for the V-Log PowerGrade expose V-Log +0.7 to +1.0 EV over Rec.709.
+- **Note:** Paid (US$129 / ¥19,800 per the page); files not downloaded here. The page names LUMIX cameras and RAW, not the S5 II by name, and does not list every file extension. A 14-day refund policy is linked; no separate commercial-use licence was verified.
+
+#### 186. Monsieur Camera Lumix S5 II / X Photo Presets
+
+**Category:** Lightroom Presets & Grades · **Type:** Preset · **Cost:** Paid (€19.99) · **Required base profile:** `In-camera Photo Style presets for S5 II / S5 II X / G9 II JPEGs only (not Lightroom)`  
+**Format:** 5 in-camera photo presets + 2 video tutorials (exact file format not stated)  
+**Source:** [Monsieur Camera](https://monsieurcamera.podia.com/lumix-s5ii-x-photo-presets) · **Download / source:** https://monsieurcamera.podia.com/lumix-s5ii-x-photo-presets
+**Creator:** Monsieur Camera · [YouTube](https://youtube.com/c/MrCamera) · [Instagram](https://instagram.com/monsieurcamera/) · [Website](https://monsieurcamera.podia.com/)
+
+**1. Look & aesthetic.** Five in-camera photo presets from Monsieur Camera for the Lumix S5 II / S5 II X (also G9 II): CineStill, Nostalgia, Across B&W, Classic Chrome and C200, with two tutorial videos. These are still-photo looks for in-camera JPEGs, not Lightroom presets or .cube LUTs.
+
+**2. Expected input profile:** `In-camera Photo Style presets for S5 II / S5 II X / G9 II JPEGs only (not Lightroom)`. Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+
+**Visual preview / reference:** [Open preview or reference page](https://monsieurcamera.podia.com/lumix-s5ii-x-photo-presets).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** In-camera photo presets on S5 II / S5 II X for JPEG stills only (page says not Lightroom). Check the pack instructions for the import file type.
+- **Required input / profile:** In-camera Photo Style presets for S5 II / S5 II X / G9 II JPEGs only (not Lightroom). Still-image preset / camera profile (Lightroom .xmp, DCP/DNG or in-camera photo preset), not a .cube. It does nothing in the S5 II LUT Library or in Real Time LUT. Apply it where its card says (Lightroom / Camera Raw on RAW, or in-camera for JPEG stills); for video use a LUT instead.
+- **Strength / blend:** N/A (in-camera preset); adjust in-camera to taste. **Exposure:** Normal photo exposure; protect highlights.
+- **Note:** Paid checkout (€19.99); files not downloaded here. In-camera JPEG photo presets only — the page explicitly says they are not Lightroom presets, and they are not .cube LUTs for video.
+
+#### 187. Juan Melara FilmUnlimited PowerGrades
+
+**Category:** Lightroom Presets & Grades · **Type:** Grade · **Cost:** Paid (US$119.99; US$129.99 with in-camera LUTs) · **Required base profile:** `Panasonic V-Log / V-Gamut via Resolve Color Space Transform (not ACES-compatible)`  
+**Format:** Resolve PowerGrades + optional in-camera LUTs; Resolve 17.2+ (YRGB or RCM), grain needs Studio  
+**Source:** [Juan Melara](https://juanmelara.com.au/products/filmunlimited-flexible-film-emulation) · **Download / source:** https://juanmelara.com.au/products/filmunlimited-flexible-film-emulation
+**Creator:** Juan Melara · [YouTube](https://www.youtube.com/@JuanMelara82) · [Instagram](https://www.instagram.com/juanmelara/) · [Website](https://juanmelara.com.au/)
+
+**1. Look & aesthetic.** FilmUnlimited from colourist Juan Melara: a flexible Resolve PowerGrade film emulation with Kodak Vision3 250D and 500T negative stocks printed on Kodak 2383, with grain, halation and gate weave, plus an SDR Rec.709 output. Supports Panasonic V-Log / V-Gamut through a Colour Space Transform.
+
+**2. Expected input profile:** `Panasonic V-Log / V-Gamut via Resolve Color Space Transform (not ACES-compatible)`. DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+
+**Visual preview / reference:** [Open preview or reference page](https://juanmelara.com.au/products/filmunlimited-flexible-film-emulation).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Post only: DaVinci Resolve 17.2+ PowerGrade; set input to Panasonic V-Log / V-Gamut with a CST. Not an in-camera LUT.
+- **Required input / profile:** Panasonic V-Log / V-Gamut via Resolve Color Space Transform (not ACES-compatible). DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+- **Strength / blend:** 100% for the PowerGrade; adjust the node tree output trim to taste. **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; balance exposure in the PowerGrade as shown in the manual.
+- **Note:** Paid checkout (US$119.99; US$129.99 with in-camera LUTs); files not downloaded here. Requires Resolve 17.2+ (YRGB or RCM, not ACES-compatible); film grain needs Resolve Studio. PowerGrade grading only; in-camera LUTs are an optional extra.
+
+#### 188. Tom Bolles CinePrint35 PowerGrades
+
+**Category:** Lightroom Presets & Grades · **Type:** Grade · **Cost:** Paid (US$59) · **Required base profile:** `Panasonic V-Log cameras (Resolve PowerGrade)`  
+**Format:** Resolve PowerGrade + monitoring LUTs + PDF guide  
+**Source:** [Tom Bolles](https://www.tombolles.net/cineprint35/p/powergrade) · **Download / source:** https://shop.tombolles.net/buy?link=pAHad
+**Creator:** Tom Bolles · [Instagram](https://instagram.com/tom_bolles) · [Website](https://www.tombolles.net/)
+
+**1. Look & aesthetic.** CinePrint35 from Tom Bolles: a Resolve PowerGrade film emulation built around Kodak 500T, 250D and 160T stills stocks, with monitoring LUTs and a PDF guide. It lists Panasonic V-Log cameras among supported inputs.
+
+**2. Expected input profile:** `Panasonic V-Log cameras (Resolve PowerGrade)`. DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.tombolles.net/cineprint35/p/powergrade).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Post only: DaVinci Resolve PowerGrade with the supplied monitoring LUTs. Not an in-camera LUT.
+- **Required input / profile:** Panasonic V-Log cameras (Resolve PowerGrade). DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+- **Strength / blend:** 100% for the PowerGrade; trim in Resolve to taste. **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; balance in the PowerGrade following the PDF guide.
+- **Note:** Paid checkout (US$59; buy button goes to shop.tombolles.net); files not downloaded here. PowerGrade + monitoring LUTs, not an in-camera LUT; licence and refund terms were not found on the pages checked.
+
+#### 189. HueCraft DCTL Film System PowerGrade
+
+**Category:** Lightroom Presets & Grades · **Type:** Grade · **Cost:** Paid (US$99) · **Required base profile:** `V-Log (select the 'Panasonic | V-Log' camera version at purchase)`  
+**Format:** Resolve PowerGrade node tree + DCTLs (Resolve Studio 18+; macOS/Windows)  
+**Source:** [HueCraft](https://huecraft.io/products/huecraft-dctl-film-system-powergrade) · **Download / source:** https://huecraft.io/products/huecraft-dctl-film-system-powergrade
+**Creator:** HueCraft · [YouTube](https://www.youtube.com/@huecraftcolor) · [Instagram](https://www.instagram.com/huecraft.io/) · [Website](https://huecraft.io/)
+
+**1. Look & aesthetic.** HueCraft DCTL Film System: a Resolve Studio PowerGrade node tree driven by HueCraft's KodakKing and HueSculptor DCTLs for film colour, halation, diffusion, grain and vignette. Sold in camera-specific versions, including a Panasonic V-Log version.
+
+**2. Expected input profile:** `V-Log (select the 'Panasonic | V-Log' camera version at purchase)`. DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+
+**Visual preview / reference:** [Open preview or reference page](https://huecraft.io/products/huecraft-dctl-film-system-powergrade).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Post only: DaVinci Resolve Studio 18+ (macOS/Windows); choose the Panasonic | V-Log camera version at purchase. Not an in-camera LUT.
+- **Required input / profile:** V-Log (select the 'Panasonic | V-Log' camera version at purchase). DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+- **Strength / blend:** 100% for the node tree; tune each effect node to taste. **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709; balance exposure before the film node tree.
+- **Note:** Paid checkout (US$99); files not downloaded here. Requires DaVinci Resolve Studio 18 or newer (DCTL support) on macOS/Windows. One camera version per purchase; check the licence on the product page.
+
+#### 190. Filmy PowerGrade + LUTs
+
+**Category:** Lightroom Presets & Grades · **Type:** Grade · **Cost:** Paid (US$79) · **Required base profile:** `Panasonic V-Log / V-Gamut`  
+**Format:** .drx PowerGrade + .cube looks + monitoring LUTs + .dpx still (Resolve 19 Studio+)  
+**Source:** [Filmy (Red Dog Films)](https://filmycolor.com/products/filmy-powergrade) · **Download / source:** https://filmycolor.com/products/filmy-powergrade
+**Creator:** Filmy (Red Dog Films) · [Instagram](https://www.instagram.com/filmy.color/) · [Website](https://filmycolor.com/)
+
+**1. Look & aesthetic.** Filmy's Resolve PowerGrade and LUT pack from Red Dog Films: a film-emulation node tree with .cube looks and monitoring LUTs, built for Panasonic V-Log / V-Gamut among other cameras, with a .dpx reference still.
+
+**2. Expected input profile:** `Panasonic V-Log / V-Gamut`. DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+
+**Visual preview / reference:** [Open preview or reference page](https://filmycolor.com/products/filmy-powergrade).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Post only: DaVinci Resolve 19 Studio or newer; apply the .drx PowerGrade or the .cube looks. Not an in-camera LUT.
+- **Required input / profile:** Panasonic V-Log / V-Gamut. DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+- **Strength / blend:** 100% for the PowerGrade; adjust opacity to taste. **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709.
+- **Note:** Paid checkout (US$79); files not downloaded here. Requires DaVinci Resolve 19 Studio or newer (the free Resolve version is not supported). Lists Panasonic V-Log / V-Gamut among supported inputs.
+
+#### 191. GRAINLAB35 PowerGrade for Lumix V-Log
+
+**Category:** Lightroom Presets & Grades · **Type:** Grade · **Cost:** Paid (€59) · **Required base profile:** `V-Log (Panasonic Lumix)`  
+**Format:** Resolve PowerGrade + 10 LUTs + 3 film tones (per the seller)  
+**Source:** [GRAINLAB35](https://payhip.com/b/78hQg) · **Download / source:** https://payhip.com/b/78hQg
+**Creator:** GRAINLAB35 · [Website](https://grainlab35.com/)
+
+**1. Look & aesthetic.** GRAINLAB35 PowerGrade for Lumix V-Log: a Resolve film-look package with one PowerGrade, 10 LUTs and 3 film tones, designed specifically for Lumix V-Log footage.
+
+**2. Expected input profile:** `V-Log (Panasonic Lumix)`. DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+
+**Visual preview / reference:** [Open preview or reference page](https://grainlab35.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **Use:** Post only: DaVinci Resolve PowerGrade + supplied LUTs on V-Log; not an in-camera LUT.
+- **Required input / profile:** V-Log (Panasonic Lumix). DaVinci Resolve post grade (PowerGrade or DCTL), not a .cube for the S5 II. Use it in Resolve on V-Log / V-Gamut (CST or camera-specific version); it does nothing in-camera. Check the Resolve version and Studio requirement on the card.
+- **Strength / blend:** 100% for the PowerGrade; blend LUTs to taste. **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709.
+- **Note:** Paid Payhip checkout (€59); files not downloaded here. Single-user commercial licence, no redistribution or resale. A smaller seller: no named colourist, YouTube or Instagram was verified; site is grainlab35.com.
 
 ### In-Camera S5II Recipes (20 entries)
 
