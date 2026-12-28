@@ -275,10 +275,130 @@ My Photo Style with a V-Log look in LUT2. Requires S5 II firmware 3.1+.
 EOF
 fi
 
+# --- 10. Gabrielle Blackwood GB LUTs (33-point only; 65-point pack skipped) --
+# Source: https://www.gabrielleblackwood.com/home/downloads
+# GB-LUTS-PACK-2.0.zip (Blue Mahoe, Cinnamon, Hazelnut) is 65-point: post-only
+# on the S5 II and must be converted to 33-point in Resolve, so it is not
+# installed here. The 2021 pack and Caramel are 33-point.
+GB_DIR="$LOCAL/gabrielle-blackwood"
+mkdir -p "$GB_DIR"
+GB_UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+gb_fetch() { # url dest
+    [ -f "$2" ] && return 0
+    curl -fsSL --max-time 150 -A "$GB_UA" \
+        -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" \
+        -H "Accept-Language: en-US,en;q=0.9" "$1" -o "$2" || true
+}
+gb_fetch "https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip" "$GB_DIR/GB-LUTs-2021.zip"
+gb_fetch "https://gabrielleblackwood.com/wp-content/uploads/2022/03/GB-LUT_Caramel.cube_.zip" "$GB_DIR/GB-LUT-Caramel.zip"
+GB_OK=0
+for z in "$GB_DIR/GB-LUTs-2021.zip" "$GB_DIR/GB-LUT-Caramel.zip"; do
+    [ -f "$z" ] || continue
+    rm -rf "$TMP/gb"
+    mkdir -p "$TMP/gb"
+    unzip -q -o "$z" -d "$TMP/gb" || continue
+    find "$TMP/gb" -name '*.cube' ! -name '._*' -print | while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        if grep -q 'LUT_3D_SIZE 33' "$f"; then
+            install_lut "$f" "Skin Tone" "$(basename "$f")"
+        fi
+    done
+    GB_OK=1
+done
+if [ "$GB_OK" = "1" ]; then
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/Gabrielle-Blackwood-GB-LUTs.txt" <<'EOF'
+Gabrielle Blackwood GB LUTs (33-point: Dark Pecan, Dark Pecan II, Dark Syrup, Tawny, Caramel)
+Source: https://www.gabrielleblackwood.com/home/downloads
+Creator: Gabrielle Blackwood - https://www.instagram.com/gabrielle_blackwood/
+Free to use and share; tagging @gabrielle_blackwood is encouraged.
+Base: Blackmagic RAW (Colour Science Gen 4/5) -> Rec.709, NOT V-Log. On the
+S5 II, convert V-Log to Rec.709 first or use in post after a CST, then test.
+GB LUTS PACK 2.0 (Blue Mahoe, Cinnamon, Hazelnut) is 65-point and is NOT
+installed: convert it to 33-point in DaVinci Resolve before loading on the S5 II.
+EOF
+fi
+
+# --- 11. IWLTBAP free Color Grading Pack (9 V-Log L cubes, 33-point) --------
+# Source: https://luts.iwltbap.com/ (free pack; licence: no resale/redistribution)
+IW_DIR="$LOCAL/iwltbap"
+IW_ZIP="$IW_DIR/iwltbap-free.zip"
+mkdir -p "$IW_DIR"
+if [ ! -f "$IW_ZIP" ]; then
+    curl -fsSL --max-time 300 \
+        "https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip" \
+        -o "$IW_ZIP" || true
+fi
+if [ -f "$IW_ZIP" ]; then
+    rm -rf "$TMP/iw"
+    unzip -q -o "$IW_ZIP" -d "$TMP/iw" || true
+    find "$TMP/iw" -path '*03 - V-Log*' -name '*-VLOG.cube' -print | while IFS= read -r f; do
+        [ -f "$f" ] || continue
+        if grep -q 'LUT_3D_SIZE 33' "$f"; then
+            install_lut "$f" "Cinematic" "$(basename "$f")"
+        fi
+    done
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/IWLTBAP-Free-Pack.txt" <<'EOF'
+IWLTBAP Color Grading Pack (Free) - 9 V-Log L cubes, 33-point
+Source: https://luts.iwltbap.com/
+Download: https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+Creator: Benjamin IWLTBAP - https://www.youtube.com/@BenjaminIWLTBAP
+Licence (file header): Cannot be resold, shared or otherwise redistributed.
+Installed for local use only. Cubes: X-6500, F-6800, C-8120, W-8370, F-8700,
+F-8700-V2, H-9110, X-9400, C-9730 (03 - V-Log folder, V-Log L).
+EOF
+fi
+
+# --- 12. Ross & His JPEGs (14 free 33-point LUTs) ---------------------------
+# Source: https://www.rossandhisjpegs.com/luts (optional tip jar; LUMIX LUTs)
+ROSS_DIR="$LOCAL/ross-and-his-jpegs"
+mkdir -p "$ROSS_DIR"
+while IFS='|' read -r file cat; do
+    [ -z "$file" ] && continue
+    R_CACHE="$ROSS_DIR/$file"
+    if [ ! -f "$R_CACHE" ]; then
+        curl -fsSL --max-time 60 -A "$GB_UA" \
+            "https://www.rossandhisjpegs.com/s/$file" -o "$R_CACHE" || true
+    fi
+    if [ -f "$R_CACHE" ] && grep -q 'LUT_3D_SIZE 33' "$R_CACHE"; then
+        install_lut "$R_CACHE" "$cat" "$file"
+    fi
+done <<'EOF'
+1992-by-rossandhisjpegs.cube|Film stocks
+Firebird-by-rossandhisjpegs.cube|Film stocks
+Daisy-by-rossandhisjpegs.cube|Film stocks
+Earth-by-rossandhisjpegs.cube|Film stocks
+Hibiscus-by-rossandhisjpegs.cube|Film stocks
+Kitaura-by-rossandhisjpegs.cube|Film stocks
+Ontario-by-rossandhisjpegs.cube|Film stocks
+BONBOA-by-rossandhisjpegs.cube|Travel & Nature
+Neagh-by-rossandhisjpegs.cube|Travel & Nature
+Autumn_rossandhisjpegs.cube|Travel & Nature
+Spring_rossandhisjpegs.cube|Travel & Nature
+Summer_rossandhisjpegs.cube|Travel & Nature
+Ash-by-rossandhisjpegs.cube|Black & White
+Winter_rossandhisjpegs.cube|Black & White
+EOF
+if [ -d "$ROSS_DIR" ] && ls "$ROSS_DIR"/*.cube >/dev/null 2>&1; then
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/Ross-and-His-JPEGs.txt" <<'EOF'
+Ross & His JPEGs LUTs (14 free 33-point cubes)
+Source: https://www.rossandhisjpegs.com/luts
+Creator: Ross McConaghy - https://www.youtube.com/@rossandhisjpegs
+Free; the creator asks only for an optional tip. Files carry LUMIX Photo Style
+base tags (VIVD, STD, LAND, PORT, NAT, LMONOD) where present. Autumn, Winter,
+Spring and Summer have no #LUMIXPHOTOSTYLE tag: set the base Photo Style shown
+in the catalog card (Autumn: Landscape, Winter: Leica Monochrome fw 3.1+).
+Rename files to 8 characters or fewer before copying to an SD card.
+EOF
+fi
+
 # --- 9. Collection catalog + handoff docs ------------------------------------
 mkdir -p "$APP_LUTS/_catalog"
 [ -f "$ROOT/data/lut_collection_v1.json" ] && cp -f "$ROOT/data/lut_collection_v1.json" "$APP_LUTS/_catalog/"
 [ -f "$ROOT/docs/lut-collection.md" ] && cp -f "$ROOT/docs/lut-collection.md" "$APP_LUTS/_catalog/"
+[ -f "$ROOT/docs/luts-creators.md" ] && cp -f "$ROOT/docs/luts-creators.md" "$APP_LUTS/_catalog/"
 
 # --- Report -------------------------------------------------------------------
 COUNT="$(find "$APP_LUTS" -name '*.cube' | wc -l | tr -d ' ')"
@@ -290,7 +410,7 @@ for dir in "$APP_LUTS"/*/; do
     n="$(find "$dir" -maxdepth 1 -name '*.cube' | wc -l | tr -d ' ')"
     [ "$n" -gt 0 ] && printf '  %-24s %3s\n' "$name" "$n"
 done
-echo "Manual downloads (not auto-fetched): LumiLUTs (paid), Born Graded (client-side V-Log button), CINECOLOR (\$0 checkout), LUMIX Lab (in-app). See docs/lut-collection.md."
+echo "Manual downloads (not auto-fetched): LumiLUTs (paid), Born Graded (client-side V-Log button), CINECOLOR, CameraRig, Sirmee, Slammy, Prince Meyson, Waqas Qazi, Caleb Hoover, Dunna Did It, Jamie Fenn, Cullen Kelly, Gerald Undone, Leeming LUT Pro (checkout/email/paid), GB 65-point pack (convert to 33-point), Kobbyshots ISL (large Drive ZIP), LUMIX Lab (in-app). See docs/lut-collection.md and docs/luts-creators.md."
 if [ "$COUNT" -lt 20 ]; then
     echo "warning: fewer than 20 LUTs installed (network download may have failed)" >&2
     exit 1

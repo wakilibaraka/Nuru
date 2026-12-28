@@ -37,7 +37,7 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 > Histogram, EL Zone 3.0, Dual Zebras, Clipping Map, Pre/Post-LUT and a vectorscope
 > skin-tone I-line. The video side keeps the zero-copy VideoToolbox → Metal player,
 > 33³ `.cube` LUT and grade, anamorphic desqueeze, crop presets, GPU effects,
-> CoreText titles, PiP/overlay tracks, 199-LUT library, multi-track audio
+> CoreText titles, PiP/overlay tracks, 227-LUT library, multi-track audio
 > (AVAudioEngine mixer, 10–800 % speed, narration, Clap Sync), trim/reorder/range
 > edits, autosave/recovery, `.pfilm` files, hardware HEVC/H.264/ProRes export with
 > audio, Local AI captions/assistant and the 0600 Unix-socket command bus. The
@@ -117,7 +117,7 @@ real test media, install the free LUT library and run the benchmarks:
 
 ```bash
 ./scripts/prepare-test-media.sh      # 3-tier: Galaxy S22+ adb, online, synthetic
-./scripts/fetch-luts.sh              # 199 free LUTs → app LUT Library (12 categories) + 100-entry catalog
+./scripts/fetch-luts.sh              # 227 free LUTs → app LUT Library (13 categories) + 165-entry catalog
 ./scripts/playback-benchmark.sh     # real Lumix 10-bit clip + 4:2:2 10-bit clip
 ./scripts/timeline-benchmark.sh     # 12-clip timeline: playback + 12 scrub seeks
 ./scripts/export-benchmark.sh       # HEVC 10-bit MOV + H.264 MP4 with LUT + grade
@@ -175,13 +175,16 @@ Details: [`PORTING_PLAN.md`](PORTING_PLAN.md).
   (grade, LUT, desqueeze, crop, playhead) every 0.7 s after edits and on quit,
   restored on launch; File → New (⌘N), Open Project… (⇧⌘O), Save (⌘S), Save As… (⇧⌘S)
   for `.pfilm`. Audio plays in sync, Mute (M).
-- **LUT Library (built, Slice 3.4):** grouped LUT menu with 199 free LUTs from
+- **LUT Library (built, Slice 3.4):** grouped LUT menu with 227 free LUTs from
   verified sources (Panasonic official V-Log→V709 + 35 VARICAM E-E cubes, 22 LUMIX
   Color Lab looks via the MIT collection, 110 EditClips LUTs incl. V-Log→Rec.709,
-  20 PhotosByZack looks, 9 Panasonic Creator's LUTs, Bransford 33-point V-Log→709
-  and the V-Log Alchemy S5II adapter); `scripts/fetch-luts.sh`; own `.cube` files
-  drop into the LUT folder. The shared Nuru/Kioo **100-entry S5 II LUT & recipe
-  collection** is in `docs/lut-collection.md` and `data/lut_collection_v1.json`.
+  20 PhotosByZack looks, 9 Panasonic Creator's LUTs, Bransford 33-point V-Log→709,
+  the V-Log Alchemy S5II adapter, 5 Gabrielle Blackwood GB LUTs (33-point),
+  9 IWLTBAP V-Log L LUTs and 14 Ross & His JPEGs LUTs); `scripts/fetch-luts.sh`;
+  own `.cube` files drop into the LUT folder. The shared Nuru/Kioo **165-entry
+  S5 II LUT & recipe collection** is in `docs/lut-collection.md` and
+  `data/lut_collection_v1.json`; the creator view (YouTube / Instagram / website
+  links grouped by creator) is `docs/luts-creators.md`.
 - **Aspect info, guides, fast preview (built, Slice 3.5):** crop readout shows
   aspect, social use and output size (e.g. `9:16 · Reels · Shorts · TikTok ·
   1440×2560`); Guides (G) Off/Thirds/Social safe; Preview Full/1/2/1/4 (2.00 ms vs

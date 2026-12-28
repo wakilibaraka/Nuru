@@ -234,5 +234,12 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   `docs/lut-collection.md`); `fetch-luts.sh` extended to 199 LUTs (VARICAM 35,
   Panasonic Creator's 9, PhotosByZack 20, Bransford 33-point, V-Log Alchemy
   adapter); `docs/luts.md` and manual chapter 5.2 updated.
+- [x] LUT creator expansion v2 (2026-12-28): 165-entry catalog with creator
+  YouTube/Instagram/website links and `docs/luts-creators.md` grouped by creator
+  (28 creators/sources, 15 with YouTube); new Skin Tone & Melanin category (24);
+  CameraRig 15, Gabrielle Blackwood GB 8, Ross & His JPEGs 14, IWLTBAP 9,
+  Kobbyshots, Sirmee, Slammy, Prince Meyson, Waqas Qazi, Caleb Hoover, Dunna Did
+  It, Jamie Fenn, Cullen Kelly, Gerald Undone, Leeming LUT Pro; `fetch-luts.sh`
+  now installs 227 LUTs (5 GB 33-point, 9 IWLTBAP V-Log, 14 Ross).
 - [ ] Live S5 II check of the 20 recipes, 4 Hybrid My Photo Style flows and
   the 65-point → 33-point conversion guidance.

@@ -92,32 +92,42 @@ uploaded to Metal as a `type3D` RGBA16Float texture with linear filtering
 Select a look to load it; viewer and export use it at once. **No LUT** clears it;
 **Reload Library** rescans the folder.
 
-Run `./scripts/fetch-luts.sh` once to install **199 LUTs** in 12 categories:
+Run `./scripts/fetch-luts.sh` once to install **227 LUTs** in 13 categories:
 
 | Category | LUTs | What it is |
 | --- | --- | --- |
 | LUMIX V-Log | 46 | Panasonic official V-Log → V709, 14 LUMIX Color Lab creator looks and 31 Varicam 33-point E-E LUTs |
 | LUMIX Photo Styles | 8 | Color Lab Standard-base looks (Deep Forest, Golden Hour, Night Time, Teal Orange) |
-| Film stocks | 27 | EditClips plus 15 PhotosByZack looks (Portra 400, Kodak Gold 200, CineStill 800T, Classic Chrome, Velvia, Eterna) |
-| Cinematic | 20 | EditClips (12), PhotosByZack (3) and 5 Panasonic Creator's LUTs (Day for Night, Gritty Cinema, Vintage Vibes, Dark Floral, Faded Summer) |
-| Travel & Nature | 17 | EditClips (12), PhotosByZack (1) and 4 Panasonic Creator's LUTs (Chasm Lake, Dusty Earth, Leafy Greens, Lock Box) |
-| Black & White | 14 | EditClips (10) and 4 Varicam BandW looks (BandW HiCon, BandW MidCon, BandW LoCon, BandW LoCon Dark) |
+| Film stocks | 34 | EditClips, 15 PhotosByZack looks (Portra 400, Kodak Gold 200, CineStill 800T, Classic Chrome, Velvia, Eterna) and 7 Ross & His JPEGs LUTs (1992, Firebird, Daisy, Earth, Hibiscus, Kitaura, Ontario) |
+| Cinematic | 29 | EditClips (12), PhotosByZack (3), 5 Panasonic Creator's LUTs (Day for Night, Gritty Cinema, Vintage Vibes, Dark Floral, Faded Summer) and 9 IWLTBAP V-Log L LUTs (6500–9730) |
+| Travel & Nature | 22 | EditClips (12), PhotosByZack (1), 4 Panasonic Creator's LUTs (Chasm Lake, Dusty Earth, Leafy Greens, Lock Box) and 5 Ross & His JPEGs LUTs (BONBOA, Neagh, Autumn, Spring, Summer) |
+| Black & White | 16 | EditClips (10), 4 Varicam BandW looks (BandW HiCon, BandW MidCon, BandW LoCon, BandW LoCon Dark) and 2 Ross & His JPEGs LUTs (Ash, Winter) |
+| Skin Tone | 5 | Gabrielle Blackwood GB LUTs 33-point (Dark Pecan, Dark Pecan II, Dark Syrup, Tawny, Caramel); built for Blackmagic RAW → Rec.709, not V-Log |
 | Log conversions | 15 | EditClips (13), Bransford Media V-Log → Rec.709 (33-point) and the V-Log Alchemy S5II Standard → V-Log adapter |
 | Bold & Stylized | 9 | EditClips (8) and PhotosByZack Rich Tones |
 | Wedding & Portrait, Moody, Clean & Commercial, Vintage | 43 | EditClips free LUT library (Rec.709 in/out) |
 
-The same release ships a **100-entry S5 II LUT & recipe collection** in
-`docs/lut-collection.md` and `data/lut_collection_v1.json`: 10 Official/Technical,
-25 Film Emulation, 20 Cinematic & Moody, 15 Travel/Street, 10 Black & White and
-20 in-camera Photo Style recipes (including 4 Hybrid My Photo Style + LUT
-recipes). Kioo's Look Hub shows the same catalog and mirrors the 21 recipe cards
-as LabLooks. A copy lands in `_catalog/` inside the LUT folder.
+The same release ships a **165-entry S5 II LUT & recipe collection** in
+`docs/lut-collection.md` and `data/lut_collection_v1.json`: 15 Official/Technical,
+37 Film Emulation, 36 Cinematic & Moody, 21 Travel/Street, 12 Black & White,
+24 Skin Tone & Melanin and 20 in-camera Photo Style recipes (including 4 Hybrid
+My Photo Style + LUT recipes). Every entry carries a creator name and verified
+YouTube / Instagram / website links where they exist; `docs/luts-creators.md`
+groups all LUTs by creator (28 creators/sources, 15 with a YouTube channel).
+Kioo's Look Hub shows the same catalog with a **Skin** category chip and creator
+links in the LUT notice, and mirrors the 21 recipe cards as LabLooks. Copies land
+in `_catalog/` inside the LUT folder.
 
 Not auto-fetched: LumiLUTs (paid, $9 each), Born Graded (V-Log `.cube` generated
-client-side), CINECOLOR ($0 checkout) and LUMIX Lab in-app LUTs. Bransford's ZIP
-ships a 33-point and a 65-point cube; the script installs only the 33-point
+client-side), CINECOLOR ($0 checkout), CameraRig ($0/paid Buy Me a Coffee,
+Cloudflare cart), the 65-point GB LUTS PACK 2.0 (Blue Mahoe, Cinnamon, Hazelnut —
+convert to 33-point), Kobbyshots ISL (268 MB Drive ZIP), Sirmee, Slammy, Prince
+Meyson, Waqas Qazi, Caleb Hoover, Dunna Did It, Jamie Fenn, Cullen Kelly, Gerald
+Undone, Leeming LUT Pro and LUMIX Lab in-app LUTs. Bransford's ZIP ships a
+33-point and a 65-point cube; the script installs only the 33-point
 `BMVlogVgamutto709.cube` because the S5 II accepts 2–33 points. Sources and
-licences are in `docs/luts.md` and in `_licences/` in the LUT folder. **LUMIX Lab Top 10** is shown only inside the LUMIX Lab app (Panasonic
+licences are in `docs/luts.md`, `docs/luts-creators.md` and `_licences/` in the
+LUT folder. **LUMIX Lab Top 10** is shown only inside the LUMIX Lab app (Panasonic
 publishes no list or file links), and the original LUMIX Color Lab photo-style
 LUTs (Natural / CineLike / Standard) need a free LUMIX BASE TOKYO login. Export
 those `.cube` files from the app or download them, drop them into

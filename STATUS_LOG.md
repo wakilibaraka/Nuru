@@ -855,3 +855,35 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - **Not verified:** no S5 II body test of the 20 recipes, 4 Hybrid My Photo
   Style + LUT flows, LUT opacity/grain or the fw 3.1 39-slot menu; previews for
   original recipes are reference links only.
+
+## 2026-12-28 — LUT creator expansion v2 (165 entries, creator links, new doc)
+
+- **Catalog:** `scripts/build_lut_collection.py` now emits 165 unique entries:
+  Official 15, Film 37, Cinematic 36, Travel 21, B&W 12, **Skin Tone & Melanin
+  24**, Recipes 20 (144 LUT, 17 Recipe, 4 Hybrid; 93 auto-fetched). Every entry
+  carries `creator_name`, `creator_youtube`, `creator_instagram`,
+  `creator_website` (also nested as `creator` in JSON): 28 creators/sources,
+  15 with a verified YouTube channel.
+- **New entries (65):** CameraRig / Sven Bayer 15 (Buy Me a Coffee $0 and 2 paid,
+  Cloudflare cart — catalog-only), Gabrielle Blackwood GB LUTs 8 (Blue Mahoe,
+  Cinnamon, Hazelnut 65-point; Dark Pecan, Dark Pecan II, Dark Syrup, Tawny,
+  Caramel 33-point), Ross & His JPEGs 14 (direct `/s/*.cube`, 33-point, header
+  base tags checked), IWLTBAP 9 V-Log L 33-point, Kobbyshots ISL (16-point),
+  Sirmee 2, Slammy Photography 6, Prince Meyson 2, Waqas Qazi, Caleb Hoover,
+  Dunna Did It, Jamie Fenn 2, Cullen Kelly, Gerald Undone, Leeming LUT Pro.
+- **Dedicated LUT doc:** new `docs/luts-creators.md` groups every entry by
+  creator with YouTube / Instagram / website links, an index table and a
+  "Checked but not added" list (Frame 7 Creative 404, David Ifaola presets,
+  The Lazy Filmmaker node tree, Director Qim unverified prices/files, Joo.Works
+  iPhone-only, Ross's 3 product pages returning 404).
+- **Fetch script:** `scripts/fetch-luts.sh` adds GB 33-point pack + Caramel
+  (5, `Skin Tone`), IWLTBAP free pack V-Log folder (9, `Cinematic`) and Ross &
+  His JPEGs (14: Film stocks 7, Travel & Nature 5, Black & White 2), with licence
+  notes; 65-point GB pack, CameraRig, Kobbyshots and checkout/email items stay
+  manual. Clean temp run: **227 cubes**, 13 categories, exit 0.
+- **Docs:** `docs/luts.md`, `README.md`, manual chapters 01/02/05 updated.
+- **Not verified:** CameraRig, Sirmee, Slammy, Prince Meyson, Waqas Qazi, Caleb
+  Hoover, Dunna Did It, Jamie Fenn, Cullen Kelly, Gerald Undone and Leeming files
+  were not downloaded (Cloudflare/checkout/email/paid), so their file names,
+  grid sizes and base profiles are marked as not stated. Director Qim and three
+  Ross LUTs (Classic Negative, Astia, Classic Chrome) are not added.
