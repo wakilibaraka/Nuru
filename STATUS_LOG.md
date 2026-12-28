@@ -834,3 +834,24 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   - Added perf smoke step to `.github/workflows/ci.yml` (nuru-bench build).
   - Added `scripts/verify-handoff.sh` cross-repo contract verification.
   - Checks: swift build + swift test pass; verify-handoff.sh prints HANDOFF CONTRACT OK.
+
+## 2026-12-28 — S5 II LUT & recipe collection v1 (100 entries)
+
+- **Catalog:** added `scripts/build_lut_collection.py` as the single generator for
+  `data/lut_collection_v1.json` and `docs/lut-collection.md`: 100 unique entries
+  (Official & Technical 10, Film Emulation 25, Cinematic & Moody 20, Travel /
+  Street / Everyday 15, Black & White 10, In-Camera S5II Recipes 20; 79 LUT,
+  17 Recipe, 4 Hybrid; 96 Free, 4 Paid). Kioo's `lut_collection_data.dart` and
+  `kS5iiRecipes` are emitted from the same script.
+- **Fetch script:** `scripts/fetch-luts.sh` now also installs Panasonic VARICAM
+  33-point E-E pack (35 cubes), Panasonic Creator's LUTs (9), PhotosByZack pack
+  (20), Bransford Media V-Log → Rec.709 (33-point only; 65-point cube skipped)
+  and the V-Log Alchemy S5II Standard → V-Log adapter, and copies the catalog
+  into `_catalog/`. Clean temp-dir run: **199 cubes**, exit 0, 12 categories.
+- **Not auto-fetched by design:** LumiLUTs (paid $9), Born Graded (V-Log `.cube`
+  generated client-side), CINECOLOR ($0 checkout/email), LUMIX Lab in-app LUTs.
+- **Docs:** `docs/luts.md` and `docs/manual/chapters/05_feature_reference.md`
+  updated (199 LUTs, collection summary, 33/65-point caveat).
+- **Not verified:** no S5 II body test of the 20 recipes, 4 Hybrid My Photo
+  Style + LUT flows, LUT opacity/grain or the fw 3.1 39-slot menu; previews for
+  original recipes are reference links only.

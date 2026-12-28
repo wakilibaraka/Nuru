@@ -229,3 +229,10 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
 - [x] Cross-repo verify-handoff.sh
 - [ ] Full accessibility audit
 - [ ] Crash reporter UI (export/clear button)
+- [x] S5 II LUT & recipe collection v1 (2026-12-28): shared 100-entry catalog
+  (`scripts/build_lut_collection.py` → `data/lut_collection_v1.json`,
+  `docs/lut-collection.md`); `fetch-luts.sh` extended to 199 LUTs (VARICAM 35,
+  Panasonic Creator's 9, PhotosByZack 20, Bransford 33-point, V-Log Alchemy
+  adapter); `docs/luts.md` and manual chapter 5.2 updated.
+- [ ] Live S5 II check of the 20 recipes, 4 Hybrid My Photo Style flows and
+  the 65-point → 33-point conversion guidance.

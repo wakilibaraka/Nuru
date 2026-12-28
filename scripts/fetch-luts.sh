@@ -116,16 +116,181 @@ if [ -f "$EC_ZIP" ]; then
     fi
 fi
 
+# --- 4. Panasonic VARICAM 33-point LUT Library (35 cubes, official) ---------
+# Source: https://pro-av.panasonic.net/en/cinema_camera_varicam_eva/support/lut/
+VAR_ZIP="$LOCAL/varicam/VariCam_33-Grading_Cube_LUTs_E-E.zip"
+mkdir -p "$(dirname "$VAR_ZIP")"
+if [ ! -f "$VAR_ZIP" ]; then
+    curl -fsSL --max-time 120 \
+        "https://pro-av.panasonic.net/en/cinema_camera_varicam_eva/support/lut/data/VariCam_33-Grading_Cube_LUTs_E-E.zip" \
+        -o "$VAR_ZIP" || true
+fi
+if [ -f "$VAR_ZIP" ]; then
+    unzip -q -o "$VAR_ZIP" -d "$TMP/var" || true
+    if [ -d "$TMP/var" ]; then
+        find "$TMP/var" -name '*.cube' -print | while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            base="$(basename "$f")"
+            case "$base" in
+                *BandW*) cat="Black & White" ;;
+                *) cat="LUMIX V-Log" ;;
+            esac
+            install_lut "$f" "$cat" "$base"
+        done
+    fi
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/VARICAM-LUT-Library.txt" <<'EOF'
+Panasonic VARICAM 33-point LUT Library (E-E cubes)
+Source: https://pro-av.panasonic.net/en/cinema_camera_varicam_eva/support/lut/
+Downloaded from VariCam_33-Grading_Cube_LUTs_E-E.zip. Official Panasonic
+download; refer to Panasonic's page for terms of use. 33 grid points, E-E.
+EOF
+fi
+
+# --- 5. Panasonic Creator's LUTs (9 official 33-point cubes) ----------------
+# Source: https://www.panasonic.com/uk/consumer/cameras-camcorders/lumix-s-mirrorless-full-frame-cameras-learn/article/creator-s-lut.html
+while IFS='|' read -r slug file cat; do
+    [ -z "$slug" ] && continue
+    CZ_DIR="$LOCAL/creator-luts"
+    mkdir -p "$CZ_DIR"
+    CZ_ZIP="$CZ_DIR/$slug.zip"
+    if [ ! -f "$CZ_ZIP" ]; then
+        curl -fsSL --max-time 60 \
+            "https://eww.pavc.panasonic.co.jp/nwbgosm/Lumix/$slug.zip" \
+            -o "$CZ_ZIP" || true
+    fi
+    [ -f "$CZ_ZIP" ] || continue
+    rm -rf "$TMP/pc-$slug"
+    unzip -q -o "$CZ_ZIP" -d "$TMP/pc-$slug" || true
+    FOUND="$(find "$TMP/pc-$slug" -name "$file" -print -quit 2>/dev/null || true)"
+    [ -n "$FOUND" ] && install_lut "$FOUND" "$cat" "$file"
+done <<'EOF'
+DAY_FOR_NIGHT_Jon_Simo|Day for Night.cube|Cinematic
+GRITTY_CINEMA_Jon_Simo|Gritty Cinema.cube|Cinematic
+VINTAGE_VIBES_Jon_Simo|Vintage Vibes.cube|Cinematic
+Dark_Floral_Devon_Williams|Dark Floral.cube|Cinematic
+Faded_Summer_Caleb_Hoover|Faded Summer.cube|Cinematic
+Chasm_Lake_Devon_Williams|Chasm Lake.cube|Travel & Nature
+Dusty_Earth_Devon_Williams|Dusty Earth.cube|Travel & Nature
+Leafy_Greens_Devon_Williams|Leafy Greens.cube|Travel & Nature
+Lock_Box_Forest_Devon_Williams|Lock Box.cube|Travel & Nature
+EOF
+mkdir -p "$APP_LUTS/_licences"
+cat > "$APP_LUTS/_licences/Panasonic-Creators-LUTs.txt" <<'EOF'
+Panasonic Creator's LUTs (9 cubes, 33-point)
+Source: https://www.panasonic.com/uk/consumer/cameras-camcorders/lumix-s-mirrorless-full-frame-cameras-learn/article/creator-s-lut.html
+Creators: Jon Simo (Day for Night, Gritty Cinema, Vintage Vibes), Caleb Hoover
+(Faded Summer), Devon Williams (Chasm Lake, Dark Floral, Dusty Earth, Leafy
+Greens, Lock Box). Official Panasonic download; refer to Panasonic's page for
+terms of use. Faded Summer is designed to be applied after V-Log -> Rec.709.
+EOF
+
+# --- 6. PhotosByZack 20-LUT pack (33-point, Like709 / Rec.709) --------------
+# Source: https://www.photosbyzack.com/luts (individual page links are dead;
+# the author's Download button points to this Google Drive ZIP).
+ZACK_DIR="$LOCAL/photosbyzack"
+ZACK_ZIP="$ZACK_DIR/PhotosByZack-LUTs.zip"
+mkdir -p "$ZACK_DIR"
+if [ ! -f "$ZACK_ZIP" ]; then
+    curl -fsSL --max-time 180 \
+        "https://drive.usercontent.google.com/download?id=1LiAMx_4k-n-9j3WLwlP_hUkW-mR6Jn3u&export=download&confirm=t" \
+        -o "$ZACK_ZIP" || true
+fi
+if [ -f "$ZACK_ZIP" ]; then
+    rm -rf "$TMP/zack"
+    unzip -q -o "$ZACK_ZIP" -d "$TMP/zack" || true
+    if [ -d "$TMP/zack" ]; then
+        find "$TMP/zack" -name '*.cube' -print | while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            base="$(basename "$f")"
+            case "$base" in
+                "Cinematic Movie.cube"|"Dark Moody.cube"|"Classic LeMans.cube") cat="Cinematic" ;;
+                "Forest Rally.cube") cat="Travel & Nature" ;;
+                "Rich Tones.cube") cat="Bold & Stylized" ;;
+                *) cat="Film stocks" ;;
+            esac
+            install_lut "$f" "$cat" "$base"
+        done
+    fi
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/PhotosByZack-LUTs.txt" <<'EOF'
+PhotosByZack LUTs (20 cubes, 33-point, free for commercial use)
+Source: https://www.photosbyzack.com/luts
+Author: Zack (PhotosByZack). Downloaded from the author's Google Drive pack.
+Author's S5 II guidance: Like709 base, noise reduction -1, sharpness -1,
+grain Low, colour noise Off. Do not resell or redistribute as your own.
+EOF
+fi
+
+# --- 7. Bransford Media V-Log -> Rec.709 (33-point; skips 65-point) ----------
+# Source: https://www.bransfordmedia.com/luts/panasonic-lumix-s5-ii
+# The ZIP contains BMVlogVgamutto709.cube (33-point) and
+# BMVlogVgamutto70965.cube (65-point, post only). Only the 33-point file is
+# installed: the S5 II LUT Library accepts 2-33 grid points.
+BR_DIR="$LOCAL/bransford"
+BR_ZIP="$BR_DIR/bransford-s5ii.zip"
+mkdir -p "$BR_DIR"
+if [ ! -f "$BR_ZIP" ]; then
+    curl -fsSL --max-time 120 \
+        "https://bransfordmedia.com/api/luts/free/vlog-vgamut?camera=panasonic-lumix-s5-ii" \
+        -o "$BR_ZIP" || true
+fi
+if [ -f "$BR_ZIP" ]; then
+    rm -rf "$TMP/br"
+    unzip -q -o "$BR_ZIP" -d "$TMP/br" || true
+    FOUND="$(find "$TMP/br" -name 'BMVlogVgamutto709.cube' -print -quit 2>/dev/null || true)"
+    [ -n "$FOUND" ] && install_lut "$FOUND" "Log conversions" "BMVlogVgamutto709.cube"
+    mkdir -p "$APP_LUTS/_licences"
+    [ -f "$TMP/br/README.txt" ] && cp -f "$TMP/br/README.txt" "$APP_LUTS/_licences/Bransford-README.txt"
+    cat > "$APP_LUTS/_licences/Bransford-Media.txt" <<'EOF'
+Bransford Media - V-Log / V-Gamut to Rec.709 (BMVlogVgamutto709.cube)
+Source: https://www.bransfordmedia.com/luts/panasonic-lumix-s5-ii
+Download: https://bransfordmedia.com/api/luts/free/vlog-vgamut?camera=panasonic-lumix-s5-ii
+33-point cube installed. The 65-point cube (BMVlogVgamutto70965.cube) in the
+same ZIP is post-only and is NOT installed for the S5 II. Author notes it is
+not yet tested on camera footage. See the author's page/README for licence.
+EOF
+fi
+
+# --- 8. V-Log Alchemy S5II Standard -> V-Log adapter (Apache-2.0) -----------
+# Source: https://github.com/shenmintao/V-Log-Alchemy
+# LUT1 adapter for My Photo Style dual-LUT recipes (S5 II fw 3.1+).
+AL_DIR="$LOCAL/vlog-alchemy"
+AL_CUBE="$AL_DIR/S5IIS2V.cube"
+mkdir -p "$AL_DIR"
+if [ ! -f "$AL_CUBE" ]; then
+    curl -fsSL --max-time 60 \
+        "https://raw.githubusercontent.com/shenmintao/V-Log-Alchemy/main/Luts/Panasonic-Standard/Conversion/S5IIS2V.cube" \
+        -o "$AL_CUBE" || true
+fi
+if [ -f "$AL_CUBE" ]; then
+    install_lut "$AL_CUBE" "Log conversions" "S5IIS2V.cube"
+    mkdir -p "$APP_LUTS/_licences"
+    cat > "$APP_LUTS/_licences/V-Log-Alchemy.txt" <<'EOF'
+V-Log Alchemy - S5II Standard to V-Log adapter (S5IIS2V.cube)
+Source: https://github.com/shenmintao/V-Log-Alchemy
+Licence: Apache-2.0 (see the repository LICENSE).
+Input: S5 II Standard Photo Style (#LUMIXPHOTOSTYLE STD). Use as LUT1 in
+My Photo Style with a V-Log look in LUT2. Requires S5 II firmware 3.1+.
+EOF
+fi
+
+# --- 9. Collection catalog + handoff docs ------------------------------------
+mkdir -p "$APP_LUTS/_catalog"
+[ -f "$ROOT/data/lut_collection_v1.json" ] && cp -f "$ROOT/data/lut_collection_v1.json" "$APP_LUTS/_catalog/"
+[ -f "$ROOT/docs/lut-collection.md" ] && cp -f "$ROOT/docs/lut-collection.md" "$APP_LUTS/_catalog/"
+
 # --- Report -------------------------------------------------------------------
 COUNT="$(find "$APP_LUTS" -name '*.cube' | wc -l | tr -d ' ')"
 echo "Nuru LUT Library: $COUNT LUTs in $APP_LUTS"
 for dir in "$APP_LUTS"/*/; do
     [ -d "$dir" ] || continue
     name="$(basename "$dir")"
-    case "$name" in _licences) continue ;; esac
+    case "$name" in _licences|_catalog) continue ;; esac
     n="$(find "$dir" -maxdepth 1 -name '*.cube' | wc -l | tr -d ' ')"
     [ "$n" -gt 0 ] && printf '  %-24s %3s\n' "$name" "$n"
 done
+echo "Manual downloads (not auto-fetched): LumiLUTs (paid), Born Graded (client-side V-Log button), CINECOLOR (\$0 checkout), LUMIX Lab (in-app). See docs/lut-collection.md."
 if [ "$COUNT" -lt 20 ]; then
     echo "warning: fewer than 20 LUTs installed (network download may have failed)" >&2
     exit 1

@@ -111,7 +111,9 @@ from decoder to shader.
 - **LUTs:** **LUT Library** lists every `.cube` / `.lut` in
   `~/Library/Application Support/Nuru/luts/<Category>/`, grouped by category.
   **Load LUT…** opens one file. **No LUT** clears it; **Reload Library** rescans.
-  Run `./scripts/fetch-luts.sh` once to install 133 free LUTs in 12 categories.
+  Run `./scripts/fetch-luts.sh` once to install 199 free LUTs in 12 categories
+  (the 100-entry S5 II LUT & recipe catalog lands in `_catalog/` and is described
+  in [Feature Reference](05_feature_reference.md)).
 - **Grade order** (same as `core-rs/src/grade.rs`): LUT → white balance →
   exposure in linear light (gamma 2.2) → shadows / highlights → contrast →
   saturation. The GPU test compares Metal output with the Rust reference: max

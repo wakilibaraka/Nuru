@@ -4,7 +4,7 @@ Nuru has a built-in **LUT Library** menu in the grade bar. It lists every `.cube
 / `.lut` file in `~/Library/Application Support/Nuru/luts/`, grouped by the first
 sub-folder name. **Load LUT…** still opens any single file.
 
-Run this to install the free, licence-checked library (130+ LUTs):
+Run this to install the free, licence-checked library (199 LUTs):
 
 ```bash
 ./scripts/fetch-luts.sh
@@ -18,26 +18,50 @@ folder. It never removes your own LUTs.
 
 | Category | Count | Source | Licence |
 |---|---|---|---|
-| **LUMIX V-Log** | 15 | Panasonic official `VLog_to_V709_forV35_ver100` (V-Log → V709); 14 LUMIX Color Lab creator V-Log LUTs from the LUMIX V-Log LUT collection (dramaticviolet, cinebasemodeA, desert, sengo, HollywoodBlue Day/Night, Dramatic BlockBuster, Majestic Noir, Nostalgic BleachByPass, Realistic Cinetone, Realistic Filmtone, Romantic Memory, Selen Chrome, Silky Chrome) | Panasonic support download (free); collection MIT (credits: LUMIX Color Lab, ChangYun) |
+| **LUMIX V-Log** | 46 | Panasonic official `VLog_to_V709_forV35_ver100`; 14 LUMIX Color Lab creator V-Log LUTs from the MIT collection (dramaticviolet, cinebasemodeA, desert, sengo, HollywoodBlue Day/Night, Dramatic BlockBuster, Majestic Noir, Nostalgic BleachByPass, Realistic Cinetone, Realistic Filmtone, Romantic Memory, Selen Chrome, Silky Chrome); 31 Panasonic VARICAM 33-point E-E LUTs (`Nicest 709`, `LoCon Neu`, and others) | Panasonic support/VARICAM downloads (official); collection MIT (credits: LUMIX Color Lab, ChangYun) |
 | **LUMIX Photo Styles** | 8 | LUMIX Color Lab photo-style looks (Standard base): Deep Forest 1/2, Golden Hour 1/2, Night Time 1/2, Teal Orange 1/2 — same collection | MIT collection; original Color Lab files need a LUMIX BASE TOKYO login |
-| **Cinematic** | 12 | EditClips free LUT library | Free for personal and commercial use, no credit needed |
-| **Film stocks** | 12 | EditClips free LUT library | same |
-| **Portrait & Wedding** (folder: `Wedding & Portrait`) | 11 | EditClips free LUT library | same |
-| **Travel & Nature** | 12 | EditClips free LUT library | same |
+| **Cinematic** | 20 | 12 EditClips + 3 PhotosByZack (Cinematic Movie, Dark Moody, Classic LeMans) + 5 Panasonic Creator's LUTs (Day for Night, Gritty Cinema, Vintage Vibes, Dark Floral, Faded Summer) | EditClips free commercial; PhotosByZack free commercial; Panasonic Creator's LUTs official (see page) |
+| **Film stocks** | 27 | 12 EditClips + 15 PhotosByZack (Portra 400, Kodak Gold 200, Ektar 100, CineStill 800T, Classic Chrome, Classic Chrome Warm, Classic Neg, Provia, Astia, Velvia, Pro Neg Std, Pro Neg Hi, Nostalgic Neg, Reala Ace, Eterna) | EditClips free commercial; PhotosByZack free commercial (no resale/redistribution as own) |
+| **Portrait & Wedding** (folder: `Wedding & Portrait`) | 11 | EditClips free LUT library | Free for personal and commercial use, no credit needed |
+| **Travel & Nature** | 17 | 12 EditClips + PhotosByZack Forest Rally + 4 Panasonic Creator's LUTs (Chasm Lake, Dusty Earth, Leafy Greens, Lock Box) | EditClips free commercial; PhotosByZack free commercial; Panasonic official |
 | **Moody** | 11 | EditClips free LUT library | same |
-| **Black & White** | 10 | EditClips free LUT library | same |
+| **Black & White** | 14 | 10 EditClips + 4 VARICAM BandW looks (BandW HiCon, BandW MidCon, BandW LoCon, BandW LoCon Dark) | EditClips free commercial; Panasonic VARICAM official |
 | **Clean & Commercial** | 10 | EditClips free LUT library | same |
 | **Vintage** | 11 | EditClips free LUT library | same |
-| **Bold & Stylized** | 8 | EditClips free LUT library | same |
-| **Log conversions** | 13 | EditClips free LUT library (includes `vlog-to-rec709.cube`) | same |
+| **Bold & Stylized** | 9 | 8 EditClips + PhotosByZack Rich Tones | EditClips; PhotosByZack |
+| **Log conversions** | 15 | 13 EditClips (includes `vlog-to-rec709.cube`), Bransford Media `BMVlogVgamutto709.cube` (33-point only), V-Log Alchemy `S5IIS2V.cube` (S5II Standard → V-Log adapter, Apache-2.0) | EditClips; Bransford Media (see page/README); V-Log Alchemy Apache-2.0 |
+
+Counts are after a clean install of `./scripts/fetch-luts.sh`: **199 `.cube` files**.
+The script installs only 33-point cubes; Bransford's 65-point
+`BMVlogVgamutto70965.cube` stays out because the S5 II LUT Library accepts only
+2–33 grid points (post-only, convert in Resolve if needed).
 
 Sources:
 - Panasonic official LUT download: <https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/lut/index.html>
+- Panasonic VARICAM LUT Library: <https://pro-av.panasonic.net/en/cinema_camera_varicam_eva/support/lut/>
+- Panasonic Creator's LUTs (9): <https://www.panasonic.com/uk/consumer/cameras-camcorders/lumix-s-mirrorless-full-frame-cameras-learn/article/creator-s-lut.html>
 - LUMIX Color Lab: <https://lumix-base.jpn.panasonic.com/color-lab/> (creator LUTs, login needed for original files)
 - LUMIX V-Log LUT collection (MIT): <https://github.com/changyun233/Lumix-V-log-LUTs>
 - EditClips free LUTs (110, free commercial): <https://editclips.online/tools/lut-library>
+- PhotosByZack LUTs (20, 33-point, Like709/Rec.709 base): <https://www.photosbyzack.com/luts>
+- Bransford Media V-Log → Rec.709 (33-point + 65-point in ZIP): <https://www.bransfordmedia.com/luts/panasonic-lumix-s5-ii>
+- V-Log Alchemy (Apache-2.0): <https://github.com/shenmintao/V-Log-Alchemy>
 
 Licence copies land in `~/Library/Application Support/Nuru/luts/_licences/`.
+
+## 100-entry S5 II LUT & recipe collection
+
+`docs/lut-collection.md` (and `data/lut_collection_v1.json`) is the shared
+catalog used by Nuru and Kioo: 10 Official/Technical, 25 Film Emulation, 20
+Cinematic & Moody, 15 Travel/Street, 10 Black & White and 20 in-camera Photo
+Style recipes (16 standalone + 4 Hybrid V-Log LUT + My Photo Style recipes).
+The script copies both files into `_catalog/` inside the LUT folder.
+
+Not downloaded automatically, by design:
+- **LumiLUTs** — paid ($9 each; Everyday 400, Amber 200, Vintage Summer, North Light).
+- **Born Graded** — the V-Log `.cube` is generated client-side by the page's Download button; open the V-Log link in the catalog.
+- **CINECOLOR Panasonic V-Log** — free but requires a $0 checkout/email.
+- **LUMIX Lab app LUTs** — in-app only; Panasonic publishes no per-LUT web links.
 
 ## LUMIX Lab Top 10 and the three shooting styles
 
