@@ -826,3 +826,11 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - **UI (`Phase12UI.swift`, non-Essential only):** ruler Bookmarks/Beat Pins (`⌥M`, toolbar Pin, click-to-seek, context-menu remove, `120000` ticks/s); Capture Frame (`⌥⌘P`, PNG in App Support `Nuru/Captures` + 2 s V2 still); live Reverse toggle (`⌥R`, context menu, mapped to `TimelineClip.reversed` so the compositor path is used); canvas menu driven by `aspectPresets()`; `ViewerLayerStageOverlay` (drag/scale/rotate, centre/edge snap, one undo group per drag); `KeyframeEditorView` (diamond toggle, easing popover, numeric readout); ms/frame timecode toggle.
 - **Known limits:** overlay box assumes half-stage at scale 1; overlay transform sampled mid-clip; deferred items listed in PLAN.md. `swift test` 130 + 3 pass, `swift build` clean.
 - **Follow-up completion (Slice 12.3a):** Added `timelineExpanded` toggle (`PlayerScreen.swift`, `PlayerTimelineView.swift`: row heights 46/40→62/52, max content height 210→420) and inline diamond keyframe markers on video clip cards (`clipKeyframeFractions(clipId:duration:)` in `Phase12UI.swift`, rendered at the bottom edge of non-Essential clip cards). Confirmed Finder drag-and-drop onto lanes (`.dropDestination(for: URL.self)` in `PlayerTimelineView.swift`) and numeric readouts beside sliders (`inspectorSlider`, `inspectorFXSlider`, `audioEqSlider`, volume in `ModularShellViews.swift`) already exist.
+
+- **2026-12-28 — Follow-up slice: crash reporting, onboarding, accessibility, perf CI, handoff verify script**
+  - Added `macos-app/Sources/NuruApp/CrashReporter.swift` (uncaught exception + signal handlers, local log, export/clear) wired into `NuruApp.init`.
+  - Added `macos-app/Sources/NuruApp/NuruOnboardingView.swift` (first-run welcome sheet, UserDefaults-gated) shown from PlayerScreen.
+  - Added accessibility label to Nuru main window.
+  - Added perf smoke step to `.github/workflows/ci.yml` (nuru-bench build).
+  - Added `scripts/verify-handoff.sh` cross-repo contract verification.
+  - Checks: swift build + swift test pass; verify-handoff.sh prints HANDOFF CONTRACT OK.

@@ -136,6 +136,7 @@ struct PlayerScreen: View {
     @State var hasUnsavedChanges = false
     @StateObject var localAssistant = LocalAssistantController()
     @State var showLocalAI = false
+    @State var showOnboarding = !NuruOnboarding.hasSeen
     @State var captions: [CaptionItem] = []
     @State var speechEngines: [SpeechEngine] = []
     @State var speechEngineIndex = 0
@@ -251,6 +252,9 @@ struct PlayerScreen: View {
             return true
         }
         .onOpenURL { url in openURLs([url]) }
+        .sheet(isPresented: $showOnboarding) {
+            NuruOnboardingView()
+        }
         .task {
             engine.rewindsAtEnd = true
             lutEntries = LutLibrary.scan()

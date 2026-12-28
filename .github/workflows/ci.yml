@@ -22,3 +22,5 @@ jobs:
         run: ./scripts/build-rust-macos.sh
       - name: Test macOS Swift app
         run: swift test --package-path macos-app
+      - name: Perf smoke (nuru-bench build)
+        run: swift build --package-path macos-app --product nuru-bench 2>&1 | tail -5

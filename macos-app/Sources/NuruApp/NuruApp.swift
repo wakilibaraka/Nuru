@@ -141,6 +141,7 @@ private struct EditCommandObserverView: NSViewRepresentable {
 @main
 struct NuruApp: App {
     init() {
+        NuruCrashReporter.install()
         LocalCommandClient.runIfRequested()
     }
 
@@ -149,6 +150,7 @@ struct NuruApp: App {
         // file passed by Finder or `open -a`, and restored old windows.
         Window("Nuru", id: "main") {
             PlayerScreen()
+                .accessibilityLabel("Nuru main editor window")
         }
         .commands {
             NuruCommands()

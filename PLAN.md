@@ -220,3 +220,12 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
 - Match records by relative path, then ask for relinking on missing or ambiguous matches. Map supported ratings and flags explicitly. Compare any proposed change against the catalog and Kioo values before applying it. Leave source photos intact.
 - Carry Kioo recipes in the session JSON. Exchange Adobe develop settings only where a documented mapping preserves the result. List unsupported settings in the import report and support rendered JPEG or TIFF delivery for finished looks.
 - Prototype export and re-import with duplicate names, moved files, conflicting edits, and unsupported settings. Require an unchanged second import to apply zero edits. Scope Premiere timeline interchange separately after the photo round trip is verified.
+
+## Follow-up slice (2026-12-28)
+- [x] Crash reporting (Nuru)
+- [x] First-run onboarding view
+- [x] Accessibility label on main window
+- [x] Perf smoke in CI
+- [x] Cross-repo verify-handoff.sh
+- [ ] Full accessibility audit
+- [ ] Crash reporter UI (export/clear button)
