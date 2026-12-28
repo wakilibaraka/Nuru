@@ -114,9 +114,12 @@ The same release ships a **165-entry S5 II LUT & recipe collection** in
 My Photo Style + LUT recipes). Every entry carries a creator name and verified
 YouTube / Instagram / website links where they exist; `docs/luts-creators.md`
 groups all LUTs by creator (28 creators/sources, 15 with a YouTube channel).
-Kioo's Look Hub shows the same catalog with a **Skin** category chip and creator
-links in the LUT notice, and mirrors the 21 recipe cards as LabLooks. Copies land
-in `_catalog/` inside the LUT folder.
+Detailed cards are grouped by category, and a **Creator recommendations at a
+glance** table lists the 41 entries where the source publishes a specific
+profile, exposure, opacity or camera-setting recommendation. Kioo's Look Hub
+shows the same catalog with a **Skin** category chip, plus creator links and
+any recommendation in the LUT notice, and mirrors the 21 recipe cards as
+LabLooks. Copies land in `_catalog/` inside the LUT folder.
 
 Not auto-fetched: LumiLUTs (paid, $9 each), Born Graded (V-Log `.cube` generated
 client-side), CINECOLOR ($0 checkout), CameraRig ($0/paid Buy Me a Coffee,

@@ -100,7 +100,7 @@ def default_exposure(base: str) -> str:
 def lut(
     id, name, cat, base, fmt, cost, src_name, src_url, dl, preview, file, look,
     *, mode=None, opacity=None, exposure=None, warning="", auto_fetch=None,
-    creator=None,
+    creator=None, recommendation="",
 ):
     if auto_fetch is None:
         auto_fetch = src_name in {
@@ -115,7 +115,7 @@ def lut(
         look=look, warning=warning, s5ii_mode=mode or default_mode(base),
         opacity=opacity or default_opacity(base),
         exposure=exposure or default_exposure(base), auto_fetch=auto_fetch,
-        recipe=None,
+        recipe=None, recommendation=recommendation,
         creator_name=(creator or {}).get("name", src_name),
         creator_youtube=(creator or {}).get("youtube", ""),
         creator_instagram=(creator or {}).get("instagram", ""),
@@ -126,6 +126,7 @@ def lut(
 def recipe(
     id, name, look, cam, lab, *, hybrid=None, preview=MANUAL_STYLE, source_url=None,
     download_url=None, warning="", cost="Free", cat="recipe", creator=None,
+    recommendation="",
 ):
     lut_id = f"{id}-lab"
     rec = dict(cam)
@@ -168,7 +169,7 @@ def recipe(
         format=fmt, cost=cost, source_name=src_name, source_url=source_url,
         download_url=download_url, preview_url=preview, file_names=[],
         look=look, warning=warning, s5ii_mode=mode, opacity=opacity,
-        exposure=exposure, auto_fetch=False, recipe=rec,
+        exposure=exposure, auto_fetch=False, recipe=rec, recommendation=recommendation,
         lab=lab,
         creator_name=(creator or {}).get("name", src_name),
         creator_youtube=(creator or {}).get("youtube", ""),
@@ -1077,6 +1078,40 @@ NOT_ADDED = [
     ("Ross & His JPEGs", "Classic Negative, Astia, Classic Chrome", "Listed on the Ross LUT index, but their product pages returned HTTP 404 and guessed /s/ links failed at check time; not added until the direct links are confirmed."),
 ]
 
+# ------------------------------------------- creator recommendations --------
+# Only guidance published by the creator or source is listed here; generic
+# S5 II guidance stays in s5ii_mode / opacity / exposure on every entry.
+PHOTOZACK_REC = ("Profile: Like709. Camera settings: noise reduction −1, sharpness −1, "
+                 "grain Low, colour noise Off.")
+LUMI_REC = "Profile: Standard / Rec.709. Opacity 80–90% for a natural blend."
+BORN_REC = ("Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log "
+            "+0.7 to +1.0 EV over Rec.709.")
+for e in ITEMS:
+    if e["source_name"] == "PhotosByZack":
+        e["recommendation"] = PHOTOZACK_REC
+    elif e["source_name"] == "LumiLUTs":
+        e["recommendation"] = LUMI_REC
+    elif e["source_name"] == "Born Graded":
+        e["recommendation"] = BORN_REC
+RECS = {
+    "official-cinecolor": "Use the full-frame 'Panasonic' file for the S5 II, not the cropped-sensor 'Lumix' file.",
+    "cine-creator-faded-summer": "Apply after a V-Log→Rec.709 conversion (or on a Rec.709/Standard base). On Cinelike D2/V2 it works at 80–100% when white balance matches.",
+    "bw-varicam-bandw-hicon": "Use BandW HiCon for hard contrast; for a flatter B&W start use BandW LoCon from the same VARICAM ZIP.",
+    "film-ross-daisy": "Expose correctly or slightly over.",
+    "bw-ross-ash": "Profile: L.Monochrome D. Sharpness around 0; Grain Low.",
+    "travel-ross-bonboa": "Profile: Vivid (or Natural/Standard at about 70% opacity). Warm up White Balance and adjust Contrast to taste.",
+    "travel-ross-autumn": "Profile: Landscape. Expose carefully — over- or under-exposure looks muddy.",
+    "bw-ross-winter": "Profile: Leica Monochrome (fw 3.1+). Pair with film grain in-camera or in post.",
+    "cine-iwltbap-9110": "Try it at 50% opacity (author's suggestion).",
+    "official-dunna-ettr": "Profile: V-Log. Expose to the right (+0.7 to +1.0 EV) and keep highlights under 95 IRE.",
+    "official-gerald-undone": "Profile: V-Log. Use the S5 II folder; expose V-Log +0.7 to +1.0 EV over Rec.709.",
+    "official-leeming-pro4": "Follow the Leeming LUT Pro ETTR exposure workflow at 100% opacity; confirm S5 II support with the vendor.",
+    "film-jamie-dwg-film": "Post only: convert to DaVinci Wide Gamut in Resolve, apply the LUT, then convert to Rec.709.",
+}
+for e in ITEMS:
+    if e["id"] in RECS:
+        e["recommendation"] = RECS[e["id"]]
+
 # ------------------------------------------------------------- validation ---
 assert len(ITEMS) == 165, len(ITEMS)
 assert len({e["id"] for e in ITEMS}) == 165, "duplicate id"
@@ -1089,6 +1124,8 @@ assert sum(1 for e in ITEMS if e["category"] == "skin") == 24
 assert all(e["creator_name"] for e in ITEMS)
 assert sum(1 for e in ITEMS if e["creator_youtube"].startswith("http")) >= 45
 assert len({e["creator_name"] for e in ITEMS if e["creator_youtube"]}) >= 12
+assert all(isinstance(e["recommendation"], str) for e in ITEMS)
+assert sum(1 for e in ITEMS if e["recommendation"]) == 41, sum(1 for e in ITEMS if e["recommendation"])
 assert sum(1 for e in ITEMS if e["category"] == "skin" and (
     e["creator_youtube"] or e["creator_instagram"] or e["creator_website"])) == 24
 
@@ -1180,8 +1217,8 @@ def recipe_rows(e: dict) -> list[tuple[str, str]]:
     return rows
 
 
-def card_md(i: int, e: dict) -> str:
-    out = [f"### {i}. {e['name']}", ""]
+def card_md(i: int, e: dict, level: int = 3) -> str:
+    out = [f"{'#' * level} {i}. {e['name']}", ""]
     out.append(f"**Category:** {CAT_LABEL[e['category']]} · **Type:** {e['type']} · "
                f"**Cost:** {e['cost']} · **Required base profile:** `{e['base_profile']}`  ")
     if e["file_names"]:
@@ -1203,6 +1240,9 @@ def card_md(i: int, e: dict) -> str:
     out.append("")
     out.append(f"**2. Expected input profile:** `{e['base_profile']}`. {profile_behavior(e)}")
     out.append("")
+    if e.get("recommendation"):
+        out.append(f"**Creator recommendation (profile / exposure / settings):** {e['recommendation']}")
+        out.append("")
     out.append(f"**Visual preview / reference:** [Open preview or reference page]({e['preview_url']}).")
     if e["type"] in ("Recipe", "Hybrid"):
         out.append("")
@@ -1279,7 +1319,8 @@ def markdown_doc() -> str:
         f"Compiled {UPDATED} for the Panasonic Lumix S5 II / S5 IIX. Every entry is a named, verified "
         "source or an original recipe; paid, login/checkout and client-generated downloads are marked. "
         "Creator YouTube / Instagram / website links are attached to each card and grouped by creator "
-        "in [luts-creators.md](luts-creators.md).",
+        "in [luts-creators.md](luts-creators.md). Detailed cards are grouped by category, and every "
+        "specific creator recommendation for profile, exposure, opacity or camera settings is flagged.",
         "",
         "## S5 II technical notes",
         "",
@@ -1302,16 +1343,35 @@ def markdown_doc() -> str:
             f"| {i} | {e['name']} | {CAT_LABEL[e['category']]} | {e['type']} | {e['base_profile']} | "
             f"{e['cost']} | [Preview]({e['preview_url']}) | {dl_md} |"
         )
-    lines += ["", "## Creator index", "",
+    numbered = list(enumerate(ITEMS, 1))
+    recs = [(i, e) for i, e in numbered if e.get("recommendation")]
+    lines += ["", "## Creator recommendations at a glance (exposure / profile)", "",
+              f"{len(recs)} of {len(ITEMS)} entries have a specific recommendation from the creator or source. "
+              "Entries not listed in a category below have no published recommendation beyond the required base "
+              "profile and the general S5 II guidance on each card (Rec.709/Standard base, normal exposure, start "
+              "at 80% opacity; V-Log: +0.7 to +1.0 EV).", ""]
+    for key, label, _ in CATEGORIES:
+        cat_recs = [(i, e) for i, e in recs if e["category"] == key]
+        if not cat_recs:
+            continue
+        lines += [f"### {label}", "", "| # | LUT / Recipe | Base profile | Recommendation |",
+                  "| --- | --- | --- | --- |"]
+        for i, e in cat_recs:
+            lines.append(f"| {i} | {e['name']} | {e['base_profile']} | {e['recommendation'].replace('|', '/')} |")
+        lines.append("")
+    lines += ["## Creator index", "",
               "All entries grouped by creator, with links. Full tables per creator are in "
               "[luts-creators.md](luts-creators.md).", ""]
     groups = creator_groups()
     for name in sorted(groups, key=lambda n: (-len(groups[n]), n.lower())):
         es = groups[name]
         lines.append(f"- **{name}** — {len(es)} entr{'y' if len(es) == 1 else 'ies'} · {creator_link_md(es[0])}")
-    lines += ["", "## Detailed cards", ""]
-    for i, e in enumerate(ITEMS, 1):
-        lines.append(card_md(i, e))
+    lines += ["", "## Detailed cards by category", ""]
+    for key, label, _ in CATEGORIES:
+        cat_items = [(i, e) for i, e in numbered if e["category"] == key]
+        lines += [f"### {label} ({len(cat_items)} entries)", ""]
+        for i, e in cat_items:
+            lines.append(card_md(i, e, level=4))
     return "\n".join(lines) + "\n"
 
 
@@ -1323,7 +1383,7 @@ def creators_doc() -> str:
         "",
         f"Compiled {UPDATED}. This is the creator view of the {len(ITEMS)}-entry S5 II LUT & recipe "
         "catalog (`docs/lut-collection.md`, `data/lut_collection_v1.json`). Every creator lists their "
-        "LUTs with category, required base profile, cost, download link and notes. "
+        "LUTs with category, required base profile, cost, creator recommendation, download link and notes. "
         f"**{len(groups)} creators / sources** are listed; **{len(yt_creators)}** have a YouTube channel. "
         "Links were checked on 2026-12-28; where a creator has no YouTube, a verified channel is not "
         "listed rather than guessed.",
@@ -1340,6 +1400,12 @@ def creators_doc() -> str:
             f"| {name} | {e['creator_youtube'] or '—'} | {e['creator_instagram'] or '—'} | "
             f"{e['creator_website'] or '—'} | {len(groups[name])} |"
         )
+    lines += ["", "## Categories in the catalog", "",
+              "| Category | Entries | Item numbers in lut-collection.md |",
+              "| --- | --- | --- |"]
+    for key, label, _ in CATEGORIES:
+        nums = [i for i, e in enumerate(ITEMS, 1) if e["category"] == key]
+        lines.append(f"| {label} | {len(nums)} | {', '.join(str(n) for n in nums)} |")
     lines += ["", "## LUTs by creator", ""]
     for name in ordered:
         es = groups[name]
@@ -1352,16 +1418,17 @@ def creators_doc() -> str:
                      f"Paid: {sum(1 for x in es if x['cost'].startswith('Paid'))}, "
                      f"auto-installed by fetch-luts.sh: {sum(1 for x in es if x['auto_fetch'])})")
         lines.append("")
-        lines.append("| LUT / Recipe | Category | Base profile | Cost | Download / source | Notes |")
-        lines.append("| --- | --- | --- | --- | --- | --- |")
+        lines.append("| LUT / Recipe | Category | Base profile | Cost | Creator recommendation | Download / source | Notes |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- |")
         for x in es:
             dl = x["download_url"]
             dl_md = f"[Download]({dl})" if dl.startswith("http") else dl
+            rec = (x.get("recommendation") or "—").replace("|", "/")
             note = (x["warning"] or "").replace("|", "/").replace("\n", " ")
             if len(note) > 230:
                 note = note[:227].rstrip() + "…"
             lines.append(
-                f"| {x['name']} | {CAT_LABEL[x['category']]} | {x['base_profile']} | {x['cost']} | {dl_md} | {note} |"
+                f"| {x['name']} | {CAT_LABEL[x['category']]} | {x['base_profile']} | {x['cost']} | {rec} | {dl_md} | {note} |"
             )
         lines.append("")
     lines += [
@@ -1377,7 +1444,7 @@ def creators_doc() -> str:
         "## How this is used in Nuru and Kioo",
         "",
         "- **Nuru:** `scripts/fetch-luts.sh` installs the free direct files (Panasonic official/VARICAM/Creator's LUTs, EditClips, PhotosByZack, Bransford 33-point, V-Log Alchemy, Gabrielle Blackwood 33-point GB LUTs, Ross & His JPEGs 14 LUTs, IWLTBAP 9 V-Log LUTs). Checkout-gated, email-gated, paid, 65-point and oversized ZIP items stay catalog-only and are listed above.",
-        "- **Kioo Look Hub:** the S5 II LUT & Recipe Collection has category chips (now including **Skin Tone & Melanin**) and shows the creator links when you tap a LUT.",
+        "- **Kioo Look Hub:** the S5 II LUT & Recipe Collection has category chips (now including **Skin Tone & Melanin**) and shows the creator links and any creator recommendation when you tap a LUT.",
         "- **Base profiles differ by creator:** GB LUTs are built for Blackmagic RAW → Rec.709 (not V-Log), Jamie Fenn's DWG pack is for DaVinci Wide Gamut in post, Ross's LUTs use LUMIX Photo Style bases, and CameraRig/DJI conversions are for DJI log footage. Read each card's base profile before baking.",
         "",
     ]
@@ -1425,7 +1492,7 @@ def _dart(s: str) -> str:
 def dart_data() -> str:
     lines = [
         "// GENERATED FILE — do not edit by hand.",
-        "// Source: Nuru/scripts/build_lut_collection.py (S5 II LUT & recipe collection v1).",
+        "// Source: Nuru/scripts/build_lut_collection.py (S5 II LUT & recipe collection v2).",
         "import 'lut_collection_models.dart';",
         "",
         "const List<LutCollectionEntry> kLutCollection = <LutCollectionEntry>[",
@@ -1454,6 +1521,7 @@ def dart_data() -> str:
         lines.append(f"    exposure: {_dart(e['exposure'])},")
         lines.append(f"    look: {_dart(e['look'])},")
         lines.append(f"    warning: {_dart(e['warning']) if e['warning'] else 'null'},")
+        lines.append(f"    recommendation: {_dart(e['recommendation'])},")
         if e.get("recipe"):
             r = e["recipe"]
             lines.append("    recipe: S5iiRecipe(")

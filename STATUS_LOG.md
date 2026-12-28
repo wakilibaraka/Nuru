@@ -887,3 +887,27 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   were not downloaded (Cloudflare/checkout/email/paid), so their file names,
   grid sizes and base profiles are marked as not stated. Director Qim and three
   Ross LUTs (Classic Negative, Astia, Classic Chrome) are not added.
+
+## 2026-12-28 — LUT doc pass: category grouping + creator recommendations
+
+- **No deletions:** the catalog stays at 165 entries (items 1–165); items 21–40
+  (Batch 2: PhotosByZack 21–25, LumiLUTs 26–29, Born Graded 30–35, EditClips
+  cinematic 36–40) remain in place with their numbers.
+- **Recommendations:** new `recommendation` field on every entry (empty when the
+  source publishes none). 41 entries carry a specific recommendation:
+  PhotosByZack (15: Like709 + NR −1, sharpness −1, grain Low, colour noise Off),
+  LumiLUTs (4: Standard/Rec.709, 80–90% opacity), Born Graded (9: V-Log version,
+  +0.7 to +1.0 EV) and 13 individual entries (CINECOLOR, Faded Summer, VARICAM
+  BandW HiCon, Ross Daisy/Ash/BONBOA/Autumn/Winter, IWLTBAP 9110, Dunna ETTR,
+  Gerald Undone, Leeming LUT Pro, Jamie Fenn DWG). Batch 2 alone: 15 of 20 items.
+- **`docs/lut-collection.md`:** detailed cards are now grouped by category
+  (`### Category (n entries)`), with a new "Creator recommendations at a glance
+  (exposure / profile)" table before the creator index and a "Creator
+  recommendation" line on each card that has one. Master table columns unchanged.
+- **`docs/luts-creators.md`:** added a "Categories in the catalog" index table
+  (entries + item numbers) and a "Creator recommendation" column in every
+  per-creator table.
+- **Docs:** `docs/luts.md` and manual chapter 05 updated; Nuru manual rebuilt.
+- **Not verified:** no live S5 II exposure tests; recommendations come from the
+  creator pages/READMEs checked earlier, and generic exposure lines are still
+  S5 II guidance, not creator-specific advice.

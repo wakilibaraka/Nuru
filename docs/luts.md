@@ -61,8 +61,13 @@ Cinematic & Moody, 21 Travel/Street, 12 Black & White, 24 Skin Tone & Melanin
 and 20 in-camera Photo Style recipes (16 standalone + 4 Hybrid V-Log LUT + My
 Photo Style recipes). Every entry stores a creator name plus verified YouTube,
 Instagram and website links. `docs/luts-creators.md` groups all LUTs by creator
-with those links (28 creators/sources; 15 with a YouTube channel). The script
-copies the catalog and creator doc into `_catalog/` inside the LUT folder.
+with those links (28 creators/sources; 15 with a YouTube channel). Detailed cards
+in `docs/lut-collection.md` are grouped by category, and a **Creator
+recommendations at a glance** table lists the 41 entries where the creator or
+source publishes a specific profile, exposure, opacity or camera-settings
+recommendation. The same text is on each card, in the JSON/Dart
+`recommendation` field and in Kioo's LUT notice. The script copies the catalog
+and creator doc into `_catalog/` inside the LUT folder.
 
 Not downloaded automatically, by design:
 - **LumiLUTs** — paid ($9 each; Everyday 400, Amber 200, Vintage Summer, North Light).

@@ -241,5 +241,9 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   Kobbyshots, Sirmee, Slammy, Prince Meyson, Waqas Qazi, Caleb Hoover, Dunna Did
   It, Jamie Fenn, Cullen Kelly, Gerald Undone, Leeming LUT Pro; `fetch-luts.sh`
   now installs 227 LUTs (5 GB 33-point, 9 IWLTBAP V-Log, 14 Ross).
+- [x] LUT doc pass (2026-12-28): `lut-collection.md` detailed cards grouped by
+  category plus a "Creator recommendations at a glance" table; 41 entries carry
+  a source-specific profile/exposure/settings recommendation (`recommendation`
+  in JSON/Dart, shown in Kioo's LUT notice). All 165 entries kept.
 - [ ] Live S5 II check of the 20 recipes, 4 Hybrid My Photo Style flows and
   the 65-point → 33-point conversion guidance.

@@ -1,6 +1,6 @@
 # Nuru + Kioo — Panasonic Lumix S5 II LUT & Recipe Collection (v2, 165 entries)
 
-Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a named, verified source or an original recipe; paid, login/checkout and client-generated downloads are marked. Creator YouTube / Instagram / website links are attached to each card and grouped by creator in [luts-creators.md](luts-creators.md).
+Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a named, verified source or an original recipe; paid, login/checkout and client-generated downloads are marked. Creator YouTube / Instagram / website links are attached to each card and grouped by creator in [luts-creators.md](luts-creators.md). Detailed cards are grouped by category, and every specific creator recommendation for profile, exposure, opacity or camera settings is flagged.
 
 ## S5 II technical notes
 
@@ -181,6 +181,76 @@ Compiled 2026-12-28 for the Panasonic Lumix S5 II / S5 IIX. Every entry is a nam
 | 164 | Gerald Undone Panasonic V-Log LUT Pack | Official & Technical | LUT | V-Log | Paid ($22.99) | [Preview](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) | [Download](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) |
 | 165 | Leeming LUT Pro 4 for Panasonic S | Official & Technical | LUT | V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page) | Paid ($39.99) | [Preview](https://www.leeminglutpro.com/) | [Download](https://www.leeminglutpro.com/) |
 
+## Creator recommendations at a glance (exposure / profile)
+
+41 of 165 entries have a specific recommendation from the creator or source. Entries not listed in a category below have no published recommendation beyond the required base profile and the general S5 II guidance on each card (Rec.709/Standard base, normal exposure, start at 80% opacity; V-Log: +0.7 to +1.0 EV).
+
+### Official & Technical
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 7 | CINECOLOR Panasonic V-Log | V-Log | Use the full-frame 'Panasonic' file for the S5 II, not the cropped-sensor 'Lumix' file. |
+| 160 | Dunna Did It Lumix V-LOG Expose To The Right LUTs | V-Log | Profile: V-Log. Expose to the right (+0.7 to +1.0 EV) and keep highlights under 95 IRE. |
+| 164 | Gerald Undone Panasonic V-Log LUT Pack | V-Log | Profile: V-Log. Use the S5 II folder; expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 165 | Leeming LUT Pro 4 for Panasonic S | V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page) | Follow the Leeming LUT Pro ETTR exposure workflow at 100% opacity; confirm S5 II support with the vendor. |
+
+### Film Emulation
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 11 | Portra 400 | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 12 | Kodak Gold 200 | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 13 | Ektar 100 | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 14 | CineStill 800T | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 15 | Classic Chrome | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 16 | Classic Chrome Warm | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 17 | Classic Neg | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 18 | Provia | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 19 | Astia | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 20 | Velvia | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 21 | Pro Neg Std | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 22 | Pro Neg Hi | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 23 | Nostalgic Neg | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 24 | Reala Ace | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 25 | Eterna | Like709 / Rec.709 | Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off. |
+| 26 | Everyday 400 | Standard / Rec.709 | Profile: Standard / Rec.709. Opacity 80–90% for a natural blend. |
+| 27 | Amber 200 | Standard / Rec.709 | Profile: Standard / Rec.709. Opacity 80–90% for a natural blend. |
+| 28 | Vintage Summer | Standard / Rec.709 | Profile: Standard / Rec.709. Opacity 80–90% for a natural blend. |
+| 29 | North Light | Standard / Rec.709 | Profile: Standard / Rec.709. Opacity 80–90% for a natural blend. |
+| 30 | Kodak Vision3 50D (2383 print) | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 31 | Kodak Vision3 250D (2383 print) | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 32 | Kodak Vision3 500T | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 33 | Fujifilm Eterna 500 | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 34 | Fujifilm Eterna Vivid 500 | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 35 | Kodak Portra 800 | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 126 | Daisy | Standard (STD) | Expose correctly or slightly over. |
+| 162 | Jamie Fenn Kodak 2383 & Fuji 351 DWG Film Emulation LUTs | DaVinci Wide Gamut (DWG) — post only | Post only: convert to DaVinci Wide Gamut in Resolve, apply the LUT, then convert to Rec.709. |
+
+### Cinematic & Moody
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 55 | Faded Summer (Caleb Hoover) | Rec.709 (after V-Log→709) | Apply after a V-Log→Rec.709 conversion (or on a Rec.709/Standard base). On Cinelike D2/V2 it works at 80–100% when white balance matches. |
+| 144 | IWLTBAP 9110 | V-Log | Try it at 50% opacity (author's suggestion). |
+
+### Travel, Street & Everyday
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 130 | BONBOA | Vivid (VIVD) | Profile: Vivid (or Natural/Standard at about 70% opacity). Warm up White Balance and adjust Contrast to taste. |
+| 134 | Ross's Autumn | Landscape (author's choice; no base tag in file) | Profile: Landscape. Expose carefully — over- or under-exposure looks muddy. |
+
+### Black & White
+
+| # | LUT / Recipe | Base profile | Recommendation |
+| --- | --- | --- | --- |
+| 77 | VARICAM BandW HiCon | V-Log | Use BandW HiCon for hard contrast; for a flatter B&W start use BandW LoCon from the same VARICAM ZIP. |
+| 78 | Ilford HP5 Plus 400 (Fotufilm) | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 79 | Kodak Tri-X 400 | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 80 | Kodak Double-X 5222 | V-Log | Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709. |
+| 127 | Ash | L.Monochrome D (LMONOD) | Profile: L.Monochrome D. Sharpness around 0; Grain Low. |
+| 135 | Winter | Leica Monochrome (author's choice; no base tag in file) | Profile: Leica Monochrome (fw 3.1+). Pair with film grain in-camera or in post. |
+
 ## Creator index
 
 All entries grouped by creator, with links. Full tables per creator are in [luts-creators.md](luts-creators.md).
@@ -214,9 +284,11 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **V-Log Alchemy** — 1 entry · No personal YouTube/Instagram/website verified
 - **Waqas Qazi** — 1 entry · [YouTube](https://youtube.com/channel/UCZ_4tLOd-iu4zBDApQsZZTw) · [Instagram](https://www.instagram.com/theqazman) · [Website](https://waqasqazi.com/)
 
-## Detailed cards
+## Detailed cards by category
 
-### 1. Panasonic VLog to V709
+### Official & Technical (15 entries)
+
+#### 1. Panasonic VLog to V709
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `VLog_to_V709_forV35_ver100.cube` · **Format:** .cube 33-point + .vlt  
@@ -237,7 +309,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** Do not combine V-Log View Assist with a real-time LUT on the same shot (double conversion).
 
-### 2. Panasonic VLog RAW → V-Log
+#### 2. Panasonic VLog RAW → V-Log
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `RAW (ProRes RAW)`  
 **File(s):** `VLog_RAWGamut_to_VLog_VGamut_forS1H_ver100.cube` · **Format:** .cube 33-point  
@@ -255,7 +327,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure / input:** Expose ProRes RAW on the Ninja V with waveform/false colour; no in-camera exposure shift.
 - **Note:** For ProRes RAW files, not for internal V-Log footage. S5 II internal RAW output is not offered on the base S5 II.
 
-### 3. VARICAM Nicest 709
+#### 3. VARICAM Nicest 709
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `Nicest 709 33 E-E.cube` · **Format:** .cube 33-point (E-E) + .vlt  
@@ -276,7 +348,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** 33-point E-E cube verified (35 cubes in the zip). The separate VariCam_VLTs.zip covers .vlt slots. Not the older 17-point VARICAM files.
 
-### 4. VARICAM LoCon Neutral
+#### 4. VARICAM LoCon Neutral
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `LoCon Neu 33 E-E.cube` · **Format:** .cube 33-point (E-E) + .vlt  
@@ -296,7 +368,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 
-### 5. V-Log to Rec.709 (EditClips)
+#### 5. V-Log to Rec.709 (EditClips)
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `vlog-to-rec709.cube` · **Format:** .cube 33-point  
@@ -316,7 +388,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 
-### 6. Flat Log to Rec.709 (Universal)
+#### 6. Flat Log to Rec.709 (Universal)
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `Log / Flat`  
 **File(s):** `log-to-rec709-universal.cube` · **Format:** .cube 33-point  
@@ -337,7 +409,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Not tuned for V-Log; use the V-Log-specific entries for S5 II footage.
 
-### 7. CINECOLOR Panasonic V-Log
+#### 7. CINECOLOR Panasonic V-Log
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `Panasonic .cube (full-frame) from the free pack` · **Format:** .cube (grid not stated on page; 33-point likely)  
@@ -347,6 +419,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** CINECOLOR's free full-frame Lumix V-Log conversion with natural contrast and a slightly filmic palette. Use the 'Panasonic' file for the S5 II, not the cropped-sensor 'Lumix' file.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Use the full-frame 'Panasonic' file for the S5 II, not the cropped-sensor 'Lumix' file.
 
 **Visual preview / reference:** [Open preview or reference page](https://cinecolor.io/products/lumix-v-log).
 
@@ -358,7 +432,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** $0 checkout/email required. Product page lists S1/S1H/S5, not S5 II by name, and does not state the grid size. The free pack has two .cube files; check LUT_3D_SIZE and convert a 65-point cube to 33-point in Resolve before loading on S5 II.
 
-### 8. Bransford Media V-Log → Rec.709
+#### 8. Bransford Media V-Log → Rec.709
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `BMVlogVgamutto709.cube` · **Format:** .cube 33-point (65-point in zip)  
@@ -379,7 +453,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** ZIP also contains BMVlogVgamutto70965.cube (65-point, post only). Use the 33-point file on S5 II. Author notes it is not yet tested on camera footage.
 
-### 9. V-Log Alchemy S5II Standard → V-Log
+#### 9. V-Log Alchemy S5II Standard → V-Log
 
 **Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `Standard (adapter)`  
 **File(s):** `S5IIS2V.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE STD)  
@@ -400,7 +474,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose for the LUT2 preview: skin ≈ 60–65 IRE; keep highlights under 95 IRE.
 - **Note:** Adapter only — it adds no creative look. Dual LUT needs fw 3.1+. On V-Log footage skip it (double transform).
 
-### 10. Like709 (Photo Style)
+#### 10. Like709 (Photo Style)
 
 **Category:** Official & Technical · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Like709`  
 **Format:** In-camera Photo Style recipe  
@@ -440,7 +514,120 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: 0 EV
 - **Note:** Built-in Photo Style, not a .cube file. It is not V-Log: it cannot be monitored with V-Log View Assist.
 
-### 11. Portra 400
+#### 109. CameraRig DJI D-Log M → V-Log (Osmo Nano)
+
+**Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `D-Log M (DJI Osmo Nano) → V-Log`  
+**Format:** .cube (grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/558324) · **Download / source:** https://buymeacoffee.com/camerarig/e/558324
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Conversion LUT that maps DJI Osmo Nano D-Log M footage into V-Log/V-Gamut so V-Log LUTs and grades can be used on DJI clips. A DJI workflow tool, not an S5 II conversion.
+
+**2. Expected input profile:** `D-Log M (DJI Osmo Nano) → V-Log`. Input is DJI log footage (D-Log M, D-Log, D-Log2 or D-Log 3x), not S5 II V-Log. Apply it as the first transform on DJI clips; on S5 II V-Log it double-applies the transform and looks too dark and contrasty.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=vnsy21-5-Kc).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post or Real Time LUT adapter for DJI D-Log M footage; not for S5 II V-Log input. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform; creative V-Log LUT after it. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose D-Log M per DJI guidance, then treat the result as V-Log.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. Input is DJI D-Log M (Osmo Nano); on S5 II V-Log it double-applies the transform.
+
+#### 110. CameraRig DJI D-Log / D-Log2 / D-Log 3x → V-Log
+
+**Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `D-Log / D-Log2 / D-Log 3x (DJI) → V-Log`  
+**Format:** .cube (3 DJI log conversions; grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/562817) · **Download / source:** https://buymeacoffee.com/camerarig/e/562817
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Conversion LUTs that map DJI D-Log, D-Log2 and D-Log 3x footage into V-Log/V-Gamut for matching DJI cameras with Lumix V-Log LUTs. Not an S5 II input conversion.
+
+**2. Expected input profile:** `D-Log / D-Log2 / D-Log 3x (DJI) → V-Log`. Input is DJI log footage (D-Log M, D-Log, D-Log2 or D-Log 3x), not S5 II V-Log. Apply it as the first transform on DJI clips; on S5 II V-Log it double-applies the transform and looks too dark and contrasty.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=_VuyWUjgVd0).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post or Real Time LUT adapter for DJI log footage; not for S5 II V-Log input. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% as the first transform; creative V-Log LUT after it. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose DJI log per DJI guidance, then treat the result as V-Log.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. Inputs are DJI D-Log / D-Log2 / D-Log 3x; on S5 II V-Log they double-apply the transform.
+
+#### 160. Dunna Did It Lumix V-LOG Expose To The Right LUTs
+
+**Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**Format:** .cube (MONITOR and GRADING LUTs; grid not stated)  
+**Source:** [Dunna Did It](https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts) · **Download / source:** https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts
+**Creator:** Dunna Did It · [YouTube](https://youtube.com/@dunnadidit) · [Instagram](https://instagram.com/dunnadidit) · [Website](https://www.dunnadidit.com/store)
+
+**1. Look & aesthetic.** Lumix V-Log Expose To The Right pack from Dunna Did It: MONITOR LUTs for V-Log View Assist and GRADING LUTs for the final V-Log to Rec.709 conversion.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Expose to the right (+0.7 to +1.0 EV) and keep highlights under 95 IRE.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** MONITOR LUT in V-Log View Assist; GRADING LUT in Real Time LUT (V-Log base) or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** MONITOR 100% for viewing; GRADING start at 80–100%. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log to the right (+0.7 to +1.0 EV); keep highlights under 95 IRE.
+- **Note:** $0 Squarespace checkout; contains MONITOR and GRADING LUTs. File names and grid size are not verified here; fetch-luts.sh does not download it.
+
+#### 164. Gerald Undone Panasonic V-Log LUT Pack
+
+**Category:** Official & Technical · **Type:** LUT · **Cost:** Paid ($22.99) · **Required base profile:** `V-Log`  
+**Format:** .cube (includes a 'V-Log Undone 65' variant and an S5 IIX/S9/S5 II folder per the page)  
+**Source:** [Gerald Undone](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) · **Download / source:** https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack
+**Creator:** Gerald Undone · [YouTube](https://youtube.com/@geraldundone) · [Instagram](https://instagram.com/geraldundone) · [Website](https://www.geraldundone.com/luts)
+
+**1. Look & aesthetic.** Paid Panasonic V-Log LUT pack from Gerald Undone, with a folder for the S5 IIX/S9/S5 II and a 65-point 'V-Log Undone 65' variant for post work.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Use the S5 II folder; expose V-Log +0.7 to +1.0 EV over Rec.709.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post or Real Time LUT for the 33-point files; 65-point variants are post-only. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100%. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709.
+- **Note:** Paid ($22.99). Page names an S5 IIX/S9/S5 II folder and a 65-point 'V-Log Undone 65' variant; check grid sizes before loading on the S5 II. Not downloaded by fetch-luts.sh.
+
+#### 165. Leeming LUT Pro 4 for Panasonic S
+
+**Category:** Official & Technical · **Type:** LUT · **Cost:** Paid ($39.99) · **Required base profile:** `V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page)`  
+**Format:** .cube (multiple cameras/profiles; grid not stated)  
+**Source:** [Leeming LUT Pro](https://www.leeminglutpro.com/) · **Download / source:** https://www.leeminglutpro.com/
+**Creator:** Paul Leeming (Leeming LUT Pro) · [YouTube](https://youtube.com/visceralpsyche) · [Website](https://www.leeminglutpro.com/)
+
+**1. Look & aesthetic.** Leeming LUT Pro 4 for Panasonic S from Paul Leeming: a paid exposure-and-colour LUT set covering S V-Log, Cine-D2, HLG, BRAW and ProRes RAW workflows.
+
+**2. Expected input profile:** `V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page)`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Follow the Leeming LUT Pro ETTR exposure workflow at 100% opacity; confirm S5 II support with the vendor.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.leeminglutpro.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Load the S5 II-compatible V-Log file if the vendor confirms support; check grid size first. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100%. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Follow the Leeming LUT Pro ETTR exposure instructions.
+- **Note:** Paid ($39.99). The product page lists S1H, not S5 II by name: confirm S5 II support and grid size before buying. Not downloaded by fetch-luts.sh.
+
+### Film Emulation (37 entries)
+
+#### 11. Portra 400
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Portra 400.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -451,6 +638,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -461,7 +650,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 12. Kodak Gold 200
+#### 12. Kodak Gold 200
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Kodak Gold 200.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -472,6 +661,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -482,7 +673,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 13. Ektar 100
+#### 13. Ektar 100
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Ektar 100.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -493,6 +684,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -503,7 +696,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 14. CineStill 800T
+#### 14. CineStill 800T
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `CineStill 800T.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -514,6 +707,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -524,7 +719,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 15. Classic Chrome
+#### 15. Classic Chrome
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Classic Chrome.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -535,6 +730,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -545,7 +742,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 16. Classic Chrome Warm
+#### 16. Classic Chrome Warm
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Classic Chrome Warm.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -556,6 +753,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -566,7 +765,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 17. Classic Neg
+#### 17. Classic Neg
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Classic Neg.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -577,6 +776,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -587,7 +788,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 18. Provia
+#### 18. Provia
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Provia.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -598,6 +799,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -608,7 +811,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 19. Astia
+#### 19. Astia
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Astia.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -619,6 +822,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -629,7 +834,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 20. Velvia
+#### 20. Velvia
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Velvia.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -640,6 +845,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -650,7 +857,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 21. Pro Neg Std
+#### 21. Pro Neg Std
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Pro Neg Std.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -661,6 +868,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -671,7 +880,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 22. Pro Neg Hi
+#### 22. Pro Neg Hi
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Pro Neg Hi.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -682,6 +891,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -692,7 +903,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 23. Nostalgic Neg
+#### 23. Nostalgic Neg
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Nostalgic Neg.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -703,6 +914,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -713,7 +926,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 24. Reala Ace
+#### 24. Reala Ace
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Reala Ace.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -724,6 +937,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -734,7 +949,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 25. Eterna
+#### 25. Eterna
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Like709 / Rec.709`  
 **File(s):** `Eterna.cube (inside PhotosByZack 20-LUT pack)` · **Format:** .cube 33-point  
@@ -745,6 +960,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 
 **2. Expected input profile:** `Like709 / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
 
+**Creator recommendation (profile / exposure / settings):** Profile: Like709. Camera settings: noise reduction −1, sharpness −1, grain Low, colour noise Off.
+
 **Visual preview / reference:** [Open preview or reference page](https://www.photosbyzack.com/luts).
 
 **3. How to use in the Lumix S5 II.**
@@ -755,7 +972,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Distributed as one 20-LUT Google Drive ZIP; individual Cloudinary links on the page are dead. Author recommends Like709, noise reduction -1, sharpness -1, grain Low, colour noise Off. No 65-point files in the pack.
 
-### 26. Everyday 400
+#### 26. Everyday 400
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Paid ($9) · **Required base profile:** `Standard / Rec.709`  
 **File(s):** `Everyday400.cube (per LumiLUTs)` · **Format:** .cube 33-point  
@@ -765,6 +982,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Portra 400-style everyday negative: soft contrast, warm skin and gentle greens. Paid single LUT or part of the $39 bundle.
 
 **2. Expected input profile:** `Standard / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Standard / Rec.709. Opacity 80–90% for a natural blend.
 
 **Visual preview / reference:** [Open preview or reference page](https://lumiluts.com/everyday-400.html).
 
@@ -776,7 +995,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Paid checkout on the creator site; Nuru fetch-luts.sh does not download paid files. LumiLUTs recommends 80–90% opacity for a natural blend.
 
-### 27. Amber 200
+#### 27. Amber 200
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Paid ($9) · **Required base profile:** `Standard / Rec.709`  
 **File(s):** `Amber200.cube (per LumiLUTs)` · **Format:** .cube 33-point  
@@ -786,6 +1005,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Kodak Gold 200-style warmth: amber highlights, golden skin and nostalgic summer colour. A free warm version is offered on the LumiLUTs free page.
 
 **2. Expected input profile:** `Standard / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Standard / Rec.709. Opacity 80–90% for a natural blend.
 
 **Visual preview / reference:** [Open preview or reference page](https://lumiluts.com/amber-200.html).
 
@@ -797,7 +1018,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Paid checkout on the creator site; Nuru fetch-luts.sh does not download paid files. LumiLUTs recommends 80–90% opacity for a natural blend.
 
-### 28. Vintage Summer
+#### 28. Vintage Summer
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Paid ($9) · **Required base profile:** `Standard / Rec.709`  
 **File(s):** `VintageSummer.cube (per LumiLUTs)` · **Format:** .cube 33-point  
@@ -807,6 +1028,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Sun-washed warm slides with cyan shadows and punchy reds. Beach, travel and golden-hour memories.
 
 **2. Expected input profile:** `Standard / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Standard / Rec.709. Opacity 80–90% for a natural blend.
 
 **Visual preview / reference:** [Open preview or reference page](https://lumiluts.com/vintage-summer.html).
 
@@ -818,7 +1041,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Paid checkout on the creator site; Nuru fetch-luts.sh does not download paid files. LumiLUTs recommends 80–90% opacity for a natural blend.
 
-### 29. North Light
+#### 29. North Light
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Paid ($9) · **Required base profile:** `Standard / Rec.709`  
 **File(s):** `NorthLight.cube (per LumiLUTs)` · **Format:** .cube 33-point  
@@ -828,6 +1051,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Cool Nordic negative: restrained saturation, soft contrast and pale skin. Overcast coast, winter and quiet street scenes.
 
 **2. Expected input profile:** `Standard / Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Standard / Rec.709. Opacity 80–90% for a natural blend.
 
 **Visual preview / reference:** [Open preview or reference page](https://lumiluts.com/north-light.html).
 
@@ -839,7 +1064,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Paid checkout on the creator site; Nuru fetch-luts.sh does not download paid files. LumiLUTs recommends 80–90% opacity for a natural blend.
 
-### 30. Kodak Vision3 50D (2383 print)
+#### 30. Kodak Vision3 50D (2383 print)
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sf-kodak-vision3-50d · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -849,6 +1074,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Daylight cinema negative printed on Kodak Vision 2383: fine grain, rich daylight colour and a contrasty print shoulder. Bright exteriors and travel.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sf-kodak-vision3-50d/?version=vlog).
 
@@ -860,7 +1087,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it. Choose the V-Log version, not Standard.
 
-### 31. Kodak Vision3 250D (2383 print)
+#### 31. Kodak Vision3 250D (2383 print)
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sf-kodak-vision3-250d · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -870,6 +1097,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Versatile daylight/tungsten hybrid cine stock: natural skin, gentle contrast and slightly warm highlights. Narrative and documentary.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sf-kodak-vision3-250d/?version=vlog).
 
@@ -881,7 +1110,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it. Choose the V-Log version, not Standard.
 
-### 32. Kodak Vision3 500T
+#### 32. Kodak Vision3 500T
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sl-vision3-500t · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -891,6 +1120,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Tungsten cinema stock: cool teal shadows, deep blacks and warm practical highlights. Night exteriors and neon.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sl-vision3-500t/?version=vlog).
 
@@ -902,7 +1133,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it. Choose the V-Log version, not Standard.
 
-### 33. Fujifilm Eterna 500
+#### 33. Fujifilm Eterna 500
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sl-eterna500 · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -912,6 +1143,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Fuji cinema negative: low contrast, muted greens and cyan-teal shadows. Soft light, drama and interviews.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sl-eterna500/?version=vlog).
 
@@ -923,7 +1156,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it. Choose the V-Log version, not Standard.
 
-### 34. Fujifilm Eterna Vivid 500
+#### 34. Fujifilm Eterna Vivid 500
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sl-eterna500-vivid · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -933,6 +1166,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Eterna with stronger contrast and richer reds while keeping soft greens. Narrative scenes that need more bite.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sl-eterna500-vivid/?version=vlog).
 
@@ -944,7 +1179,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it. Choose the V-Log version, not Standard.
 
-### 35. Kodak Portra 800
+#### 35. Kodak Portra 800
 
 **Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sl-portra800 · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -954,6 +1189,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** High-speed portrait negative: warm skin, lifted shadows and soft grain. Low light, weddings and indoor portraits.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sl-portra800/?version=vlog).
 
@@ -965,7 +1202,259 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it. Choose the V-Log version, not Standard.
 
-### 36. Anamorphic Night
+#### 113. CameraRig Kodak Real-Time LUTs
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Real-Time LUTs)`  
+**Format:** .cube (Kodak Gold 200, Portra 400, Pro Image 100, Ultramax 400, Ektachrome per creator video)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/593552) · **Download / source:** https://buymeacoffee.com/camerarig/e/593552
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Five Kodak film-stock looks for Real Time LUT: Kodak Gold 200, Portra 400, Pro Image 100, Ultramax 400 and Ektachrome, as shown in the linked CameraRig video.
+
+**2. Expected input profile:** `Not stated on product page (Real-Time LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=5t-ESWqBWIE).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; expose for the film stock you choose.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 115. CameraRig Kodak 65-point LUTs
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Paid ($10) · **Required base profile:** `Not stated on product page (65-point LUTs)`  
+**Format:** .cube 65-point  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/593559) · **Download / source:** https://buymeacoffee.com/camerarig/e/593559
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Paid 65-point Kodak film-stock LUT set from CameraRig for post grading in DaVinci Resolve, matching the Kodak Real-Time looks on a finer grid.
+
+**2. Expected input profile:** `Not stated on product page (65-point LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/593559).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
+
+#### 124. 1992
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
+**File(s):** `1992-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/1992) · **Download / source:** https://www.rossandhisjpegs.com/s/1992-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Cool retro colour-negative look with a focus on blues and magentas, inspired by a colour negative film praised for its retro charm.
+
+**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/1992).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 125. Firebird
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
+**File(s):** `Firebird-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/firebird) · **Download / source:** https://www.rossandhisjpegs.com/s/Firebird-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Inspired by an experimental colour negative film: lots of contrast, intense fiery reds and greens that explode.
+
+**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/firebird).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 126. Daisy
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Standard (STD)`  
+**File(s):** `Daisy-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/daisy) · **Download / source:** https://www.rossandhisjpegs.com/s/Daisy-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Pastel Head-Stock look: pale-blue highlights, minty greens and a touch of red in the shadows for halation. Warm and cool at once; best exposed correctly or slightly over.
+
+**2. Expected input profile:** `Standard (STD)`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Creator recommendation (profile / exposure / settings):** Expose correctly or slightly over.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/daisy).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Standard (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: STD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 128. Earth
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Landscape (LAND)`  
+**File(s):** `Earth-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/earth) · **Download / source:** https://www.rossandhisjpegs.com/s/Earth-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Bold, punchy and contrasty Head-Stock LUT with green and blue as its focus.
+
+**2. Expected input profile:** `Landscape (LAND)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/earth).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Landscape (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: LAND. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 129. Hibiscus
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Portrait (PORT)`  
+**File(s):** `Hibiscus-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/hibiscus) · **Download / source:** https://www.rossandhisjpegs.com/s/Hibiscus-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Head-Stock LUT leaning on magenta and green with soft natural contrast and a pinch of green in the shadows. Works across landscapes and portraits.
+
+**2. Expected input profile:** `Portrait (PORT)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/hibiscus).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Portrait (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: PORT. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 132. Kitaura
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Standard (STD)`  
+**File(s):** `Kitaura-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/kitaura) · **Download / source:** https://www.rossandhisjpegs.com/s/Kitaura-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Lake LUT that recreates the feeling of film photography from Japan.
+
+**2. Expected input profile:** `Standard (STD)`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/kitaura).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Standard (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: STD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 133. Ontario
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Natural (NAT)`  
+**File(s):** `Ontario-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/ontario) · **Download / source:** https://www.rossandhisjpegs.com/s/Ontario-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Lake LUT inspired by Kodak film colour; shines on days with blue skies.
+
+**2. Expected input profile:** `Natural (NAT)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/ontario).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Natural (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: NAT. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 161. Fennomenal X1
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (Fennomenal X1; per page)`  
+**Format:** .cube (grid not stated)  
+**Source:** [Jamie Fenn](https://www.jamiefenn.com/p/free-fenn-x-lut) · **Download / source:** https://www.jamiefenn.com/p/free-fenn-x-lut
+**Creator:** Jamie Fenn · [YouTube](https://youtube.com/@JamieFenn) · [Instagram](https://instagram.com/jamie_fenn) · [Website](https://www.jamiefenn.com/color)
+
+**1. Look & aesthetic.** Fennomenal X1: Jamie Fenn's free Rec.709 colour look, offered at $0 with an optional paid tier. The same page also lists BLISS (DWG).
+
+**2. Expected input profile:** `Rec.709 (Fennomenal X1; per page)`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.jamiefenn.com/p/free-fenn-x-lut).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Rec.709/Standard or post on a 709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** $0 Sellfy checkout. BLISS on the same page is a DaVinci Wide Gamut (DWG) LUT, not for S5 II V-Log. Grid size not verified; fetch-luts.sh does not download it.
+
+#### 162. Jamie Fenn Kodak 2383 & Fuji 351 DWG Film Emulation LUTs
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `DaVinci Wide Gamut (DWG) — post only`  
+**Format:** .cube (6 film emulation LUTs; grid not stated)  
+**Source:** [Jamie Fenn](https://www.jamiefenn.com/p/free-dwg-film-emulation-luts) · **Download / source:** https://www.jamiefenn.com/p/free-dwg-film-emulation-luts
+**Creator:** Jamie Fenn · [YouTube](https://youtube.com/@JamieFenn) · [Instagram](https://instagram.com/jamie_fenn) · [Website](https://www.jamiefenn.com/color)
+
+**1. Look & aesthetic.** Free 6-LUT film emulation pack from Jamie Fenn with Kodak 2383 print-film and Fuji 351 looks, built for DaVinci Wide Gamut in post.
+
+**2. Expected input profile:** `DaVinci Wide Gamut (DWG) — post only`. Needs DaVinci Wide Gamut in post. On S5 II V-Log or Rec.709 it shifts colour and contrast; convert to DWG in Resolve, apply the LUT, then convert to Rec.709. It is not for the S5 II LUT Library.
+
+**Creator recommendation (profile / exposure / settings):** Post only: convert to DaVinci Wide Gamut in Resolve, apply the LUT, then convert to Rec.709.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.jamiefenn.com/p/free-dwg-film-emulation-luts).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Expose normally for Rec.709 before the DWG transform.
+- **Note:** $0 Sellfy checkout; DaVinci Wide Gamut (DWG) base means post-only on the S5 II. fetch-luts.sh does not download it.
+
+#### 163. Cullen Kelly Kodak 2383 PFE LUT
+
+**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on page (Kodak 2383 print-film emulation; check README)`  
+**Format:** .cube (grid not stated)  
+**Source:** [Cullen Kelly](https://cullenkellycolor.com/toolkit/all) · **Download / source:** https://cullenkellycolor.com/toolkit/all
+**Creator:** Cullen Kelly · [YouTube](https://youtube.com/@CullenKelly) · [Instagram](https://instagram.com/cullenkellycolor/) · [Website](https://cullenkellycolor.com/toolkit/all)
+
+**1. Look & aesthetic.** Free Kodak 2383 print-film emulation LUT from colourist Cullen Kelly, offered through his free LUT page alongside his paid Voyager packs.
+
+**2. Expected input profile:** `Not stated on page (Kodak 2383 print-film emulation; check README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://cullenkellycolor.com/toolkit/all).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the README for the base; test in post on a Rec.709/709-converted image. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** The free LUT is offered through Cullen Kelly's landing page (freelut.cullenkellycolor.com did not respond during the check on 2026-12-28); use the toolkit page for the current free download. Base profile and grid size are not verified here. fetch-luts.sh does not download it.
+
+### Cinematic & Moody (36 entries)
+
+#### 36. Anamorphic Night
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `anamorphic-night.cube` · **Format:** .cube 33-point  
@@ -985,7 +1474,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 37. Cinematic Dark
+#### 37. Cinematic Dark
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `cinematic-dark.cube` · **Format:** .cube 33-point  
@@ -1005,7 +1494,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 38. Desert Epic
+#### 38. Desert Epic
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `desert-epic.cube` · **Format:** .cube 33-point  
@@ -1025,7 +1514,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 39. Noir Teal
+#### 39. Noir Teal
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `noir-teal.cube` · **Format:** .cube 33-point  
@@ -1045,7 +1534,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 40. Sci-Fi Cyan
+#### 40. Sci-Fi Cyan
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `scifi-cyan.cube` · **Format:** .cube 33-point  
@@ -1065,7 +1554,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 41. Steel Blockbuster
+#### 41. Steel Blockbuster
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `steel-blockbuster.cube` · **Format:** .cube 33-point  
@@ -1085,7 +1574,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 42. Teal & Orange Punch
+#### 42. Teal & Orange Punch
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `teal-orange-punch.cube` · **Format:** .cube 33-point  
@@ -1105,7 +1594,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 43. Teal & Orange
+#### 43. Teal & Orange
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `teal-orange.cube` · **Format:** .cube 33-point  
@@ -1125,7 +1614,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 44. Thriller Green
+#### 44. Thriller Green
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `thriller-green.cube` · **Format:** .cube 33-point  
@@ -1145,7 +1634,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 45. Bleach Bypass
+#### 45. Bleach Bypass
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `bleach-bypass.cube` · **Format:** .cube 33-point  
@@ -1165,7 +1654,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 46. Cold Shadows
+#### 46. Cold Shadows
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `cold-shadows.cube` · **Format:** .cube 33-point  
@@ -1185,7 +1674,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 47. Dark Academia
+#### 47. Dark Academia
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `dark-academia.cube` · **Format:** .cube 33-point  
@@ -1205,7 +1694,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 48. Dark Moody
+#### 48. Dark Moody
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `dark-moody.cube` · **Format:** .cube 33-point  
@@ -1225,7 +1714,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 49. Ember
+#### 49. Ember
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `ember.cube` · **Format:** .cube 33-point  
@@ -1245,7 +1734,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 50. Midnight Blue
+#### 50. Midnight Blue
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `midnight-blue.cube` · **Format:** .cube 33-point  
@@ -1265,7 +1754,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 51. Day for Night (Jon Simo)
+#### 51. Day for Night (Jon Simo)
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `Day for Night.cube` · **Format:** .cube 33-point  
@@ -1285,7 +1774,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 
-### 52. Gritty Cinema (Jon Simo)
+#### 52. Gritty Cinema (Jon Simo)
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `Gritty Cinema.cube` · **Format:** .cube 33-point  
@@ -1305,7 +1794,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 
-### 53. Vintage Vibes (Jon Simo)
+#### 53. Vintage Vibes (Jon Simo)
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `Vintage Vibes.cube` · **Format:** .cube 33-point  
@@ -1325,7 +1814,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 
-### 54. Dark Floral (Devon Williams)
+#### 54. Dark Floral (Devon Williams)
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `Dark Floral.cube` · **Format:** .cube 33-point  
@@ -1345,7 +1834,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 
-### 55. Faded Summer (Caleb Hoover)
+#### 55. Faded Summer (Caleb Hoover)
 
 **Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (after V-Log→709)`  
 **File(s):** `Faded Summer.cube` · **Format:** .cube 33-point  
@@ -1355,6 +1844,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Washed warm highlights, lifted blacks and soft pastel colour. Sun-bleached travel, beach memories and dreamy summer footage.
 
 **2. Expected input profile:** `Rec.709 (after V-Log→709)`. Apply only after a V-Log→Rec.709 conversion, or on Rec.709/Standard media. On V-Log directly it is too bright and thin; on Cinelike D2/V2 it works at 80–100% if white balance matches.
+
+**Creator recommendation (profile / exposure / settings):** Apply after a V-Log→Rec.709 conversion (or on a Rec.709/Standard base). On Cinelike D2/V2 it works at 80–100% when white balance matches.
 
 **Visual preview / reference:** [Open preview or reference page](https://www.panasonic.com/uk/consumer/cameras-camcorders/lumix-s-mirrorless-full-frame-cameras-learn/article/creator-s-lut.html).
 
@@ -1367,7 +1858,344 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Two-stage for V-Log:** in post, apply V-Log→Rec.709 first, then this LUT; in-camera use Rec.709/Standard base for this LUT after converting, or leave it for post.
 - **Note:** Creator's page says this LUT is designed to be applied to V-Log footage AFTER a V-Log→Rec.709 conversion LUT. Nuru's fetch script runs it as a normal Rec.709 creative LUT on a 709 base.
 
-### 56. Golden Hour
+#### 108. CameraRig Night Real-Time LUTs
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (night Real-Time LUTs)`  
+**Format:** .cube (NightSoft, NightMedium, NightStrong, NightVision Black & White, NightVision Green per creator video)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/549322) · **Download / source:** https://buymeacoffee.com/camerarig/e/549322
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Night Real-Time LUT set: NightSoft, NightMedium and NightStrong for low-light colour, plus NightVision Black & White and NightVision Green for night-vision looks.
+
+**2. Expected input profile:** `Not stated on product page (night Real-Time LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=0Sz6wtvv57o).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose for night footage; check noise in the shadows before baking.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 112. CameraRig ARRI Like Real-Time LUT
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Real-Time LUT)`  
+**Format:** .cube (grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587029) · **Download / source:** https://buymeacoffee.com/camerarig/e/587029
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** ARRI Like Real-Time LUT: an ARRI-style colour and highlight response for Lumix Real Time LUT use. The paid 65-point version is listed separately.
+
+**2. Expected input profile:** `Not stated on product page (Real-Time LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=aXHsY1XfGEE).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; protect skin highlights.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 114. CameraRig ARRI Like 65-point LUT
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Paid ($9.90) · **Required base profile:** `Not stated on product page (65-point LUT)`  
+**Format:** .cube 65-point  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587031) · **Download / source:** https://buymeacoffee.com/camerarig/e/587031
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Paid 65-point ARRI-style LUT from CameraRig for DaVinci Resolve and post grading, with a finer 65-point grid than the free Real-Time LUT version.
+
+**2. Expected input profile:** `Not stated on product page (65-point LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/587031).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
+
+#### 138. IWLTBAP 6500
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `X-6500-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** Faded dream blueish look from the free IWLTBAP Color Grading Pack, per the pack changelog description.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 139. IWLTBAP 6800
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `F-6800-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** Very cinematic look with strong contrast and vivid colours, per the IWLTBAP changelog.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 140. IWLTBAP 8120
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `C-8120-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** C-8120 V-Log L look listed beside C-8110 (inspired by Minority Report, 2002) in the IWLTBAP changelog, which gives no separate description for 8120.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 141. IWLTBAP 8370
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `W-8370-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** Desaturated look with a bronze tint, per the IWLTBAP changelog.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 142. IWLTBAP 8700
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `F-8700-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** Original F-8700 V-Log L look from the free pack; IWLTBAP later added an F-8700-V2 without describing either in the changelog.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 143. IWLTBAP 8700-V2
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `F-8700-V2-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** Second version (V2) of the F-8700 V-Log L look in the free IWLTBAP pack; see the store previews and changelog.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 144. IWLTBAP 9110
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `H-9110-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** Intense blue sky with green vegetation turned atomic orange; the author suggests trying it at 50%.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Try it at 50% opacity (author's suggestion).
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 145. IWLTBAP 9400
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `X-9400-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** The older X-9400 look that IWLTBAP cites as the base for X-9810 (which adds better contrast and skin tones).
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 146. IWLTBAP 9730
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
+**File(s):** `C-9730-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
+**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
+**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
+
+**1. Look & aesthetic.** C-9730 V-Log L look from the free IWLTBAP Color Grading Pack; the changelog gives no separate description.
+
+**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
+- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
+
+#### 149. Tatashe Cinematic LUT Pack Vol 1
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Paid ($15) · **Required base profile:** `Rec.709`  
+**Format:** .cube (13 LUTs; grid not stated)  
+**Source:** [Sirmee](https://iworsamuel.com/resources) · **Download / source:** https://nestuge.com/9mwkyn7kd
+**Creator:** Sirmee (Samuel Iwor) · [YouTube](https://youtube.com/@sirmee_) · [Instagram](https://instagram.com/_sirmee) · [Website](https://iworsamuel.com/resources)
+
+**1. Look & aesthetic.** Paid 13-LUT cinematic pack from Sirmee named after the Nigerian tatashe pepper, aimed at richer, warmer colour for narrative and portrait footage. Page lists Rec.709 LUTs.
+
+**2. Expected input profile:** `Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
+
+**Visual preview / reference:** [Open preview or reference page](https://iworsamuel.com/resources).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Rec.709/Standard or post on a 709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Paid Nestuge checkout ($15); page lists Rec.709 LUTs and 13 files, grid size not stated. Not a free download and not fetched by fetch-luts.sh.
+
+#### 153. Teal & Orange LUTs (Slammy)
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
+**Format:** LUT download (format not stated on Selar page)  
+**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/3t9791
+**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+
+**1. Look & aesthetic.** Free teal-and-orange LUT listed on Slammy Photography's Selar store for cinematic colour contrast.
+
+**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://selar.com/3t9791).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
+
+#### 158. Qazi's Insider Looks LUT Pack
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on page (check pack README)`  
+**Format:** LUT pack (contents not listed on page)  
+**Source:** [Waqas Qazi](https://courses.waqasqazi.com/qazi-s-insider-looks) · **Download / source:** https://courses.waqasqazi.com/qazi-s-insider-looks
+**Creator:** Waqas Qazi · [YouTube](https://youtube.com/channel/UCZ_4tLOd-iu4zBDApQsZZTw) · [Instagram](https://www.instagram.com/theqazman) · [Website](https://waqasqazi.com/)
+
+**1. Look & aesthetic.** Qazi's Insider Looks LUT Pack from colourist Waqas Qazi, offered free on his course site as an introduction to his grading looks.
+
+**2. Expected input profile:** `Not stated on page (check pack README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://courses.waqasqazi.com/qazi-s-insider-looks).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the pack README for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Free account/checkout on the Waqas Qazi course site; pack contents, grid size and base profile are not verified here. fetch-luts.sh does not download it.
+
+#### 159. Caleb Hoover Free YouTube LUT Pack
+
+**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on landing page (check pack)`  
+**Format:** LUT pack (email-gated; contents not listed)  
+**Source:** [Caleb Hoover](https://www.hooverheightsmedia.com/caleb-hoover-free-youtube-luts) · **Download / source:** https://thevideolab.ck.page/freelutpack
+**Creator:** Caleb Hoover · [YouTube](https://www.youtube.com/@CalebHoover) · [Instagram](https://instagram.com/hhm_caleb) · [Website](https://www.hooverheightsmedia.com/store)
+
+**1. Look & aesthetic.** Caleb Hoover's free LUT pack for YouTube creators, delivered through an email signup from Hoover Heights Media.
+
+**2. Expected input profile:** `Not stated on landing page (check pack)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.hooverheightsmedia.com/caleb-hoover-free-youtube-luts).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the pack README for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Email signup required (ConvertKit). Faded Summer from this creator is also in Panasonic Creator's LUTs and is installed by fetch-luts.sh. Pack contents and base profile are not verified here.
+
+### Travel, Street & Everyday (21 entries)
+
+#### 56. Golden Hour
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `golden-hour.cube` · **Format:** .cube 33-point  
@@ -1387,7 +2215,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 57. Sunset Punch
+#### 57. Sunset Punch
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `sunset-punch.cube` · **Format:** .cube 33-point  
@@ -1407,7 +2235,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 58. Tropical
+#### 58. Tropical
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `tropical.cube` · **Format:** .cube 33-point  
@@ -1427,7 +2255,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 59. Alpine
+#### 59. Alpine
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `alpine.cube` · **Format:** .cube 33-point  
@@ -1447,7 +2275,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 60. Lush Green
+#### 60. Lush Green
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `lush-green.cube` · **Format:** .cube 33-point  
@@ -1467,7 +2295,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 61. Desert Sand
+#### 61. Desert Sand
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `desert-sand.cube` · **Format:** .cube 33-point  
@@ -1487,7 +2315,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 62. City Lights
+#### 62. City Lights
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `city-lights.cube` · **Format:** .cube 33-point  
@@ -1507,7 +2335,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 63. Autumn
+#### 63. Autumn
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `autumn.cube` · **Format:** .cube 33-point  
@@ -1527,7 +2355,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 64. Ocean Blue
+#### 64. Ocean Blue
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `ocean-blue.cube` · **Format:** .cube 33-point  
@@ -1547,7 +2375,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 65. Nordic
+#### 65. Nordic
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `nordic.cube` · **Format:** .cube 33-point  
@@ -1567,7 +2395,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 66. Documentary
+#### 66. Documentary
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `documentary.cube` · **Format:** .cube 33-point  
@@ -1587,7 +2415,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 67. Vivid Sky
+#### 67. Vivid Sky
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `vivid-sky.cube` · **Format:** .cube 33-point  
@@ -1607,7 +2435,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 68. Clean Neutral
+#### 68. Clean Neutral
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `clean-neutral.cube` · **Format:** .cube 33-point  
@@ -1627,7 +2455,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 69. Warm Lifestyle
+#### 69. Warm Lifestyle
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `warm-lifestyle.cube` · **Format:** .cube 33-point  
@@ -1647,7 +2475,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 70. Fresh Food
+#### 70. Fresh Food
 
 **Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709`  
 **File(s):** `fresh-food.cube` · **Format:** .cube 33-point  
@@ -1667,7 +2495,139 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 
-### 71. Mono Contrast (Street B&W)
+#### 111. CameraRig Realistic Colors
+
+**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (check pack README)`  
+**Format:** .cube (grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/582158) · **Download / source:** https://buymeacoffee.com/camerarig/e/582158
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Realistic Colors: CameraRig's natural, true-to-life colour LUT for everyday footage, shown in the linked CameraRig video.
+
+**2. Expected input profile:** `Not stated on product page (check pack README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=-2AlqIO17WQ).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 130. BONBOA
+
+**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
+**File(s):** `BONBOA-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/bonboa) · **Download / source:** https://www.rossandhisjpegs.com/s/BONBOA-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Warm, dreamy, peachy LUT inspired by Portugal, with pastel colour and a film-like tone. Author uses a Vivid base, or Natural/Standard at about 70% opacity.
+
+**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Vivid (or Natural/Standard at about 70% opacity). Warm up White Balance and adjust Contrast to taste.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/bonboa).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 131. Neagh
+
+**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
+**File(s):** `Neagh-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/neagh) · **Download / source:** https://www.rossandhisjpegs.com/s/Neagh-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Lake LUT that highlights the natural colours of Ireland, named after Lough Neagh.
+
+**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/neagh).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 134. Ross's Autumn
+
+**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Landscape (author's choice; no base tag in file)`  
+**File(s):** `Autumn_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/autumn) · **Download / source:** https://www.rossandhisjpegs.com/s/Autumn_rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Rust-coloured autumn look with a slight emerald tint in the highlights and brown shadows. Author uses a Landscape base and warns against over- or under-exposure.
+
+**2. Expected input profile:** `Landscape (author's choice; no base tag in file)`. Match the input profile to the base shown; preview at 80% opacity before baking.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Landscape. Expose carefully — over- or under-exposure looks muddy.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/autumn).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Landscape (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: author's choice; no base tag in file. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 136. Spring
+
+**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated in file header (check on camera)`  
+**File(s):** `Spring_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/spring) · **Download / source:** https://www.rossandhisjpegs.com/s/Spring_rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Season LUT designed to capture the feeling of a fresh spring morning with cool tones.
+
+**2. Expected input profile:** `Not stated in file header (check on camera)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/spring).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Not stated in file header (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: check on camera. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 137. Summer
+
+**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated in file header (check on camera)`  
+**File(s):** `Summer_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/summer) · **Download / source:** https://www.rossandhisjpegs.com/s/Summer_rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Season LUT made as a warm all-rounder with bold colours.
+
+**2. Expected input profile:** `Not stated in file header (check on camera)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/summer).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Not stated in file header (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: check on camera. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+### Black & White (12 entries)
+
+#### 71. Mono Contrast (Street B&W)
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (or monochrome base)`  
 **File(s):** `mono-contrast.cube` · **Format:** .cube 33-point  
@@ -1688,7 +2648,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Apply before any saturation adjustment. Works on a colour or monochrome base; keep White Balance neutral so skin tonality stays predictable.
 
-### 72. Mono Noir
+#### 72. Mono Noir
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (or monochrome base)`  
 **File(s):** `mono-noir.cube` · **Format:** .cube 33-point  
@@ -1709,7 +2669,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Apply before any saturation adjustment. Works on a colour or monochrome base; keep White Balance neutral so skin tonality stays predictable.
 
-### 73. Mono Film
+#### 73. Mono Film
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (or monochrome base)`  
 **File(s):** `mono-film.cube` · **Format:** .cube 33-point  
@@ -1730,7 +2690,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Apply before any saturation adjustment. Works on a colour or monochrome base; keep White Balance neutral so skin tonality stays predictable.
 
-### 74. Mono Red Filter
+#### 74. Mono Red Filter
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (or monochrome base)`  
 **File(s):** `mono-red-filter.cube` · **Format:** .cube 33-point  
@@ -1751,7 +2711,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Apply before any saturation adjustment. Works on a colour or monochrome base; keep White Balance neutral so skin tonality stays predictable.
 
-### 75. Mono Green Filter
+#### 75. Mono Green Filter
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (or monochrome base)`  
 **File(s):** `mono-green-filter.cube` · **Format:** .cube 33-point  
@@ -1772,7 +2732,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Apply before any saturation adjustment. Works on a colour or monochrome base; keep White Balance neutral so skin tonality stays predictable.
 
-### 76. Selenium Tone
+#### 76. Selenium Tone
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (or monochrome base)`  
 **File(s):** `selenium-tone.cube` · **Format:** .cube 33-point  
@@ -1793,7 +2753,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
 - **Note:** Apply before any saturation adjustment. Works on a colour or monochrome base; keep White Balance neutral so skin tonality stays predictable.
 
-### 77. VARICAM BandW HiCon
+#### 77. VARICAM BandW HiCon
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `BandW HiCon 33 E-E.cube` · **Format:** .cube 33-point (E-E) + .vlt  
@@ -1803,6 +2763,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Official VARICAM high-contrast black and white from V-Log: hard highlights, deep blacks and clean monochrome separation. Music videos, fashion and dramatic B&W.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Use BandW HiCon for hard contrast; for a flatter B&W start use BandW LoCon from the same VARICAM ZIP.
 
 **Visual preview / reference:** [Open preview or reference page](https://pro-av.panasonic.net/en/cinema_camera_varicam_eva/support/lut/).
 
@@ -1814,7 +2776,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** Official Panasonic VARICAM LUT; 33-point cube verified. For a flatter B&W start use BandW LoCon from the same zip.
 
-### 78. Ilford HP5 Plus 400 (Fotufilm)
+#### 78. Ilford HP5 Plus 400 (Fotufilm)
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `ff-hp5plus400 · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -1824,6 +2786,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Classic 400 ISO black and white: visible grain, forgiving midtones and natural contrast. Street, reportage and portraits.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/ff-hp5plus400/?version=vlog).
 
@@ -1835,7 +2799,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it.
 
-### 79. Kodak Tri-X 400
+#### 79. Kodak Tri-X 400
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sl-trix400 · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -1845,6 +2809,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Gritty high-contrast black and white with deep blacks and strong grain character. Street, photojournalism and night flash.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sl-trix400/?version=vlog).
 
@@ -1856,7 +2822,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it.
 
-### 80. Kodak Double-X 5222
+#### 80. Kodak Double-X 5222
 
 **Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
 **File(s):** `sl-doublex5222 · V-Log .cube (generated on page)` · **Format:** .cube 33-point (V-Log version)  
@@ -1866,6 +2832,8 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 **1. Look & aesthetic.** Classic cine black and white: contrasty, fine-grained and dramatic. Narrative film and stark portraiture.
 
 **2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
+
+**Creator recommendation (profile / exposure / settings):** Profile: V-Log. Choose the V-Log version (not Standard); expose V-Log +0.7 to +1.0 EV over Rec.709.
 
 **Visual preview / reference:** [Open preview or reference page](https://borngraded.com/luts/sl-doublex5222/?version=vlog).
 
@@ -1877,7 +2845,546 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
 - **Note:** V-Log .cube is generated client-side by the Download button; there is no static file URL, so Nuru fetch-luts.sh skips it.
 
-### 81. Nairobi Chrome
+#### 127. Ash
+
+**Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `L.Monochrome D (LMONOD)`  
+**File(s):** `Ash-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/ash) · **Download / source:** https://www.rossandhisjpegs.com/s/Ash-by-rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Black-and-white Head-Stock LUT built on L.Monochrome D: deep blacks, vibrant whites and fine grain. Author uses Sharpness around 0 and Grain Low.
+
+**2. Expected input profile:** `L.Monochrome D (LMONOD)`. Works as a black-and-white render on Rec.709/Standard, or as a baked look on a monochrome base (L.Monochrome, L.Monochrome D, L.Monochrome S). On V-Log it needs V-Log→709 first; on Cinelike it can shift midtone contrast — check skin.
+
+**Creator recommendation (profile / exposure / settings):** Profile: L.Monochrome D. Sharpness around 0; Grain Low.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/ash).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on L.Monochrome D (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: LMONOD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+#### 135. Winter
+
+**Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Leica Monochrome (author's choice; no base tag in file)`  
+**File(s):** `Winter_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
+**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/winter) · **Download / source:** https://www.rossandhisjpegs.com/s/Winter_rossandhisjpegs.cube
+**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
+
+**1. Look & aesthetic.** Filmic black-and-white look with a raised black point and lowered whites, made to pair with grain. Author uses Leica Monochrome as the base Photo Style.
+
+**2. Expected input profile:** `Leica Monochrome (author's choice; no base tag in file)`. Works as a black-and-white render on Rec.709/Standard, or as a baked look on a monochrome base (L.Monochrome, L.Monochrome D, L.Monochrome S). On V-Log it needs V-Log→709 first; on Cinelike it can shift midtone contrast — check skin.
+
+**Creator recommendation (profile / exposure / settings):** Profile: Leica Monochrome (fw 3.1+). Pair with film grain in-camera or in post.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/winter).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on Leica Monochrome (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
+- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: author's choice; no base tag in file. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
+
+### Skin Tone & Melanin (24 entries)
+
+#### 101. CameraRig SkinTone Checker, WB & False-Color LUTs
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (checker, white-balance and false-colour LUTs)`  
+**Format:** .cube (count and grid not stated on product page)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/297310) · **Download / source:** https://buymeacoffee.com/camerarig/e/297310
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Check and monitor pack: skin-tone checker, white-balance and false-colour LUTs for judging exposure and skin before a creative look. Not a finished colour grade.
+
+**2. Expected input profile:** `Not stated on product page (checker, white-balance and false-colour LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=5O1NLCv5yL4).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post or monitor use (checking tools, not a creative look). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% for checking; never bake into a final grade. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Use to judge exposure and white balance before applying a creative LUT.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 102. CameraRig Lumix SkinTone Balance LUT & Monitor V2
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Lumix skin-tone balance + monitor pack)`  
+**Format:** .cube (balance LUT + monitor LUT; grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/522457) · **Download / source:** https://buymeacoffee.com/camerarig/e/522457
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Lumix skin-tone balance LUT plus a monitor LUT (V2). Corrects skin balance when a shot is slightly off, with a monitoring version for judging the result on set.
+
+**2. Expected input profile:** `Not stated on product page (Lumix skin-tone balance + monitor pack)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ItdrvMBExj4).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; use the monitor LUT for viewing and test before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% for monitoring; test 80–100% before baking. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Expose as the creator shows in the linked video; keep skin around 60–65 IRE after the LUT.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 103. CameraRig DaVinci SkinTone LUT (65-point)
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (DaVinci Resolve skin-tone LUT)`  
+**Format:** .cube 65-point  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/523168) · **Download / source:** https://buymeacoffee.com/camerarig/e/523168
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** DaVinci Resolve version of the CameraRig skin-tone LUT: balances skin colour in post. The file is 65-point, so it is for Resolve/Nuru grading rather than the S5 II LUT Library.
+
+**2. Expected input profile:** `Not stated on product page (DaVinci Resolve skin-tone LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ItdrvMBExj4).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. 65-point per the creator's video.
+
+#### 104. CameraRig Lumix SkinTone Style LUTs + NaturalV2
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Lumix Real Time LUT styles)`  
+**Format:** .cube (NaturalV2 plus monitor and style LUTs: bright, bronze, rich, porcelain, vibrant per creator videos)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/524538) · **Download / source:** https://buymeacoffee.com/camerarig/e/524538
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Lumix Real Time LUT skin styles: NaturalV2 for a clean natural base, plus bright, bronze, rich, porcelain and vibrant skin-tone styles with a monitor LUT.
+
+**2. Expected input profile:** `Not stated on product page (Lumix Real Time LUT styles)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=-NEt8bkx9ds).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 105. CameraRig DaVinci SkinTone Style LUTs + NaturalV2 (65-point)
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (DaVinci Resolve 65-point skin-tone style LUTs)`  
+**Format:** .cube 65-point  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/524542) · **Download / source:** https://buymeacoffee.com/camerarig/e/524542
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** DaVinci Resolve version of the CameraRig skin-tone style pack: NaturalV2 plus the bright, bronze, rich, porcelain and vibrant styles as 65-point cubes for post grading.
+
+**2. Expected input profile:** `Not stated on product page (DaVinci Resolve 65-point skin-tone style LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/524542).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. 65-point per the product title/description.
+
+#### 106. CameraRig Dynamic Range & Skin Tone Optimization
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Lumix Real-Time LUTs 1–10 + Night LUT Num11)`  
+**Format:** .cube (Real-Time LUTs 1–10 and Night LUT Num11 per creator videos)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/532275) · **Download / source:** https://buymeacoffee.com/camerarig/e/532275
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** Ten numbered Real-Time LUTs (1–10) for dynamic-range and skin-tone optimisation, plus Night LUT Num11 for low light. The series is shown across three CameraRig videos.
+
+**2. Expected input profile:** `Not stated on product page (Lumix Real-Time LUTs 1–10 + Night LUT Num11)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=KU_ROFWt3-s).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; try the numbered LUTs from 1 upward to match the scene.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 107. CameraRig Standard Like Real-Time LUT
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Standard-like Real-Time LUT)`  
+**Format:** .cube (grid not stated)  
+**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/547072) · **Download / source:** https://buymeacoffee.com/camerarig/e/547072
+**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
+
+**1. Look & aesthetic.** CameraRig's Standard Like Real-Time LUT: a natural, Standard-leaning base look for Lumix Real Time LUT use, shown in the linked CameraRig video.
+
+**2. Expected input profile:** `Not stated on product page (Standard-like Real-Time LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=tIQK19Zg9v8).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure.
+- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
+
+#### 116. GB Blue Mahoe
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `GB LUT_BlueMahoe.cube` · **Format:** .cube 65-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Blue Mahoe is one of three looks in Gabrielle Blackwood's GB LUTS PACK 2.0 (with Cinnamon and Hazelnut), named after the Jamaican national tree. A 65-point Blackmagic RAW → Rec.709 LUT for rich, natural skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 117. GB Cinnamon
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `GB LUT_Cinnamon.cube` · **Format:** .cube 65-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Cinnamon is one of three looks in Gabrielle Blackwood's GB LUTS PACK 2.0 (with Blue Mahoe and Hazelnut). A 65-point Blackmagic RAW → Rec.709 LUT for warm, natural skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 118. GB Hazelnut
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `GB LUT_Hazelnut.cube` · **Format:** .cube 65-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Hazelnut is one of three looks in Gabrielle Blackwood's GB LUTS PACK 2.0 (with Blue Mahoe and Cinnamon). A 65-point Blackmagic RAW → Rec.709 LUT for deep, natural skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
+- **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 119. GB Dark Pecan
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `Dark Pecan.cube` · **Format:** .cube 33-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Dark Pecan is one of four 33-point GB LUTs in Gabrielle Blackwood's original 2021 pack (with Dark Pecan II, Dark Syrup and Tawny). Built for Blackmagic RAW → Rec.709 with rich skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 120. GB Dark Pecan II
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `Dark Pecan II.cube` · **Format:** .cube 33-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Dark Pecan II is the second Dark Pecan look from Gabrielle Blackwood's original 2021 GB LUTs pack. A 33-point Blackmagic RAW → Rec.709 LUT made for deep skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 121. GB Dark Syrup
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `Dark Syrup.cube` · **Format:** .cube 33-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Dark Syrup is one of four 33-point GB LUTs in Gabrielle Blackwood's original 2021 pack. Built for Blackmagic RAW → Rec.709 with rich, natural skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 122. GB Tawny
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `Tawny.cube` · **Format:** .cube 33-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Tawny is one of four 33-point GB LUTs in Gabrielle Blackwood's original 2021 pack. Built for Blackmagic RAW → Rec.709 with warm skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 123. GB Caramel
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
+**File(s):** `GB LUT_Caramel.cube` · **Format:** .cube 33-point  
+**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2022/03/GB-LUT_Caramel.cube_.zip
+**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
+
+**1. Look & aesthetic.** Caramel is a 33-point GB LUT from Gabrielle Blackwood's 2022 release, built for Blackmagic RAW → Rec.709 with natural skin tones.
+
+**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
+- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
+
+#### 147. Kobbyshots INDOOR SKIN LUT (ISL)
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated in file (indoor skin-tone LUT; test on Rec.709/Standard or after V-Log→709)`  
+**File(s):** `ISL.cube` · **Format:** .cube 16-point  
+**Source:** [Kobbyshots](https://www.youtube.com/watch?v=ZSvz2JcvmOQ) · **Download / source:** https://drive.google.com/file/d/1jEjwmAnfys2X9Vd3qtZyFG5ImFmIgTkA/view?usp=sharing
+**Creator:** Kobbyshots · [YouTube](https://www.youtube.com/@Kobbyshots) · [Instagram](https://www.instagram.com/kobbyshots/)
+
+**1. Look & aesthetic.** Indoor skin-tone look (ISL) released free with Kobbyshots' dark-skin colour-grading tutorial. Apply to indoor portrait footage with skin in the frame; the Google Drive ZIP contains this one 16-point cube plus two MP4 test clips.
+
+**2. Expected input profile:** `Not stated in file (indoor skin-tone LUT; test on Rec.709/Standard or after V-Log→709)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ZSvz2JcvmOQ).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Real Time LUT on a Rec.709/neutral base or post; test on Standard/Natural first. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** No #LUMIXPHOTOSTYLE tag or base notes in the file. The Google Drive ZIP is about 268 MB and contains two MP4 test files; only ISL.cube is the LUT. It is a 16-point cube, which the S5 II accepts (2–33 points). fetch-luts.sh does not download this large ZIP.
+
+#### 148. Sirmee Free Dark Skin Tone LUT Pack (8 LUTs)
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on page (check the pack README)`  
+**Format:** .cube (8 LUTs; grid not stated)  
+**Source:** [Sirmee](https://iworsamuel.com/resources) · **Download / source:** https://nestuge.com/z8yckpncc
+**Creator:** Sirmee (Samuel Iwor) · [YouTube](https://youtube.com/@sirmee_) · [Instagram](https://instagram.com/_sirmee) · [Website](https://iworsamuel.com/resources)
+
+**1. Look & aesthetic.** Free 8-LUT dark-skin-tone pack from Sirmee (Samuel Iwor): skin-tone looks made for dark skin and melanin-rich portraits, offered at $0 on the creator's resources page.
+
+**2. Expected input profile:** `Not stated on page (check the pack README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://iworsamuel.com/resources).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the pack README for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** $0 Nestuge checkout; individual LUT names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
+
+#### 150. Rich Melanin Skintone LUTs
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
+**Format:** LUT download (format not stated on Selar page)  
+**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/76916u
+**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+
+**1. Look & aesthetic.** Free Rich Melanin skin-tone LUTs listed on Slammy Photography's Selar store, made for dark skin and melanin-rich portraits.
+
+**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://selar.com/76916u).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
+
+#### 151. Chocolate Skin Tone LUTs
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
+**Format:** LUT download (format not stated on Selar page)  
+**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/721016
+**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+
+**1. Look & aesthetic.** Free chocolate skin-tone LUTs on Slammy's Selar store, aimed at deep brown skin tones.
+
+**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://selar.com/721016).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it. The listing returned HTTP 503 during the check on 2026-12-28; try again later.
+
+#### 152. Light Skin Tone LUTs
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
+**Format:** LUT download (format not stated on Selar page)  
+**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/272261
+**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+
+**1. Look & aesthetic.** Free light skin-tone LUTs listed on Slammy's Selar store for fair and light skin.
+
+**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://selar.com/272261).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
+
+#### 154. Amazing Skin Tone LUTs
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($8.28) · **Required base profile:** `Not stated on Selar page`  
+**Format:** LUT download (format not stated on Selar page)  
+**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/aaun
+**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+
+**1. Look & aesthetic.** Paid skin-tone LUT pack from Slammy Photography on Selar for natural skin in portraits and video.
+
+**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://selar.com/aaun).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** Paid Selar checkout; file names, grid size and base profile are not stated on the store page. Not a free download and not fetched by fetch-luts.sh.
+
+#### 155. Light Skin Tone LUTs Pack
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($9.03) · **Required base profile:** `Not stated on Selar page`  
+**Format:** LUT download (format not stated on Selar page)  
+**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/nyhf
+**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
+
+**1. Look & aesthetic.** Paid Light Skin Tone LUTs pack from Slammy Photography on Selar, a larger companion to the free light-skin listing.
+
+**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://selar.com/nyhf).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
+- **Note:** Paid Selar checkout; file names, grid size and base profile are not stated on the store page. Not a free download and not fetched by fetch-luts.sh.
+
+#### 156. Natural Skin Tone LUTs For Dark Skin
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($25) · **Required base profile:** `Not stated on Sellfy page (Photoshop LUT pack of 8 LUTs)`  
+**Format:** LUT pack (8 LUTs; file format not stated on page)  
+**Source:** [Prince Meyson](https://princemeyson.sellfy.store/p/natural-skin-tone-luts-for-dark-skin/) · **Download / source:** https://princemeyson.sellfy.store/p/natural-skin-tone-luts-for-dark-skin/
+**Creator:** Prince Meyson · [YouTube](https://www.youtube.com/@PrinceMeyson) · [Instagram](https://www.instagram.com/princemeyson) · [Website](https://www.princemeyson.com/about-me)
+
+**1. Look & aesthetic.** Paid 8-LUT pack for dark skin from Prince Meyson: natural skin-tone correction and colour for portraits, sold as a Photoshop LUT pack.
+
+**2. Expected input profile:** `Not stated on Sellfy page (Photoshop LUT pack of 8 LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://princemeyson.sellfy.store/p/natural-skin-tone-luts-for-dark-skin/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the pack notes for the base; confirm .cube support before use on the S5 II. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Paid Sellfy checkout ($25). The page calls it a Photoshop LUT pack: confirm .cube support, grid size and base profile before buying for the S5 II. Not a free download and not fetched by fetch-luts.sh.
+
+#### 157. Ultimate Skin Tone LUT Bundle
+
+**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($59 regular; $29.50 sale) · **Required base profile:** `Not stated on Sellfy page`  
+**Format:** LUT bundle (contents and format not fully listed on page)  
+**Source:** [Prince Meyson](https://princemeyson.sellfy.store/p/ultimate-skin-tone-lut-bundle/) · **Download / source:** https://princemeyson.sellfy.store/p/ultimate-skin-tone-lut-bundle/
+**Creator:** Prince Meyson · [YouTube](https://www.youtube.com/@PrinceMeyson) · [Instagram](https://www.instagram.com/princemeyson) · [Website](https://www.princemeyson.com/about-me)
+
+**1. Look & aesthetic.** Ultimate Skin Tone LUT Bundle from Prince Meyson: the creator's paid skin-tone LUT packs combined for portraits and video edits.
+
+**2. Expected input profile:** `Not stated on Sellfy page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
+
+**Visual preview / reference:** [Open preview or reference page](https://princemeyson.sellfy.store/p/ultimate-skin-tone-lut-bundle/).
+
+**3. How to use in the Lumix S5 II.**
+- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
+- **Mode:** Check the pack notes for the base; confirm .cube support before use on the S5 II. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
+- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
+- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
+- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
+- **Note:** Paid Sellfy checkout ($59 regular, $29.50 sale at check). Pack contents, grid size and base profile are not fully listed on the page; not a free download and not fetched by fetch-luts.sh.
+
+### In-Camera S5II Recipes (20 entries)
+
+#### 81. Nairobi Chrome
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.ClassicNeo`  
 **Format:** In-camera Photo Style recipe  
@@ -1917,7 +3424,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Original recipe, not a downloaded LUT. Preview link is the S5 II Photo Style reference, not a sample of this exact recipe.
 
-### 82. Kibera Classic Neg
+#### 82. Kibera Classic Neg
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.ClassicNeo`  
 **Format:** In-camera Photo Style recipe  
@@ -1957,7 +3464,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Original recipe, not a downloaded LUT. Preview link is the S5 II Photo Style reference, not a sample of this exact recipe.
 
-### 83. Watamu Portra
+#### 83. Watamu Portra
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Natural`  
 **Format:** In-camera Photo Style recipe  
@@ -1997,7 +3504,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Natural base has no Grain Effect on the S5 II. For visible grain, push this look through My Photo Style + Real Time LUT or add grain in Kioo/Nuru/post. Original recipe; preview is the Photo Style reference.
 
-### 84. Maasai Gold
+#### 84. Maasai Gold
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Standard`  
 **Format:** In-camera Photo Style recipe  
@@ -2037,7 +3544,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Standard base has no Grain Effect on the S5 II (add grain in post or via My Photo Style + LUT). Original recipe; preview is the Photo Style reference.
 
-### 85. Kilifi Faded
+#### 85. Kilifi Faded
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.ClassicNeo`  
 **Format:** In-camera Photo Style recipe  
@@ -2077,7 +3584,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +2/3 EV
 - **Note:** Original recipe, not a downloaded LUT. Preview link is the S5 II Photo Style reference, not a sample of this exact recipe.
 
-### 86. Lamu Eterna
+#### 86. Lamu Eterna
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Cinelike D2`  
 **Format:** In-camera Photo Style recipe  
@@ -2117,7 +3624,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Cinelike D2 has no Grain Effect on the S5 II. Use My Photo Style + LUT or add grain in post. Original recipe; preview is the Photo Style reference.
 
-### 87. Karura Forest
+#### 87. Karura Forest
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Landscape`  
 **Format:** In-camera Photo Style recipe  
@@ -2157,7 +3664,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: 0 EV
 - **Note:** Landscape base has no Grain Effect on the S5 II. Original recipe; preview is the Photo Style reference.
 
-### 88. Hell's Gate Velvia
+#### 88. Hell's Gate Velvia
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Vivid`  
 **Format:** In-camera Photo Style recipe  
@@ -2197,7 +3704,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: -1/3 EV
 - **Note:** Vivid base has no Grain Effect on the S5 II. Slight negative exposure protects saturated reds. Original recipe; preview is the Photo Style reference.
 
-### 89. Diani Astia
+#### 89. Diani Astia
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Portrait`  
 **Format:** In-camera Photo Style recipe  
@@ -2237,7 +3744,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Portrait base has no Grain Effect on the S5 II. Original recipe; preview is the Photo Style reference.
 
-### 90. Amboseli Reala
+#### 90. Amboseli Reala
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Standard`  
 **Format:** In-camera Photo Style recipe  
@@ -2277,7 +3784,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Standard base has no Grain Effect on the S5 II. Original recipe; preview is the Photo Style reference.
 
-### 91. Nanyuki Nostalgic
+#### 91. Nanyuki Nostalgic
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.ClassicNeo`  
 **Format:** In-camera Photo Style recipe  
@@ -2317,7 +3824,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Original recipe, not a downloaded LUT. Preview link is the S5 II Photo Style reference, not a sample of this exact recipe.
 
-### 92. Mombasa Mono HP5
+#### 92. Mombasa Mono HP5
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.Monochrome`  
 **Format:** In-camera Photo Style recipe  
@@ -2357,7 +3864,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Original recipe, not a downloaded LUT. Preview link is the S5 II Photo Style reference, not a sample of this exact recipe.
 
-### 93. Nairobi Noir Tri-X
+#### 93. Nairobi Noir Tri-X
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.Monochrome D`  
 **Format:** In-camera Photo Style recipe  
@@ -2397,7 +3904,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: 0 EV
 - **Note:** Original recipe, not a downloaded LUT. Preview link is the S5 II Photo Style reference, not a sample of this exact recipe.
 
-### 94. Leica Lamu
+#### 94. Leica Lamu
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Leica Monochrome (fw 3.1+)`  
 **Format:** In-camera Photo Style recipe  
@@ -2437,7 +3944,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Leica Monochrome Photo Style requires S5 II firmware 3.1 or newer (released Oct 2024). Original recipe; preview is the Photo Style reference.
 
-### 95. Soft Skin S
+#### 95. Soft Skin S
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `L.Monochrome S`  
 **Format:** In-camera Photo Style recipe  
@@ -2477,7 +3984,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +2/3 EV
 - **Note:** L.Monochrome S softens facial lines by design; use a Green filter only if lips should stay natural. Original recipe; preview is the Photo Style reference.
 
-### 96. Teal & Orange D2
+#### 96. Teal & Orange D2
 
 **Category:** In-Camera S5II Recipes · **Type:** Recipe · **Cost:** Free · **Required base profile:** `Cinelike D2`  
 **Format:** In-camera Photo Style recipe  
@@ -2517,7 +4024,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: +1/3 EV
 - **Note:** Cinelike D2 has no Grain Effect on the S5 II. Original recipe; preview is the Photo Style reference.
 
-### 97. Vintage Sengo
+#### 97. Vintage Sengo
 
 **Category:** In-Camera S5II Recipes · **Type:** Hybrid · **Cost:** Free · **Required base profile:** `V-Log + LUT`  
 **Format:** In-camera Photo Style + 33-pt .cube  
@@ -2559,7 +4066,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - File: `https://raw.githubusercontent.com/changyun233/Lumix-V-log-LUTs/main/luts/lumix_color_lab_A/sengo_33.cube` (33-point; convert 65-point files in DaVinci Resolve if you substitute another LUT).
 - **Note:** File lives in the LUMIX BASE TOKYO Color Lab mirror as 33-point .cube; load it in LUMIX Lab/SD to reuse, or push from Nuru. Grain, opacity and dual-LUT My Photo Style need firmware 3.1 or newer. Preview link is the official Color Lab gallery (reference, not this recipe's sample).
 
-### 98. Blockbuster Night
+#### 98. Blockbuster Night
 
 **Category:** In-Camera S5II Recipes · **Type:** Hybrid · **Cost:** Free · **Required base profile:** `V-Log + LUT`  
 **Format:** In-camera Photo Style + 33-pt .cube  
@@ -2601,7 +4108,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - File: `https://raw.githubusercontent.com/changyun233/Lumix-V-log-LUTs/main/luts/lumix_color_lab_B/Dramatic_BlockBuster_33.cube` (33-point; convert 65-point files in DaVinci Resolve if you substitute another LUT).
 - **Note:** File lives in the LUMIX BASE TOKYO Color Lab mirror as 33-point .cube; load it in LUMIX Lab/SD to reuse, or push from Nuru. Grain, opacity and dual-LUT My Photo Style need firmware 3.1 or newer. Preview link is the official Color Lab gallery (reference, not this recipe's sample).
 
-### 99. Majestic Noir
+#### 99. Majestic Noir
 
 **Category:** In-Camera S5II Recipes · **Type:** Hybrid · **Cost:** Free · **Required base profile:** `V-Log + LUT`  
 **Format:** In-camera Photo Style + 33-pt .cube  
@@ -2643,7 +4150,7 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - File: `https://raw.githubusercontent.com/changyun233/Lumix-V-log-LUTs/main/luts/lumix_color_lab_B/Majestic_Noir_33.cube` (33-point; convert 65-point files in DaVinci Resolve if you substitute another LUT).
 - **Note:** File lives in the LUMIX BASE TOKYO Color Lab mirror as 33-point .cube; load it in LUMIX Lab/SD to reuse, or push from Nuru. Grain, opacity and dual-LUT My Photo Style need firmware 3.1 or newer. Preview link is the official Color Lab gallery (reference, not this recipe's sample).
 
-### 100. Romantic Memory
+#### 100. Romantic Memory
 
 **Category:** In-Camera S5II Recipes · **Type:** Hybrid · **Cost:** Free · **Required base profile:** `V-Log + LUT`  
 **Format:** In-camera Photo Style + 33-pt .cube  
@@ -2684,1345 +4191,4 @@ All entries grouped by creator, with links. Full tables per creator are in [luts
 - Exposure: Expose for the LUT preview (skin ≈ 60–65 IRE); unscaled V-Log needs +0.7 to +1.0 EV.
 - File: `https://raw.githubusercontent.com/changyun233/Lumix-V-log-LUTs/main/luts/lumix_color_lab_B/Romantic_Memory_33.cube` (33-point; convert 65-point files in DaVinci Resolve if you substitute another LUT).
 - **Note:** File lives in the LUMIX BASE TOKYO Color Lab mirror as 33-point .cube; load it in LUMIX Lab/SD to reuse, or push from Nuru. Grain, opacity and dual-LUT My Photo Style need firmware 3.1 or newer. Preview link is the official Color Lab gallery (reference, not this recipe's sample).
-
-### 101. CameraRig SkinTone Checker, WB & False-Color LUTs
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (checker, white-balance and false-colour LUTs)`  
-**Format:** .cube (count and grid not stated on product page)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/297310) · **Download / source:** https://buymeacoffee.com/camerarig/e/297310
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Check and monitor pack: skin-tone checker, white-balance and false-colour LUTs for judging exposure and skin before a creative look. Not a finished colour grade.
-
-**2. Expected input profile:** `Not stated on product page (checker, white-balance and false-colour LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=5O1NLCv5yL4).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post or monitor use (checking tools, not a creative look). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% for checking; never bake into a final grade. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Use to judge exposure and white balance before applying a creative LUT.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 102. CameraRig Lumix SkinTone Balance LUT & Monitor V2
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Lumix skin-tone balance + monitor pack)`  
-**Format:** .cube (balance LUT + monitor LUT; grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/522457) · **Download / source:** https://buymeacoffee.com/camerarig/e/522457
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Lumix skin-tone balance LUT plus a monitor LUT (V2). Corrects skin balance when a shot is slightly off, with a monitoring version for judging the result on set.
-
-**2. Expected input profile:** `Not stated on product page (Lumix skin-tone balance + monitor pack)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ItdrvMBExj4).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; use the monitor LUT for viewing and test before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% for monitoring; test 80–100% before baking. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose as the creator shows in the linked video; keep skin around 60–65 IRE after the LUT.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 103. CameraRig DaVinci SkinTone LUT (65-point)
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (DaVinci Resolve skin-tone LUT)`  
-**Format:** .cube 65-point  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/523168) · **Download / source:** https://buymeacoffee.com/camerarig/e/523168
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** DaVinci Resolve version of the CameraRig skin-tone LUT: balances skin colour in post. The file is 65-point, so it is for Resolve/Nuru grading rather than the S5 II LUT Library.
-
-**2. Expected input profile:** `Not stated on product page (DaVinci Resolve skin-tone LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ItdrvMBExj4).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. 65-point per the creator's video.
-
-### 104. CameraRig Lumix SkinTone Style LUTs + NaturalV2
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Lumix Real Time LUT styles)`  
-**Format:** .cube (NaturalV2 plus monitor and style LUTs: bright, bronze, rich, porcelain, vibrant per creator videos)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/524538) · **Download / source:** https://buymeacoffee.com/camerarig/e/524538
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Lumix Real Time LUT skin styles: NaturalV2 for a clean natural base, plus bright, bronze, rich, porcelain and vibrant skin-tone styles with a monitor LUT.
-
-**2. Expected input profile:** `Not stated on product page (Lumix Real Time LUT styles)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=-NEt8bkx9ds).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 105. CameraRig DaVinci SkinTone Style LUTs + NaturalV2 (65-point)
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (DaVinci Resolve 65-point skin-tone style LUTs)`  
-**Format:** .cube 65-point  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/524542) · **Download / source:** https://buymeacoffee.com/camerarig/e/524542
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** DaVinci Resolve version of the CameraRig skin-tone style pack: NaturalV2 plus the bright, bronze, rich, porcelain and vibrant styles as 65-point cubes for post grading.
-
-**2. Expected input profile:** `Not stated on product page (DaVinci Resolve 65-point skin-tone style LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/524542).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. 65-point per the product title/description.
-
-### 106. CameraRig Dynamic Range & Skin Tone Optimization
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Lumix Real-Time LUTs 1–10 + Night LUT Num11)`  
-**Format:** .cube (Real-Time LUTs 1–10 and Night LUT Num11 per creator videos)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/532275) · **Download / source:** https://buymeacoffee.com/camerarig/e/532275
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Ten numbered Real-Time LUTs (1–10) for dynamic-range and skin-tone optimisation, plus Night LUT Num11 for low light. The series is shown across three CameraRig videos.
-
-**2. Expected input profile:** `Not stated on product page (Lumix Real-Time LUTs 1–10 + Night LUT Num11)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=KU_ROFWt3-s).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; try the numbered LUTs from 1 upward to match the scene.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 107. CameraRig Standard Like Real-Time LUT
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Standard-like Real-Time LUT)`  
-**Format:** .cube (grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/547072) · **Download / source:** https://buymeacoffee.com/camerarig/e/547072
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** CameraRig's Standard Like Real-Time LUT: a natural, Standard-leaning base look for Lumix Real Time LUT use, shown in the linked CameraRig video.
-
-**2. Expected input profile:** `Not stated on product page (Standard-like Real-Time LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=tIQK19Zg9v8).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 108. CameraRig Night Real-Time LUTs
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (night Real-Time LUTs)`  
-**Format:** .cube (NightSoft, NightMedium, NightStrong, NightVision Black & White, NightVision Green per creator video)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/549322) · **Download / source:** https://buymeacoffee.com/camerarig/e/549322
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Night Real-Time LUT set: NightSoft, NightMedium and NightStrong for low-light colour, plus NightVision Black & White and NightVision Green for night-vision looks.
-
-**2. Expected input profile:** `Not stated on product page (night Real-Time LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=0Sz6wtvv57o).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose for night footage; check noise in the shadows before baking.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 109. CameraRig DJI D-Log M → V-Log (Osmo Nano)
-
-**Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `D-Log M (DJI Osmo Nano) → V-Log`  
-**Format:** .cube (grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/558324) · **Download / source:** https://buymeacoffee.com/camerarig/e/558324
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Conversion LUT that maps DJI Osmo Nano D-Log M footage into V-Log/V-Gamut so V-Log LUTs and grades can be used on DJI clips. A DJI workflow tool, not an S5 II conversion.
-
-**2. Expected input profile:** `D-Log M (DJI Osmo Nano) → V-Log`. Input is DJI log footage (D-Log M, D-Log, D-Log2 or D-Log 3x), not S5 II V-Log. Apply it as the first transform on DJI clips; on S5 II V-Log it double-applies the transform and looks too dark and contrasty.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=vnsy21-5-Kc).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post or Real Time LUT adapter for DJI D-Log M footage; not for S5 II V-Log input. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% as the first transform; creative V-Log LUT after it. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose D-Log M per DJI guidance, then treat the result as V-Log.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. Input is DJI D-Log M (Osmo Nano); on S5 II V-Log it double-applies the transform.
-
-### 110. CameraRig DJI D-Log / D-Log2 / D-Log 3x → V-Log
-
-**Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `D-Log / D-Log2 / D-Log 3x (DJI) → V-Log`  
-**Format:** .cube (3 DJI log conversions; grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/562817) · **Download / source:** https://buymeacoffee.com/camerarig/e/562817
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Conversion LUTs that map DJI D-Log, D-Log2 and D-Log 3x footage into V-Log/V-Gamut for matching DJI cameras with Lumix V-Log LUTs. Not an S5 II input conversion.
-
-**2. Expected input profile:** `D-Log / D-Log2 / D-Log 3x (DJI) → V-Log`. Input is DJI log footage (D-Log M, D-Log, D-Log2 or D-Log 3x), not S5 II V-Log. Apply it as the first transform on DJI clips; on S5 II V-Log it double-applies the transform and looks too dark and contrasty.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=_VuyWUjgVd0).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post or Real Time LUT adapter for DJI log footage; not for S5 II V-Log input. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% as the first transform; creative V-Log LUT after it. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose DJI log per DJI guidance, then treat the result as V-Log.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0. Inputs are DJI D-Log / D-Log2 / D-Log 3x; on S5 II V-Log they double-apply the transform.
-
-### 111. CameraRig Realistic Colors
-
-**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (check pack README)`  
-**Format:** .cube (grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/582158) · **Download / source:** https://buymeacoffee.com/camerarig/e/582158
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Realistic Colors: CameraRig's natural, true-to-life colour LUT for everyday footage, shown in the linked CameraRig video.
-
-**2. Expected input profile:** `Not stated on product page (check pack README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=-2AlqIO17WQ).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 112. CameraRig ARRI Like Real-Time LUT
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Real-Time LUT)`  
-**Format:** .cube (grid not stated)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587029) · **Download / source:** https://buymeacoffee.com/camerarig/e/587029
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** ARRI Like Real-Time LUT: an ARRI-style colour and highlight response for Lumix Real Time LUT use. The paid 65-point version is listed separately.
-
-**2. Expected input profile:** `Not stated on product page (Real-Time LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=aXHsY1XfGEE).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; protect skin highlights.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 113. CameraRig Kodak Real-Time LUTs
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on product page (Real-Time LUTs)`  
-**Format:** .cube (Kodak Gold 200, Portra 400, Pro Image 100, Ultramax 400, Ektachrome per creator video)  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/593552) · **Download / source:** https://buymeacoffee.com/camerarig/e/593552
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Five Kodak film-stock looks for Real Time LUT: Kodak Gold 200, Portra 400, Pro Image 100, Ultramax 400 and Ektachrome, as shown in the linked CameraRig video.
-
-**2. Expected input profile:** `Not stated on product page (Real-Time LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=5t-ESWqBWIE).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Follow the pack README for the base; Real Time LUT or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; expose for the film stock you choose.
-- **Note:** $0 Buy Me a Coffee product. The store is Cloudflare-protected and the download needs its cart/checkout, so file names, grid size and base profile could not be verified here. Nuru fetch-luts.sh does not download Buy Me a Coffee items; open the product page and check out at $0.
-
-### 114. CameraRig ARRI Like 65-point LUT
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Paid ($9.90) · **Required base profile:** `Not stated on product page (65-point LUT)`  
-**Format:** .cube 65-point  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/587031) · **Download / source:** https://buymeacoffee.com/camerarig/e/587031
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Paid 65-point ARRI-style LUT from CameraRig for DaVinci Resolve and post grading, with a finer 65-point grid than the free Real-Time LUT version.
-
-**2. Expected input profile:** `Not stated on product page (65-point LUT)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/587031).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
-
-### 115. CameraRig Kodak 65-point LUTs
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Paid ($10) · **Required base profile:** `Not stated on product page (65-point LUTs)`  
-**Format:** .cube 65-point  
-**Source:** [CameraRig](https://buymeacoffee.com/camerarig/e/593559) · **Download / source:** https://buymeacoffee.com/camerarig/e/593559
-**Creator:** CameraRig (Sven Bayer) · [YouTube](https://www.youtube.com/@CameraRig) · [Instagram](https://www.instagram.com/camera.rig.sven/) · [Website](https://linktr.ee/camerarig)
-
-**1. Look & aesthetic.** Paid 65-point Kodak film-stock LUT set from CameraRig for post grading in DaVinci Resolve, matching the Kodak Real-Time looks on a finer grid.
-
-**2. Expected input profile:** `Not stated on product page (65-point LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://buymeacoffee.com/camerarig/e/593559).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Paid Buy Me a Coffee product; not downloaded by fetch-luts.sh. Grid size and base profile follow the product page description; confirm before buying.
-
-### 116. GB Blue Mahoe
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `GB LUT_BlueMahoe.cube` · **Format:** .cube 65-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Blue Mahoe is one of three looks in Gabrielle Blackwood's GB LUTS PACK 2.0 (with Cinnamon and Hazelnut), named after the Jamaican national tree. A 65-point Blackmagic RAW → Rec.709 LUT for rich, natural skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 117. GB Cinnamon
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `GB LUT_Cinnamon.cube` · **Format:** .cube 65-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Cinnamon is one of three looks in Gabrielle Blackwood's GB LUTS PACK 2.0 (with Blue Mahoe and Hazelnut). A 65-point Blackmagic RAW → Rec.709 LUT for warm, natural skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 118. GB Hazelnut
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `GB LUT_Hazelnut.cube` · **Format:** .cube 65-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://www.gabrielleblackwood.com/wp-content/uploads/2024/02/GB-LUTS-PACK-2.0.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Hazelnut is one of three looks in Gabrielle Blackwood's GB LUTS PACK 2.0 (with Blue Mahoe and Cinnamon). A 65-point Blackmagic RAW → Rec.709 LUT for deep, natural skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 65-point .cube — convert to 33-point in Resolve before loading in the camera; Nuru fetch-luts.sh installs only the 33-point GB files. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 119. GB Dark Pecan
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `Dark Pecan.cube` · **Format:** .cube 33-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Dark Pecan is one of four 33-point GB LUTs in Gabrielle Blackwood's original 2021 pack (with Dark Pecan II, Dark Syrup and Tawny). Built for Blackmagic RAW → Rec.709 with rich skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 120. GB Dark Pecan II
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `Dark Pecan II.cube` · **Format:** .cube 33-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Dark Pecan II is the second Dark Pecan look from Gabrielle Blackwood's original 2021 GB LUTs pack. A 33-point Blackmagic RAW → Rec.709 LUT made for deep skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 121. GB Dark Syrup
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `Dark Syrup.cube` · **Format:** .cube 33-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Dark Syrup is one of four 33-point GB LUTs in Gabrielle Blackwood's original 2021 pack. Built for Blackmagic RAW → Rec.709 with rich, natural skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 122. GB Tawny
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `Tawny.cube` · **Format:** .cube 33-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2021/02/GB-LUTs.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Tawny is one of four 33-point GB LUTs in Gabrielle Blackwood's original 2021 pack. Built for Blackmagic RAW → Rec.709 with warm skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 123. GB Caramel
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`  
-**File(s):** `GB LUT_Caramel.cube` · **Format:** .cube 33-point  
-**Source:** [Gabrielle Blackwood](https://www.gabrielleblackwood.com/) · **Download / source:** https://gabrielleblackwood.com/wp-content/uploads/2022/03/GB-LUT_Caramel.cube_.zip
-**Creator:** Gabrielle Blackwood · [Instagram](https://www.instagram.com/gabrielle_blackwood/) · [Website](https://www.gabrielleblackwood.com/)
-
-**1. Look & aesthetic.** Caramel is a 33-point GB LUT from Gabrielle Blackwood's 2022 release, built for Blackmagic RAW → Rec.709 with natural skin tones.
-
-**2. Expected input profile:** `Blackmagic RAW (Gen 4/5) → Rec.709`. Built for Blackmagic RAW (Colour Science Gen 4/5) converted to Rec.709, not for V-Log. On S5 II, convert V-Log to Rec.709 first or apply it in post after a CST. 65-point files must be converted to 33-point before in-camera use; 33-point files work on a Rec.709 base.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.gabrielleblackwood.com/home/downloads).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post after a BRAW/Rec.709 transform (CST or V-Log→709); or load the 33-point cube on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% in post; 80–100% if matching S5 II footage. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Rec.709 exposure after converting BRAW or V-Log→709.
-- **Note:** Free to use and share; tagging @gabrielle_blackwood is encouraged. Made for Blackmagic RAW Gen 4/5 → Rec.709, not V-Log: on S5 II use post after V-Log→709 or a Rec.709 base and test first. 33-point cube. (Walkthrough on the Filmmakers Academy channel, not her own channel: https://www.youtube.com/watch?v=7zOITjwxUYQ.)
-
-### 124. 1992
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
-**File(s):** `1992-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/1992) · **Download / source:** https://www.rossandhisjpegs.com/s/1992-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Cool retro colour-negative look with a focus on blues and magentas, inspired by a colour negative film praised for its retro charm.
-
-**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/1992).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 125. Firebird
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
-**File(s):** `Firebird-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/firebird) · **Download / source:** https://www.rossandhisjpegs.com/s/Firebird-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Inspired by an experimental colour negative film: lots of contrast, intense fiery reds and greens that explode.
-
-**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/firebird).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 126. Daisy
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Standard (STD)`  
-**File(s):** `Daisy-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/daisy) · **Download / source:** https://www.rossandhisjpegs.com/s/Daisy-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Pastel Head-Stock look: pale-blue highlights, minty greens and a touch of red in the shadows for halation. Warm and cool at once; best exposed correctly or slightly over.
-
-**2. Expected input profile:** `Standard (STD)`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/daisy).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Standard (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: STD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 127. Ash
-
-**Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `L.Monochrome D (LMONOD)`  
-**File(s):** `Ash-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/ash) · **Download / source:** https://www.rossandhisjpegs.com/s/Ash-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Black-and-white Head-Stock LUT built on L.Monochrome D: deep blacks, vibrant whites and fine grain. Author uses Sharpness around 0 and Grain Low.
-
-**2. Expected input profile:** `L.Monochrome D (LMONOD)`. Works as a black-and-white render on Rec.709/Standard, or as a baked look on a monochrome base (L.Monochrome, L.Monochrome D, L.Monochrome S). On V-Log it needs V-Log→709 first; on Cinelike it can shift midtone contrast — check skin.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/ash).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on L.Monochrome D (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: LMONOD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 128. Earth
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Landscape (LAND)`  
-**File(s):** `Earth-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/earth) · **Download / source:** https://www.rossandhisjpegs.com/s/Earth-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Bold, punchy and contrasty Head-Stock LUT with green and blue as its focus.
-
-**2. Expected input profile:** `Landscape (LAND)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/earth).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Landscape (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: LAND. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 129. Hibiscus
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Portrait (PORT)`  
-**File(s):** `Hibiscus-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/hibiscus) · **Download / source:** https://www.rossandhisjpegs.com/s/Hibiscus-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Head-Stock LUT leaning on magenta and green with soft natural contrast and a pinch of green in the shadows. Works across landscapes and portraits.
-
-**2. Expected input profile:** `Portrait (PORT)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/hibiscus).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Portrait (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: PORT. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 130. BONBOA
-
-**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
-**File(s):** `BONBOA-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/bonboa) · **Download / source:** https://www.rossandhisjpegs.com/s/BONBOA-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Warm, dreamy, peachy LUT inspired by Portugal, with pastel colour and a film-like tone. Author uses a Vivid base, or Natural/Standard at about 70% opacity.
-
-**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/bonboa).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 131. Neagh
-
-**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Vivid (VIVD)`  
-**File(s):** `Neagh-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/neagh) · **Download / source:** https://www.rossandhisjpegs.com/s/Neagh-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Lake LUT that highlights the natural colours of Ireland, named after Lough Neagh.
-
-**2. Expected input profile:** `Vivid (VIVD)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/neagh).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Vivid (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: VIVD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 132. Kitaura
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Standard (STD)`  
-**File(s):** `Kitaura-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/kitaura) · **Download / source:** https://www.rossandhisjpegs.com/s/Kitaura-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Lake LUT that recreates the feeling of film photography from Japan.
-
-**2. Expected input profile:** `Standard (STD)`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/kitaura).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Standard (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: STD. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 133. Ontario
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Natural (NAT)`  
-**File(s):** `Ontario-by-rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/ontario) · **Download / source:** https://www.rossandhisjpegs.com/s/Ontario-by-rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Lake LUT inspired by Kodak film colour; shines on days with blue skies.
-
-**2. Expected input profile:** `Natural (NAT)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/ontario).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Natural (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: NAT. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 134. Ross's Autumn
-
-**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Landscape (author's choice; no base tag in file)`  
-**File(s):** `Autumn_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/autumn) · **Download / source:** https://www.rossandhisjpegs.com/s/Autumn_rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Rust-coloured autumn look with a slight emerald tint in the highlights and brown shadows. Author uses a Landscape base and warns against over- or under-exposure.
-
-**2. Expected input profile:** `Landscape (author's choice; no base tag in file)`. Match the input profile to the base shown; preview at 80% opacity before baking.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/autumn).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Landscape (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: author's choice; no base tag in file. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 135. Winter
-
-**Category:** Black & White · **Type:** LUT · **Cost:** Free · **Required base profile:** `Leica Monochrome (author's choice; no base tag in file)`  
-**File(s):** `Winter_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/winter) · **Download / source:** https://www.rossandhisjpegs.com/s/Winter_rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Filmic black-and-white look with a raised black point and lowered whites, made to pair with grain. Author uses Leica Monochrome as the base Photo Style.
-
-**2. Expected input profile:** `Leica Monochrome (author's choice; no base tag in file)`. Works as a black-and-white render on Rec.709/Standard, or as a baked look on a monochrome base (L.Monochrome, L.Monochrome D, L.Monochrome S). On V-Log it needs V-Log→709 first; on Cinelike it can shift midtone contrast — check skin.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/winter).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Leica Monochrome (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: author's choice; no base tag in file. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 136. Spring
-
-**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated in file header (check on camera)`  
-**File(s):** `Spring_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/spring) · **Download / source:** https://www.rossandhisjpegs.com/s/Spring_rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Season LUT designed to capture the feeling of a fresh spring morning with cool tones.
-
-**2. Expected input profile:** `Not stated in file header (check on camera)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/spring).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Not stated in file header (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: check on camera. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 137. Summer
-
-**Category:** Travel, Street & Everyday · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated in file header (check on camera)`  
-**File(s):** `Summer_rossandhisjpegs.cube` · **Format:** .cube 33-point (#LUMIXPHOTOSTYLE tag)  
-**Source:** [Ross & His JPEGs](https://www.rossandhisjpegs.com/luts/summer) · **Download / source:** https://www.rossandhisjpegs.com/s/Summer_rossandhisjpegs.cube
-**Creator:** Ross & His JPEGs (Ross McConaghy) · [YouTube](https://www.youtube.com/@rossandhisjpegs) · [Instagram](https://www.instagram.com/rossandhisjpegs/) · [Website](https://www.rossandhisjpegs.com/luts)
-
-**1. Look & aesthetic.** Season LUT made as a warm all-rounder with bold colours.
-
-**2. Expected input profile:** `Not stated in file header (check on camera)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.rossandhisjpegs.com/luts/summer).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Not stated in file header (baked JPEG) or post on a Rec.709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (author suggests trying a lower opacity for subtle results). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose correctly or slightly over; keep skin below clipping.
-- **Note:** Free from Ross & His JPEGs; an optional tip jar is on the site. File header base tag: check on camera. Installed by fetch-luts.sh; keep or shorten the file name to 8 characters or fewer on the SD card.
-
-### 138. IWLTBAP 6500
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `X-6500-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** Faded dream blueish look from the free IWLTBAP Color Grading Pack, per the pack changelog description.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 139. IWLTBAP 6800
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `F-6800-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** Very cinematic look with strong contrast and vivid colours, per the IWLTBAP changelog.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 140. IWLTBAP 8120
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `C-8120-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** C-8120 V-Log L look listed beside C-8110 (inspired by Minority Report, 2002) in the IWLTBAP changelog, which gives no separate description for 8120.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 141. IWLTBAP 8370
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `W-8370-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** Desaturated look with a bronze tint, per the IWLTBAP changelog.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 142. IWLTBAP 8700
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `F-8700-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** Original F-8700 V-Log L look from the free pack; IWLTBAP later added an F-8700-V2 without describing either in the changelog.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 143. IWLTBAP 8700-V2
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `F-8700-V2-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** Second version (V2) of the F-8700 V-Log L look in the free IWLTBAP pack; see the store previews and changelog.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 144. IWLTBAP 9110
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `H-9110-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** Intense blue sky with green vegetation turned atomic orange; the author suggests trying it at 50%.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 145. IWLTBAP 9400
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `X-9400-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** The older X-9400 look that IWLTBAP cites as the base for X-9810 (which adds better contrast and skin tones).
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 146. IWLTBAP 9730
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**File(s):** `C-9730-VLOG.cube` · **Format:** .cube 33-point (V-Log L)  
-**Source:** [IWLTBAP](https://luts.iwltbap.com/) · **Download / source:** https://luts.iwltbap.com/free/LUTs_Color_Grading_Pack_(Free)_by_IWLTBAP.zip
-**Creator:** IWLTBAP (Benjamin IWLTBAP) · [YouTube](https://www.youtube.com/@BenjaminIWLTBAP) · [Instagram](https://www.instagram.com/luts/) · [Website](https://luts.iwltbap.com/)
-
-**1. Look & aesthetic.** C-9730 V-Log L look from the free IWLTBAP Color Grading Pack; the changelog gives no separate description.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://luts.iwltbap.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** V-Log View Assist (monitor) or Real Time LUT (bake, V-Log base). Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100% (80–90% if highlights clip). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709 with waveforms; skin ≈ 60–65 IRE after LUT.
-- **Note:** Free pack licence (file header): cannot be resold, shared or otherwise redistributed. fetch-luts.sh installs it for local use only. 33-point V-Log L cube from the free Color Grading Pack ZIP (the pack also has Standard, generic LOG and utility folders that are not installed).
-
-### 147. Kobbyshots INDOOR SKIN LUT (ISL)
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated in file (indoor skin-tone LUT; test on Rec.709/Standard or after V-Log→709)`  
-**File(s):** `ISL.cube` · **Format:** .cube 16-point  
-**Source:** [Kobbyshots](https://www.youtube.com/watch?v=ZSvz2JcvmOQ) · **Download / source:** https://drive.google.com/file/d/1jEjwmAnfys2X9Vd3qtZyFG5ImFmIgTkA/view?usp=sharing
-**Creator:** Kobbyshots · [YouTube](https://www.youtube.com/@Kobbyshots) · [Instagram](https://www.instagram.com/kobbyshots/)
-
-**1. Look & aesthetic.** Indoor skin-tone look (ISL) released free with Kobbyshots' dark-skin colour-grading tutorial. Apply to indoor portrait footage with skin in the frame; the Google Drive ZIP contains this one 16-point cube plus two MP4 test clips.
-
-**2. Expected input profile:** `Not stated in file (indoor skin-tone LUT; test on Rec.709/Standard or after V-Log→709)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.youtube.com/watch?v=ZSvz2JcvmOQ).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on a Rec.709/neutral base or post; test on Standard/Natural first. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** No #LUMIXPHOTOSTYLE tag or base notes in the file. The Google Drive ZIP is about 268 MB and contains two MP4 test files; only ISL.cube is the LUT. It is a 16-point cube, which the S5 II accepts (2–33 points). fetch-luts.sh does not download this large ZIP.
-
-### 148. Sirmee Free Dark Skin Tone LUT Pack (8 LUTs)
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on page (check the pack README)`  
-**Format:** .cube (8 LUTs; grid not stated)  
-**Source:** [Sirmee](https://iworsamuel.com/resources) · **Download / source:** https://nestuge.com/z8yckpncc
-**Creator:** Sirmee (Samuel Iwor) · [YouTube](https://youtube.com/@sirmee_) · [Instagram](https://instagram.com/_sirmee) · [Website](https://iworsamuel.com/resources)
-
-**1. Look & aesthetic.** Free 8-LUT dark-skin-tone pack from Sirmee (Samuel Iwor): skin-tone looks made for dark skin and melanin-rich portraits, offered at $0 on the creator's resources page.
-
-**2. Expected input profile:** `Not stated on page (check the pack README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://iworsamuel.com/resources).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the pack README for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** $0 Nestuge checkout; individual LUT names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
-
-### 149. Tatashe Cinematic LUT Pack Vol 1
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Paid ($15) · **Required base profile:** `Rec.709`  
-**Format:** .cube (13 LUTs; grid not stated)  
-**Source:** [Sirmee](https://iworsamuel.com/resources) · **Download / source:** https://nestuge.com/9mwkyn7kd
-**Creator:** Sirmee (Samuel Iwor) · [YouTube](https://youtube.com/@sirmee_) · [Instagram](https://instagram.com/_sirmee) · [Website](https://iworsamuel.com/resources)
-
-**1. Look & aesthetic.** Paid 13-LUT cinematic pack from Sirmee named after the Nigerian tatashe pepper, aimed at richer, warmer colour for narrative and portrait footage. Page lists Rec.709 LUTs.
-
-**2. Expected input profile:** `Rec.709`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
-
-**Visual preview / reference:** [Open preview or reference page](https://iworsamuel.com/resources).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Rec.709/Standard or post on a 709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Paid Nestuge checkout ($15); page lists Rec.709 LUTs and 13 files, grid size not stated. Not a free download and not fetched by fetch-luts.sh.
-
-### 150. Rich Melanin Skintone LUTs
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
-**Format:** LUT download (format not stated on Selar page)  
-**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/76916u
-**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
-
-**1. Look & aesthetic.** Free Rich Melanin skin-tone LUTs listed on Slammy Photography's Selar store, made for dark skin and melanin-rich portraits.
-
-**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://selar.com/76916u).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
-
-### 151. Chocolate Skin Tone LUTs
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
-**Format:** LUT download (format not stated on Selar page)  
-**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/721016
-**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
-
-**1. Look & aesthetic.** Free chocolate skin-tone LUTs on Slammy's Selar store, aimed at deep brown skin tones.
-
-**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://selar.com/721016).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it. The listing returned HTTP 503 during the check on 2026-12-28; try again later.
-
-### 152. Light Skin Tone LUTs
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
-**Format:** LUT download (format not stated on Selar page)  
-**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/272261
-**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
-
-**1. Look & aesthetic.** Free light skin-tone LUTs listed on Slammy's Selar store for fair and light skin.
-
-**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://selar.com/272261).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
-
-### 153. Teal & Orange LUTs (Slammy)
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on Selar page`  
-**Format:** LUT download (format not stated on Selar page)  
-**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/3t9791
-**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
-
-**1. Look & aesthetic.** Free teal-and-orange LUT listed on Slammy Photography's Selar store for cinematic colour contrast.
-
-**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://selar.com/3t9791).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** $0 Selar listing (checkout/email may be required); file names, grid size and base profile are not stated on the store page. fetch-luts.sh does not download it.
-
-### 154. Amazing Skin Tone LUTs
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($8.28) · **Required base profile:** `Not stated on Selar page`  
-**Format:** LUT download (format not stated on Selar page)  
-**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/aaun
-**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
-
-**1. Look & aesthetic.** Paid skin-tone LUT pack from Slammy Photography on Selar for natural skin in portraits and video.
-
-**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://selar.com/aaun).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** Paid Selar checkout; file names, grid size and base profile are not stated on the store page. Not a free download and not fetched by fetch-luts.sh.
-
-### 155. Light Skin Tone LUTs Pack
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($9.03) · **Required base profile:** `Not stated on Selar page`  
-**Format:** LUT download (format not stated on Selar page)  
-**Source:** [Slammy Photography](https://selar.com/m/SlammyPhotography) · **Download / source:** https://selar.com/nyhf
-**Creator:** Slammy Photography · [YouTube](https://www.youtube.com/@slammyphotography) · [Website](https://selar.com/m/SlammyPhotography)
-
-**1. Look & aesthetic.** Paid Light Skin Tone LUTs pack from Slammy Photography on Selar, a larger companion to the free light-skin listing.
-
-**2. Expected input profile:** `Not stated on Selar page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://selar.com/nyhf).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the creator's notes for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; check skin after the LUT.
-- **Note:** Paid Selar checkout; file names, grid size and base profile are not stated on the store page. Not a free download and not fetched by fetch-luts.sh.
-
-### 156. Natural Skin Tone LUTs For Dark Skin
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($25) · **Required base profile:** `Not stated on Sellfy page (Photoshop LUT pack of 8 LUTs)`  
-**Format:** LUT pack (8 LUTs; file format not stated on page)  
-**Source:** [Prince Meyson](https://princemeyson.sellfy.store/p/natural-skin-tone-luts-for-dark-skin/) · **Download / source:** https://princemeyson.sellfy.store/p/natural-skin-tone-luts-for-dark-skin/
-**Creator:** Prince Meyson · [YouTube](https://www.youtube.com/@PrinceMeyson) · [Instagram](https://www.instagram.com/princemeyson) · [Website](https://www.princemeyson.com/about-me)
-
-**1. Look & aesthetic.** Paid 8-LUT pack for dark skin from Prince Meyson: natural skin-tone correction and colour for portraits, sold as a Photoshop LUT pack.
-
-**2. Expected input profile:** `Not stated on Sellfy page (Photoshop LUT pack of 8 LUTs)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://princemeyson.sellfy.store/p/natural-skin-tone-luts-for-dark-skin/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the pack notes for the base; confirm .cube support before use on the S5 II. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Paid Sellfy checkout ($25). The page calls it a Photoshop LUT pack: confirm .cube support, grid size and base profile before buying for the S5 II. Not a free download and not fetched by fetch-luts.sh.
-
-### 157. Ultimate Skin Tone LUT Bundle
-
-**Category:** Skin Tone & Melanin · **Type:** LUT · **Cost:** Paid ($59 regular; $29.50 sale) · **Required base profile:** `Not stated on Sellfy page`  
-**Format:** LUT bundle (contents and format not fully listed on page)  
-**Source:** [Prince Meyson](https://princemeyson.sellfy.store/p/ultimate-skin-tone-lut-bundle/) · **Download / source:** https://princemeyson.sellfy.store/p/ultimate-skin-tone-lut-bundle/
-**Creator:** Prince Meyson · [YouTube](https://www.youtube.com/@PrinceMeyson) · [Instagram](https://www.instagram.com/princemeyson) · [Website](https://www.princemeyson.com/about-me)
-
-**1. Look & aesthetic.** Ultimate Skin Tone LUT Bundle from Prince Meyson: the creator's paid skin-tone LUT packs combined for portraits and video edits.
-
-**2. Expected input profile:** `Not stated on Sellfy page`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://princemeyson.sellfy.store/p/ultimate-skin-tone-lut-bundle/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the pack notes for the base; confirm .cube support before use on the S5 II. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Paid Sellfy checkout ($59 regular, $29.50 sale at check). Pack contents, grid size and base profile are not fully listed on the page; not a free download and not fetched by fetch-luts.sh.
-
-### 158. Qazi's Insider Looks LUT Pack
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on page (check pack README)`  
-**Format:** LUT pack (contents not listed on page)  
-**Source:** [Waqas Qazi](https://courses.waqasqazi.com/qazi-s-insider-looks) · **Download / source:** https://courses.waqasqazi.com/qazi-s-insider-looks
-**Creator:** Waqas Qazi · [YouTube](https://youtube.com/channel/UCZ_4tLOd-iu4zBDApQsZZTw) · [Instagram](https://www.instagram.com/theqazman) · [Website](https://waqasqazi.com/)
-
-**1. Look & aesthetic.** Qazi's Insider Looks LUT Pack from colourist Waqas Qazi, offered free on his course site as an introduction to his grading looks.
-
-**2. Expected input profile:** `Not stated on page (check pack README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://courses.waqasqazi.com/qazi-s-insider-looks).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the pack README for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Free account/checkout on the Waqas Qazi course site; pack contents, grid size and base profile are not verified here. fetch-luts.sh does not download it.
-
-### 159. Caleb Hoover Free YouTube LUT Pack
-
-**Category:** Cinematic & Moody · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on landing page (check pack)`  
-**Format:** LUT pack (email-gated; contents not listed)  
-**Source:** [Caleb Hoover](https://www.hooverheightsmedia.com/caleb-hoover-free-youtube-luts) · **Download / source:** https://thevideolab.ck.page/freelutpack
-**Creator:** Caleb Hoover · [YouTube](https://www.youtube.com/@CalebHoover) · [Instagram](https://instagram.com/hhm_caleb) · [Website](https://www.hooverheightsmedia.com/store)
-
-**1. Look & aesthetic.** Caleb Hoover's free LUT pack for YouTube creators, delivered through an email signup from Hoover Heights Media.
-
-**2. Expected input profile:** `Not stated on landing page (check pack)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.hooverheightsmedia.com/caleb-hoover-free-youtube-luts).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the pack README for the base; test on Rec.709 or after V-Log→709 before baking. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** Email signup required (ConvertKit). Faded Summer from this creator is also in Panasonic Creator's LUTs and is installed by fetch-luts.sh. Pack contents and base profile are not verified here.
-
-### 160. Dunna Did It Lumix V-LOG Expose To The Right LUTs
-
-**Category:** Official & Technical · **Type:** LUT · **Cost:** Free · **Required base profile:** `V-Log`  
-**Format:** .cube (MONITOR and GRADING LUTs; grid not stated)  
-**Source:** [Dunna Did It](https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts) · **Download / source:** https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts
-**Creator:** Dunna Did It · [YouTube](https://youtube.com/@dunnadidit) · [Instagram](https://instagram.com/dunnadidit) · [Website](https://www.dunnadidit.com/store)
-
-**1. Look & aesthetic.** Lumix V-Log Expose To The Right pack from Dunna Did It: MONITOR LUTs for V-Log View Assist and GRADING LUTs for the final V-Log to Rec.709 conversion.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.dunnadidit.com/store/p/lumix-v-log-expose-to-the-right-luts).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** MONITOR LUT in V-Log View Assist; GRADING LUT in Real Time LUT (V-Log base) or post. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** MONITOR 100% for viewing; GRADING start at 80–100%. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log to the right (+0.7 to +1.0 EV); keep highlights under 95 IRE.
-- **Note:** $0 Squarespace checkout; contains MONITOR and GRADING LUTs. File names and grid size are not verified here; fetch-luts.sh does not download it.
-
-### 161. Fennomenal X1
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Rec.709 (Fennomenal X1; per page)`  
-**Format:** .cube (grid not stated)  
-**Source:** [Jamie Fenn](https://www.jamiefenn.com/p/free-fenn-x-lut) · **Download / source:** https://www.jamiefenn.com/p/free-fenn-x-lut
-**Creator:** Jamie Fenn · [YouTube](https://youtube.com/@JamieFenn) · [Instagram](https://instagram.com/jamie_fenn) · [Website](https://www.jamiefenn.com/color)
-
-**1. Look & aesthetic.** Fennomenal X1: Jamie Fenn's free Rec.709 colour look, offered at $0 with an optional paid tier. The same page also lists BLISS (DWG).
-
-**2. Expected input profile:** `Rec.709 (Fennomenal X1; per page)`. Expects Rec.709 or a neutral/flat 709 base (Like709, Standard, Natural). On V-Log it looks washed-out and low contrast until a V-Log→709 conversion is added. On Cinelike D2/V2 it shifts contrast and skin slightly; lower opacity to 70–85%.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.jamiefenn.com/p/free-fenn-x-lut).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Real Time LUT on Rec.709/Standard or post on a 709 base. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** $0 Sellfy checkout. BLISS on the same page is a DaVinci Wide Gamut (DWG) LUT, not for S5 II V-Log. Grid size not verified; fetch-luts.sh does not download it.
-
-### 162. Jamie Fenn Kodak 2383 & Fuji 351 DWG Film Emulation LUTs
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `DaVinci Wide Gamut (DWG) — post only`  
-**Format:** .cube (6 film emulation LUTs; grid not stated)  
-**Source:** [Jamie Fenn](https://www.jamiefenn.com/p/free-dwg-film-emulation-luts) · **Download / source:** https://www.jamiefenn.com/p/free-dwg-film-emulation-luts
-**Creator:** Jamie Fenn · [YouTube](https://youtube.com/@JamieFenn) · [Instagram](https://instagram.com/jamie_fenn) · [Website](https://www.jamiefenn.com/color)
-
-**1. Look & aesthetic.** Free 6-LUT film emulation pack from Jamie Fenn with Kodak 2383 print-film and Fuji 351 looks, built for DaVinci Wide Gamut in post.
-
-**2. Expected input profile:** `DaVinci Wide Gamut (DWG) — post only`. Needs DaVinci Wide Gamut in post. On S5 II V-Log or Rec.709 it shifts colour and contrast; convert to DWG in Resolve, apply the LUT, then convert to Rec.709. It is not for the S5 II LUT Library.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.jamiefenn.com/p/free-dwg-film-emulation-luts).
-
-**3. How to use in the Lumix S5 II.**
-- **Post only:** do not load this file into the S5 II LUT Library. Apply it first in Nuru, DaVinci Resolve or Premiere, then add V-Log LUTs or grade. There is no in-camera or SD-card step.
-- **Exposure / input:** Expose normally for Rec.709 before the DWG transform.
-- **Note:** $0 Sellfy checkout; DaVinci Wide Gamut (DWG) base means post-only on the S5 II. fetch-luts.sh does not download it.
-
-### 163. Cullen Kelly Kodak 2383 PFE LUT
-
-**Category:** Film Emulation · **Type:** LUT · **Cost:** Free · **Required base profile:** `Not stated on page (Kodak 2383 print-film emulation; check README)`  
-**Format:** .cube (grid not stated)  
-**Source:** [Cullen Kelly](https://cullenkellycolor.com/toolkit/all) · **Download / source:** https://cullenkellycolor.com/toolkit/all
-**Creator:** Cullen Kelly · [YouTube](https://youtube.com/@CullenKelly) · [Instagram](https://instagram.com/cullenkellycolor/) · [Website](https://cullenkellycolor.com/toolkit/all)
-
-**1. Look & aesthetic.** Free Kodak 2383 print-film emulation LUT from colourist Cullen Kelly, offered through his free LUT page alongside his paid Voyager packs.
-
-**2. Expected input profile:** `Not stated on page (Kodak 2383 print-film emulation; check README)`. The file header or product page checked here does not state a base profile. Check the pack README, then test on Rec.709/Standard or after V-Log→709 (or DJI log for the DJI conversions) before baking. Do not assume V-Log.
-
-**Visual preview / reference:** [Open preview or reference page](https://cullenkellycolor.com/toolkit/all).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Check the README for the base; test in post on a Rec.709/709-converted image. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100% (start at 80%). **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Normal Rec.709 exposure; keep skin 55–70 IRE and protect highlights.
-- **Note:** The free LUT is offered through Cullen Kelly's landing page (freelut.cullenkellycolor.com did not respond during the check on 2026-12-28); use the toolkit page for the current free download. Base profile and grid size are not verified here. fetch-luts.sh does not download it.
-
-### 164. Gerald Undone Panasonic V-Log LUT Pack
-
-**Category:** Official & Technical · **Type:** LUT · **Cost:** Paid ($22.99) · **Required base profile:** `V-Log`  
-**Format:** .cube (includes a 'V-Log Undone 65' variant and an S5 IIX/S9/S5 II folder per the page)  
-**Source:** [Gerald Undone](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack) · **Download / source:** https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack
-**Creator:** Gerald Undone · [YouTube](https://youtube.com/@geraldundone) · [Instagram](https://instagram.com/geraldundone) · [Website](https://www.geraldundone.com/luts)
-
-**1. Look & aesthetic.** Paid Panasonic V-Log LUT pack from Gerald Undone, with a folder for the S5 IIX/S9/S5 II and a 65-point 'V-Log Undone 65' variant for post work.
-
-**2. Expected input profile:** `V-Log`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.geraldundone.com/luts/p/panasonic-v-log-lut-pack).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Post or Real Time LUT for the 33-point files; 65-point variants are post-only. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 80–100%. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Expose V-Log +0.7 to +1.0 EV over Rec.709.
-- **Note:** Paid ($22.99). Page names an S5 IIX/S9/S5 II folder and a 65-point 'V-Log Undone 65' variant; check grid sizes before loading on the S5 II. Not downloaded by fetch-luts.sh.
-
-### 165. Leeming LUT Pro 4 for Panasonic S
-
-**Category:** Official & Technical · **Type:** LUT · **Cost:** Paid ($39.99) · **Required base profile:** `V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page)`  
-**Format:** .cube (multiple cameras/profiles; grid not stated)  
-**Source:** [Leeming LUT Pro](https://www.leeminglutpro.com/) · **Download / source:** https://www.leeminglutpro.com/
-**Creator:** Paul Leeming (Leeming LUT Pro) · [YouTube](https://youtube.com/visceralpsyche) · [Website](https://www.leeminglutpro.com/)
-
-**1. Look & aesthetic.** Leeming LUT Pro 4 for Panasonic S from Paul Leeming: a paid exposure-and-colour LUT set covering S V-Log, Cine-D2, HLG, BRAW and ProRes RAW workflows.
-
-**2. Expected input profile:** `V-Log (S V-Log; pack also covers Cine-D2, HLG, BRAW and ProRes RAW per page)`. On V-Log the LUT previews correctly (View Assist or Real Time LUT). On Rec.709, Cinelike or Standard it crushes blacks and clips colour because it double-applies a Rec.709 transform; convert to V-Log first or use a Rec.709 version. Keep View Assist off when a real-time LUT is baked.
-
-**Visual preview / reference:** [Open preview or reference page](https://www.leeminglutpro.com/).
-
-**3. How to use in the Lumix S5 II.**
-- **File compatibility:** 33-point `.cube` can be loaded directly on the S5 II (2–33 point supported). Use **SD card** (FAT32, file name ≤ 8 characters, files in the SD root) → **MENU → Custom → Image Quality → LUT Library**, or wireless transfer via the **LUMIX Lab** app. 65-point `.cube` files must be converted to 33-point (e.g. Resolve LUT export) first.
-- **Mode:** Load the S5 II-compatible V-Log file if the vendor confirms support; check grid size first. Use **V-Log View Assist** for monitoring only; use **Real Time LUT** when you want the look baked into JPEG/video. Do not enable both at once.
-- **LUT opacity:** 100%. **Firmware 3.1+** adds 39 LUT slots (older firmware: 10), opacity 10–100%, dual LUT and grain in Real Time LUT.
-- **SD-card tip:** the S5 II reads FAT32 file names of 8 characters or fewer (excluding extension). Rename the file when copying to the SD root (for example `NURU01.cube`); LUMIX Lab wireless transfer handles naming itself.
-- **Exposure:** Follow the Leeming LUT Pro ETTR exposure instructions.
-- **Note:** Paid ($39.99). The product page lists S1H, not S5 II by name: confirm S5 II support and grid size before buying. Not downloaded by fetch-luts.sh.
 
