@@ -297,6 +297,13 @@ final class CompositorTexturePool: @unchecked Sendable {
         return (transA!, transB!)
     }
 
+    func stats() -> (activeTextures: Int, width: Int, height: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        let count = [ping, pong, transA, transB].compactMap { $0 }.count
+        return (count, width, height)
+    }
+
     func purge() {
         lock.lock()
         width = 0
@@ -503,6 +510,10 @@ public final class MetalFrameRenderer {
             withBytes: &zeroHalf, bytesPerRow: 8
         )
         transparentTexture = clearTex
+    }
+
+    public var compositorPoolStats: (activeTextures: Int, width: Int, height: Int) {
+        compositorPool.stats()
     }
 
     public func purgeCompositorPool() {

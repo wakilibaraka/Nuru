@@ -5,7 +5,7 @@
 Press `?` (or **Help → Keyboard Shortcuts…** / `⌘?`) to open the searchable
 shortcut cheat sheet and preset switcher. Click any keycap to record a **Custom**
 override without mutating the built-in presets. **Help → Nuru Quick Guide** opens
-the quick-start window (matched to manual v2.0), **Help → Nuru User Manual on
+the quick-start window (matched to manual v2.2), **Help → Nuru User Manual on
 GitHub** opens this manual, and **Nuru → About Nuru** shows the GPL credits.
 
 ## Photo Studio keys (Phase 10)

@@ -1314,7 +1314,12 @@ struct PlayerScreen: View {
                 engine.unload()
             } else {
                 engine.pause()
-                try engine.loadTimelineSync(clips: clips, audioClips: audioClips, hiddenTracks: hiddenTrackIndices)
+                try engine.loadTimelineSync(
+                    clips: clips,
+                    audioClips: audioClips,
+                    hiddenTracks: hiddenTrackIndices,
+                    experienceMode: shellLayout.experienceMode
+                )
                 overlayItems = loadedOverlays
                 engine.setOverlays(loadedOverlays + captionOverlayItems())
                 if let time {

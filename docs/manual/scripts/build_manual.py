@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Nuru Living User Manual (v2.0) as one HTML file and an A4 PDF.
+"""Build the Nuru Living User Manual (v2.2) as one HTML file and an A4 PDF.
 
 Merges docs/manual/chapters/*.md in filename order (Kioo-matched 8 chapters),
 embeds screenshots as data URIs, turns .md links into chapter anchors, stamps
@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]      # docs/manual
 REPO = ROOT.parents[1]                           # repo root
 CHAPTERS = ROOT / "chapters"
 BUILD = ROOT / "build"
-VERSION = "v2.0"
-EDITION = "Kioo-matched 8-chapter edition · Phases 1–10 (Photo Studio, three experience modes, scenario recipes, automated screenshots)"
+VERSION = "v2.2"
+EDITION = "Kioo-matched 8-chapter edition · Phases 1–13 (Multi-Layer Compositor, Keyframes, Voice Studio, Vision AI, Director Mode, Stability Gate)"
 TITLE = "Nuru — Living User Manual"
 LOGO = REPO / "docs" / "media" / "logo.png"
 OUT_STEM = "Nuru-User-Manual-v2"
@@ -309,7 +309,7 @@ def build_html(chapters: list[tuple[str, str]], commit: str, now: str) -> str:
     {logo}
     <div class="eyebrow">Nuru · macOS editor for Lumix S5II / S5IIX</div>
     <h1>Living<br>User Manual</h1>
-    <div class="subtitle">Version 2.0 · Essential · Creator · Cinema Pro</div>
+    <div class="subtitle">Version 2.2 · Essential · Creator · Cinema Pro</div>
     <div class="tier-line">
       <b>ESSENTIAL</b> — fast cut, grade, LUT, crop, export; 2 picture + 2 audio clips.<br>
       <b>CREATOR</b> — multi-track, titles, effects, Media Pool organizer, audio polish.<br>
@@ -367,7 +367,7 @@ def build_html(chapters: list[tuple[str, str]], commit: str, now: str) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{html.escape(TITLE)} — {VERSION}</title>"
         '<meta name="author" content="Nuru">'
-        f'<meta name="description" content="Nuru Lumix S5II video and photo editor user manual, version 2.0">'
+        f'<meta name="description" content="Nuru Lumix S5II video and photo editor user manual, version 2.2">'
         f"<style>{CSS}</style></head><body><div class=\"page\">"
         + cover + toc_page + "\n".join(rendered) + end
         + "</div></body></html>"
@@ -412,7 +412,7 @@ def main() -> int:
         return 1
     stems = [f.stem for f in files]
     if stems != EXPECTED_CHAPTERS:
-        print(f"Chapter set does not match v2.0 layout.\nFound:    {stems}\nExpected: {EXPECTED_CHAPTERS}", file=sys.stderr)
+        print(f"Chapter set does not match v2.2 layout.\nFound:    {stems}\nExpected: {EXPECTED_CHAPTERS}", file=sys.stderr)
         return 1
 
     chapters = [(f.stem, f.read_text(encoding="utf-8")) for f in files]

@@ -8,6 +8,37 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 12.7 & Phase 12 Gate: Stability Stress Suite, Living Manual v2.2 & Gate Sign-Off
+
+- **Files:** `macos-app/Sources/NuruPlayer/{V2AutoProxy,MetalFrameRenderer,VideoPlaybackEngine}.swift`, `macos-app/Sources/NuruApp/{PlayerScreen,QuickGuideView}.swift`, `macos-app/Sources/NuruBench/{Phase12Livecheck,main}.swift`, `macos-app/Tests/NuruPlayerTests/Phase12StabilityTests.swift`, `docs/manual/{README,scripts/build_manual}.py` / `docs/manual/chapters/{01_quickstart,05_feature_reference,07_shortcuts_cheat_sheets,08_troubleshooting_glossary}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- **Implemented:**
+  - **`V2+` Auto-Proxy Fallback (`V2AutoProxy.swift`, `VideoPlaybackEngine.swift`, `PlayerScreen.swift`):** Added `V2AutoProxyPolicy` & `V2AutoProxyManager` (`~/Library/Application Support/Nuru/ProxyCache/<fnv64>_<size>_<mtime>_<edge>p_v1.mov` via atomic `.part` VideoToolbox H.264 encode) triggered when simultaneous video layers `>= 2` and `V2+` width `>= 1920 px`. `V1` stays native 10-bit, **Export always uses full-res originals**, and **`Essential` mode stays strictly excluded** (`experienceMode == .essential` forces `isUsingMetalCompositor == false` and `activeV2ProxyClipIDs = []`).
+  - **Pool Diagnostics & Extended Phase 12 Livecheck (`MetalFrameRenderer.swift`, `Phase12Livecheck.swift`, `main.swift`):** Added read-only `MetalFrameRenderer.compositorPoolStats` (`activeTextures`, `width`, `height`), `--clip422 <path>` flag, `4:2:2` vs `4:2:0` sequential decode benchmarks (`x420` and `x422`), `V2+` auto-proxy 3-layer playback check, V1 fast-path vs `NuruMetalVideoCompositor` pixel-parity check (zero grade + extended grade/LUT), `pool=2->0` cancellation soak verification, `Essential` V1 playback invariant check, and 4K export speed check (`> 1.5×`).
+  - **Automated Stability Suite (`Phase12StabilityTests.swift`):** Added 4 deterministic tests covering `4:2:2` vs `4:2:0` 10-bit decode + `V2+` auto-proxy fallback, V1 vs compositor pixel parity (`BGRA` & `x420`, zero grade & LUT+grade), 100-frame `cancelAllPendingVideoCompositionRequests()` + `CompositorTexturePool` leak soak (`<= 4` active pooled textures, `0` after `purgeCompositorPool()`), and `Essential` mode exclusion.
+  - **Living Manual `v2.2` & Quick Guide Sync:** Updated `build_manual.py`, `README.md`, chapters `01`/`05`/`07`/`08` (incl. Slice 12.7 Apple M3 `4:2:2` vs `4:2:0` & `V2+` auto-proxy documentation), and `QuickGuideView.swift` to `v2.2`.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **130 passed, 0 failed** (`91` unit + `39` integration).
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **163 tests** (`162` passed, `1` pre-existing skip, `0` failed, incl. `Phase12StabilityTests` **4/4**), `NuruCoreTests` **3/3** passed (**165 passed, 1 skipped, 0 failed**).
+  - `swift run --package-path macos-app -c release nuru-bench "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4" --livecheck-phase12 --clip422 test-media/synthetic/S5II_4K_10bit_422.MOV --lut "$HOME/Library/Application Support/Nuru/luts/LUMIX V-Log/Dramatic BlockBuster.cube"` → **`Phase 12 livecheck result: ALL PASS`**:
+    - `A0-V1-FastPath`: `comp=false`, `x420` 10-bit, `70/70` frames, `0` dropped, **`5.6%` CPU**, `67.0 MB` RSS.
+    - `A1-Comp-2Layer-Trans` / `A2-Comp-3Layer-4K`: `comp=true`, `64RGBAHalf`, `71/71` & `72/72` frames, `0` dropped, `14.7%` & `15.3%` CPU, `144.8 MB` & `154.5 MB` RSS.
+    - `B3-Export-4K-Speed`: `3840×2160`, `300` frames, **`2.11×` realtime** (`> 1.5×` PASS), `54.6 MB`. (`B1-Export-HEVC10`: `1.45×`; `B2-Export-9x16`: `3.19×`).
+    - `C1-ReverseCache` / `C2-Reverse-Live`: `25/25` cache hits; live `45/45` frames, `0` dropped, `19.2%` CPU.
+    - `E-Soak-100x4K`: `3840×2560`, avg/max `9.50/37.48 ms`, `CompositorTexturePool` **`2 -> 0`**, RSS `156.0 -> 138.0 MB` (`-18.0 MB` delta, `190.7 MB` peak).
+    - `F1..F4` Apple M3 `4:2:2` vs `4:2:0` Decode: `4K 4:2:0 HEVC (req=x420)` **`224.1 fps`** (`4.46 ms/f`, `16.4%` CPU); `4K 4:2:2 H.264 (req=x420)` **`263.0 fps`** (`3.80 ms/f`, `14.2%` CPU); `4K 4:2:2 H.264 (req=x422)` **`413.4 fps`** (`2.42 ms/f`, `19.0%` CPU); `1080p 4:2:2 H.264 (req=x422)` **`1286.9 fps`** (`0.78 ms/f`).
+    - `G1-V2Plus-AutoProxy-3Layer`: `2` `V2+` proxies active, `56/56` frames, `0` dropped, **`13.2%` CPU** (vs `15.3%` native 3-layer).
+    - `G2-Essential-V1-Invariant`: `comp=false`, `x420`, `88/88` frames, `0` dropped, **`6.7%` CPU**, `72.1 MB` RSS.
+    - `H-V1-vs-Compositor-Parity`: `zeroGradeMaxDiff = 0.00392`, `gradeLutMaxDiff = 0.00392` (`< 0.01`).
+  - `./scripts/package-app.sh` + `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → `Nuru 0.5.1 (6)` codesign verified, stayed alive 6 s, diagnostics log written, zero crash reports.
+  - Isolated packaged `Nuru.app` command-bus check on `105241_video_05.MP4`:
+    - **Idle CPU:** **`0.0%`** across 5 samples (`< 2%` PASS), RSS **`171.2–171.7 MB`** (`< 300 MB` PASS).
+    - **Essential 4K Playback CPU:** **`4.0%–7.3%`**, median **`6.00%`**, mean **`5.98%`** (`< 10%` PASS), max RSS **`174.3 MB`** (`< 300 MB` PASS), **`0` dropped frames**.
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (`5872 KB`, 11 embedded images) and `Nuru-User-Manual-v2.pdf` (`5313 KB`).
+- **Gaps:**
+  - `docs/manual/images/*.jpg` were already captured today at `13:22` (commit `487dee2`) and were not re-shot since Slice `12.7` made no visual layout changes.
+
+---
+
 ## 2026-12-29 — Slice 12.6: On-Device Vision Magic Mask & Magic Remover
 
 - **Files:** `core-rs/src/{fx.rs,ffi/types.rs}`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{VisionMaskEngine,RenderParameters,MetalCompositorShaders,MetalFrameRenderer,NuruMetalVideoCompositor,VideoPlaybackEngine,VideoExporter}.swift`, `macos-app/Sources/NuruApp/{Phase12UI,ModularShellViews,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/VisionMaskTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

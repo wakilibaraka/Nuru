@@ -104,7 +104,7 @@
 
 The manual follows the Living-doc rule: every user-facing slice updates its
 chapter and rebuilds the book in the same commit. The in-app **Help → Nuru Quick
-Guide** mirrors the quick-start material and this version (v2.0).
+Guide** mirrors the quick-start material and this version (v2.2).
 
 ### Rebuild the book
 
@@ -120,7 +120,7 @@ Output:
 - `docs/manual/build/Nuru-User-Manual-v2.html` — single-file HTML edition with all
   seven screenshots embedded as data URIs.
 - `docs/manual/build/Nuru-User-Manual-v2.pdf` — printable Contact-Sheet A4 PDF,
-  stamped with version v2.0, source commit and build date.
+  stamped with version v2.2, source commit and build date.
 
 The builder merges `docs/manual/chapters/*.md` in filename order, turns `.md`
 links into chapter anchors, fails on missing images, and renders the PDF with

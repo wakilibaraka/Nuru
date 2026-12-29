@@ -63,7 +63,7 @@ the bottom Details bar.
 | Media Pool organizer: groups, 8 color tags, Smart Bins, batch rename, APFS clone / Dual Views | **Available** | Media Pool sidebar |
 | Scopes: Waveform, RGB Parade, Vectorscope, Histogram, EL Zone 3.0, Dual Zebras, Clipping Map, Pre/Post-LUT | **Available** | Tools → Scopes, Photo Studio |
 | Photo Studio: scan, cull, compare, grade/LUT/crop/straighten, wipe, Auto-WB, double exposure, EXIF audit, batch/carousel/border `.cube`/APFS export | **Available** | Workspace → Photo Studio… |
-| Living manual v2.0, screenshot automation, printable A4 PDF | **Available** | `docs/manual/` |
+| Living manual v2.2, screenshot automation, printable A4 PDF | **Available** | `docs/manual/` |
 
 Known limits and honest notes are in [Troubleshooting & Glossary](08_troubleshooting_glossary.md).
 
@@ -120,7 +120,7 @@ reference only and do not build on macOS.
 
 Step-by-step lessons are in [Scenario Recipes](06_scenario_recipes.md).
 
-## The manual itself (v2.0)
+## The manual itself (v2.2)
 
 This manual matches Kioo's eight-chapter living format:
 

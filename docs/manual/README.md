@@ -1,4 +1,4 @@
-# Nuru — Living User Manual (v2.0)
+# Nuru — Living User Manual (v2.2)
 
 Nuru is a native macOS video and photo editor for **Panasonic Lumix S5II / S5IIX**
 media (10-bit 4:2:2 H.264/HEVC `.MOV`, V-Log, 4K/6K, anamorphic, and S5II
@@ -8,16 +8,14 @@ Godowsky (The-Cate-Tech), rebuilt with SwiftUI, AVFoundation, VideoToolbox and
 Metal around a pure Rust core, and paired with the **Kioo** field monitor through
 data files only.
 
-> **Manual status:** v2.0, Kioo-matched 8-chapter edition, built at Phases 1–11
-> (zero-copy 10-bit player, LUT Library/grade, desqueeze, crop + aspect/social
-> info, guides, multi-track timeline with audio, trim handles, drag move,
-> copy/paste, autosave/recovery, `.pfilm` files, preview quality, hardware HEVC
-> 10-bit / H.264 export with audio, Essential / Creator / Cinema Pro modes with
-> performance warnings, clip groups, voiceover, Clean Feed, Kioo handoff, Local
-> AI, the Photo Studio with culling, grade, scopes, EXIF audit, carousels,
-> `.cube` bake and Kioo photo sync, video stabilization in preview + export,
-> and screenshot automation). Screenshots are
-> captured from the built app on real S5II media by `capture_screenshots.py`.
+> **Manual status:** v2.2, Kioo-matched 8-chapter edition, built at Phases 1–13
+> (zero-copy 10-bit player, hybrid Metal multi-layer compositor, keyframes,
+> Voice Studio + DeepFilterNet, Vision 2-Pass Stab / MetalFX 2× / Magic Mask &
+> Remover, Director Mode, 26-language localization, LUT Library/grade, desqueeze,
+> crop + aspect/social info, guides, multi-track timeline with audio, Essential /
+> Creator / Cinema Pro modes with V2+ auto-proxy fallback, Kioo handoff, Local
+> AI, Photo Studio, and Phase 12 stability gate). Screenshots are captured from
+> the built app on real S5II media by `capture_screenshots.py`.
 
 ## Tiers
 
@@ -81,7 +79,7 @@ Generated book files:
 - `docs/manual/build/Nuru-User-Manual-v2.html` — single-file HTML edition with
   all screenshots embedded as data URIs and chapter links rewritten to anchors.
 - `docs/manual/build/Nuru-User-Manual-v2.pdf` — print-ready Contact-Sheet A4 PDF
-  with version v2.0, source commit and build date stamp.
+  with version v2.2, source commit and build date stamp.
 
 The build fails if a chapter is missing, an image is missing, or an image is not
 embedded. Screenshot automation details are in

@@ -47,6 +47,7 @@ var addAudioMix = false
 var pipPath: String?
 var livecheckPhase12 = false
 var clip2Path: String?
+var clip422Path: String?
 while !arguments.isEmpty {
     let option = arguments.removeFirst()
     switch option {
@@ -76,6 +77,10 @@ while !arguments.isEmpty {
         guard let value = arguments.first else { usage() }
         arguments.removeFirst()
         clip2Path = value
+    case "--clip422":
+        guard let value = arguments.first else { usage() }
+        arguments.removeFirst()
+        clip422Path = value
     case "--desqueeze":
         guard let value = arguments.first, let factor = Double(value) else { usage() }
         arguments.removeFirst()
@@ -146,15 +151,20 @@ func timelineClipsFromProject(url: URL, count: Int) throws -> [TimelineClip] {
     }
 }
 
-// Phase 12 (Slice 12.1 + 12.2) livecheck suite.
+// Phase 12 (Slice 12.1–12.7) livecheck & stability suite.
 if livecheckPhase12 {
     let secondURL = URL(fileURLWithPath: clip2Path ?? url.path)
     guard FileManager.default.fileExists(atPath: secondURL.path) else {
         FileHandle.standardError.write(Data("no such clip2 file: \(secondURL.path)\n".utf8))
         exit(2)
     }
+    let resolved422URL: URL? = clip422Path.map { URL(fileURLWithPath: $0) }
+    if let resolved422URL, !FileManager.default.fileExists(atPath: resolved422URL.path) {
+        FileHandle.standardError.write(Data("no such clip422 file: \(resolved422URL.path)\n".utf8))
+        exit(2)
+    }
     let code = MainActor.assumeIsolated {
-        runPhase12Livecheck(clip1URL: url, clip2URL: secondURL, lutPath: lutPath)
+        runPhase12Livecheck(clip1URL: url, clip2URL: secondURL, clip422URL: resolved422URL, lutPath: lutPath)
     }
     exit(code)
 }

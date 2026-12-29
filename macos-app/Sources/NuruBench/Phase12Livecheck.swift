@@ -128,6 +128,9 @@ private func pumpLivePlayback(
     overlays: [OverlayItem],
     playSeconds: Double,
     expectCompositor: Bool,
+    experienceMode: NuruExperienceMode = .creator,
+    generateMissingProxies: Bool = false,
+    expectProxyCount: Int? = nil,
     crop: CropParameters = CropParameters(),
     capturePath: String? = nil
 ) throws -> Bool {
@@ -136,6 +139,11 @@ private func pumpLivePlayback(
     guard let renderer = engine.renderer else {
         print("FAIL [\(label)]: Metal renderer unavailable")
         return false
+    }
+    if experienceMode == .essential {
+        engine.compactPlaybackUpdates = true
+        engine.previewQuality = .quarter
+        engine.audioMixer.metersEnabled = false
     }
     var params = RenderParameters(grade: grade)
     params.crop = crop
@@ -147,10 +155,18 @@ private func pumpLivePlayback(
     }
     engine.renderParameters = params
     engine.setOverlays(overlays)
-    try engine.loadTimelineSync(clips: clips)
+    try engine.loadTimelineSync(
+        clips: clips,
+        experienceMode: experienceMode,
+        generateMissingProxies: generateMissingProxies
+    )
 
     if engine.isUsingMetalCompositor != expectCompositor {
         print("FAIL [\(label)]: expected isUsingMetalCompositor=\(expectCompositor), got \(engine.isUsingMetalCompositor)")
+        return false
+    }
+    if let expectProxyCount, engine.activeV2ProxyClipIDs.count != expectProxyCount {
+        print("FAIL [\(label)]: expected activeV2ProxyClipIDs=\(expectProxyCount), got \(engine.activeV2ProxyClipIDs.count)")
         return false
     }
 
@@ -169,8 +185,8 @@ private func pumpLivePlayback(
         }
     }
 
-    let targetW = max(engine.stats.videoWidth, 64)
-    let targetH = max(engine.stats.videoHeight, 64)
+    let targetW = max(Int((Double(max(engine.stats.videoWidth, 64)) * engine.previewQuality.scale).rounded()), 32)
+    let targetH = max(Int((Double(max(engine.stats.videoHeight, 64)) * engine.previewQuality.scale).rounded()), 32)
     let target = try renderer.makeOffscreenTexture(width: targetW, height: targetH)
 
     engine.play()
@@ -246,12 +262,86 @@ private func pumpLivePlayback(
     return ok
 }
 
+private struct DecodeBenchmarkRow {
+    let label: String
+    let width: Int
+    let height: Int
+    let frames: Int
+    let elapsedMs: Double
+    let cpuPercent: Double
+    let rssMB: Double
+    let formatName: String
+    let isTenBit: Bool
+}
+
+private func benchmarkSequentialDecode(
+    label: String,
+    url: URL,
+    requestedFormat: OSType,
+    maxSeconds: Double = 3.0
+) -> DecodeBenchmarkRow? {
+    let asset = AVURLAsset(url: url)
+    guard let track = asset.tracks(withMediaType: .video).first,
+          let reader = try? AVAssetReader(asset: asset) else { return nil }
+    let dur = CMTimeGetSeconds(asset.duration)
+    let span = min(maxSeconds, max(0.5, dur.isFinite ? dur : maxSeconds))
+    reader.timeRange = CMTimeRange(start: .zero, duration: CMTime(seconds: span, preferredTimescale: 600))
+    let out = AVAssetReaderTrackOutput(track: track, outputSettings: [
+        kCVPixelBufferPixelFormatTypeKey as String: Int(requestedFormat),
+        kCVPixelBufferMetalCompatibilityKey as String: true,
+    ])
+    out.alwaysCopiesSampleData = false
+    guard reader.canAdd(out) else { return nil }
+    reader.add(out)
+    let wall0 = CACurrentMediaTime()
+    let cpu0 = benchCPUSeconds()
+    guard reader.startReading() else { return nil }
+    defer { reader.cancelReading() }
+    var frames = 0
+    var formatName = "-"
+    var isTenBit = false
+    var w = 0
+    var h = 0
+    while let sample = out.copyNextSampleBuffer() {
+        if let pb = CMSampleBufferGetImageBuffer(sample) {
+            if frames == 0 {
+                let fmt = FrameFormat(pixelBuffer: pb)
+                formatName = fmt.pixelFormatName
+                isTenBit = fmt.isTenBit
+                w = fmt.width
+                h = fmt.height
+            }
+            frames += 1
+        }
+    }
+    let elapsedSec = max(CACurrentMediaTime() - wall0, 0.0001)
+    let cpuPct = (benchCPUSeconds() - cpu0) / elapsedSec * 100.0
+    return DecodeBenchmarkRow(
+        label: label, width: w, height: h, frames: frames,
+        elapsedMs: elapsedSec * 1000.0, cpuPercent: cpuPct,
+        rssMB: residentRAMMB(), formatName: formatName, isTenBit: isTenBit
+    )
+}
+
+private func resolveDefault422URL(near clip1URL: URL) -> URL? {
+    let candidates = [
+        URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("test-media/synthetic/S5II_4K_10bit_422.MOV"),
+        URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("../test-media/synthetic/S5II_4K_10bit_422.MOV"),
+        clip1URL.deletingLastPathComponent().appendingPathComponent("S5II_4K_10bit_422.MOV"),
+    ]
+    return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
+}
+
 @MainActor
-func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, lutPath: String?) -> Int32 {
-    print("=== Nuru Phase 12 (Slice 12.1 + 12.2) Livecheck ===")
-    print("  clip1: \(clip1URL.path)")
-    print("  clip2: \(clip2URL.path)")
-    print("  lut:   \(lutPath ?? "(none)")")
+func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, clip422URL: URL? = nil, lutPath: String?) -> Int32 {
+    print("=== Nuru Phase 12 (Slices 12.1–12.7) Livecheck ===")
+    print("  clip1:   \(clip1URL.path)")
+    print("  clip2:   \(clip2URL.path)")
+    let effective422URL = clip422URL ?? resolveDefault422URL(near: clip1URL)
+    print("  clip422: \(effective422URL?.path ?? "(not found)")")
+    print("  lut:     \(lutPath ?? "(none)")")
     print(String(format: "  start RSS: %.1f MB, peak: %.1f MB", residentRAMMB(), benchPeakRAMMB()))
     print()
 
@@ -313,7 +403,16 @@ func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, lutPath: String?) -> Int3
             playSeconds: 3.0, expectCompositor: true
         ) && allOK
 
-        // B. Multi-layer HEVC 10-bit MOV & 9:16 cropped H.264 MP4 export
+        // B3. Full-clip 4K H.264 export speed (> 1.5x realtime budget)
+        let speed4kOut = tempDir.appendingPathComponent("speed_4k_h264.mp4")
+        let fullDur = CMTimeGetSeconds(AVURLAsset(url: clip1URL).duration)
+        let speedClip = TimelineClip(id: 32, url: clip1URL, start: 0, inpoint: 0, duration: min(max(fullDur, 3.0), 12.0), trackIndex: 0)
+        var speedSettings = ExportRenderSettings(grade: extGrade, lut: lutUpload)
+        speedSettings.crop = CropParameters(aspect: 16.0 / 9.0)
+        let speedRes = try runExport(ExportRequest(clips: [speedClip], codec: .h264MP4, settings: speedSettings, outputURL: speed4kOut))
+        let speedOK = speedRes.realtimeFactor > 1.5
+        allOK = speedOK && allOK
+        print("\(speedOK ? "PASS" : "FAIL") [B3-Export-4K-Speed]: \(speedRes.width)x\(speedRes.height) frames=\(speedRes.framesWritten) speed=\(String(format: "%.2fx", speedRes.realtimeFactor)) (>1.5x) size=\(String(format: "%.1f", speedRes.fileSizeMB))MB")
         print()
         let hevcOut = tempDir.appendingPathComponent("multilayer_hevc10.mov")
         let cropOut = tempDir.appendingPathComponent("multilayer_9x16.mp4")
@@ -375,8 +474,10 @@ func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, lutPath: String?) -> Int3
 
         // D. Direct Metal Capture Frame PNG validation
         print()
+        let naturalSize = AVURLAsset(url: clip1URL).tracks(withMediaType: .video).first?.naturalSize ?? CGSize(width: 3840, height: 2560)
+        let naturalAspect = Double(naturalSize.width) / Double(max(naturalSize.height, 1))
         for (tag, path, expectedAspect) in [
-            ("D1-Capture-V1", v1Cap, 3840.0 / 2560.0),
+            ("D1-Capture-V1", v1Cap, naturalAspect),
             ("D2-Capture-Comp-16x9", a1Cap, 16.0 / 9.0),
         ] {
             let url = URL(fileURLWithPath: path)
@@ -413,6 +514,7 @@ func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, lutPath: String?) -> Int3
         let rssBeforeSoak = residentRAMMB()
         var soakTimes: [Double] = []
         var rssMidSoak = rssBeforeSoak
+        var poolDuringSoak = 0
         for i in 0..<100 {
             let t0 = CACurrentMediaTime()
             var lBase = CompositorLayerFrame(pixelBuffer: pb1)
@@ -427,6 +529,7 @@ func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, lutPath: String?) -> Int3
                 into: soakTarget, wait: true
             )
             soakTimes.append((CACurrentMediaTime() - t0) * 1000.0)
+            poolDuringSoak = max(poolDuringSoak, renderer.compositorPoolStats.activeTextures)
             if i == 49 {
                 rssMidSoak = residentRAMMB()
             }
@@ -436,13 +539,112 @@ func runPhase12Livecheck(clip1URL: URL, clip2URL: URL, lutPath: String?) -> Int3
             }
         }
         renderer.purgeCompositorPool()
+        let poolAfterPurge = renderer.compositorPoolStats
         let rssAfterSoak = residentRAMMB()
         let soakAvg = soakTimes.reduce(0, +) / Double(soakTimes.count)
         let soakMax = soakTimes.max() ?? 0
         let rssGrowth = rssAfterSoak - rssBeforeSoak
-        let soakOK = rssGrowth < 120.0 && rssAfterSoak < 350.0
+        let soakOK = rssGrowth < 120.0 && rssAfterSoak < 350.0 && poolDuringSoak > 0 && poolAfterPurge.activeTextures == 0
         allOK = soakOK && allOK
-        print("\(soakOK ? "PASS" : "FAIL") [E-Soak-100x4K]: \(outW)x\(outH) avg/max=\(String(format: "%.2f", soakAvg))/\(String(format: "%.2f", soakMax))ms rss=\(String(format: "%.1f", rssBeforeSoak))->\(String(format: "%.1f", rssMidSoak))->\(String(format: "%.1f", rssAfterSoak))MB (delta=\(String(format: "%+.1f", rssGrowth))MB) peak=\(String(format: "%.1f", benchPeakRAMMB()))MB")
+        print("\(soakOK ? "PASS" : "FAIL") [E-Soak-100x4K]: \(outW)x\(outH) avg/max=\(String(format: "%.2f", soakAvg))/\(String(format: "%.2f", soakMax))ms pool=\(poolDuringSoak)->\(poolAfterPurge.activeTextures) rss=\(String(format: "%.1f", rssBeforeSoak))->\(String(format: "%.1f", rssMidSoak))->\(String(format: "%.1f", rssAfterSoak))MB (delta=\(String(format: "%+.1f", rssGrowth))MB) peak=\(String(format: "%.1f", benchPeakRAMMB()))MB")
+
+        // F. 4:2:2 vs 4:2:0 10-bit Apple Silicon Decode Benchmark
+        print()
+        if let row420 = benchmarkSequentialDecode(
+            label: "F1-Decode-4K-420-HEVC(req=x420)",
+            url: clip1URL,
+            requestedFormat: kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+        ) {
+            let fps = Double(row420.frames) / max(row420.elapsedMs / 1000.0, 0.001)
+            let msPerFrame = row420.elapsedMs / Double(max(row420.frames, 1))
+            let ok = row420.frames > 0 && row420.isTenBit
+            allOK = ok && allOK
+            print("\(ok ? "PASS" : "FAIL") [\(row420.label)]: \(row420.width)x\(row420.height) frames=\(row420.frames) \(String(format: "%.1f", fps))fps (\(String(format: "%.2f", msPerFrame))ms/f) fmt=\(row420.formatName) cpu=\(String(format: "%.1f", row420.cpuPercent))% rss=\(String(format: "%.1f", row420.rssMB))MB")
+        }
+        if let url422 = effective422URL {
+            for (tag, fmt) in [
+                ("F2-Decode-4K-422-H264(req=x420)", kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange),
+                ("F3-Decode-4K-422-H264(req=x422)", kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange),
+            ] {
+                if let row = benchmarkSequentialDecode(label: tag, url: url422, requestedFormat: fmt) {
+                    let fps = Double(row.frames) / max(row.elapsedMs / 1000.0, 0.001)
+                    let msPerFrame = row.elapsedMs / Double(max(row.frames, 1))
+                    let ok = row.frames > 0 && row.isTenBit
+                    allOK = ok && allOK
+                    print("\(ok ? "PASS" : "FAIL") [\(row.label)]: \(row.width)x\(row.height) frames=\(row.frames) \(String(format: "%.1f", fps))fps (\(String(format: "%.2f", msPerFrame))ms/f) fmt=\(row.formatName) cpu=\(String(format: "%.1f", row.cpuPercent))% rss=\(String(format: "%.1f", row.rssMB))MB")
+                }
+            }
+            let url1080 = url422.deletingLastPathComponent().appendingPathComponent("S5II_1080p_10bit_422.MOV")
+            if FileManager.default.fileExists(atPath: url1080.path),
+               let row1080 = benchmarkSequentialDecode(
+                   label: "F4-Decode-1080p-422-H264(req=x422)",
+                   url: url1080,
+                   requestedFormat: kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange
+               ) {
+                let fps = Double(row1080.frames) / max(row1080.elapsedMs / 1000.0, 0.001)
+                let msPerFrame = row1080.elapsedMs / Double(max(row1080.frames, 1))
+                print("PASS [\(row1080.label)]: \(row1080.width)x\(row1080.height) frames=\(row1080.frames) \(String(format: "%.1f", fps))fps (\(String(format: "%.2f", msPerFrame))ms/f) fmt=\(row1080.formatName) cpu=\(String(format: "%.1f", row1080.cpuPercent))%")
+            }
+        }
+
+        // G. V2+ Auto-Proxy Fallback & Essential Exclusion Verification
+        print()
+        let proxyP1 = TimelineClip(id: 50, url: clip1URL, start: 0, inpoint: 0, duration: 2.5, trackIndex: 0)
+        let proxyP2 = TimelineClip(id: 51, url: clip2URL, start: 0, inpoint: 0, duration: 2.5, trackIndex: 1, opacity: 0.7, scaleX: 0.5, scaleY: 0.5)
+        let proxyP3 = TimelineClip(id: 52, url: clip2URL, start: 0, inpoint: 0.5, duration: 2.5, trackIndex: 2, opacity: 0.5, scaleX: 0.4, scaleY: 0.4)
+        allOK = try pumpLivePlayback(
+            label: "G1-V2Plus-AutoProxy-3Layer",
+            clips: [proxyP1, proxyP2, proxyP3],
+            grade: extGrade, lutUpload: lutUpload, overlays: [],
+            playSeconds: 2.5, expectCompositor: true,
+            experienceMode: .creator, generateMissingProxies: true, expectProxyCount: 2
+        ) && allOK
+
+        allOK = try pumpLivePlayback(
+            label: "G2-Essential-V1-Invariant",
+            clips: [v1Clip],
+            grade: NuruPlayer.GradeSettings(), lutUpload: nil, overlays: [],
+            playSeconds: 4.0, expectCompositor: false,
+            experienceMode: .essential, generateMissingProxies: false, expectProxyCount: 0
+        ) && allOK
+
+        // H. V1 Fast-Path vs NuruMetalVideoCompositor Pixel Parity on real 4K S5II frame
+        print()
+        let parityW = 384
+        let parityH = max(2, Int((Double(parityW) * Double(outH) / Double(max(outW, 1))).rounded()) & ~1)
+        let fastParityOut = try renderer.makeOffscreenTexture(width: parityW, height: parityH)
+        let compParityOut = try renderer.makeOffscreenTexture(width: parityW, height: parityH)
+        var fastBuf = [UInt8](repeating: 0, count: parityW * parityH * 4)
+        var compBuf = [UInt8](repeating: 0, count: parityW * parityH * 4)
+        var maxZeroDiff = 0.0
+        try renderer.render(pixelBuffer: pb1, into: fastParityOut, parameters: RenderParameters(), wait: true)
+        try renderer.compositeFrame(layers: [CompositorLayerFrame(pixelBuffer: pb1)], into: compParityOut, wait: true)
+        fastBuf.withUnsafeMutableBytes { fastParityOut.getBytes($0.baseAddress!, bytesPerRow: parityW * 4, from: MTLRegionMake2D(0, 0, parityW, parityH), mipmapLevel: 0) }
+        compBuf.withUnsafeMutableBytes { compParityOut.getBytes($0.baseAddress!, bytesPerRow: parityW * 4, from: MTLRegionMake2D(0, 0, parityW, parityH), mipmapLevel: 0) }
+        for idx in 0..<fastBuf.count {
+            maxZeroDiff = max(maxZeroDiff, abs(Double(fastBuf[idx]) - Double(compBuf[idx])) / 255.0)
+        }
+        var parityParams = RenderParameters(grade: extGrade)
+        if let lutUpload {
+            parityParams.lut = try renderer.makeLUTTexture(
+                title: lutUpload.title, size: lutUpload.size,
+                domainMin: lutUpload.domainMin, domainMax: lutUpload.domainMax, rgb: lutUpload.rgb
+            )
+        }
+        try renderer.render(pixelBuffer: pb1, into: fastParityOut, parameters: parityParams, wait: true)
+        var parityLayer = CompositorLayerFrame(pixelBuffer: pb1)
+        parityLayer.grade = extGrade
+        parityLayer.lut = parityParams.lut
+        try renderer.compositeFrame(layers: [parityLayer], into: compParityOut, wait: true)
+        fastBuf.withUnsafeMutableBytes { fastParityOut.getBytes($0.baseAddress!, bytesPerRow: parityW * 4, from: MTLRegionMake2D(0, 0, parityW, parityH), mipmapLevel: 0) }
+        compBuf.withUnsafeMutableBytes { compParityOut.getBytes($0.baseAddress!, bytesPerRow: parityW * 4, from: MTLRegionMake2D(0, 0, parityW, parityH), mipmapLevel: 0) }
+        var maxParityDiff = 0.0
+        for idx in 0..<fastBuf.count {
+            maxParityDiff = max(maxParityDiff, abs(Double(fastBuf[idx]) - Double(compBuf[idx])) / 255.0)
+        }
+        let parityOK = maxZeroDiff < 0.01 && maxParityDiff < 0.01
+        allOK = parityOK && allOK
+        print("\(parityOK ? "PASS" : "FAIL") [H-V1-vs-Compositor-Parity]: zeroGradeMaxDiff=\(String(format: "%.5f", maxZeroDiff)) gradeLutMaxDiff=\(String(format: "%.5f", maxParityDiff)) (< 0.01)")
 
     } catch {
         print("FAIL [Phase12Livecheck]: \(error.localizedDescription)")

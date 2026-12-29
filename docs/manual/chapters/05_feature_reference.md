@@ -996,7 +996,7 @@ imported from `.srt`.
 - **Nuru → About Nuru:** version, GPL-3.0-or-later licence and credits for
   Phosphor Film by Dennis Walter Godowsky (The-Cate-Tech).
 - **Help → Nuru Quick Guide** (`⌘?`): quick-start guide to this build, matched to
-  manual v2.0.
+  manual v2.2.
 - **Help → Nuru User Manual on GitHub:** opens the living manual.
 
 ## 5.18 Limits in this build
@@ -1053,3 +1053,12 @@ imported from `.srt`.
 - **Handwriting Overlays:** Freehand stroke recorder (`HandwritingCanvasSheet`) persists `ClipKind::Handwriting` (`strokes_json`, `draw_in_s`, `erase_out_s`) in `.pfilm` and renders progressive draw-in / erase-out strokes in `OverlayCompositor` with quantized LRU `MTLTexture` caching.
 - **Kinetic Captions & Word-Level Timings:** `SpeechCaptioner.whisperCppJSON` parses `whisper-cli -ojf -ml 1 -sow`, merging BPE/SentencePiece sub-word and punctuation tokens, tightening silence gaps, and falling back deterministically to character-weighted proportional timing when tokens lack valid sub-word timestamps. `KineticCaptionRenderer` renders active-word highlights (`Highlight Pill`, `Underline Bar`, `Color Pop`, optional `Scale Pop`) synced to timeline time and cached per `(captionID, activeWordIndex, style)`.
 - **Essential Mode Invariant:** `Essential` hides the `Templates` tab, skips asset scanning, and renders standard lightweight overlays only with zero extra idle allocations or timers.
+
+## Phase 12 Stability, 4:2:2 vs 4:2:0 Decode & V2+ Auto-Proxy (Slice 12.7)
+
+- **4:2:2 vs 4:2:0 10-bit Decode on Apple Silicon (Apple M3):**
+  - `105241_video_05.MP4` (real S5II 3840×2560 HEVC Main 10 `4:2:0`, requesting `x420`): **224.1 fps** (**4.46 ms/frame**, **16.4% CPU**, `144.4 MB` RSS).
+  - `S5II_4K_10bit_422.MOV` (3840×2160 H.264 High `4:2:2` 10-bit): requesting `x420` decodes at **263.0 fps** (**3.80 ms/frame**, **14.2% CPU**, `151.0 MB` RSS; VideoToolbox resamples chroma to `4:2:0` 10-bit); requesting native `x422` avoids the chroma resample and decodes at **413.4 fps** (**2.42 ms/frame**, **19.0% CPU**, `155.3 MB` RSS). `S5II_1080p_10bit_422.MOV` (`x422`) decodes at **1286.9 fps** (**0.78 ms/frame**).
+  - Live `AVPlayerItemVideoOutput` stays on `x420` as the reliable 10-bit display output while `NuruMetalVideoCompositor` supports both `x420` and `x422` source pixel buffers directly in Metal.
+- **V2+ Auto-Proxy Fallback (`V2AutoProxyManager`):** When stacked video layers reach the threshold (`>= 2` simultaneous video layers and source width `>= 1920 px`) in `Creator` or `Cinema Pro`, `V2+` clips (`trackIndex > 0`) can fall back to an aspect-preserving `1280 px` VideoToolbox H.264 proxy under `~/Library/Application Support/Nuru/ProxyCache/` (atomic `.part` write, FNV-64 + size + mtime key, zero source-folder writes). `V1` stays native 10-bit, **Export always uses full-res originals**, and **`Essential` stays untouched** (V1 only, zero proxy or compositor overhead).
+- **Phase 12 Gate Verification:** V1 fast-path vs `NuruMetalVideoCompositor` parity max diff **`0.00392`** (`< 0.01`, zero grade and LUT + grade); 100-frame 4K `cancelAllPendingVideoCompositionRequests()` soak **`9.50 ms` avg**, `CompositorTexturePool` **`2 -> 0`** after `purgeCompositorPool()`, RSS delta **`-18.0 MB`** (`190.7 MB` peak); packaged `Nuru.app` **`0.0%` idle CPU** (`171.7 MB` RSS), **`6.00%` median `Essential` 4K playback CPU** (`174.3 MB` max RSS, `0` dropped frames), and **`2.11×` realtime** 4K export.

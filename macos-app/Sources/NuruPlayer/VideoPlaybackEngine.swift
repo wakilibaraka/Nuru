@@ -251,6 +251,9 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     public let reverseCache = ReversePlaybackCache()
     /// True when the active player item runs through `NuruMetalVideoCompositor`.
     @Published public private(set) var isUsingMetalCompositor = false
+    /// Policy & active IDs for V2+ auto-proxy fallback during multi-layer preview.
+    public var v2AutoProxyPolicy = V2AutoProxyPolicy()
+    @Published public private(set) var activeV2ProxyClipIDs: Set<UInt64> = []
 
     @Published public private(set) var stats = PlaybackStats()
     /// Essential playback: hold back per-frame/periodic `@Published` clock and
@@ -539,14 +542,15 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
 
     static func makeCompositionPlan(
         clips: [TimelineClip],
-        includeAudioTrack: Bool = true
+        includeAudioTrack: Bool = true,
+        allowCompositor: Bool = true
     ) throws -> CompositionPlan {
         let ordered = clips.sorted {
             if $0.trackIndex != $1.trackIndex { return $0.trackIndex < $1.trackIndex }
             return $0.start < $1.start
         }
         guard !ordered.isEmpty else { throw TimelineError.empty }
-        let useCompositor = ordered.contains(where: \.needsCompositor)
+        let useCompositor = allowCompositor && ordered.contains(where: \.needsCompositor)
 
         let composition = AVMutableComposition()
         var audioTrackByKey: [Int: AVMutableCompositionTrack] = [:]
@@ -716,11 +720,36 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
     }
 
     public func loadTimelineSync(
-        clips: [TimelineClip], audioClips: [AudioMixClip] = [], hiddenTracks: Set<Int> = []
+        clips: [TimelineClip],
+        audioClips: [AudioMixClip] = [],
+        hiddenTracks: Set<Int> = [],
+        experienceMode: NuruExperienceMode = .creator,
+        autoProxyPolicy: V2AutoProxyPolicy? = nil,
+        generateMissingProxies: Bool = false
     ) throws {
-        let plan = try Self.makeCompositionPlan(clips: clips, includeAudioTrack: true)
+        let effectiveClips: [TimelineClip]
+        let proxiedIDs: Set<UInt64>
+        if experienceMode == .essential {
+            effectiveClips = clips.filter { $0.trackIndex == 0 }
+            proxiedIDs = []
+        } else {
+            let policy = autoProxyPolicy ?? v2AutoProxyPolicy
+            let resolution = V2AutoProxyManager.shared.resolveClipsForPlayback(
+                clips: clips,
+                experienceMode: experienceMode,
+                policy: policy,
+                generateMissing: generateMissingProxies
+            )
+            effectiveClips = resolution.clips
+            proxiedIDs = resolution.proxiedClipIDs
+        }
+        let plan = try Self.makeCompositionPlan(
+            clips: effectiveClips, includeAudioTrack: true,
+            allowCompositor: experienceMode != .essential
+        )
         let ctx = plan.useCompositor ? makeLiveCompositorContext() : nil
         isUsingMetalCompositor = (ctx != nil)
+        activeV2ProxyClipIDs = proxiedIDs
         let item = AVPlayerItem(asset: plan.composition)
         item.videoComposition = plan.videoComposition(hiddenTracks: hiddenTracks, compositorContext: ctx)
         try install(
@@ -793,6 +822,7 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         compositionPlan = nil
         liveCompositorContext = nil
         isUsingMetalCompositor = false
+        activeV2ProxyClipIDs = []
         hiddenVideoTracks = []
         reverseCache.purge()
         renderer?.purgeCompositorPool()

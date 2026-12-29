@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
 // Slice 2.1: Help → Nuru Quick Guide window, and the About Nuru GPL credits panel.
-// Slice 11.1: quick guide synced with the Kioo-matched Living User Manual v2.0.
+// Slice 11.1: quick guide synced with the Kioo-matched Living User Manual v2.2.
 
 import NuruPlayer
 import SwiftUI
@@ -23,7 +23,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(NuruL10n.t("Nuru Quick Guide"))
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video and photo editor for Lumix S5II / S5IIX footage and stills. Manual v2.0 covers Phases 1–10: 10-bit Metal player, LUT Library and grade, multi-track timeline, hardware export, Essential / Creator / Cinema Pro tiers, Kioo handoff, Local AI, Photo Studio and the 0600 command bus.")
+                Text("Nuru is a native macOS video and photo editor for Lumix S5II / S5IIX footage and stills. Manual v2.2 covers Phases 1–13: 10-bit Metal player, multi-layer Metal compositor, keyframes, LUT Library and grade, Voice Studio + DeepFilterNet, Vision 2-Pass Stab / MetalFX 2× / Magic Mask, Director Mode, 26-language l10n, Essential / Creator / Cinema Pro tiers, Kioo handoff, Local AI, Photo Studio and the 0600 command bus.")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -87,7 +87,7 @@ struct QuickGuideView: View {
                 Divider()
 
                 Group {
-                    Text("Living User Manual v2.0").font(.headline)
+                    Text("Living User Manual v2.2").font(.headline)
                     ForEach(chapters, id: \.0) { chapter in
                         Text("\(chapter.0) — \(chapter.1)")
                     }
@@ -111,7 +111,7 @@ struct AboutView: View {
                 .foregroundStyle(Color(red: 0.91, green: 0.64, blue: 0.24))
             Text("Nuru")
                 .font(.largeTitle.bold())
-            Text("Version 0.5.1 · Manual v2.0 · baraka.nuru.id")
+            Text("Version 0.5.1 · Manual v2.2 · baraka.nuru.id")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
