@@ -199,6 +199,16 @@ struct PlayerScreen: View {
     @State var visionStabTask: Task<Void, Never>?
     @State var visionStabStatus: String?
     @State var coreMLUpscaleStatus: CoreMLUpscaleStatus = SuperResolutionUpscaler.coreMLStatus()
+    @State var magicMaskAnalyzing = false
+    @State var magicMaskProgress: Double = 0
+    @State var magicMaskCancel: SpeechCancel?
+    @State var magicMaskTask: Task<Void, Never>?
+    @State var magicMaskStatus: String?
+    @State var magicMaskMode: AiMaskModeKind = .off
+    @State var magicMaskFeather: Float = 0.08
+    @State var magicMaskInvert = false
+    @State var magicMaskROI = CGRect(x: 0.25, y: 0.20, width: 0.50, height: 0.60)
+    @State var coreMLMagicMaskStatus: CoreMLMagicMaskStatus = VisionMaskEngine.coreMLStatus()
     @ObservedObject var languageSettings = NuruLanguageSettings.shared
 
     var themeID: NuruThemeID { shellLayout.themeID }
@@ -1227,7 +1237,8 @@ struct PlayerScreen: View {
                 fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
                 reversed: clip.reversed,
                 stabilizationCacheKey: essentialMode ? nil : clip.stabilizationCacheKey,
-                upscaleMode: essentialMode ? .off : UpscaleMode(coreName: clip.upscaleMode)
+                upscaleMode: essentialMode ? .off : UpscaleMode(coreName: clip.upscaleMode),
+                aiMask: essentialMode ? nil : clip.aiMask.map { AiMaskSettings(info: $0) }
             )
         }
         let audioClips = buildAudioMixClips(from: info, skipHiddenVideo: true)
@@ -2839,7 +2850,7 @@ struct PlayerScreen: View {
         ensureVisibleTabsForMode()
         configureModePlayback()
         if let clips = timeline?.clips,
-           clips.contains(where: { $0.stabilizationCacheKey != nil || $0.upscaleMode != "none" }) {
+           clips.contains(where: { $0.stabilizationCacheKey != nil || $0.upscaleMode != "none" || $0.aiMask != nil }) {
             reloadTimeline(seekTo: engine.livePlaybackTime)
         }
         if mode != .essential, let clips = timeline?.clips {
@@ -3091,7 +3102,8 @@ struct PlayerScreen: View {
                 fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
                 reversed: clip.reversed,
                 stabilizationCacheKey: essentialMode ? nil : clip.stabilizationCacheKey,
-                upscaleMode: essentialMode ? .off : UpscaleMode(coreName: clip.upscaleMode)
+                upscaleMode: essentialMode ? .off : UpscaleMode(coreName: clip.upscaleMode),
+                aiMask: essentialMode ? nil : clip.aiMask.map { AiMaskSettings(info: $0) }
             )
         }
         guard !clips.isEmpty else { return }
@@ -3137,7 +3149,8 @@ struct PlayerScreen: View {
                     fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
                     reversed: clip.reversed,
                     stabilizationCacheKey: clip.stabilizationCacheKey,
-                    upscaleMode: clip.upscaleMode
+                    upscaleMode: clip.upscaleMode,
+                    aiMask: clip.aiMask
                 )
             }
         }

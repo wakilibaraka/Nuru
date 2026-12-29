@@ -1043,3 +1043,390 @@ extension PlayerScreen {
         }
     }
 }
+
+// MARK: - Slice 12.6: On-Device Vision Magic Mask & Magic Remover UI
+
+extension PlayerScreen {
+    var activeClipAIMaskInfo: AiMaskInfo? {
+        activeVideoClipForFX?.aiMask
+    }
+
+    var activeAIMaskMode: AiMaskModeKind {
+        if let info = activeClipAIMaskInfo {
+            return AiMaskModeKind(coreName: info.mode)
+        }
+        return magicMaskMode
+    }
+
+    var activeAIMaskFeather: Float {
+        activeClipAIMaskInfo?.feather ?? magicMaskFeather
+    }
+
+    var activeAIMaskInvert: Bool {
+        activeClipAIMaskInfo?.invert ?? magicMaskInvert
+    }
+
+    func setActiveClipAIMaskMode(_ mode: AiMaskModeKind) {
+        guard shellLayout.experienceMode != .essential else { return }
+        magicMaskMode = mode
+        guard let clip = activeVideoClipForFX, let project else { return }
+        if mode == .off {
+            try? project.setClipAiMask(id: clip.id, mask: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+            magicMaskStatus = "Off"
+            return
+        }
+        let existingKey = clip.aiMask?.cacheKey
+        let fallbackKey = clip.path.map { MagicMaskCacheStore.makeCacheKey(for: URL(fileURLWithPath: $0)) } ?? ""
+        let cacheKey = (existingKey?.isEmpty == false ? existingKey! : fallbackKey)
+        if !cacheKey.isEmpty && MagicMaskCacheStore.shared.exists(cacheKey: cacheKey) {
+            let info = AiMaskInfo(
+                mode: mode.rawValue,
+                cacheKey: cacheKey,
+                feather: activeAIMaskFeather,
+                invert: activeAIMaskInvert,
+                temporalSmoothing: UInt8(VisionMaskEngine.defaultTemporalWindow)
+            )
+            try? project.setClipAiMask(id: clip.id, mask: info)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+            magicMaskStatus = "\(mode.displayName) · Cached"
+        } else {
+            magicMaskStatus = "Select ROI & click Analyze Mask"
+        }
+    }
+
+    func updateActiveAIMaskParams(feather: Float? = nil, invert: Bool? = nil) {
+        guard shellLayout.experienceMode != .essential else { return }
+        if let feather { magicMaskFeather = min(max(feather, 0), 1) }
+        if let invert { magicMaskInvert = invert }
+        guard let clip = activeVideoClipForFX,
+              let current = clip.aiMask,
+              let project else { return }
+        let updated = AiMaskInfo(
+            mode: current.mode,
+            cacheKey: current.cacheKey,
+            feather: feather ?? current.feather,
+            invert: invert ?? current.invert,
+            temporalSmoothing: current.temporalSmoothing
+        )
+        try? project.setClipAiMask(id: clip.id, mask: updated)
+        reloadTimeline(seekTo: engine.currentTime)
+        scheduleAutosave()
+    }
+
+    func analyzeMagicMask(forceReanalyze: Bool = true) {
+        guard shellLayout.experienceMode != .essential else { return }
+        guard !magicMaskAnalyzing else { return }
+        guard let clip = activeVideoClipForFX, let path = clip.path else {
+            statusMessage = "Select a video clip for Vision Magic Mask"
+            return
+        }
+        let targetMode: AiMaskModeKind = activeAIMaskMode == .off ? .magicMask : activeAIMaskMode
+        magicMaskMode = targetMode
+        let url = URL(fileURLWithPath: path)
+        let cancel = SpeechCancel()
+        magicMaskCancel = cancel
+        magicMaskAnalyzing = true
+        magicMaskProgress = 0
+        magicMaskStatus = "Tracking ROI & generating Vision mask…"
+        let roi = magicMaskROI
+        let feather = activeAIMaskFeather
+        let invert = activeAIMaskInvert
+        let clipID = clip.id
+        let playhead = engine.currentTime
+
+        magicMaskTask = Task {
+            do {
+                let result = try await VisionMaskEngine.analyze(
+                    url: url,
+                    roiNorm: roi,
+                    temporalSmoothing: VisionMaskEngine.defaultTemporalWindow,
+                    forceReanalyze: forceReanalyze,
+                    cancelFlag: cancel,
+                    progress: { frac in
+                        Task { @MainActor in
+                            self.magicMaskProgress = frac
+                        }
+                    }
+                )
+                await MainActor.run {
+                    magicMaskAnalyzing = false
+                    magicMaskCancel = nil
+                    magicMaskProgress = 1.0
+                    if let project {
+                        let info = AiMaskInfo(
+                            mode: targetMode.rawValue,
+                            cacheKey: result.cacheKey,
+                            feather: feather,
+                            invert: invert,
+                            temporalSmoothing: UInt8(VisionMaskEngine.defaultTemporalWindow)
+                        )
+                        try? project.setClipAiMask(id: clipID, mask: info)
+                        reloadTimeline(seekTo: playhead)
+                        scheduleAutosave()
+                    }
+                    let engineTag = result.usedCoreML ? "CoreML" : "Vision"
+                    magicMaskStatus = "Cached · \(result.width)×\(result.height) (\(result.frameCount)f · \(engineTag))"
+                    statusMessage = "\(targetMode.displayName) ready · \(result.frameCount) frames"
+                }
+            } catch {
+                await MainActor.run {
+                    magicMaskAnalyzing = false
+                    magicMaskCancel = nil
+                    magicMaskProgress = 0
+                    if (error as? MagicMaskError) == .cancelled {
+                        magicMaskStatus = "Cancelled"
+                        statusMessage = "Magic Mask cancelled"
+                    } else {
+                        magicMaskStatus = "Failed: \(error.localizedDescription)"
+                        statusMessage = "Magic Mask failed: \(error.localizedDescription)"
+                    }
+                }
+            }
+        }
+    }
+
+    func cancelMagicMaskAnalysis() {
+        magicMaskCancel?.cancel()
+        magicMaskTask?.cancel()
+        magicMaskAnalyzing = false
+        magicMaskStatus = "Cancelled"
+    }
+
+    func clearMagicMaskForClip() {
+        if let clip = activeVideoClipForFX {
+            if let key = clip.aiMask?.cacheKey {
+                MagicMaskCacheStore.shared.remove(cacheKey: key)
+            }
+            try? project?.setClipAiMask(id: clip.id, mask: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        }
+        magicMaskMode = .off
+        magicMaskStatus = "Cleared"
+        statusMessage = "Magic Mask cache cleared"
+    }
+
+    func clearAllMagicMaskCaches() {
+        MagicMaskCacheStore.shared.clearAll()
+        if let clips = timeline?.clips, let project {
+            for c in clips where c.aiMask != nil {
+                try? project.setClipAiMask(id: c.id, mask: nil)
+            }
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        }
+        magicMaskMode = .off
+        magicMaskStatus = "All caches cleared"
+        statusMessage = "Cleared MagicMaskCache"
+    }
+
+    func importCoreMLMagicMaskModel() {
+        let panel = NSOpenPanel()
+        panel.title = "Import CoreML Magic Mask Model (.mlpackage / .mlmodelc)"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        let types = ["mlpackage", "mlmodelc"].compactMap { UTType(filenameExtension: $0) }
+        if !types.isEmpty { panel.allowedContentTypes = types }
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        do {
+            let dest = try VisionMaskEngine.importCoreMLModel(from: url)
+            coreMLMagicMaskStatus = VisionMaskEngine.coreMLStatus()
+            statusMessage = "Imported CoreML mask model: \(dest.lastPathComponent)"
+        } catch {
+            statusMessage = "Import failed: \(error.localizedDescription)"
+        }
+    }
+
+    @ViewBuilder
+    var magicMaskInspectorSection: some View {
+        let clipMask = activeClipAIMaskInfo
+        let hasCache = clipMask.map { MagicMaskCacheStore.shared.exists(cacheKey: $0.cacheKey) } ?? false
+        let cacheCount = MagicMaskCacheStore.shared.cachedFileCount()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("MAGIC MASK & REMOVER")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.textMuted)
+                Spacer()
+                Text(hasCache ? "Cached" : "Cache: \(cacheCount)")
+                    .font(NuruTypography.mono(size: 9, weight: hasCache ? .semibold : .regular))
+                    .foregroundStyle(hasCache ? palette.accentAmber : palette.textMuted)
+            }
+
+            Picker("Mask Mode", selection: Binding(
+                get: { activeAIMaskMode },
+                set: { setActiveClipAIMaskMode($0) }
+            )) {
+                ForEach(AiMaskModeKind.allCases, id: \.self) { m in
+                    Text(m.displayName).tag(m)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+
+            if activeAIMaskMode != .off || hasCache {
+                HStack(spacing: 6) {
+                    Text(String(
+                        format: "ROI %.0f%%,%.0f%% %.0f×%.0f%%",
+                        magicMaskROI.minX * 100, magicMaskROI.minY * 100,
+                        magicMaskROI.width * 100, magicMaskROI.height * 100
+                    ))
+                    .font(NuruTypography.mono(size: 8.5))
+                    .foregroundStyle(palette.textSecondary)
+                    Spacer()
+                    Button("Center") {
+                        magicMaskROI = CGRect(x: 0.25, y: 0.20, width: 0.50, height: 0.60)
+                    }
+                    .controlSize(.mini)
+                    Button("Full") {
+                        magicMaskROI = CGRect(x: 0.05, y: 0.05, width: 0.90, height: 0.90)
+                    }
+                    .controlSize(.mini)
+                }
+
+                HStack(spacing: 6) {
+                    Text("X")
+                        .font(NuruTypography.mono(size: 8.5))
+                        .foregroundStyle(palette.textMuted)
+                    Slider(value: Binding(
+                        get: { Double(magicMaskROI.minX) },
+                        set: { v in
+                            let x = min(max(v, 0), 0.9)
+                            let w = min(magicMaskROI.width, 1.0 - x)
+                            magicMaskROI = CGRect(x: x, y: magicMaskROI.minY, width: max(0.05, w), height: magicMaskROI.height)
+                        }
+                    ), in: 0...0.85, step: 0.02)
+                    .controlSize(.mini)
+                    Text("Y")
+                        .font(NuruTypography.mono(size: 8.5))
+                        .foregroundStyle(palette.textMuted)
+                    Slider(value: Binding(
+                        get: { Double(magicMaskROI.minY) },
+                        set: { v in
+                            let y = min(max(v, 0), 0.9)
+                            let h = min(magicMaskROI.height, 1.0 - y)
+                            magicMaskROI = CGRect(x: magicMaskROI.minX, y: y, width: magicMaskROI.width, height: max(0.05, h))
+                        }
+                    ), in: 0...0.85, step: 0.02)
+                    .controlSize(.mini)
+                }
+
+                HStack(spacing: 6) {
+                    Text("W")
+                        .font(NuruTypography.mono(size: 8.5))
+                        .foregroundStyle(palette.textMuted)
+                    Slider(value: Binding(
+                        get: { Double(magicMaskROI.width) },
+                        set: { w in
+                            magicMaskROI = CGRect(
+                                x: magicMaskROI.minX, y: magicMaskROI.minY,
+                                width: min(max(w, 0.08), 1.0 - magicMaskROI.minX),
+                                height: magicMaskROI.height
+                            )
+                        }
+                    ), in: 0.08...1.0, step: 0.02)
+                    .controlSize(.mini)
+                    Text("H")
+                        .font(NuruTypography.mono(size: 8.5))
+                        .foregroundStyle(palette.textMuted)
+                    Slider(value: Binding(
+                        get: { Double(magicMaskROI.height) },
+                        set: { h in
+                            magicMaskROI = CGRect(
+                                x: magicMaskROI.minX, y: magicMaskROI.minY,
+                                width: magicMaskROI.width,
+                                height: min(max(h, 0.08), 1.0 - magicMaskROI.minY)
+                            )
+                        }
+                    ), in: 0.08...1.0, step: 0.02)
+                    .controlSize(.mini)
+                }
+
+                HStack {
+                    Text("Feather")
+                        .font(NuruTypography.ui(size: 10, weight: .medium))
+                        .foregroundStyle(palette.textSecondary)
+                    Slider(
+                        value: Binding(
+                            get: { Double(activeAIMaskFeather) },
+                            set: { updateActiveAIMaskParams(feather: Float($0)) }
+                        ),
+                        in: 0...1.0,
+                        step: 0.02
+                    )
+                    .controlSize(.mini)
+                    .tint(palette.accentAmber)
+                    Text("\(Int((activeAIMaskFeather * 100).rounded()))%")
+                        .font(NuruTypography.mono(size: 9.5, weight: .medium))
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(width: 32, alignment: .trailing)
+                }
+
+                Toggle("Invert Mask", isOn: Binding(
+                    get: { activeAIMaskInvert },
+                    set: { updateActiveAIMaskParams(invert: $0) }
+                ))
+                .controlSize(.mini)
+                .font(NuruTypography.ui(size: 10))
+            }
+
+            if magicMaskAnalyzing {
+                HStack(spacing: 6) {
+                    ProgressView(value: magicMaskProgress)
+                        .controlSize(.small)
+                    Button("Cancel") { cancelMagicMaskAnalysis() }
+                        .controlSize(.mini)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    Button(hasCache ? "Re-Analyze Mask" : "Analyze Mask") {
+                        analyzeMagicMask(forceReanalyze: true)
+                    }
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .disabled(activeVideoClipForFX == nil)
+
+                    Button("Clear") {
+                        clearMagicMaskForClip()
+                    }
+                    .controlSize(.small)
+                    .disabled(!hasCache && clipMask == nil)
+                }
+            }
+
+            HStack(spacing: 6) {
+                Text(coreMLMagicMaskStatus.summary)
+                    .font(NuruTypography.mono(size: 8.5))
+                    .foregroundStyle(coreMLMagicMaskStatus.isReady ? palette.accentOk : palette.textMuted)
+                    .lineLimit(2)
+                Spacer(minLength: 4)
+                Button("Import .mlpackage…") {
+                    importCoreMLMagicMaskModel()
+                }
+                .controlSize(.mini)
+            }
+
+            if let status = magicMaskStatus {
+                Text(status)
+                    .font(NuruTypography.mono(size: 8.5))
+                    .foregroundStyle(palette.textMuted)
+                    .lineLimit(1)
+            } else if cacheCount > 0 {
+                Button("Clear All Masks (\(cacheCount))") {
+                    clearAllMagicMaskCaches()
+                }
+                .font(NuruTypography.ui(size: 9.5))
+                .buttonStyle(.borderless)
+            }
+        }
+    }
+}

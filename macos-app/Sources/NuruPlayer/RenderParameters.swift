@@ -354,6 +354,89 @@ public enum UpscaleMode: String, CaseIterable, Codable, Equatable, Sendable {
     public var isEnabled: Bool { self != .off }
 }
 
+/// On-device Vision AI mask mode (Slice 12.6).
+public enum AiMaskModeKind: String, CaseIterable, Codable, Equatable, Sendable {
+    case off
+    case magicMask = "magic_mask"
+    case magicRemover = "magic_remover"
+
+    public init(coreName: String) {
+        switch coreName {
+        case "magic_mask", "person_cutout", "object_track", "coreml_matting":
+            self = .magicMask
+        case "magic_remover":
+            self = .magicRemover
+        default:
+            self = .off
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .off: return "Off"
+        case .magicMask: return "Magic Mask"
+        case .magicRemover: return "Magic Remover"
+        }
+    }
+
+    var shaderValue: Int32 {
+        switch self {
+        case .off: return 0
+        case .magicMask: return 1
+        case .magicRemover: return 2
+        }
+    }
+}
+
+/// Source-media-indexed AI mask & remover settings (`roiNorm` uses top-left
+/// normalized `0...1` coordinates when set).
+public struct AiMaskSettings: Codable, Equatable, Sendable {
+    public var mode: AiMaskModeKind
+    public var feather: Float
+    public var invert: Bool
+    public var roiNorm: CGRect?
+    public var cacheKey: String
+    public var temporalSmoothing: Int
+
+    public init(
+        mode: AiMaskModeKind = .off,
+        feather: Float = 0.08,
+        invert: Bool = false,
+        roiNorm: CGRect? = nil,
+        cacheKey: String = "",
+        temporalSmoothing: Int = 3
+    ) {
+        self.mode = mode
+        self.feather = min(max(feather, 0), 1)
+        self.invert = invert
+        self.roiNorm = roiNorm
+        self.cacheKey = cacheKey
+        self.temporalSmoothing = min(max(temporalSmoothing, 0), 5)
+    }
+
+    public init(info: AiMaskInfo, roiNorm: CGRect? = nil) {
+        self.mode = AiMaskModeKind(coreName: info.mode)
+        self.feather = min(max(info.feather, 0), 1)
+        self.invert = info.invert
+        self.roiNorm = roiNorm
+        self.cacheKey = info.cacheKey
+        self.temporalSmoothing = Int(info.temporalSmoothing)
+    }
+
+    public var ffiInfo: AiMaskInfo? {
+        guard mode != .off, !cacheKey.isEmpty else { return nil }
+        return AiMaskInfo(
+            mode: mode.rawValue,
+            cacheKey: cacheKey,
+            feather: min(max(feather, 0), 1),
+            invert: invert,
+            temporalSmoothing: UInt8(min(max(temporalSmoothing, 0), 5))
+        )
+    }
+
+    public var isEnabled: Bool { mode != .off && !cacheKey.isEmpty }
+}
+
 /// One media layer fed into `MetalFrameRenderer.compositeFrame(...)`.
 /// Uses the locked center-origin normalized coordinate contract: `(0, 0)` is
 /// canvas center, `pos` is a canvas fraction, and `scale = (1, 1)` is fit-to-canvas.
@@ -366,6 +449,8 @@ public struct CompositorLayerFrame {
     public var chromaKey: ChromaKeySettings?
     public var shapeMask: ShapeMaskSettings?
     public var aiMaskTexture: MTLTexture?
+    public var aiMaskPixelBuffer: CVPixelBuffer?
+    public var aiMaskMode: AiMaskModeKind = .magicMask
     public var aiMaskFeather: Float = 0
     public var aiMaskInvert: Bool = false
     public var grade = GradeSettings()
@@ -675,6 +760,8 @@ public struct RenderParameters {
     public var stabilizationCacheKey: String?
     /// Super-resolution upscale mode (Creator / Cinema Pro only; off in Essential).
     public var upscaleMode: UpscaleMode = .off
+    /// On-device Vision Magic Mask / Remover settings (Creator / Cinema Pro only; off in Essential).
+    public var aiMask = AiMaskSettings()
     public var referenceWipe = ReferenceWipeParameters()
     /// Title / PiP textures, drawn in order after the picture.
     public var overlays: [OverlayLayer] = []

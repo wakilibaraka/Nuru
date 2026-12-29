@@ -215,7 +215,7 @@ struct CompositorLayerUniforms {
     var aiMaskEnabled: Int32 = 0
     var aiMaskFeather: Float = 0
     var aiMaskInvert: Int32 = 0
-    var padA: Float = 0
+    var aiMaskMode: Int32 = 0
 }
 
 struct RegionFXUniforms {
@@ -930,6 +930,27 @@ public final class MetalFrameRenderer {
         }
     }
 
+    /// Zero-copy Metal texture binding for a full-range luma mask `CVPixelBuffer`
+    /// (`kCVPixelFormatType_420YpCbCr8BiPlanarFullRange` or `OneComponent8`): wraps
+    /// plane 0 directly as `.r8Unorm` via `CVMetalTextureCache`.
+    public func bindLumaMaskTexture(
+        from pixelBuffer: CVPixelBuffer
+    ) throws -> (cvTexture: CVMetalTexture, texture: MTLTexture) {
+        let isPlanar = CVPixelBufferIsPlanar(pixelBuffer) && CVPixelBufferGetPlaneCount(pixelBuffer) > 0
+        let w = isPlanar ? CVPixelBufferGetWidthOfPlane(pixelBuffer, 0) : CVPixelBufferGetWidth(pixelBuffer)
+        let h = isPlanar ? CVPixelBufferGetHeightOfPlane(pixelBuffer, 0) : CVPixelBufferGetHeight(pixelBuffer)
+        var cvTexture: CVMetalTexture?
+        let status = CVMetalTextureCacheCreateTextureFromImage(
+            kCFAllocatorDefault, textureCache, pixelBuffer, nil,
+            .r8Unorm, max(1, w), max(1, h), 0, &cvTexture
+        )
+        guard status == kCVReturnSuccess, let cvTexture,
+              let texture = CVMetalTextureGetTexture(cvTexture) else {
+            throw MetalFrameError.textureCreationFailed(0, status)
+        }
+        return (cvTexture, texture)
+    }
+
     private func makeUniforms(
         grade: GradeSettings, fx: FXSettings, lut: Lut3DTexture?,
         time: Double, isFullRange: Bool
@@ -1515,10 +1536,17 @@ public final class MetalFrameRenderer {
                 lu.shapeFeather = sm.feather
                 lu.shapeInvert = sm.invert ? 1 : 0
             }
-            if layer.aiMaskTexture != nil {
+            var effectiveAIMaskTex = layer.aiMaskTexture
+            if effectiveAIMaskTex == nil, let maskPB = layer.aiMaskPixelBuffer,
+               let boundMask = try? bindLumaMaskTexture(from: maskPB) {
+                retained.append(boundMask.cvTexture)
+                effectiveAIMaskTex = boundMask.texture
+            }
+            if effectiveAIMaskTex != nil && layer.aiMaskMode != .off {
                 lu.aiMaskEnabled = 1
                 lu.aiMaskFeather = layer.aiMaskFeather
                 lu.aiMaskInvert = layer.aiMaskInvert ? 1 : 0
+                lu.aiMaskMode = layer.aiMaskMode.shaderValue
             }
             var gu = makeUniforms(
                 grade: layer.grade, fx: layer.fx, lut: layer.lut,
@@ -1538,14 +1566,14 @@ public final class MetalFrameRenderer {
                 enc.setFragmentTexture(sourcePlane0, index: 0)
                 enc.setFragmentTexture(plane1, index: 1)
                 enc.setFragmentTexture(layer.lut?.texture ?? fallbackLUT, index: 2)
-                enc.setFragmentTexture(layer.aiMaskTexture ?? fallbackAIMaskTexture, index: 3)
+                enc.setFragmentTexture(effectiveAIMaskTex ?? fallbackAIMaskTexture, index: 3)
                 enc.setFragmentTexture(dstTex, index: 4)
             } else {
                 enc.setRenderPipelineState(compositorLayerBGRA)
                 enc.setFragmentTexture(sourcePlane0, index: 0)
                 enc.setFragmentTexture(dstTex, index: 1)
                 enc.setFragmentTexture(layer.lut?.texture ?? fallbackLUT, index: 2)
-                enc.setFragmentTexture(layer.aiMaskTexture ?? fallbackAIMaskTexture, index: 3)
+                enc.setFragmentTexture(effectiveAIMaskTex ?? fallbackAIMaskTexture, index: 3)
             }
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()

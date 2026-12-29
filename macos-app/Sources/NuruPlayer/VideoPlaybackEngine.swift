@@ -76,6 +76,7 @@ public struct TimelineClip: Equatable, Sendable {
     public var transitionDuration: Double
     public var stabilizationCacheKey: String?
     public var upscaleMode: UpscaleMode
+    public var aiMask: AiMaskSettings?
 
     public init(
         id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double,
@@ -94,7 +95,8 @@ public struct TimelineClip: Equatable, Sendable {
         transition: TransitionEffectKind? = nil,
         transitionDuration: Double = 0.0,
         stabilizationCacheKey: String? = nil,
-        upscaleMode: UpscaleMode = .off
+        upscaleMode: UpscaleMode = .off,
+        aiMask: AiMaskSettings? = nil
     ) {
         self.id = id
         self.url = url
@@ -123,6 +125,7 @@ public struct TimelineClip: Equatable, Sendable {
         self.transitionDuration = max(0, transitionDuration)
         self.stabilizationCacheKey = stabilizationCacheKey
         self.upscaleMode = upscaleMode
+        self.aiMask = aiMask
     }
 
     public var end: Double { start + duration }
@@ -149,6 +152,7 @@ public struct TimelineClip: Equatable, Sendable {
             || transition != nil
             || stabilizationCacheKey != nil
             || upscaleMode != .off
+            || (aiMask?.isEnabled == true)
     }
 
     /// Back-compat alias for `needsMetalCompositor`.
@@ -167,6 +171,7 @@ public struct TimelineClip: Equatable, Sendable {
               crop.allSatisfy({ abs($0) < 1e-4 }),
               chromaKey?.enabled != true,
               shapeMask == nil,
+              aiMask?.isEnabled != true,
               transition == nil,
               sourceSize.width > 0, sourceSize.height > 0,
               canvasSize.width > 0, canvasSize.height > 0 else {

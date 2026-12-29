@@ -161,6 +161,8 @@ pub struct ClipInfo {
     pub stabilization_cache_key: Option<String>,
     /// Clip super-resolution mode (`none` | `metalfx_2x` | `coreml_esrgan_2x`).
     pub upscale_mode: String,
+    /// Source-media-indexed AI mask (`ClipFx::ai_mask`).
+    pub ai_mask: Option<AiMaskInfo>,
     /// Present for Title clips; nil for media/images.
     pub title: Option<TitleInfo>,
     /// Present for Sticker clips; nil otherwise.
@@ -377,6 +379,13 @@ pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         reversed: c.fx.reversed,
         stabilization_cache_key: c.fx.stabilization_cache_key.clone(),
         upscale_mode: c.fx.upscale_mode.as_str().into(),
+        ai_mask: c.fx.ai_mask.as_ref().map(|a| AiMaskInfo {
+            mode: a.mode.as_str().into(),
+            cache_key: a.cache_key.clone(),
+            feather: a.feather,
+            invert: a.invert,
+            temporal_smoothing: a.temporal_smoothing,
+        }),
         title,
         sticker,
         handwriting,

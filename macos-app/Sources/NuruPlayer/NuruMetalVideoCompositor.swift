@@ -282,7 +282,18 @@ public final class NuruMetalVideoCompositor: NSObject, AVVideoCompositing, @unch
                         layer.lut = globalParams.lut
                     }
                     let sourceTime = entry.sourceTime(at: t)
-                    if let aiMaskProvider {
+                    let activeAIMask: AiMaskSettings? = (clip.aiMask?.isEnabled == true)
+                        ? clip.aiMask
+                        : (globalParams.aiMask.isEnabled ? globalParams.aiMask : nil)
+                    if let activeAIMask {
+                        layer.aiMaskMode = activeAIMask.mode
+                        layer.aiMaskFeather = activeAIMask.feather
+                        layer.aiMaskInvert = activeAIMask.invert
+                        layer.aiMaskPixelBuffer = MagicMaskCacheStore.shared.pixelBuffer(
+                            cacheKey: activeAIMask.cacheKey, atSourceSeconds: sourceTime
+                        )
+                    }
+                    if let aiMaskProvider, layer.aiMaskTexture == nil && layer.aiMaskPixelBuffer == nil {
                         layer.aiMaskTexture = aiMaskProvider(clip.id, sourceTime)
                     }
                     if let cacheKey = clip.stabilizationCacheKey ?? globalParams.stabilizationCacheKey,

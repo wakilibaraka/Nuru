@@ -41,8 +41,16 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   source-time caching under `~/Library/Application Support/Nuru/StabilizationCache/`
   so splits and slips reuse the analysis without writing sidecars to media
   folders), and **Super Resolution** (`Off`, **Fast Spatial 2× (MetalFX)**, or
-  optional local **CoreML 2× (`.mlpackage`)**). **Essential** stays untouched
-  with zero stabilization or upscale overhead.
+  optional local **CoreML 2× (`.mlpackage`)**), plus **Magic Mask & Remover**
+  (tracks a selected ROI across frames with Vision `VNTrackObjectRequest` →
+  `VNGenerateForegroundInstanceMaskRequest` and 3-frame temporal alpha
+  smoothing, caches full-range luma `.mp4` masks under
+  `~/Library/Application Support/Nuru/MagicMaskCache/` indexed by source media
+  time so splits and slips reuse them, supports **Magic Mask** subject cutout
+  or **Magic Remover** neighborhood inpaint fill with **Feather** & **Invert**,
+  and includes an optional local `.mlpackage` import slot under
+  `engines/magicmask/`). **Essential** stays untouched with zero stabilization,
+  upscale, or AI mask overhead.
 - **Kinetic Captions:** speech captions from `whisper-cli -ojf -ml 1 -sow` or
   `faster-whisper` include per-word timings; enable **Kinetic Word Highlight**
   (Highlight Pill, Underline Bar, or Color Pop + optional **Scale Pop**) in the

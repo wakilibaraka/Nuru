@@ -1698,6 +1698,8 @@ extension PlayerScreen {
         if shellLayout.experienceMode != .essential {
             NuruHairline(palette: palette)
             visionStabAndUpscaleInspectorSection
+            NuruHairline(palette: palette)
+            magicMaskInspectorSection
         }
         NuruHairline(palette: palette)
         HStack(spacing: 6) {

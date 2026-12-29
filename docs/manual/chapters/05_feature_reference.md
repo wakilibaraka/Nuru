@@ -427,6 +427,19 @@ the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
   `.mlmodelc` models into `~/Library/Application Support/Nuru/engines/upscale/`,
   never downloading external URLs, and falls back cleanly to Fast Spatial 2× if
   no model is installed). Disabled automatically in Essential mode.
+- **Vision Magic Mask & Magic Remover (12.6, Creator / Cinema Pro):** pick
+  **Magic Mask** (subject cutout) or **Magic Remover** (multi-ring radial
+  neighborhood inpaint fill) in the **Effects** inspector. Set an ROI box
+  (`Center`, `Full`, or `X/Y/W/H`) and click **Analyze Mask** to run macOS 14+
+  Vision `VNTrackObjectRequest` → `VNGenerateForegroundInstanceMaskRequest`
+  with 3-frame temporal alpha smoothing. Masks cache as full-range luma `.mp4`
+  files under `~/Library/Application Support/Nuru/MagicMaskCache/<fnv64>_<size>_<mtime>_v1.mp4`
+  indexed by **source media time** (never writing sidecars into media folders,
+  so splits and slips reuse the mask cache) and bind plane 0 directly as
+  `.r8Unorm` via `CVMetalTextureCache`. Supports **Feather**, **Invert Mask**,
+  and an optional local `.mlpackage` / `.mlmodelc` import slot under
+  `~/Library/Application Support/Nuru/engines/magicmask/` (never downloading
+  external URLs). Disabled automatically in Essential mode.
 - **Titles (CoreText):** **Add Title…** opens a sheet with templates mapped from
   `nuru-core` `titles.rs`, text, size (0.02–0.30 of picture height), bold, box
   behind text and opaque title card. Titles go on **Overlay 1 or 2** at the

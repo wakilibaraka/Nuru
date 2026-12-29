@@ -518,6 +518,8 @@ pub enum AiMaskMode {
     PersonCutout,
     ObjectTrack,
     CoreMlMatting,
+    MagicMask,
+    MagicRemover,
 }
 
 impl AiMaskMode {
@@ -526,6 +528,8 @@ impl AiMaskMode {
             AiMaskMode::PersonCutout => "person_cutout",
             AiMaskMode::ObjectTrack => "object_track",
             AiMaskMode::CoreMlMatting => "coreml_matting",
+            AiMaskMode::MagicMask => "magic_mask",
+            AiMaskMode::MagicRemover => "magic_remover",
         }
     }
     pub fn from_str(s: &str) -> Option<Self> {
@@ -533,6 +537,8 @@ impl AiMaskMode {
             "person_cutout" => Some(AiMaskMode::PersonCutout),
             "object_track" => Some(AiMaskMode::ObjectTrack),
             "coreml_matting" => Some(AiMaskMode::CoreMlMatting),
+            "magic_mask" => Some(AiMaskMode::MagicMask),
+            "magic_remover" => Some(AiMaskMode::MagicRemover),
             _ => None,
         }
     }

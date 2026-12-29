@@ -58,7 +58,7 @@ extension MetalFrameRenderer {
         int32_t aiMaskEnabled;
         float aiMaskFeather;
         int32_t aiMaskInvert;
-        float padA;
+        int32_t aiMaskMode; // 0 = off, 1 = magicMask, 2 = magicRemover
     };
 
     struct RegionFXUniforms {
@@ -405,14 +405,117 @@ extension MetalFrameRenderer {
         return float4(outRGB, outA);
     }
 
+    static inline float sample_ai_mask(
+        texture2d<float> aiMaskTex, float2 uv, float feather, int32_t invert
+    ) {
+        constexpr sampler ms(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        float2 cuv = clamp(uv, 0.0, 1.0);
+        float m = aiMaskTex.sample(ms, cuv).r;
+        if (feather > 0.001) {
+            float r = clamp(feather, 0.0, 1.0) * 0.025;
+            float blurred = m * 0.28
+                + aiMaskTex.sample(ms, clamp(cuv + float2( r,  0.0), 0.0, 1.0)).r * 0.14
+                + aiMaskTex.sample(ms, clamp(cuv + float2(-r,  0.0), 0.0, 1.0)).r * 0.14
+                + aiMaskTex.sample(ms, clamp(cuv + float2( 0.0,  r), 0.0, 1.0)).r * 0.14
+                + aiMaskTex.sample(ms, clamp(cuv + float2( 0.0, -r), 0.0, 1.0)).r * 0.14
+                + aiMaskTex.sample(ms, clamp(cuv + float2( r,  r) * 0.7071, 0.0, 1.0)).r * 0.04
+                + aiMaskTex.sample(ms, clamp(cuv + float2(-r,  r) * 0.7071, 0.0, 1.0)).r * 0.04
+                + aiMaskTex.sample(ms, clamp(cuv + float2( r, -r) * 0.7071, 0.0, 1.0)).r * 0.04
+                + aiMaskTex.sample(ms, clamp(cuv + float2(-r, -r) * 0.7071, 0.0, 1.0)).r * 0.04;
+            float halfF = clamp(feather, 0.0, 0.98) * 0.45;
+            m = mix(blurred, smoothstep(0.5 - halfF, 0.5 + halfF, blurred), 0.35);
+        }
+        return invert != 0 ? (1.0 - m) : m;
+    }
+
+    static inline float3 inpaint_magic_remover_bgra(
+        float3 rawRGB, float2 srcUV,
+        texture2d<float> srcTex, texture2d<float> aiMaskTex,
+        constant CompositorLayerUniforms &l
+    ) {
+        if (l.aiMaskEnabled == 0 || l.aiMaskMode != 2) {
+            return rawRGB;
+        }
+        float m = sample_ai_mask(aiMaskTex, srcUV, l.aiMaskFeather, l.aiMaskInvert);
+        if (m <= 0.005) {
+            return rawRGB;
+        }
+        constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        const float rings[10] = { 0.008, 0.016, 0.028, 0.045, 0.07, 0.10, 0.14, 0.19, 0.25, 0.32 };
+        float3 sumRGB = float3(0.0);
+        float wsum = 0.0;
+        for (int d = 0; d < 12; d++) {
+            float angle = float(d) * 0.5235987756;
+            float2 dir = float2(cos(angle), sin(angle));
+            for (int r = 0; r < 10; r++) {
+                float rad = rings[r];
+                float2 puv = srcUV + dir * rad;
+                if (puv.x < 0.0 || puv.x > 1.0 || puv.y < 0.0 || puv.y > 1.0) {
+                    break;
+                }
+                float nm = sample_ai_mask(aiMaskTex, puv, 0.0, l.aiMaskInvert);
+                if (nm < 0.35) {
+                    float w = (1.0 - nm) / (rad + 0.01);
+                    sumRGB += srcTex.sample(s, puv).rgb * w;
+                    wsum += w;
+                    break;
+                }
+            }
+        }
+        if (wsum <= 1e-4) {
+            return rawRGB;
+        }
+        return mix(rawRGB, sumRGB / wsum, m);
+    }
+
+    static inline float3 inpaint_magic_remover_yuv(
+        float3 rawRGB, float2 srcUV, float fullRange,
+        texture2d<float> yTex, texture2d<float> cbcTex, texture2d<float> aiMaskTex,
+        constant CompositorLayerUniforms &l
+    ) {
+        if (l.aiMaskEnabled == 0 || l.aiMaskMode != 2) {
+            return rawRGB;
+        }
+        float m = sample_ai_mask(aiMaskTex, srcUV, l.aiMaskFeather, l.aiMaskInvert);
+        if (m <= 0.005) {
+            return rawRGB;
+        }
+        constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        const float rings[10] = { 0.008, 0.016, 0.028, 0.045, 0.07, 0.10, 0.14, 0.19, 0.25, 0.32 };
+        float3 sumRGB = float3(0.0);
+        float wsum = 0.0;
+        for (int d = 0; d < 12; d++) {
+            float angle = float(d) * 0.5235987756;
+            float2 dir = float2(cos(angle), sin(angle));
+            for (int r = 0; r < 10; r++) {
+                float rad = rings[r];
+                float2 puv = srcUV + dir * rad;
+                if (puv.x < 0.0 || puv.x > 1.0 || puv.y < 0.0 || puv.y > 1.0) {
+                    break;
+                }
+                float nm = sample_ai_mask(aiMaskTex, puv, 0.0, l.aiMaskInvert);
+                if (nm < 0.35) {
+                    float w = (1.0 - nm) / (rad + 0.01);
+                    float3 c = yuv_709_to_rgb(yTex.sample(s, puv).r, cbcTex.sample(s, puv).rg, fullRange);
+                    sumRGB += c * w;
+                    wsum += w;
+                    break;
+                }
+            }
+        }
+        if (wsum <= 1e-4) {
+            return rawRGB;
+        }
+        return mix(rawRGB, sumRGB / wsum, m);
+    }
+
     static inline float4 shade_layer(
-        float3 rawRGB, float2 canvasUV, float4 dstPremul,
+        float3 rawRGB, float2 canvasUV, float2 srcUV, float4 dstPremul,
         texture2d<float> aiMaskTex,
         texture3d<float> lutTex,
         constant GradeUniforms &u,
         constant CompositorLayerUniforms &l
     ) {
-        constexpr sampler ms(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
         // Pass 3: YCbCr Chroma Key (+ spill suppression) BEFORE LUT/grade
         float4 keyed = apply_tunable_chroma_key(rawRGB, l);
         float shapeA = evaluate_shape_mask(
@@ -422,13 +525,8 @@ extension MetalFrameRenderer {
             l.shapeRotRad, l.shapeCornerRadius, l.shapeFeather, l.shapeInvert
         );
         float aiA = 1.0;
-        if (l.aiMaskEnabled != 0) {
-            float m = aiMaskTex.sample(ms, clamp(canvasUV, 0.0, 1.0)).r;
-            if (l.aiMaskFeather > 0.001) {
-                float halfF = l.aiMaskFeather * 0.5;
-                m = smoothstep(0.5 - halfF, 0.5 + halfF, m);
-            }
-            aiA = l.aiMaskInvert != 0 ? (1.0 - m) : m;
+        if (l.aiMaskEnabled != 0 && l.aiMaskMode != 2) {
+            aiA = sample_ai_mask(aiMaskTex, srcUV, l.aiMaskFeather, l.aiMaskInvert);
         }
         float srcA = clamp(keyed.a * shapeA * aiA * clamp(l.opacity, 0.0, 1.0), 0.0, 1.0);
         if (srcA <= 1e-5) {
@@ -470,7 +568,8 @@ extension MetalFrameRenderer {
         } else {
             rgb = srcTex.sample(s, srcUV).rgb;
         }
-        return shade_layer(rgb, in.uv, dstPremul, aiMaskTex, lutTex, u, l);
+        rgb = inpaint_magic_remover_bgra(rgb, srcUV, srcTex, aiMaskTex, l);
+        return shade_layer(rgb, in.uv, srcUV, dstPremul, aiMaskTex, lutTex, u, l);
     }
 
     fragment float4 compositor_layer_yuv(
@@ -502,7 +601,8 @@ extension MetalFrameRenderer {
         } else {
             rgb = yuv_709_to_rgb(yTex.sample(s, srcUV).r, cbcTex.sample(s, srcUV).rg, u.fullRange);
         }
-        return shade_layer(rgb, in.uv, dstPremul, aiMaskTex, lutTex, u, l);
+        rgb = inpaint_magic_remover_yuv(rgb, srcUV, u.fullRange, yTex, cbcTex, aiMaskTex, l);
+        return shade_layer(rgb, in.uv, srcUV, dstPremul, aiMaskTex, lutTex, u, l);
     }
 
     // --- Pass 7: Region FX Layer (operates on flattened composite beneath it) ---
