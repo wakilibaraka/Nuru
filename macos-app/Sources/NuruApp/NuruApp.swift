@@ -311,7 +311,7 @@ struct NuruCommands: Commands {
                 }
             }
             Menu(NuruL10n.t("Workspace")) {
-                ForEach(NuruWorkspacePreset.allCases) { preset in
+                ForEach(NuruWorkspacePreset.videoPresets) { preset in
                     Button(preset.localizedLabel) {
                         NotificationCenter.default.post(name: .nuruSetWorkspace, object: preset)
                     }

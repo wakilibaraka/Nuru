@@ -50,6 +50,8 @@ final class PhotoStudioModel: ObservableObject {
     @Published var showWipe = false
     @Published var wipeFraction: Double = 0.5
     @Published var compareMode = false
+    @Published var abCompare = PhotoABCompareState()
+    @Published var gridColumns: Int = GalleryGridDensity.defaultColumns
     @Published var compareImage: CGImage?
     @Published var compareName = ""
     @Published var scopeMode: ScopeMode = .histogram
@@ -361,15 +363,52 @@ final class PhotoStudioModel: ObservableObject {
     }
 
     func toggleCompare() {
-        compareMode.toggle()
+        abCompare.toggleSideBySide()
+        compareMode = abCompare.sideBySide
         if compareMode {
             showWipe = false
+            status = comparePeer() == nil
+                ? "Compare: Original vs Graded"
+                : "Compare: selected photo next to the next photo"
         } else {
             compareImage = nil
             compareName = ""
+            status = "Compare off"
         }
-        status = compareMode ? "Compare: selected photo next to the next photo" : "Compare off"
         refreshPreview(debounce: false)
+    }
+
+    func toggleABOriginal() {
+        abCompare.toggleOriginal()
+        compareMode = abCompare.sideBySide
+        if abCompare.showingOriginal {
+            showWipe = false
+            compareImage = nil
+            compareName = ""
+            status = "A/B: Original (ungraded)"
+        } else {
+            status = "A/B: Graded"
+        }
+        refreshPreview(debounce: false)
+    }
+
+    func setABHoldOriginal(_ holding: Bool) {
+        guard abCompare.showingOriginal != holding else { return }
+        abCompare.setHoldOriginal(holding)
+        compareMode = abCompare.sideBySide
+        if holding {
+            showWipe = false
+            compareImage = nil
+            compareName = ""
+            status = "A/B Hold: Original"
+        } else {
+            status = "A/B: Graded"
+        }
+        refreshPreview(debounce: false)
+    }
+
+    func setGridColumns(_ columns: Int) {
+        gridColumns = GalleryGridDensity.clampColumns(columns)
     }
 
     private func comparePeer() -> PhotoItem? {
@@ -393,28 +432,37 @@ final class PhotoStudioModel: ObservableObject {
             return
         }
         let url = item.url
-        let recipe = recipe
+        let baseRecipe = recipe
+        let displayRecipe = abCompare.effectiveRecipe(from: baseRecipe)
         let wipe = showWipe ? wipeFraction : nil
         let renderer = self.renderer
-        let peer = compareMode ? comparePeer() : nil
+        let isSideBySide = compareMode || abCompare.sideBySide
+        let peer = isSideBySide ? comparePeer() : nil
         previewTask = Task { [weak self] in
             if debounce { try? await Task.sleep(nanoseconds: 35_000_000) }
             if Task.isCancelled { return }
             let output = await Task.detached(priority: .userInitiated) {
                 () -> (preview: CGImage?, post: ScopeData?, raw: ScopeData?, peer: CGImage?) in
-                var preview = renderer.render(url: url, recipe: recipe, maxDimension: 1200, wipeFraction: wipe)
-                if recipe.borderFrame, let rendered = preview {
+                var preview = renderer.render(url: url, recipe: displayRecipe, maxDimension: 1200, wipeFraction: wipe)
+                if displayRecipe.borderFrame, let rendered = preview {
                     preview = PhotoBorderFrame.addBorder(
                         to: rendered,
                         metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
                         file: url.lastPathComponent
                     ) ?? rendered
                 }
-                let gradedSmall = renderer.render(url: url, recipe: recipe, maxDimension: 640)
-                let rawSmall = renderer.renderRaw(url: url, recipe: recipe, maxDimension: 640)
+                let gradedSmall = renderer.render(url: url, recipe: baseRecipe, maxDimension: 640)
+                let rawSmall = renderer.renderRaw(url: url, recipe: baseRecipe, maxDimension: 640)
                 let post = gradedSmall.flatMap { FrameAnalysis.analyze(image: $0) }
                 let pre = rawSmall.flatMap { FrameAnalysis.analyze(image: $0) }
-                let peerImage: CGImage? = peer.flatMap { renderer.renderRaw(url: $0.url, recipe: PhotoRecipe(), maxDimension: 640) }
+                let peerImage: CGImage?
+                if let peer {
+                    peerImage = renderer.renderRaw(url: peer.url, recipe: PhotoRecipe(), maxDimension: 640)
+                } else if isSideBySide {
+                    peerImage = rawSmall
+                } else {
+                    peerImage = nil
+                }
                 return (preview, post, pre, peerImage)
             }.value
             guard !Task.isCancelled, let self, generation == self.previewGeneration else { return }
@@ -423,7 +471,7 @@ final class PhotoStudioModel: ObservableObject {
             self.scopeData = output.post
             self.scopeRawData = output.raw
             self.compareImage = output.peer
-            self.compareName = peer?.name ?? ""
+            self.compareName = peer?.name ?? (isSideBySide ? "Original" : "")
         }
     }
 
@@ -841,6 +889,8 @@ final class PhotoStudioModel: ObservableObject {
             "preview": preview != nil,
             "preview_pixels": previewPixelSize,
             "compare": compareMode,
+            "ab_original": abCompare.showingOriginal,
+            "grid_columns": gridColumns,
             "compare_name": compareName,
             "compare_preview": compareImage != nil,
             "scope": scope,
@@ -865,6 +915,8 @@ struct PhotoStudioSheet: View {
     @ObservedObject var model: PhotoStudioModel
     var onClose: () -> Void
     @FocusState private var keyFocus: Bool
+    @State private var pinchBaseColumns: Int?
+    @State private var holdingAB = false
 
     private let amber = Color(nuruHex: "#E6A740")
     private let ink = Color(nuruHex: "#11100F")
@@ -918,6 +970,7 @@ struct PhotoStudioSheet: View {
         case "x": model.cullSelected(.ng); return .handled
         case "u": model.cullSelected(.unrated); return .handled
         case "b": model.showWipe.toggle(); model.refreshPreview(debounce: false); return .handled
+        case "\\": model.toggleABOriginal(); return .handled
         case "c": model.copyLook(); return .handled
         case "v": model.pasteLook(mode: "selection"); return .handled
         default: break
@@ -979,6 +1032,47 @@ struct PhotoStudioSheet: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 34)
+            HStack(spacing: 5) {
+                Button {
+                    model.setGridColumns(model.gridColumns + 1)
+                } label: {
+                    Image(systemName: "minus.magnifyingglass")
+                        .font(.system(size: 10))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(muted)
+                .disabled(model.gridColumns >= GalleryGridDensity.maxColumns)
+                .help("More columns (smaller tiles)")
+
+                Slider(
+                    value: Binding(
+                        get: { Double(GalleryGridDensity.maxColumns + GalleryGridDensity.minColumns - model.gridColumns) },
+                        set: { model.setGridColumns(GalleryGridDensity.maxColumns + GalleryGridDensity.minColumns - Int($0.rounded())) }
+                    ),
+                    in: Double(GalleryGridDensity.minColumns)...Double(GalleryGridDensity.maxColumns),
+                    step: 1
+                )
+                .controlSize(.mini)
+                .tint(amber)
+
+                Button {
+                    model.setGridColumns(model.gridColumns - 1)
+                } label: {
+                    Image(systemName: "plus.magnifyingglass")
+                        .font(.system(size: 10))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(muted)
+                .disabled(model.gridColumns <= GalleryGridDensity.minColumns)
+                .help("Fewer columns (larger tiles)")
+
+                Text("\(model.gridColumns)×")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .frame(width: 18, alignment: .trailing)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 24)
             if model.items.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "photo.on.rectangle.angled")
@@ -994,8 +1088,12 @@ struct PhotoStudioSheet: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                let columns = Array(
+                    repeating: GridItem(.flexible(), spacing: 6),
+                    count: GalleryGridDensity.clampColumns(model.gridColumns)
+                )
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 6)], spacing: 6) {
+                    LazyVGrid(columns: columns, spacing: 6) {
                         ForEach(model.filteredItems) { item in
                             PhotoThumbCell(
                                 item: item,
@@ -1019,6 +1117,19 @@ struct PhotoStudioSheet: View {
                     }
                     .padding(8)
                 }
+                .simultaneousGesture(
+                    MagnificationGesture()
+                        .onChanged { value in
+                            if pinchBaseColumns == nil { pinchBaseColumns = model.gridColumns }
+                            let base = pinchBaseColumns ?? model.gridColumns
+                            model.setGridColumns(
+                                GalleryGridDensity.columnsForPinch(baseColumns: base, magnification: Double(value))
+                            )
+                        }
+                        .onEnded { _ in
+                            pinchBaseColumns = nil
+                        }
+                )
             }
         }
         .background(panel.opacity(0.65))
@@ -1030,9 +1141,15 @@ struct PhotoStudioSheet: View {
         ZStack {
             Color.black
             if model.compareMode, let image = model.preview, let peer = model.compareImage {
+                let singlePhotoCompare = model.compareName == "Original"
                 HStack(spacing: 6) {
-                    comparePane("A · SELECTED", name: model.selectedItem?.name ?? "", image: image)
-                    comparePane("B · NEXT", name: model.compareName, image: peer)
+                    if singlePhotoCompare {
+                        comparePane("A · ORIGINAL", name: model.selectedItem?.name ?? "", image: peer)
+                        comparePane("B · GRADED", name: model.selectedItem?.name ?? "", image: image)
+                    } else {
+                        comparePane("A · SELECTED", name: model.selectedItem?.name ?? "", image: image)
+                        comparePane("B · NEXT", name: model.compareName, image: peer)
+                    }
                 }
                 .padding(10)
             } else if let image = model.preview {
@@ -1044,6 +1161,8 @@ struct PhotoStudioSheet: View {
                         .overlay(alignment: .topLeading) {
                             if model.showWipe {
                                 badge("RAW · BEFORE").padding(10)
+                            } else if model.abCompare.showingOriginal {
+                                badge("ORIGINAL · A").padding(10)
                             }
                         }
                         .overlay(alignment: .topTrailing) {
@@ -1146,6 +1265,32 @@ struct PhotoStudioSheet: View {
             }
             actionButton("U", active: false) { model.cullSelected(.unrated); keyFocus = true }
             Spacer()
+            actionButton(model.abCompare.showingOriginal ? "A/B Orig" : "A/B", active: model.abCompare.showingOriginal) {
+                model.toggleABOriginal()
+                keyFocus = true
+            }
+            .help("Toggle Original vs Graded (\\)")
+            Image(systemName: holdingAB ? "eye.slash.fill" : "eye")
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 6).padding(.vertical, 5)
+                .background(holdingAB ? amber : Color.white.opacity(0.08))
+                .foregroundStyle(holdingAB ? Color.black : text)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .help("Press and hold to peek Original")
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            if !holdingAB {
+                                holdingAB = true
+                                model.setABHoldOriginal(true)
+                                keyFocus = true
+                            }
+                        }
+                        .onEnded { _ in
+                            holdingAB = false
+                            model.setABHoldOriginal(false)
+                        }
+                )
             actionButton(model.showWipe ? "Wipe ON" : "Before/After", active: model.showWipe) {
                 model.showWipe.toggle()
                 model.refreshPreview(debounce: false)
@@ -1192,7 +1337,7 @@ struct PhotoStudioSheet: View {
 
     private var bottomStrip: some View {
         HStack(spacing: 8) {
-            Text("P/K/X cull · ←/→ browse · B wipe · C/V look")
+            Text("P/K/X cull · ←/→ browse · \\ A/B · B wipe · C/V look")
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(muted)
             Spacer()
@@ -1578,7 +1723,8 @@ private struct PhotoThumbCell: View {
                     .overlay(Image(systemName: "photo").foregroundStyle(.white.opacity(0.25)))
             }
         }
-        .frame(width: 78, height: 78)
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay(
             RoundedRectangle(cornerRadius: 4)

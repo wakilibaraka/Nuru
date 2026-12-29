@@ -8,6 +8,24 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish
+
+- Files: `macos-app/Sources/NuruPlayer/{WorkspaceConfig,PhotoStudio}.swift`, `macos-app/Sources/NuruPlayer/Resources/Localizable.xcstrings`, `macos-app/Sources/NuruApp/{ModularShellViews,PlayerScreen,NuruApp,PhotoStudioView,OrganizerViews}.swift`, `macos-app/Tests/NuruPlayerTests/ShellToolbarTests.swift`, `docs/manual/chapters/{01_quickstart,03_creator}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented:
+  - **Top-Right Photo/Video + Theme Cluster (`WorkspaceConfig`, `ModularShellViews`, `PlayerScreen`, `NuruApp`)**: Added a compact **Video / Photo** mode pill right beside the **Film / Paper** theme quick-toggle in the top-right toolbar cluster (with `"Video"` localized across all 26 Lumix S5II locales in `Localizable.xcstrings`). Kept the center workspace switcher strictly on the 3 video aspect presets (`NuruWorkspacePreset.videoPresets`: `YouTube 16:9`, `Social 9:16·4:5`, `Open Gate 3:2`), eliminating duplicate Photo buttons. `ShellLayoutPreferences` tracks `lastVideoWorkspace` (with backward-compatible `init(from:)`) so toggling `Photo` opens Photo Studio (`showPhotoStudio = true`) and toggling `Video` or closing Photo Studio restores the active video workspace cleanly. `Essential` mode remains light and untouched.
+  - **Gallery Pinch-to-Zoom & Density Controls (`PhotoStudio.swift`, `PhotoStudioView.swift`, `OrganizerViews.swift`)**: Added shared `GalleryGridDensity` (`2..6` column clamping, `MagnificationGesture` pinch math, and `[40, 160]` tile sizing). Photo Studio grid and Media Pool Organizer (new List / Gallery toggle) both expose a `2..6` column density slider + `−`/`+` steppers and smooth pinch-to-zoom (`MagnificationGesture`), with flexible aspect-square thumbnail tiles (`PhotoThumbnailCache` for photos and bounded `ThumbnailCache` for videos).
+  - **Photo Studio A/B Quick Compare Polish (`PhotoStudio.swift`, `PhotoStudioView.swift`)**: Added non-destructive `PhotoABCompareState` (`1`-tap `A/B` toggle or `\` key, plus press-and-hold eye peek for Original vs Graded without mutating stored `PhotoRecipe` values) and extended side-by-side `Compare` to compare `A · ORIGINAL` vs `B · GRADED` when only one photo is visible.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **129 passed, 0 failed** (`91` unit + `38` integration).
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **148 tests** (`147` passed, `1` pre-existing skip, `0` failed, incl. `ShellToolbarTests` **3/3**), `NuruCoreTests` **3/3** passed (**150 passed, 1 skipped, 0 failed**). Note: an earlier run under parallel system load hit transient wall-clock misses in `EditStressTests`/`FxOverlayTests`; the clean rerun passed all tests (`0` failures).
+  - `./scripts/package-app.sh` → built `macos-app/build/Nuru.app` cleanly.
+  - `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → `Nuru 0.5.1 (6)` codesign verified, stayed alive 6 s, diagnostics log written, zero crash reports.
+  - Isolated live command-bus check on `105241_video_05.MP4` + `2026-12-19/Photos` (`235` stills): verified `theme.set` (`warm_paper_light` ↔ `darkroom_film`), `workspace.set` (`social_vertical` → `photo_studio` preserving `active_video_workspace: "social_vertical"` → `youtube_16_9`), `photo.open` (`sheet_open: true`), `photo.compare`, `dropped_frames: 0`, settled idle CPU **`0.0%`** (`< 2%`), RSS **`220.9 MB`** (`226208 KB`, `< 300 MB`).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.{html,pdf}`.
+- Gaps: Physical trackpad pinch gestures and interactive mouse clicks on the `PhotoStudioSheet` / `OrganizerBrowser` controls were compile-verified and backed by `ShellToolbarTests` + command-bus checks rather than automated UI clicks.
+
+---
+
 ## 2026-12-29 — Slice 13.3: All 26 Lumix S5II Languages Localization (`.xcstrings`) & RTL Support
 
 - Files: `macos-app/Package.swift`, `macos-app/Sources/NuruPlayer/Resources/Localizable.xcstrings`, `macos-app/Sources/NuruPlayer/{NuruLocalization,NuruTheme,WorkspaceConfig}.swift`, `macos-app/Sources/NuruApp/{NuruApp,PlayerScreen,ModularShellViews,PlayerTimelineView,KiooSheet,VoiceStudioView,PhotoStudioView,KeymapSheet,NuruOnboardingView,QuickGuideView,UtilityWindows}.swift`, `macos-app/Tests/NuruPlayerTests/LocalizationTests.swift`, `scripts/package-app.sh`, `docs/manual/chapters/05_feature_reference.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

@@ -272,6 +272,10 @@ struct PlayerScreen: View {
             pinnedLutIDs = LutLibrary.pinnedIDs(for: lutEntries)
             DiagnosticsLog.log("Nuru started")
             restoreSession()
+            if shellLayout.workspace == .photoStudio && !showPhotoStudio {
+                shellLayout.setPhotoMode(false)
+                persistShellLayout()
+            }
             configureModePlayback()
             speechEngines = LocalEngines.speechEngines()
             syncCommandBus()
@@ -464,7 +468,9 @@ struct PlayerScreen: View {
             .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .sheet(isPresented: $showPhotoStudio) {
-            PhotoStudioSheet(model: photoStudio, onClose: { showPhotoStudio = false })
+            PhotoStudioSheet(model: photoStudio, onClose: {
+                setPhotoMode(false)
+            })
                 .environment(\.locale, languageSettings.effectiveLocale)
                 .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
@@ -2588,6 +2594,8 @@ struct PlayerScreen: View {
         [
             "theme": themeID.rawValue,
             "workspace": shellLayout.workspace.rawValue,
+            "active_video_workspace": shellLayout.activeVideoWorkspace.rawValue,
+            "photo_studio_open": showPhotoStudio,
             "mode": shellLayout.experienceMode.rawValue,
             "keymap": keymap.activePreset.rawValue,
             "sidebar1_collapsed": shellLayout.sidebar1Collapsed,
@@ -2613,6 +2621,10 @@ struct PlayerScreen: View {
 
     // MARK: - Phase 8: Theme, Workspaces, Modes, Quick Export, Keymap Dispatch
 
+    var isPhotoModeActive: Bool {
+        showPhotoStudio || shellLayout.isPhotoMode
+    }
+
     func persistShellLayout() {
         shellLayout.clampWidths()
         shellLayout.save()
@@ -2625,15 +2637,29 @@ struct PlayerScreen: View {
     }
 
     func toggleTheme() {
-        setTheme(shellLayout.themeID.toggled)
+        shellLayout.toggleTheme()
+        persistShellLayout()
+        statusMessage = "Theme: \(shellLayout.themeID.label)"
+    }
+
+    func setPhotoMode(_ enabled: Bool) {
+        if enabled {
+            if shellLayout.workspace != .photoStudio {
+                applyWorkspace(.photoStudio)
+            } else {
+                photoStudio.openDefaultIfNeeded()
+                showPhotoStudio = true
+            }
+        } else {
+            showPhotoStudio = false
+            if shellLayout.workspace == .photoStudio {
+                applyWorkspace(shellLayout.activeVideoWorkspace)
+            }
+        }
     }
 
     func applyWorkspace(_ preset: NuruWorkspacePreset) {
-        shellLayout.workspace = preset
-        shellLayout.sidebar1Tab = preset.defaultLeftTab
-        shellLayout.sidebar2Tab = preset.defaultRightTab
-        shellLayout.sidebar1Collapsed = false
-        shellLayout.sidebar2Collapsed = false
+        shellLayout.selectWorkspace(preset)
         ensureVisibleTabsForMode()
         setCrop(preset.cropAspect)
         if let canvas = preset.canvasSize {
@@ -2649,16 +2675,13 @@ struct PlayerScreen: View {
         if preset == .photoStudio {
             photoStudio.openDefaultIfNeeded()
             showPhotoStudio = true
+        } else {
+            showPhotoStudio = false
         }
     }
 
     func openPhotoStudio() {
-        if shellLayout.workspace != .photoStudio {
-            applyWorkspace(.photoStudio)
-        } else {
-            photoStudio.openDefaultIfNeeded()
-            showPhotoStudio = true
-        }
+        setPhotoMode(true)
     }
 
     func applyProjectModeLimits(_ mode: NuruExperienceMode) -> Bool {

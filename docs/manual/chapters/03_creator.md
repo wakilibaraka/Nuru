@@ -89,8 +89,10 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
 2. Pick a **Group by** dimension: **Time Session**, **Media Type**, **Kioo
    Rating** (`Circle`/`Keep`/`NG`/`Outtake`/`Unrated`), **Lens / Aspect**,
    **Color Tag** (8 tags) or **Smart Bins**. Each group shows its item count.
-   Click a group to show its files, click a file to add it to the timeline, or
-   click its color dot to set one of the 8 color tags.
+   Switch between **List** and **Gallery** grid mode from the organizer header,
+   then pinch-to-zoom or drag the density slider (`2..6` columns) to resize
+   tiles. Click a group to show its files, click a file/tile to add it to the
+   timeline, or click/right-click to set one of the 8 color tags.
 3. **Smart Bins:** right-click a session, type, rating or color-tag group and
    choose **Save as Smart Bin…**. Give it a name. The bin updates as you tag or
    rate files. Open **Group by → Smart Bins** to see its matches; click the trash

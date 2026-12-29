@@ -15,6 +15,9 @@ struct OrganizerBrowser: View {
     @State private var expanded: Set<String> = []
     @State private var smartBinTarget: MediaGroup?
     @State private var smartBinName = ""
+    @State private var galleryView = false
+    @State private var gridColumns = GalleryGridDensity.defaultColumns
+    @State private var pinchBaseColumns: Int?
 
     init(model: MediaOrganizerModel, palette: NuruPalette, maxItemsPerGroup: Int = 60) {
         self.model = model
@@ -30,6 +33,36 @@ struct OrganizerBrowser: View {
                     .foregroundStyle(palette.textMuted)
                 Spacer()
                 if model.busy { ProgressView().controlSize(.mini) }
+                HStack(spacing: 2) {
+                    Button {
+                        galleryView = false
+                    } label: {
+                        Image(systemName: "list.bullet")
+                            .font(.system(size: 9, weight: .semibold))
+                            .frame(width: 20, height: 16)
+                            .foregroundStyle(!galleryView ? palette.accentOnAmber : palette.textSecondary)
+                            .background(!galleryView ? palette.accentAmber : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 3))
+                    }
+                    .buttonStyle(.plain)
+                    .help("List view")
+
+                    Button {
+                        galleryView = true
+                    } label: {
+                        Image(systemName: "square.grid.2x2")
+                            .font(.system(size: 9, weight: .semibold))
+                            .frame(width: 20, height: 16)
+                            .foregroundStyle(galleryView ? palette.accentOnAmber : palette.textSecondary)
+                            .background(galleryView ? palette.accentAmber : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 3))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Gallery grid view (pinch or drag density slider)")
+                }
+                .padding(2)
+                .background(palette.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             HStack(spacing: 6) {
                 Button {
@@ -132,6 +165,45 @@ struct OrganizerBrowser: View {
                     .lineLimit(3)
             }
 
+            if galleryView && !model.items.isEmpty {
+                HStack(spacing: 5) {
+                    Button {
+                        gridColumns = GalleryGridDensity.clampColumns(gridColumns + 1)
+                    } label: {
+                        Image(systemName: "minus.magnifyingglass")
+                            .font(.system(size: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(palette.textMuted)
+                    .disabled(gridColumns >= GalleryGridDensity.maxColumns)
+
+                    Slider(
+                        value: Binding(
+                            get: { Double(GalleryGridDensity.maxColumns + GalleryGridDensity.minColumns - gridColumns) },
+                            set: { gridColumns = GalleryGridDensity.clampColumns(GalleryGridDensity.maxColumns + GalleryGridDensity.minColumns - Int($0.rounded())) }
+                        ),
+                        in: Double(GalleryGridDensity.minColumns)...Double(GalleryGridDensity.maxColumns),
+                        step: 1
+                    )
+                    .controlSize(.mini)
+                    .tint(palette.accentAmber)
+
+                    Button {
+                        gridColumns = GalleryGridDensity.clampColumns(gridColumns - 1)
+                    } label: {
+                        Image(systemName: "plus.magnifyingglass")
+                            .font(.system(size: 9))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(palette.textMuted)
+                    .disabled(gridColumns <= GalleryGridDensity.minColumns)
+
+                    Text("\(gridColumns)×")
+                        .font(NuruTypography.mono(size: 8.5, weight: .semibold))
+                        .foregroundStyle(palette.textMuted)
+                        .frame(width: 18, alignment: .trailing)
+                }
+            }
             ForEach(model.groups) { group in
                 organizerGroup(group)
             }
@@ -204,8 +276,43 @@ struct OrganizerBrowser: View {
                 }
             }
             if isOpen {
-                ForEach(group.items.prefix(maxItemsPerGroup)) { item in
-                    organizerItem(item)
+                if galleryView {
+                    let cols = Array(
+                        repeating: GridItem(.flexible(), spacing: 5),
+                        count: GalleryGridDensity.clampColumns(gridColumns)
+                    )
+                    LazyVGrid(columns: cols, spacing: 5) {
+                        ForEach(group.items.prefix(maxItemsPerGroup)) { item in
+                            OrganizerGalleryTile(
+                                item: item,
+                                palette: palette,
+                                onAdd: {
+                                    NotificationCenter.default.post(name: .nuruAddMediaURL, object: item.url)
+                                },
+                                onSetTag: { tag in model.setTag(tag, for: item) },
+                                onTagGenre: { g in model.tagItem(item, genre: g) }
+                            )
+                        }
+                    }
+                    .padding(.leading, 8)
+                    .padding(.vertical, 4)
+                    .simultaneousGesture(
+                        MagnificationGesture()
+                            .onChanged { value in
+                                if pinchBaseColumns == nil { pinchBaseColumns = gridColumns }
+                                let base = pinchBaseColumns ?? gridColumns
+                                gridColumns = GalleryGridDensity.columnsForPinch(
+                                    baseColumns: base, magnification: Double(value)
+                                )
+                            }
+                            .onEnded { _ in
+                                pinchBaseColumns = nil
+                            }
+                    )
+                } else {
+                    ForEach(group.items.prefix(maxItemsPerGroup)) { item in
+                        organizerItem(item)
+                    }
                 }
                 if group.items.count > maxItemsPerGroup {
                     Text("+\(group.items.count - maxItemsPerGroup) more — narrow the group or detach the Media Pool window")
@@ -317,5 +424,95 @@ struct OrganizerBrowser: View {
         panel.prompt = "Select CloudSync Folder"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         model.setCloudSyncFolder(url)
+    }
+}
+
+private struct OrganizerGalleryTile: View {
+    let item: MediaItem
+    let palette: NuruPalette
+    var onAdd: () -> Void
+    var onSetTag: (NuruClipColorTag?) -> Void
+    var onTagGenre: (NuruShootGenre) -> Void
+
+    @State private var thumb: CGImage?
+    private static let videoThumbs = ThumbnailCache(capacity: 48, maxPixelSize: 160)
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            if let thumb {
+                Image(decorative: thumb, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Rectangle()
+                    .fill(palette.surfaceElevated)
+                    .overlay(
+                        Image(systemName: item.kind == .video ? "film" : (item.kind == .photo ? "photo" : "waveform"))
+                            .font(.system(size: 13))
+                            .foregroundStyle(palette.textMuted)
+                    )
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(
+            RoundedRectangle(cornerRadius: 4)
+                .strokeBorder(item.colorTag?.color ?? palette.borderHairline, lineWidth: item.colorTag == nil ? 1 : 1.5)
+        )
+        .overlay(alignment: .topLeading) {
+            if let tag = item.colorTag {
+                Circle()
+                    .fill(tag.color)
+                    .frame(width: 7, height: 7)
+                    .padding(3)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Text(item.name)
+                .font(NuruTypography.mono(size: 7.5))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .padding(.horizontal, 3)
+                .frame(maxWidth: .infinity)
+                .background(Color.black.opacity(0.60))
+                .foregroundStyle(Color.white.opacity(0.88))
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onAdd)
+        .contextMenu {
+            Button("Add to Timeline", action: onAdd)
+            Divider()
+            ForEach(NuruClipColorTag.allCases, id: \.self) { tag in
+                Button(tag.label) { onSetTag(tag) }
+            }
+            Divider()
+            Menu("Tag Genre") {
+                ForEach(NuruShootGenre.allCases) { g in
+                    Button(g.label) { onTagGenre(g) }
+                }
+            }
+            Divider()
+            Button("Clear Color Tag") { onSetTag(nil) }
+        }
+        .help("Add \(item.name) to timeline")
+        .task(id: item.url.path) {
+            if item.kind == .photo {
+                thumb = PhotoThumbnailCache.shared.cached(url: item.url, maxPixelSize: 200)
+                if thumb == nil {
+                    PhotoThumbnailCache.shared.load(url: item.url, maxPixelSize: 200) { image in
+                        thumb = image
+                    }
+                }
+            } else if item.kind == .video {
+                let key = ThumbnailCache.Key(path: item.url.path, time: 0.3)
+                thumb = Self.videoThumbs.cached(key)
+                if thumb == nil {
+                    Self.videoThumbs.thumbnail(url: item.url, at: 0.3) { image in
+                        thumb = image
+                    }
+                }
+            }
+        }
     }
 }

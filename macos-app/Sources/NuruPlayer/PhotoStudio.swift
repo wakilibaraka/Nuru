@@ -84,6 +84,66 @@ public struct PhotoRecipe: Codable, Equatable, Sendable {
     }
 }
 
+/// Shared gallery grid column density and pinch-to-zoom math (2..6 columns).
+public struct GalleryGridDensity: Equatable, Sendable {
+    public static let minColumns = 2
+    public static let maxColumns = 6
+    public static let defaultColumns = 3
+
+    public static func clampColumns(_ value: Int) -> Int {
+        min(max(value, minColumns), maxColumns)
+    }
+
+    /// Pinch magnification > 1 zooms in (fewer, larger columns);
+    /// magnification < 1 zooms out (more, smaller columns).
+    public static func columnsForPinch(baseColumns: Int, magnification: Double) -> Int {
+        guard magnification.isFinite, magnification > 0 else {
+            return clampColumns(baseColumns)
+        }
+        let stepDelta = Int((-log2(magnification) * 2.5).rounded())
+        return clampColumns(baseColumns + stepDelta)
+    }
+
+    public static func tileSize(containerWidth: Double, columns: Int, spacing: Double = 6) -> Double {
+        let cols = Double(clampColumns(columns))
+        let raw = (max(containerWidth, 80) - spacing * max(cols - 1, 0)) / cols
+        return min(max(raw, 40), 160)
+    }
+}
+
+/// Non-destructive A/B quick-compare state for Photo Studio.
+public struct PhotoABCompareState: Equatable, Sendable {
+    public var showingOriginal: Bool
+    public var sideBySide: Bool
+
+    public init(showingOriginal: Bool = false, sideBySide: Bool = false) {
+        self.showingOriginal = showingOriginal
+        self.sideBySide = sideBySide
+    }
+
+    public mutating func toggleOriginal() {
+        showingOriginal.toggle()
+        if showingOriginal { sideBySide = false }
+    }
+
+    public mutating func setHoldOriginal(_ holding: Bool) {
+        showingOriginal = holding
+        if holding { sideBySide = false }
+    }
+
+    public mutating func toggleSideBySide() {
+        sideBySide.toggle()
+        if sideBySide { showingOriginal = false }
+    }
+
+    public func effectiveRecipe(from recipe: PhotoRecipe) -> PhotoRecipe {
+        guard showingOriginal else { return recipe }
+        var copy = recipe
+        copy.grade.bypass = true
+        return copy
+    }
+}
+
 public struct PhotoLookPreset: Codable, Equatable, Identifiable, Sendable {
     public var id: String { name }
     public var name: String

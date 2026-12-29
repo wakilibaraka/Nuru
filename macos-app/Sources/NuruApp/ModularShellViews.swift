@@ -95,11 +95,11 @@ extension PlayerScreen {
 
             Spacer(minLength: 8)
 
-            // Center: 1-click Workspace Preset Picker + 3 Experience Modes
+            // Center: 1-click Video Workspace Preset Picker + 3 Experience Modes
             HStack(spacing: 8) {
                 HStack(spacing: 2) {
-                    ForEach(NuruWorkspacePreset.allCases) { preset in
-                        let active = shellLayout.workspace == preset
+                    ForEach(NuruWorkspacePreset.videoPresets) { preset in
+                        let active = !isPhotoModeActive && shellLayout.workspace == preset
                         Button {
                             applyWorkspace(preset)
                         } label: {
@@ -156,8 +156,37 @@ extension PlayerScreen {
 
             Spacer(minLength: 8)
 
-            // Right: Theme toggle + Keymap cheat sheet + Export dropdown
+            // Right: Photo/Video mode toggle + Theme toggle + Keymap cheat sheet + Export dropdown
             HStack(spacing: 7) {
+                HStack(spacing: 2) {
+                    ForEach([false, true], id: \.self) { isPhoto in
+                        let active = isPhotoModeActive == isPhoto
+                        Button {
+                            setPhotoMode(isPhoto)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: isPhoto ? "camera" : "film")
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(NuruL10n.t(isPhoto ? "Photo" : "Video"))
+                                    .font(NuruTypography.ui(size: 10, weight: active ? .bold : .medium))
+                            }
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .foregroundStyle(active ? palette.accentOnAmber : palette.textSecondary)
+                            .background(active ? palette.accentAmber : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        }
+                        .buttonStyle(.plain)
+                        .help(isPhoto
+                              ? "Switch to Photo Studio"
+                              : "Switch to Video Editor (\(shellLayout.activeVideoWorkspace.label))")
+                    }
+                }
+                .padding(2)
+                .background(palette.surfacePanel)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.borderHairline, lineWidth: 1))
+
                 Button {
                     toggleTheme()
                 } label: {

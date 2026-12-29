@@ -136,6 +136,12 @@ public enum NuruWorkspacePreset: String, CaseIterable, Codable, Identifiable, Se
     case openGate3x2 = "open_gate_3_2"
     case photoStudio = "photo_studio"
 
+    /// Video-editing aspect workspaces shown in the center header switcher.
+    /// Photo Studio is toggled from the top-right Photo/Video control.
+    public static let videoPresets: [NuruWorkspacePreset] = [
+        .youtube16x9, .socialVertical, .openGate3x2,
+    ]
+
     public var id: String { rawValue }
 
     public var label: String {
@@ -271,14 +277,63 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
     public var sidebar2Collapsed: Bool = false
     public var sidebar2Tab: RightRailTab = .color
     public var workspace: NuruWorkspacePreset = .youtube16x9
+    public var lastVideoWorkspace: NuruWorkspacePreset = .youtube16x9
     public var experienceMode: NuruExperienceMode = .creator
     public var themeID: NuruThemeID = .darkroomFilm
 
     public init() {}
 
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sidebar1Width = try c.decodeIfPresent(Double.self, forKey: .sidebar1Width) ?? 248
+        sidebar1Collapsed = try c.decodeIfPresent(Bool.self, forKey: .sidebar1Collapsed) ?? false
+        sidebar1Tab = try c.decodeIfPresent(LeftRailTab.self, forKey: .sidebar1Tab) ?? .mediaPool
+        sidebar2Width = try c.decodeIfPresent(Double.self, forKey: .sidebar2Width) ?? 276
+        sidebar2Collapsed = try c.decodeIfPresent(Bool.self, forKey: .sidebar2Collapsed) ?? false
+        sidebar2Tab = try c.decodeIfPresent(RightRailTab.self, forKey: .sidebar2Tab) ?? .color
+        let decodedWorkspace = try c.decodeIfPresent(NuruWorkspacePreset.self, forKey: .workspace) ?? .youtube16x9
+        workspace = decodedWorkspace
+        let fallbackVideo: NuruWorkspacePreset = decodedWorkspace == .photoStudio ? .youtube16x9 : decodedWorkspace
+        let decodedLastVideo = try c.decodeIfPresent(NuruWorkspacePreset.self, forKey: .lastVideoWorkspace) ?? fallbackVideo
+        lastVideoWorkspace = decodedLastVideo == .photoStudio ? .youtube16x9 : decodedLastVideo
+        experienceMode = try c.decodeIfPresent(NuruExperienceMode.self, forKey: .experienceMode) ?? .creator
+        themeID = try c.decodeIfPresent(NuruThemeID.self, forKey: .themeID) ?? .darkroomFilm
+    }
+
+    public var isPhotoMode: Bool { workspace == .photoStudio }
+
+    public var activeVideoWorkspace: NuruWorkspacePreset {
+        if workspace != .photoStudio { return workspace }
+        return lastVideoWorkspace == .photoStudio ? .youtube16x9 : lastVideoWorkspace
+    }
+
+    public mutating func selectWorkspace(_ preset: NuruWorkspacePreset) {
+        if preset != .photoStudio {
+            lastVideoWorkspace = preset
+        } else if workspace != .photoStudio {
+            lastVideoWorkspace = workspace
+        }
+        workspace = preset
+        sidebar1Tab = preset.defaultLeftTab
+        sidebar2Tab = preset.defaultRightTab
+        sidebar1Collapsed = false
+        sidebar2Collapsed = false
+    }
+
+    public mutating func setPhotoMode(_ enabled: Bool) {
+        selectWorkspace(enabled ? .photoStudio : activeVideoWorkspace)
+    }
+
+    public mutating func toggleTheme() {
+        themeID = themeID.toggled
+    }
+
     public mutating func clampWidths() {
         sidebar1Width = min(max(sidebar1Width, Self.sidebar1Range.lowerBound), Self.sidebar1Range.upperBound)
         sidebar2Width = min(max(sidebar2Width, Self.sidebar2Range.lowerBound), Self.sidebar2Range.upperBound)
+        if lastVideoWorkspace == .photoStudio {
+            lastVideoWorkspace = .youtube16x9
+        }
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> ShellLayoutPreferences {

@@ -25,12 +25,16 @@ the bottom Details bar.
 
 ## Workspaces, themes and preview
 
-- **Themes:** **Darkroom Film** (default) and **Warm Paper Light** in the top
-  header (**View → Theme** also toggles). The Viewer stage stays Film Black in
-  both themes so exposure and colour judgement do not change.
-- **Workspaces:** **YouTube 16:9**, **Social 9:16·4:5**, **Open Gate 3:2** and
-  **Photo Studio**. A workspace sets the canvas, crop, guide and sidebar tabs in
-  one click. **Photo Studio** opens the photo sheet.
+- **Themes & Photo/Video toggle:** the top-right toolbar cluster holds a
+  compact **Video / Photo** switch right beside the **Film / Paper** theme
+  button (**Darkroom Film** default ↔ **Warm Paper Light**; **View → Theme**
+  also toggles). Clicking **Photo** opens Photo Studio while remembering your
+  active video workspace; clicking **Video** (or closing Photo Studio) returns
+  to that video workspace cleanly. The Viewer stage stays Film Black in both
+  themes so exposure and colour judgement do not change.
+- **Workspaces:** the center header holds the three video aspect presets —
+  **YouTube 16:9**, **Social 9:16·4:5** and **Open Gate 3:2** — setting the
+  canvas, crop, guide and sidebar tabs in one click.
 - **Preview:** **Full**, **1/2**, **1/4** in the Preview menu. Essential locks it
   to 1/4. Preview scales the viewer only; export always renders full quality.
 - **Modular shell:** two vertical icon rails open collapsible, resizable sidebars
@@ -109,8 +113,10 @@ reference only and do not build on macOS.
 4. Click a clip, then grade it in **Color** or pick a look in **LUTs**. Press `B`
    to compare with the raw picture.
 5. Click the amber **Export ▾** button (or `⌘E`) to save the timeline.
-6. For stills, click **Photo** in the workspace switcher (or **Workspace → Photo
-   Studio…**) and choose your shoot folder.
+6. For stills, click **Photo** in the top-right toolbar (or **Workspace → Photo
+   Studio…**) and choose your shoot folder. Pinch or drag the grid density
+   slider (`2..6` columns) to resize thumbnails, and press `\` (or click **A/B**
+   / hold the eye icon) to compare Original vs Graded.
 
 Step-by-step lessons are in [Scenario Recipes](06_scenario_recipes.md).
 
