@@ -8,6 +8,14 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — KiooSheet Port Formatting Polish (`String(lanPort)`)
+
+- **Files:** `macos-app/Sources/NuruApp/KiooSheet.swift`, `STATUS_LOG.md`.
+- **Implemented:** Formatted `lanPort` with `String(lanPort)` instead of locale-grouped interpolation (`49,200` → `49200`) across Bonjour/listening status and LAN endpoint labels.
+- **Verified:** `./scripts/verify-handoff.sh` → **`HANDOFF CONTRACT OK`**.
+
+---
+
 ## 2026-12-29 — Slice 12.7 & Phase 12 Gate: Stability Stress Suite, Living Manual v2.2 & Gate Sign-Off
 
 - **Files:** `macos-app/Sources/NuruPlayer/{V2AutoProxy,MetalFrameRenderer,VideoPlaybackEngine}.swift`, `macos-app/Sources/NuruApp/{PlayerScreen,QuickGuideView}.swift`, `macos-app/Sources/NuruBench/{Phase12Livecheck,main}.swift`, `macos-app/Tests/NuruPlayerTests/Phase12StabilityTests.swift`, `docs/manual/{README,scripts/build_manual}.py` / `docs/manual/chapters/{01_quickstart,05_feature_reference,07_shortcuts_cheat_sheets,08_troubleshooting_glossary}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

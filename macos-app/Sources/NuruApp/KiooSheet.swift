@@ -307,7 +307,7 @@ struct KiooSheet: View {
                 .toggleStyle(.switch)
                 Spacer()
                 if lanRunning {
-                    Text(lanBonjourActive ? "Bonjour ON · :\(lanPort)" : "Listening :\(lanPort)")
+                    Text(lanBonjourActive ? "Bonjour ON · :\(String(lanPort))" : "Listening :\(String(lanPort))")
                         .font(.system(.caption, design: .monospaced))
                         .foregroundStyle(.green)
                 } else {
@@ -346,11 +346,11 @@ struct KiooSheet: View {
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.secondary)
                     if lanAddresses.isEmpty {
-                        Text("127.0.0.1:\(lanPort > 0 ? lanPort : KiooLanServer.defaultPort)")
+                        Text("127.0.0.1:\(String(lanPort > 0 ? lanPort : KiooLanServer.defaultPort))")
                             .font(.system(.caption, design: .monospaced))
                     } else {
                         ForEach(lanAddresses, id: \.self) { ip in
-                            Text("\(ip):\(lanPort > 0 ? lanPort : KiooLanServer.defaultPort)")
+                            Text("\(ip):\(String(lanPort > 0 ? lanPort : KiooLanServer.defaultPort))")
                                 .font(.system(.caption, design: .monospaced))
                                 .textSelection(.enabled)
                         }
