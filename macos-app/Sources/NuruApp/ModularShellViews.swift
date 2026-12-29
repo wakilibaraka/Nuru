@@ -65,14 +65,14 @@ extension PlayerScreen {
                 NuruHairline(palette: palette, vertical: true)
                     .frame(height: 16)
                 Menu {
-                    Button("New Project") { newProject() }
-                    Button("Open Project…") { openProject() }
+                    Button(NuruL10n.t("New Project")) { newProject() }
+                    Button(NuruL10n.t("Open Project…")) { openProject() }
                     Divider()
-                    Button("Save") { saveProject() }
-                    Button("Save As…") { saveProjectAs() }
+                    Button(NuruL10n.t("Save")) { saveProject() }
+                    Button(NuruL10n.t("Save As…")) { saveProjectAs() }
                     Divider()
-                    Button("Import Media…") { chooseFile() }
-                    Button("Kioo Session & LAN…") { showKiooSheet = true }
+                    Button(NuruL10n.t("Import Media…")) { chooseFile() }
+                    Button(NuruL10n.t("Kioo Session & LAN…")) { showKiooSheet = true }
                 } label: {
                     HStack(spacing: 4) {
                         Text(projectTitle)
@@ -130,7 +130,7 @@ extension PlayerScreen {
                         Button {
                             applyExperienceMode(mode)
                         } label: {
-                            Text(mode.label)
+                            Text(mode.localizedLabel)
                                 .font(NuruTypography.ui(size: 10, weight: active ? .bold : .medium))
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 4)
@@ -164,7 +164,7 @@ extension PlayerScreen {
                     HStack(spacing: 4) {
                         Image(systemName: themeID == .darkroomFilm ? "moon.fill" : "sun.max.fill")
                             .font(.system(size: 10))
-                        Text(themeID == .darkroomFilm ? "Film" : "Paper")
+                        Text(NuruL10n.t(themeID == .darkroomFilm ? "Film" : "Paper"))
                             .font(NuruTypography.ui(size: 10, weight: .semibold))
                     }
                     .padding(.horizontal, 7)
@@ -218,7 +218,7 @@ extension PlayerScreen {
                 } else {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 10, weight: .bold))
-                    Text("Export")
+                    Text(NuruL10n.t("Export"))
                         .font(NuruTypography.ui(size: 11, weight: .bold))
                     Image(systemName: "chevron.down")
                         .font(.system(size: 8, weight: .bold))
@@ -235,7 +235,7 @@ extension PlayerScreen {
         .help("Export video (480p, 720p, 1080p, 4K UHD, GIF, 10-bit Master)")
         .popover(isPresented: $showExportPopover, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("QUICK EXPORT")
+                Text(NuruL10n.t("Quick Export").uppercased())
                     .font(NuruTypography.mono(size: 9, weight: .bold))
                     .foregroundStyle(palette.textMuted)
                 ForEach(quickExportPresets) { preset in
@@ -245,7 +245,7 @@ extension PlayerScreen {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(preset.label)
+                                Text(preset.localizedLabel)
                                     .font(NuruTypography.ui(size: 11, weight: .bold))
                                     .foregroundStyle(palette.textPrimary)
                                 Text(preset.subtitle)
@@ -293,7 +293,7 @@ extension PlayerScreen {
                     exporter.clear()
                     showExportSheet = true
                 } label: {
-                    Label("Advanced Export…", systemImage: "slider.horizontal.3")
+                    Label(NuruL10n.t("Advanced Export…"), systemImage: "slider.horizontal.3")
                         .frame(maxWidth: .infinity)
                 }
                 .controlSize(.small)
@@ -323,7 +323,7 @@ extension PlayerScreen {
                     VStack(spacing: 3) {
                         Image(systemName: tab.systemImage)
                             .font(.system(size: 14, weight: active ? .semibold : .regular))
-                        Text(tab == .mediaPool ? "Media" : (tab == .templates ? "Titles" : tab.label))
+                        Text(tab == .mediaPool ? NuruL10n.t("Media") : (tab == .templates ? NuruL10n.t("Titles") : tab.localizedLabel))
                             .font(NuruTypography.ui(size: 9, weight: active ? .bold : .medium))
                             .lineLimit(1)
                     }
@@ -360,7 +360,7 @@ extension PlayerScreen {
     var sidebar1Panel: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(shellLayout.sidebar1Tab.label.uppercased())
+                Text(shellLayout.sidebar1Tab.localizedLabel.uppercased())
                     .font(NuruTypography.heading(size: 10, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(palette.textSecondary)
@@ -402,7 +402,7 @@ extension PlayerScreen {
     var mediaPoolSidebarContent: some View {
         VStack(spacing: 6) {
             Button(action: chooseFile) {
-                Label("Import Clips…", systemImage: "plus.rectangle.on.folder")
+                Label(NuruL10n.t("Import Clips…"), systemImage: "plus.rectangle.on.folder")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -573,7 +573,7 @@ extension PlayerScreen {
                     .foregroundStyle(palette.textMuted)
                 if voiceRecorder.isRecording {
                     HStack(spacing: 6) {
-                        Button("Stop VO", action: stopVoiceover)
+                        Button(NuruL10n.t("Stop VO"), action: stopVoiceover)
                             .buttonStyle(.borderedProminent)
                             .tint(palette.accentRed)
                             .controlSize(.mini)
@@ -596,12 +596,12 @@ extension PlayerScreen {
                         Text("Recording in \(n)…")
                             .font(NuruTypography.mono(size: 10, weight: .bold))
                             .foregroundStyle(palette.accentAmber)
-                        Button("Cancel") { voiceRecorder.cancel() }
+                        Button(NuruL10n.t("Cancel")) { voiceRecorder.cancel() }
                             .controlSize(.mini)
                     }
                 } else {
                     Button(action: startVoiceover) {
-                        Label("Record VO (3-2-1)", systemImage: "mic.fill")
+                        Label(NuruL10n.t("Record VO (3-2-1)"), systemImage: "mic.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .controlSize(.small)
@@ -633,7 +633,7 @@ extension PlayerScreen {
                         Button {
                             enhanceLastVoiceoverClip()
                         } label: {
-                            Label("Enhance Voice (12.4)", systemImage: "sparkles")
+                            Label(NuruL10n.t("Enhance Voice (12.4)"), systemImage: "sparkles")
                                 .frame(maxWidth: .infinity)
                         }
                         .controlSize(.small)
@@ -1192,7 +1192,7 @@ extension PlayerScreen {
                     VStack(spacing: 3) {
                         Image(systemName: tab.systemImage)
                             .font(.system(size: 13, weight: active ? .semibold : .regular))
-                        Text(tab == .desqueeze ? "Anam." : tab.label)
+                        Text(tab == .desqueeze ? NuruL10n.t("Anam.") : tab.localizedLabel)
                             .font(NuruTypography.ui(size: 9, weight: active ? .bold : .medium))
                             .lineLimit(1)
                     }
@@ -1235,10 +1235,22 @@ extension PlayerScreen {
             }
 
             Menu {
-                Section("Theme") {
+                Section(NuruL10n.t("Theme")) {
                     ForEach(NuruThemeID.allCases) { id in
-                        Button(themeID == id ? "✓ \(id.label)" : id.label) {
+                        Button(themeID == id ? "✓ \(id.localizedLabel)" : id.localizedLabel) {
                             setTheme(id)
+                        }
+                    }
+                }
+                Menu(NuruL10n.t("Language")) {
+                    Button(languageSettings.selectedCode == "system" ? "✓ \(NuruL10n.t("System Default"))" : NuruL10n.t("System Default")) {
+                        languageSettings.select("system")
+                    }
+                    Divider()
+                    ForEach(NuruL10n.supportedLanguages) { option in
+                        let active = languageSettings.selectedCode == option.code
+                        Button(active ? "✓ \(option.displayName)" : option.displayName) {
+                            languageSettings.select(option.code)
                         }
                     }
                 }
@@ -1248,10 +1260,10 @@ extension PlayerScreen {
                             keymap.activePreset = preset
                         }
                     }
-                    Button("Customize Shortcuts…") { showShortcutsSheet = true }
+                    Button("\(NuruL10n.t("Keyboard Shortcuts"))…") { showShortcutsSheet = true }
                 }
                 Divider()
-                Button("Kioo Session & LAN…") { showKiooSheet = true }
+                Button(NuruL10n.t("Kioo Session & LAN…")) { showKiooSheet = true }
                 Button("Local AI…") { speechEngines = LocalEngines.speechEngines(); showLocalAI = true }
                 Button("Recovery Snapshots…") { showSnapshots = true }
                 Button("Relink Missing Media…") { refreshMissingMedia(); showRelink = true }
@@ -1265,7 +1277,7 @@ extension PlayerScreen {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Preferences & Tools")
+            .help(NuruL10n.t("Preferences & Tools"))
         }
         .padding(.vertical, 6)
         .frame(width: 52)
@@ -1275,7 +1287,7 @@ extension PlayerScreen {
     var sidebar2Panel: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(shellLayout.sidebar2Tab.label.uppercased())
+                Text(shellLayout.sidebar2Tab.localizedLabel.uppercased())
                     .font(NuruTypography.heading(size: 10, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(palette.textSecondary)
@@ -1334,7 +1346,7 @@ extension PlayerScreen {
         inspectorSlider("LUT Mix", \.lutStrength, 0, 1)
 
         HStack(spacing: 6) {
-            Button(engine.renderParameters.grade.bypass ? "Bypass ON" : "A/B Bypass") {
+            Button(engine.renderParameters.grade.bypass ? NuruL10n.t("Bypass ON") : NuruL10n.t("A/B Bypass")) {
                 engine.renderParameters.grade.bypass.toggle()
                 scheduleAutosave()
             }
@@ -1350,8 +1362,8 @@ extension PlayerScreen {
 
         if selectedVideoClip != nil {
             HStack(spacing: 6) {
-                Button("Save Look") { saveLookToSelected() }.controlSize(.mini).frame(maxWidth: .infinity)
-                Button("Restore Look") { restoreLookForSelected() }.controlSize(.mini).frame(maxWidth: .infinity)
+                Button(NuruL10n.t("Save Look")) { saveLookToSelected() }.controlSize(.mini).frame(maxWidth: .infinity)
+                Button(NuruL10n.t("Restore Look")) { restoreLookForSelected() }.controlSize(.mini).frame(maxWidth: .infinity)
             }
         }
 
@@ -1486,14 +1498,14 @@ extension PlayerScreen {
     @ViewBuilder
     var colorInspectorContent: some View {
         HStack {
-            Button(engine.renderParameters.grade.bypass ? "Bypass ON" : "A/B Bypass") {
+            Button(engine.renderParameters.grade.bypass ? NuruL10n.t("Bypass ON") : NuruL10n.t("A/B Bypass")) {
                 engine.renderParameters.grade.bypass.toggle()
                 scheduleAutosave()
             }
             .controlSize(.small)
             .tint(engine.renderParameters.grade.bypass ? palette.accentAmber : nil)
             Spacer()
-            Button("Reset Grade", action: resetGrade)
+            Button(NuruL10n.t("Reset Grade"), action: resetGrade)
                 .controlSize(.small)
                 .disabled(engine.renderParameters.lut == nil && engine.renderParameters.grade.isNeutral)
         }
@@ -1512,11 +1524,11 @@ extension PlayerScreen {
 
         if selectedVideoClip != nil {
             HStack(spacing: 6) {
-                Button("Save Look") { saveLookToSelected() }
+                Button(NuruL10n.t("Save Look")) { saveLookToSelected() }
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
                     .help("Save this grade, LUT, desqueeze and crop to the selected clip")
-                Button("Restore Look") { restoreLookForSelected() }
+                Button(NuruL10n.t("Restore Look")) { restoreLookForSelected() }
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
                     .help("Load the selected clip's saved look")
@@ -1563,14 +1575,14 @@ extension PlayerScreen {
     @ViewBuilder
     var effectsInspectorContent: some View {
         HStack(spacing: 8) {
-            Toggle("B&W", isOn: Binding(
+            Toggle(NuruL10n.t("B&W"), isOn: Binding(
                 get: { engine.renderParameters.fx.blackAndWhite },
                 set: { engine.renderParameters.fx.blackAndWhite = $0; scheduleAutosave() }
             ))
             .toggleStyle(.button)
             .controlSize(.small)
             if shellLayout.experienceMode.showsAdvancedMonitoring {
-                Toggle("Chroma key", isOn: Binding(
+                Toggle(NuruL10n.t("Chroma key"), isOn: Binding(
                     get: { engine.renderParameters.fx.chromaKey },
                     set: { engine.renderParameters.fx.chromaKey = $0; scheduleAutosave() }
                 ))
@@ -1578,12 +1590,12 @@ extension PlayerScreen {
                 .controlSize(.small)
             }
         }
-        inspectorFXSlider("Grain", \.grain)
-        inspectorFXSlider("Vignette", \.vignette)
-        inspectorFXSlider("Blur", \.blur)
+        inspectorFXSlider(NuruL10n.t("Grain"), \.grain)
+        inspectorFXSlider(NuruL10n.t("Vignette"), \.vignette)
+        inspectorFXSlider(NuruL10n.t("Blur"), \.blur)
         NuruHairline(palette: palette)
         HStack(spacing: 6) {
-            Text("STABILIZATION")
+            Text(NuruL10n.t("Stabilization").uppercased())
                 .font(NuruTypography.mono(size: 9, weight: .semibold))
                 .foregroundStyle(palette.textMuted)
             Spacer()
@@ -1697,7 +1709,7 @@ extension PlayerScreen {
 
     @ViewBuilder
     var exportInspectorContent: some View {
-        Text("QUICK EXPORT")
+        Text(NuruL10n.t("Quick Export").uppercased())
             .font(NuruTypography.mono(size: 9, weight: .semibold))
             .foregroundStyle(palette.textMuted)
         VStack(spacing: 5) {
@@ -1707,7 +1719,7 @@ extension PlayerScreen {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(preset.label)
+                            Text(preset.localizedLabel)
                                 .font(NuruTypography.ui(size: 11, weight: .bold))
                                 .foregroundStyle(palette.textPrimary)
                             Text(preset.subtitle)
@@ -1736,7 +1748,7 @@ extension PlayerScreen {
         if let plan = exportPlan {
             DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", badge: "PLAN")
         }
-        Button("Advanced Export…") {
+        Button(NuruL10n.t("Advanced Export…")) {
             exporter.clear()
             showExportSheet = true
         }
@@ -1835,7 +1847,7 @@ extension PlayerScreen {
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
             }
-            Text("Details")
+            Text(NuruL10n.t("Details"))
                 .font(NuruTypography.mono(size: 9, weight: .bold))
                 .foregroundStyle(palette.textMuted)
         }

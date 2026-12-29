@@ -55,11 +55,11 @@ struct KiooSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Kioo Session & LAN Handoff").font(.headline)
+                Text(NuruL10n.t("Kioo Session & LAN Handoff")).font(.headline)
                 Spacer()
                 Picker("", selection: $tab) {
                     ForEach(Tab.allCases) { t in
-                        Text(t.rawValue).tag(t)
+                        Text(NuruL10n.t(t.rawValue)).tag(t)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -81,7 +81,7 @@ struct KiooSheet: View {
 
             HStack {
                 Spacer()
-                Button("Close", action: onClose).keyboardShortcut(.cancelAction)
+                Button(NuruL10n.t("Close"), action: onClose).keyboardShortcut(.cancelAction)
             }
         }
         .padding(18)
@@ -91,7 +91,7 @@ struct KiooSheet: View {
     private var ingestTab: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Button("Open Session / Folder…", action: onChooseSession)
+                Button(NuruL10n.t("Open Session / Folder…"), action: onChooseSession)
                 if let result = sessionResult {
                     Text(result.sessionURL.lastPathComponent)
                         .font(.system(.caption, design: .monospaced))
@@ -100,7 +100,7 @@ struct KiooSheet: View {
                 }
                 Spacer()
                 let canRelink = hasProjectClips || (sessionResult.map { !$0.session.galleryItems.isEmpty || !$0.session.takes.isEmpty } ?? false)
-                Button("Relink Proxies → S5II Originals…", action: onRelinkProxies)
+                Button(NuruL10n.t("Relink Proxies → S5II Originals…"), action: onRelinkProxies)
                     .disabled(!canRelink)
                 Button("FCPXML…", action: onExportFcpxml)
                     .disabled(!hasProjectClips)
@@ -158,7 +158,7 @@ struct KiooSheet: View {
                         }
                         .controlSize(.small)
                     }
-                    Button(s.scenePlan != nil ? "Build Director Cut" : "Build Rough Cut") {
+                    Button(NuruL10n.t(s.scenePlan != nil ? "Build Director Cut" : "Build Rough Cut")) {
                         if s.scenePlan != nil {
                             onBuildDirectorCut(result, includeKeep, includeBCam)
                         } else {

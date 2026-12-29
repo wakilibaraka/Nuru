@@ -19,7 +19,7 @@ struct KeymapSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Keyboard Shortcuts")
+                    Text(NuruL10n.t("Keyboard Shortcuts"))
                         .font(NuruTypography.heading(size: 16, weight: .bold))
                         .foregroundStyle(palette.textPrimary)
                     Text("5 selectable presets · click any keycap to assign a Custom override")
@@ -27,7 +27,7 @@ struct KeymapSheet: View {
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
-                Button("Close", action: onClose)
+                Button(NuruL10n.t("Close"), action: onClose)
                     .keyboardShortcut(.cancelAction)
             }
 
@@ -51,7 +51,7 @@ struct KeymapSheet: View {
                         .font(NuruTypography.ui(size: 11, weight: .semibold))
                         .foregroundStyle(palette.accentRed)
                     Spacer()
-                    Button("Cancel") { stopRecording() }
+                    Button(NuruL10n.t("Cancel")) { stopRecording() }
                         .controlSize(.mini)
                 }
                 .padding(8)

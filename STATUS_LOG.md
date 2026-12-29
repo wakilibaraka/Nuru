@@ -8,6 +8,26 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 13.3: All 26 Lumix S5II Languages Localization (`.xcstrings`) & RTL Support
+
+- Files: `macos-app/Package.swift`, `macos-app/Sources/NuruPlayer/Resources/Localizable.xcstrings`, `macos-app/Sources/NuruPlayer/{NuruLocalization,NuruTheme,WorkspaceConfig}.swift`, `macos-app/Sources/NuruApp/{NuruApp,PlayerScreen,ModularShellViews,PlayerTimelineView,KiooSheet,VoiceStudioView,PhotoStudioView,KeymapSheet,NuruOnboardingView,QuickGuideView,UtilityWindows}.swift`, `macos-app/Tests/NuruPlayerTests/LocalizationTests.swift`, `scripts/package-app.sh`, `docs/manual/chapters/05_feature_reference.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented:
+  - **SwiftPM String Catalog (`Bundle.module`)**: Added `defaultLocalization: "en"` and `resources: [.process("Resources")]` in `macos-app/Package.swift`, plus `Localizable.xcstrings` (`96` core NLE & Creator OS keys × all **26 Lumix S5II UI languages**: `en`, `sw`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `sv`, `da`, `fi`, `no`, `pl`, `cs`, `hu`, `ro`, `tr`, `el`, `ru`, `uk`, `ja`, `zh-Hans`, `zh-Hant`, `ko`, `th`, `ar`).
+  - **Localization & RTL Engine (`NuruLocalization.swift`)**: `NuruL10n` resolves `Bundle.module` `.lproj` strings across all 26 codes (mapping `no` → compiled `nb.lproj`, `zh-Hans`/`zh-Hant` script tags, etc.) and provides `.rightToLeft` layout direction for Arabic (`ar`) and `.leftToRight` for all LTR locales. `NuruLanguageSettings` persists `"nuru.languageCode"` (`"system"` or any of the 26 codes) in `UserDefaults`.
+  - **In-App Language Switcher & UI Wiring**: Wired `NuruApp` (`NuruCommands` `Language` submenu + `Window` locale/RTL environments), `PlayerScreen` (`languageSettings` + `ui.state` / `language.set` bus command + sheet environments), `ModularShellViews` (`Preferences & Tools → Language` submenu, header, rails, sidebars, inspectors, export popover, details bar), `PlayerTimelineView`, `KiooSheet`, `VoiceStudioView`, `PhotoStudioView`, `KeymapSheet`, `NuruOnboardingView`, `QuickGuideView`, and `UtilityWindows` (`Essential` mode stays lightweight with zero extra timers/allocations).
+  - **Release App Packaging (`scripts/package-app.sh`)**: Copies compiled SwiftPM resource bundle (`Nuru_NuruPlayer.bundle`, dereferencing symlinks with `cp -RL`) into `Nuru.app/Contents/Resources/` with all 26 `.lproj` bundles intact and ad-hoc deep codesign clean.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **129 passed, 0 failed** (`91` unit + `38` integration).
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **145 tests** (`144` passed, `1` pre-existing skip, `0` failed, incl. `LocalizationTests` **4/4**), `NuruCoreTests` **3/3** passed (**147 passed, 1 skipped, 0 failed**).
+  - `./scripts/package-app.sh` → built `macos-app/build/Nuru.app` containing `Contents/Resources/Nuru_NuruPlayer.bundle/Contents/Resources/{ar,cs,da,de,el,en,es,fi,fr,hu,it,ja,ko,nb,nl,pl,pt,ro,ru,sv,sw,th,tr,uk,zh-Hans,zh-Hant}.lproj`.
+  - `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → `Nuru 0.5.1 (6)` codesign verified, launched with real 4K S5II clip, stayed alive 6 s, diagnostics log written, zero crash reports.
+  - Isolated live `ar` (RTL) launch (`-nuru.languageCode ar -nuru.commandBusEnabled YES` on `105241_video_05.MP4`): `ui.state` confirmed `"effective_language":"ar"`, `"is_rtl":true`, `"has_media":true`, `"dropped_frames":0`; settled idle CPU **`0.0%`** (`< 2%`), RSS **`166.3 MB`** (`170336 KB`, `< 300 MB`).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (5206 KB) + `Nuru-User-Manual-v2.pdf` (4772 KB).
+  - `./scripts/verify-handoff.sh` → **`HANDOFF CONTRACT OK`** (Kioo 18/18 + Nuru Rust 129 + Swift 148).
+- Gaps: Automated UI screenshot/pixel inspection of mirrored RTL widgets inside the live `ar` window was not run manually; automated tests verify `Localizable.xcstrings`, `Bundle.module` resolution across all 26 codes, `.rightToLeft` layout direction, and live `Nuru.app` `ar` RTL startup.
+
+---
+
 ## 2026-12-29 — Slice 13.2: Full Kioo Gallery & Proxy Bulk Ingest, Zero-Watermark Guard & Pinned Film Looks
 
 - Files: `core-rs/src/kioo_import.rs`, `core-rs/src/ffi/media.rs`, `core-rs/tests/kioo.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{KiooHandoff,KiooLanServer,MediaPoolOrganizer,NuruTheme,PhotoStudio,VideoExporter,LutLibrary}.swift`, `macos-app/Sources/NuruApp/{KiooSheet,PlayerKiooActions,MediaOrganizerModel,OrganizerViews,PhotoStudioView,ModularShellViews,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/KiooGalleryIngestTests.swift`, `docs/manual/chapters/05_feature_reference.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

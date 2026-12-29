@@ -140,6 +140,8 @@ private struct EditCommandObserverView: NSViewRepresentable {
 
 @main
 struct NuruApp: App {
+    @ObservedObject private var languageSettings = NuruLanguageSettings.shared
+
     init() {
         NuruCrashReporter.install()
         LocalCommandClient.runIfRequested()
@@ -151,65 +153,72 @@ struct NuruApp: App {
         Window("Nuru", id: "main") {
             PlayerScreen()
                 .accessibilityLabel("Nuru main editor window")
+                .environment(\.locale, languageSettings.effectiveLocale)
+                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .commands {
-            NuruCommands()
+            NuruCommands(languageSettings: languageSettings)
         }
 
-        Window("Nuru Quick Guide", id: "quick-guide") {
+        Window(NuruL10n.t("Nuru Quick Guide"), id: "quick-guide") {
             QuickGuideView()
+                .environment(\.locale, languageSettings.effectiveLocale)
+                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .windowResizability(.contentSize)
 
-        Window("About Nuru", id: "about") {
+        Window(NuruL10n.t("About Nuru"), id: "about") {
             AboutView()
+                .environment(\.locale, languageSettings.effectiveLocale)
+                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .windowResizability(.contentSize)
     }
 }
 
 struct NuruCommands: Commands {
+    @ObservedObject var languageSettings: NuruLanguageSettings
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About Nuru") { openWindow(id: "about") }
+            Button(NuruL10n.t("About Nuru")) { openWindow(id: "about") }
         }
         CommandGroup(replacing: .newItem) {
-            Button("New Project") {
+            Button(NuruL10n.t("New Project")) {
                 NotificationCenter.default.post(name: .nuruNewProject, object: nil)
             }
             .keyboardShortcut("n", modifiers: [.command])
-            Button("Open Project…") {
+            Button(NuruL10n.t("Open Project…")) {
                 NotificationCenter.default.post(name: .nuruOpenProject, object: nil)
             }
             .keyboardShortcut("o", modifiers: [.command])
-            Button("Import Media…") {
+            Button(NuruL10n.t("Import Media…")) {
                 NotificationCenter.default.post(name: .nuruImportMedia, object: nil)
             }
             .keyboardShortcut("i", modifiers: [.command])
             Divider()
-            Button("Export…") {
+            Button("\(NuruL10n.t("Export"))…") {
                 NotificationCenter.default.post(name: .nuruExport, object: nil)
             }
             .keyboardShortcut("e", modifiers: [.command])
         }
         CommandGroup(replacing: .saveItem) {
-            Button("Save") {
+            Button(NuruL10n.t("Save")) {
                 NotificationCenter.default.post(name: .nuruSaveProject, object: nil)
             }
             .keyboardShortcut("s", modifiers: [.command])
-            Button("Save As…") {
+            Button(NuruL10n.t("Save As…")) {
                 NotificationCenter.default.post(name: .nuruSaveProjectAs, object: nil)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .undoRedo) {
-            Button("Undo") {
+            Button(NuruL10n.t("Undo")) {
                 NuruTextResponderRouter.dispatch(selector: Selector(("undo:")), fallback: .nuruUndo)
             }
             .keyboardShortcut("z", modifiers: [.command])
-            Button("Redo") {
+            Button(NuruL10n.t("Redo")) {
                 NuruTextResponderRouter.dispatch(selector: Selector(("redo:")), fallback: .nuruRedo)
             }
             .keyboardShortcut("z", modifiers: [.command, .shift])
@@ -231,7 +240,7 @@ struct NuruCommands: Commands {
                 NotificationCenter.default.post(name: .nuruDuplicate, object: nil)
             }
             .keyboardShortcut("d", modifiers: [.command])
-            Button("Delete") {
+            Button(NuruL10n.t("Delete")) {
                 NuruTextResponderRouter.dispatch(selector: #selector(NSText.delete(_:)), fallback: .nuruDeleteSelected)
             }
             .keyboardShortcut(.delete, modifiers: [])
@@ -246,10 +255,10 @@ struct NuruCommands: Commands {
             .keyboardShortcut("a", modifiers: [.command, .shift])
         }
         CommandMenu("Clip") {
-            Button("Split at Playhead") {
+            Button(NuruL10n.t("Split at Playhead")) {
                 NotificationCenter.default.post(name: .nuruSplit, object: nil)
             }
-            Button("Detach Audio") {
+            Button(NuruL10n.t("Detach Audio")) {
                 NotificationCenter.default.post(name: .nuruDetachAudio, object: nil)
             }
             .keyboardShortcut("l", modifiers: [.command, .shift])
@@ -267,7 +276,7 @@ struct NuruCommands: Commands {
                 NotificationCenter.default.post(name: .nuruRippleDelete, object: nil)
             }
             .keyboardShortcut(.delete, modifiers: [.shift])
-            Button("Close Gaps") {
+            Button(NuruL10n.t("Close Gaps")) {
                 NotificationCenter.default.post(name: .nuruCloseGaps, object: nil)
             }
             Divider()
@@ -294,39 +303,51 @@ struct NuruCommands: Commands {
             Divider()
         }
         CommandGroup(after: .sidebar) {
-            Menu("Theme") {
+            Menu(NuruL10n.t("Theme")) {
                 ForEach(NuruThemeID.allCases) { id in
-                    Button(id.label) {
+                    Button(id.localizedLabel) {
                         NotificationCenter.default.post(name: .nuruSetTheme, object: id)
                     }
                 }
             }
-            Menu("Workspace") {
+            Menu(NuruL10n.t("Workspace")) {
                 ForEach(NuruWorkspacePreset.allCases) { preset in
-                    Button(preset.label) {
+                    Button(preset.localizedLabel) {
                         NotificationCenter.default.post(name: .nuruSetWorkspace, object: preset)
                     }
                 }
                 Divider()
-                Button("Photo Studio…") {
+                Button("\(NuruL10n.t("Photo Studio"))…") {
                     NotificationCenter.default.post(name: .nuruOpenPhotoStudio, object: nil)
                 }
             }
-            Menu("Experience Mode") {
+            Menu(NuruL10n.t("Experience Mode")) {
                 ForEach(NuruExperienceMode.allCases) { mode in
-                    Button(mode.label) {
+                    Button(mode.localizedLabel) {
                         NotificationCenter.default.post(name: .nuruSetMode, object: mode)
+                    }
+                }
+            }
+            Menu(NuruL10n.t("Language")) {
+                Button(languageSettings.selectedCode == "system" ? "✓ \(NuruL10n.t("System Default"))" : NuruL10n.t("System Default")) {
+                    languageSettings.select("system")
+                }
+                Divider()
+                ForEach(NuruL10n.supportedLanguages) { option in
+                    let active = languageSettings.selectedCode == option.code
+                    Button(active ? "✓ \(option.displayName)" : option.displayName) {
+                        languageSettings.select(option.code)
                     }
                 }
             }
             Divider()
         }
         CommandGroup(replacing: .help) {
-            Button("Keyboard Shortcuts…") {
+            Button("\(NuruL10n.t("Keyboard Shortcuts"))…") {
                 NotificationCenter.default.post(name: .nuruShowShortcuts, object: nil)
             }
             .keyboardShortcut("?", modifiers: [.command])
-            Button("Nuru Quick Guide") { openWindow(id: "quick-guide") }
+            Button(NuruL10n.t("Nuru Quick Guide")) { openWindow(id: "quick-guide") }
             Divider()
             Button("Nuru User Manual on GitHub") {
                 if let url = URL(string: "https://github.com/wakilibaraka/Nuru/blob/main/docs/manual/README.md") {

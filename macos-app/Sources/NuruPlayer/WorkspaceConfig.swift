@@ -20,6 +20,9 @@ public enum LeftRailTab: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    @MainActor
+    public var localizedLabel: String { NuruL10n.t(label) }
+
     public var systemImage: String {
         switch self {
         case .mediaPool: return "photo.on.rectangle.angled"
@@ -50,6 +53,9 @@ public enum RightRailTab: String, CaseIterable, Codable, Identifiable, Sendable 
         }
     }
 
+    @MainActor
+    public var localizedLabel: String { NuruL10n.t(label) }
+
     public var systemImage: String {
         switch self {
         case .luts: return "camera.filters"
@@ -76,6 +82,9 @@ public enum NuruExperienceMode: String, CaseIterable, Codable, Identifiable, Sen
         case .cinemaPro: return "Cinema Pro"
         }
     }
+
+    @MainActor
+    public var localizedLabel: String { NuruL10n.t(label) }
 
     public var defaultPreviewQuality: PreviewQuality {
         switch self {
@@ -137,6 +146,9 @@ public enum NuruWorkspacePreset: String, CaseIterable, Codable, Identifiable, Se
         case .photoStudio: return "Photo Studio"
         }
     }
+
+    @MainActor
+    public var localizedLabel: String { NuruL10n.t(label) }
 
     public var shortLabel: String {
         switch self {
@@ -213,6 +225,9 @@ public enum QuickExportPreset: String, CaseIterable, Codable, Identifiable, Send
         case .master10Bit: return "10-bit Master"
         }
     }
+
+    @MainActor
+    public var localizedLabel: String { NuruL10n.t(label) }
 
     public var subtitle: String {
         switch self {

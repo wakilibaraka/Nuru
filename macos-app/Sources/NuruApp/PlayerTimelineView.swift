@@ -352,23 +352,23 @@ private struct TimelinePlayheadStem: View {
             .background(palette.surfaceElevated)
             .clipShape(RoundedRectangle(cornerRadius: 5))
 
-            Button("Add Clip…", action: chooseFile)
-            Button("Split", action: splitAtPlayhead)
+            Button(NuruL10n.t("Add Clip…"), action: chooseFile)
+            Button(NuruL10n.t("Split"), action: splitAtPlayhead)
                 .disabled(splitTarget == nil)
                 .help("Split at Playhead (\(keymap.binding(for: .split).primary.displayString))")
-            Button("Detach Audio", action: detachAudioFromSelected)
+            Button(NuruL10n.t("Detach Audio"), action: detachAudioFromSelected)
                 .disabled(selectedVideoClip == nil)
                 .help("Detach Audio (⇧⌘L)")
-            Button("Delete", action: { deleteSelection(ripple: false) })
+            Button(NuruL10n.t("Delete"), action: { deleteSelection(ripple: false) })
                 .disabled(activeSelectedIDs.isEmpty)
                 .help("Delete Selected (⌫ · Ripple ⇧⌫)")
-            Button("Close Gaps", action: closeGapsOnSelectedTrack)
+            Button(NuruL10n.t("Close Gaps"), action: closeGapsOnSelectedTrack)
                 .disabled(timeline == nil)
             if shellLayout.experienceMode != .essential {
-            Button("Group", action: groupClipsSelection)
+            Button(NuruL10n.t("Group"), action: groupClipsSelection)
                 .disabled(selectedClipIDs.count < 2)
                 .help("Group selected clips (compound clip)")
-            Button("Ungroup", action: ungroupClipsForSelection)
+            Button(NuruL10n.t("Ungroup"), action: ungroupClipsForSelection)
                 .disabled((timeline?.groups ?? []).isEmpty)
                 .help("Ungroup clips")
             }
@@ -385,7 +385,7 @@ private struct TimelinePlayheadStem: View {
                 .help(timelineExpanded ? "Compact timeline height" : "Expand timeline height")
             }
             if shellLayout.experienceMode.showsProTools {
-                Button("Clean Feed") { toggleCleanFeed() }
+                Button(NuruL10n.t("Clean Feed")) { toggleCleanFeed() }
                     .foregroundStyle(CleanFeedController.shared.isShowing ? palette.accentAmber : palette.textPrimary)
                     .help("Send Clean Feed to Display 2")
                 Menu("Tools") {
@@ -431,7 +431,7 @@ private struct TimelinePlayheadStem: View {
             Button(action: redoEdit) { Image(systemName: "arrow.uturn.forward") }
                 .disabled(!(timeline?.canRedo ?? false))
                 .help("Redo (⇧⌘Z)")
-            Button("Marker") { addMarkerAtPlayhead() }
+            Button(NuruL10n.t("Marker")) { addMarkerAtPlayhead() }
                 .disabled(!engine.hasMedia)
                 .help("Add Marker (\(keymap.binding(for: .addMarker).primary.displayString))")
 

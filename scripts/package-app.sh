@@ -16,6 +16,14 @@ cp "Resources/Info.plist" "$APP/Contents/Info.plist"
 if [ -f "Resources/Nuru.icns" ]; then
     cp "Resources/Nuru.icns" "$APP/Contents/Resources/Nuru.icns"
 fi
+for bundle in .build/release/*.bundle .build/arm64-apple-macosx/release/*.bundle .build/out/Products/Release/*.bundle; do
+    if [ -d "$bundle" ]; then
+        bname="$(basename "$bundle")"
+        if [ ! -e "$APP/Contents/Resources/$bname" ]; then
+            cp -RL "$bundle" "$APP/Contents/Resources/$bname"
+        fi
+    fi
+done
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
 /usr/bin/touch "$APP"
 echo "Built $APP"

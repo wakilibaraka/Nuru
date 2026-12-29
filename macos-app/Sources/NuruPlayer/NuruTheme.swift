@@ -20,6 +20,11 @@ public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    @MainActor
+    public var localizedLabel: String {
+        NuruL10n.t(label)
+    }
+
     public var toggled: NuruThemeID {
         self == .darkroomFilm ? .warmPaperLight : .darkroomFilm
     }

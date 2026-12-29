@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Dennis Walter Godowsky
 // Slice 5 (onboarding): first-run welcome sheet.
 
+import NuruPlayer
 import SwiftUI
 
 struct NuruOnboardingView: View {
@@ -9,7 +10,7 @@ struct NuruOnboardingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Welcome to Nuru").font(.title.bold())
+            Text(NuruL10n.t("Welcome to Nuru")).font(.title.bold())
             Text("A native macOS video and photo editor for Lumix S5II / S5IIX footage.")
                 .foregroundStyle(.secondary)
             Divider()

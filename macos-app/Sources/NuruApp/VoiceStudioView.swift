@@ -249,7 +249,7 @@ struct VoiceStudioInspectorSection: View {
             NuruHairline(palette: palette)
 
             HStack {
-                Text("VOICE STUDIO · OFFLINE DSP")
+                Text("\(NuruL10n.t("Voice Studio").uppercased()) · OFFLINE DSP")
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
                     .foregroundStyle(palette.accentAmber)
                 Spacer()

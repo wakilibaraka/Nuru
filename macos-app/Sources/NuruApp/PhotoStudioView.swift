@@ -936,7 +936,7 @@ struct PhotoStudioSheet: View {
         HStack(spacing: 10) {
             Image(systemName: "camera.aperture")
                 .foregroundStyle(amber)
-            Text("Photo Studio")
+            Text(NuruL10n.t("Photo Studio"))
                 .font(.system(size: 16, weight: .bold))
             Text("Lightweight culling · grade · deliver")
                 .font(.system(size: 11))
@@ -948,9 +948,9 @@ struct PhotoStudioSheet: View {
                     .foregroundStyle(muted)
                     .lineLimit(1)
             }
-            Button("Choose Folder…") { model.chooseFolder() }
+            Button(NuruL10n.t("Choose Folder…")) { model.chooseFolder() }
                 .controlSize(.small)
-            Button("Close") { onClose() }
+            Button(NuruL10n.t("Close")) { onClose() }
                 .controlSize(.small)
                 .keyboardShortcut(.cancelAction)
         }

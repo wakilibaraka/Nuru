@@ -21,8 +21,12 @@ final class UtilityWindowController: NSObject, NSWindowDelegate {
             window.close()
             return
         }
-        let root = DetachedScopesView(model: model).frame(width: 324, height: 236)
-        let window = makeWindow(title: "Nuru Scopes", size: NSSize(width: 324, height: 236), root: root)
+        let lang = NuruLanguageSettings.shared
+        let root = DetachedScopesView(model: model)
+            .frame(width: 324, height: 236)
+            .environment(\.locale, lang.effectiveLocale)
+            .environment(\.layoutDirection, lang.layoutDirection)
+        let window = makeWindow(title: "Nuru \(NuruL10n.t("Scopes"))", size: NSSize(width: 324, height: 236), root: root)
         window.setFrameAutosaveName("NuruScopesUtility")
         scopesWindow = window
         window.makeKeyAndOrderFront(nil)
@@ -37,8 +41,12 @@ final class UtilityWindowController: NSObject, NSWindowDelegate {
             window.close()
             return
         }
-        let root = DetachedMediaPoolView(model: model).frame(width: 380, height: 560)
-        let window = makeWindow(title: "Nuru Media Pool", size: NSSize(width: 380, height: 560), root: root)
+        let lang = NuruLanguageSettings.shared
+        let root = DetachedMediaPoolView(model: model)
+            .frame(width: 380, height: 560)
+            .environment(\.locale, lang.effectiveLocale)
+            .environment(\.layoutDirection, lang.layoutDirection)
+        let window = makeWindow(title: "Nuru \(NuruL10n.t("Media Pool"))", size: NSSize(width: 380, height: 560), root: root)
         window.setFrameAutosaveName("NuruMediaPoolUtility")
         mediaWindow = window
         window.makeKeyAndOrderFront(nil)

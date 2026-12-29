@@ -184,6 +184,7 @@ struct PlayerScreen: View {
     @State var vocalSeparationModes: [UInt64: VocalSeparationMode] = [:]
     @State var voiceStudioSoundIsolationClips: Set<UInt64> = []
     @State var lastRecordedNarrationClipID: UInt64? = nil
+    @ObservedObject var languageSettings = NuruLanguageSettings.shared
 
     var themeID: NuruThemeID { shellLayout.themeID }
     var palette: NuruPalette { NuruDesignTokens.palette(for: themeID) }
@@ -250,6 +251,8 @@ struct PlayerScreen: View {
         }
         .background(palette.canvasBg)
         .preferredColorScheme(themeID.isLight ? .light : .dark)
+        .environment(\.locale, languageSettings.effectiveLocale)
+        .environment(\.layoutDirection, languageSettings.layoutDirection)
         .frame(minWidth: 1200, idealWidth: 1440, minHeight: 760, idealHeight: 900, alignment: .top)
         .navigationTitle(windowTitle)
         .dropDestination(for: URL.self) { urls, _ in
@@ -260,6 +263,8 @@ struct PlayerScreen: View {
         .onOpenURL { url in openURLs([url]) }
         .sheet(isPresented: $showOnboarding) {
             NuruOnboardingView()
+                .environment(\.locale, languageSettings.effectiveLocale)
+                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .task {
             engine.rewindsAtEnd = true
@@ -362,6 +367,8 @@ struct PlayerScreen: View {
         }
         .sheet(isPresented: $showShortcutsSheet) {
             KeymapSheet(keymap: keymap, palette: palette, onClose: { showShortcutsSheet = false })
+                .environment(\.locale, languageSettings.effectiveLocale)
+                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .sheet(isPresented: $showRenameSheet) { renameSheet }
         .sheet(isPresented: $showTitleSheet) { titleSheet }
@@ -425,6 +432,8 @@ struct PlayerScreen: View {
                 },
                 onClose: { showKiooSheet = false }
             )
+            .environment(\.locale, languageSettings.effectiveLocale)
+            .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .sheet(isPresented: $showLocalAI) {
             LocalAISheet(
@@ -451,9 +460,13 @@ struct PlayerScreen: View {
                 ),
                 onClose: { showLocalAI = false }
             )
+            .environment(\.locale, languageSettings.effectiveLocale)
+            .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
         .sheet(isPresented: $showPhotoStudio) {
             PhotoStudioSheet(model: photoStudio, onClose: { showPhotoStudio = false })
+                .environment(\.locale, languageSettings.effectiveLocale)
+                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
     }
 
@@ -483,11 +496,11 @@ struct PlayerScreen: View {
                     .foregroundStyle(Color(nuruHex: "#FF5A4C"))
             }
             HStack(spacing: 10) {
-                Button("Add Clip…", action: chooseFile)
+                Button(NuruL10n.t("Add Clip…"), action: chooseFile)
                     .buttonStyle(.borderedProminent)
                     .tint(Color(nuruHex: "#E6A740"))
                     .foregroundStyle(Color(nuruHex: "#11100F"))
-                Button("Kioo Session…") { showKiooSheet = true }
+                Button("\(NuruL10n.t("Kioo Handoff"))…") { showKiooSheet = true }
                     .buttonStyle(.bordered)
                     .foregroundStyle(Color(nuruHex: "#F4F1EA"))
             }
@@ -2141,8 +2154,9 @@ struct PlayerScreen: View {
             ["cmd": "kioo.lan.start", "fields": [], "does": "start opt-in _nuru._tcp Kioo LAN receiver"],
             ["cmd": "kioo.lan.status", "fields": [], "does": "report Kioo LAN receiver status, port, token, received sessions"],
             ["cmd": "kioo.lan.stop", "fields": [], "does": "stop Kioo LAN receiver"],
-            ["cmd": "ui.state", "fields": [], "does": "report theme, workspace, mode, keymap, sidebars, markers"],
+            ["cmd": "ui.state", "fields": [], "does": "report theme, workspace, mode, keymap, language, sidebars, markers"],
             ["cmd": "theme.set", "fields": ["id"], "does": "set theme (darkroom_film | warm_paper_light)"],
+            ["cmd": "language.set", "fields": ["code"], "does": "set UI language (system or 26 Lumix S5II codes)"],
             ["cmd": "workspace.set", "fields": ["id"], "does": "set workspace (youtube_16_9 | social_vertical | open_gate_3_2 | photo_studio)"],
             ["cmd": "mode.set", "fields": ["id"], "does": "set experience mode (essential | creator | cinema_pro)"],
             ["cmd": "keymap.set", "fields": ["id"], "does": "set keymap preset (davinci_resolve | final_cut_pro | premiere_pro | capcut | custom)"],
@@ -2273,6 +2287,12 @@ struct PlayerScreen: View {
                 return reply(false, "theme.set needs id: darkroom_film | warm_paper_light")
             }
             setTheme(id)
+            return reply(true, uiStatePayload())
+        case "language.set":
+            guard let raw = object["code"] as? String else {
+                return reply(false, "language.set needs code: system | en | sw | ... | ar")
+            }
+            languageSettings.select(raw)
             return reply(true, uiStatePayload())
         case "workspace.set":
             guard let raw = object["id"] as? String, let preset = NuruWorkspacePreset(rawValue: raw) else {
@@ -2585,6 +2605,9 @@ struct PlayerScreen: View {
             "dropped_frames": engine.stats.droppedFrames,
             "playhead": engine.livePlaybackTime,
             "crop_aspect": cropAspect as Any,
+            "language": languageSettings.selectedCode,
+            "effective_language": languageSettings.effectiveLanguageCode,
+            "is_rtl": languageSettings.isRTL,
         ]
     }
 

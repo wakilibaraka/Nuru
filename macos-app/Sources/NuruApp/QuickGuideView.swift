@@ -3,6 +3,7 @@
 // Slice 2.1: Help → Nuru Quick Guide window, and the About Nuru GPL credits panel.
 // Slice 11.1: quick guide synced with the Kioo-matched Living User Manual v2.0.
 
+import NuruPlayer
 import SwiftUI
 
 struct QuickGuideView: View {
@@ -20,7 +21,7 @@ struct QuickGuideView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Nuru Quick Guide")
+                Text(NuruL10n.t("Nuru Quick Guide"))
                     .font(.title2.bold())
                 Text("Nuru is a native macOS video and photo editor for Lumix S5II / S5IIX footage and stills. Manual v2.0 covers Phases 1–10: 10-bit Metal player, LUT Library and grade, multi-track timeline, hardware export, Essential / Creator / Cinema Pro tiers, Kioo handoff, Local AI, Photo Studio and the 0600 command bus.")
                     .foregroundStyle(.secondary)

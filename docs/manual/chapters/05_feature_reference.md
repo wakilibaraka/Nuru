@@ -679,6 +679,15 @@ contract:
   [2](02_essential.md), [3](03_creator.md), [4](04_cinema_pro.md).
 - **Shortcut presets:** DaVinci Resolve (default), Final Cut Pro, Premiere Pro,
   CapCut and Custom; see [Shortcuts & Cheat Sheets](07_shortcuts_cheat_sheets.md).
+- **Languages & RTL (Slice 13.3):** Nuru ships an Apple String Catalog
+  (`Localizable.xcstrings` in `Nuru_NuruPlayer.bundle`) covering all **26 Lumix
+  S5II UI languages**: `en`, `sw`, `de`, `fr`, `es`, `it`, `pt`, `nl`, `sv`,
+  `da`, `fi`, `no`, `pl`, `cs`, `hu`, `ro`, `tr`, `el`, `ru`, `uk`, `ja`,
+  `zh-Hans`, `zh-Hant`, `ko`, `th`, and `ar` (Arabic with full **right-to-left
+  RTL** layout mirroring). Switch live from **View → Language** or the right
+  rail **Preferences & Tools → Language** menu (`System Default` or any of the
+  26 languages; persisted in `UserDefaults`, or via `language.set` on the local
+  command bus).
 
 ## 5.13 Photo Studio — field-to-delivery
 

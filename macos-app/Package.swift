@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Nuru",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "NuruCore", targets: ["NuruCore"]),
@@ -20,7 +21,8 @@ let package = Package(
         .target(
             name: "NuruPlayer",
             dependencies: ["NuruCore"],
-            path: "Sources/NuruPlayer"
+            path: "Sources/NuruPlayer",
+            resources: [.process("Resources")]
         ),
         .executableTarget(
             name: "NuruApp",
