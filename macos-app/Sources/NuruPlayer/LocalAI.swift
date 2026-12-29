@@ -93,6 +93,24 @@ public enum CaptionText {
     public static let maxChars = 74
     public static let maxSeconds = 6.0
 
+    /// Deterministic character-weighted proportional word timings across `[start, end]`.
+    public static func proportionalWords(
+        for text: String, start: Double, end: Double
+    ) -> [(start: Double, end: Double, word: String)] {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, end > start else { return [] }
+        let ws = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !ws.isEmpty else { return [] }
+        let total = ws.reduce(0) { $0 + $1.count + 1 }
+        var at = start
+        return ws.map { w in
+            let d = (end - start) * Double(w.count + 1) / Double(max(total, 1))
+            let item = (at, at + d, w)
+            at += d
+            return item
+        }
+    }
+
     /// Cut what was heard into captions a person can read in time.
     public static func captions(from heard: [HeardSegment]) -> [CaptionItem] {
         var out: [CaptionItem] = []
@@ -101,22 +119,14 @@ public enum CaptionText {
             let bare = text.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
             let noise = (text.hasPrefix("[") && text.hasSuffix("]")) || (text.hasPrefix("(") && text.hasSuffix(")"))
             guard !bare.isEmpty, !noise, h.end > h.start else { continue }
-            var words: [(Double, Double, String)]
-            if h.words.isEmpty {
-                let ws = text.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-                let total = ws.reduce(0) { $0 + $1.count + 1 }
-                var at = h.start
-                words = ws.map { w in
-                    let d = (h.end - h.start) * Double(w.count + 1) / Double(max(total, 1))
-                    let item = (at, at + d, w)
-                    at += d
-                    return item
-                }
-            } else {
-                words = h.words
-                    .map { ($0.start, $0.end, $0.word.trimmingCharacters(in: .whitespacesAndNewlines)) }
-                    .filter { !$0.2.isEmpty }
-            }
+            let cleanedWords = h.words
+                .map { ($0.start, $0.end, $0.word.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                .filter { !$0.2.isEmpty }
+            let validWordSpans = !cleanedWords.isEmpty
+                && cleanedWords.allSatisfy { $0.0.isFinite && $0.1.isFinite && $0.1 > $0.0 }
+            let words: [(Double, Double, String)] = validWordSpans
+                ? cleanedWords
+                : proportionalWords(for: text, start: h.start, end: h.end)
             var current: CaptionItem?
             for (a, b, w) in words {
                 let full = current.map { c in
@@ -135,7 +145,7 @@ public enum CaptionText {
                     c.words = (c.words ?? []) + [timed]
                     current = c
                 } else {
-                    current = CaptionItem(start: max(0, a), end: max(b, a + 0.3), text: w, words: [timed])
+                    current = CaptionItem(start: max(0, a), end: max(b, a + 0.05), text: w, words: [timed])
                 }
             }
             if let done = current { out.append(done) }
@@ -414,28 +424,104 @@ for s in segs:
         return HeardSegment(start: a, end: b, text: text)
     }
 
-    /// Parse `whisper-cli -ojf` JSON: tokens are merged into words (a token with a
-    /// leading space starts a word; `[_...]` specials are dropped). Times are ms.
+    /// Parse `whisper-cli -ojf` JSON: merges BPE/SentencePiece sub-word and
+    /// punctuation tokens into words, tightens silence gaps, and falls back to
+    /// deterministic proportional word timing if tokens lack valid timestamps.
     public static func whisperCppJSON(_ data: Data) -> [HeardSegment] {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rows = root["transcription"] as? [[String: Any]] else { return [] }
         func ms(_ o: Any?) -> (Double, Double)? {
-            guard let d = o as? [String: Any], let a = d["from"] as? Double, let b = d["to"] as? Double else { return nil }
-            return (a / 1000, b / 1000)
+            guard let d = o as? [String: Any],
+                  let na = d["from"] as? NSNumber,
+                  let nb = d["to"] as? NSNumber else { return nil }
+            let a = na.doubleValue / 1000.0
+            let b = nb.doubleValue / 1000.0
+            guard a.isFinite, b.isFinite else { return nil }
+            return (a, b)
+        }
+        func isSpecialToken(_ raw: String) -> Bool {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { return true }
+            if trimmed.hasPrefix("[_") { return true }
+            if trimmed.hasPrefix("<|") && trimmed.hasSuffix("|>") { return true }
+            if (trimmed.hasPrefix("[") && trimmed.hasSuffix("]"))
+                || (trimmed.hasPrefix("(") && trimmed.hasSuffix(")")) {
+                return true
+            }
+            return false
+        }
+        func isAttachedPunctuationOrSuffix(_ cleaned: String) -> Bool {
+            if cleaned.isEmpty { return false }
+            if cleaned.hasPrefix("'") || cleaned.hasPrefix("’") { return true }
+            return cleaned.unicodeScalars.allSatisfy { CharacterSet.punctuationCharacters.contains($0) }
         }
         return rows.compactMap { row in
-            guard let (a, b) = ms(row["offsets"]), let text = row["text"] as? String else { return nil }
+            guard let (segA, segB) = ms(row["offsets"]),
+                  let text = row["text"] as? String,
+                  segB > segA else { return nil }
+
+            let rawTokens = row["tokens"] as? [[String: Any]] ?? []
             var words: [(start: Double, end: Double, word: String)] = []
-            for t in row["tokens"] as? [[String: Any]] ?? [] {
-                guard let piece = t["text"] as? String, !piece.hasPrefix("[_"), let (ta, tb) = ms(t["offsets"]) else { continue }
-                if piece.hasPrefix(" ") || words.isEmpty {
-                    words.append((ta, tb, piece.trimmingCharacters(in: .whitespaces)))
+            var missingOffsets = false
+            var positiveSpanCount = 0
+
+            for t in rawTokens {
+                guard let piece = t["text"] as? String, !isSpecialToken(piece) else { continue }
+                let cleaned = piece
+                    .replacingOccurrences(of: "\u{2581}", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !cleaned.isEmpty else { continue }
+                guard let (ta, tb) = ms(t["offsets"]) else {
+                    missingOffsets = true
+                    break
+                }
+                if tb > ta + 0.0005 { positiveSpanCount += 1 }
+                let startsWord = piece.hasPrefix(" ") || piece.hasPrefix("\u{2581}") || piece.hasPrefix("\t")
+                if !words.isEmpty && (!startsWord || isAttachedPunctuationOrSuffix(cleaned)) {
+                    words[words.count - 1].end = max(words[words.count - 1].end, tb)
+                    words[words.count - 1].word += cleaned
                 } else {
-                    words[words.count - 1].end = tb
-                    words[words.count - 1].word += piece
+                    words.append((ta, tb, cleaned))
                 }
             }
-            return HeardSegment(start: a, end: b, text: text, words: words.filter { !$0.word.isEmpty })
+
+            words = words.filter { !$0.word.isEmpty }
+            let hasValidTokenTiming = !missingOffsets && !words.isEmpty && positiveSpanCount > 0
+            if !hasValidTokenTiming {
+                let fallback = CaptionText.proportionalWords(for: text, start: segA, end: segB)
+                return HeardSegment(start: segA, end: segB, text: text, words: fallback)
+            }
+
+            // Clamp within segment bounds, repair zero-span tokens, and enforce monotonic non-overlap.
+            for i in words.indices {
+                var a = min(max(words[i].start, segA), segB)
+                var b = min(max(words[i].end, segA), segB)
+                if b <= a {
+                    let nextBound = (i + 1 < words.count) ? min(segB, max(a + 0.04, words[i + 1].start)) : segB
+                    b = min(segB, max(a + 0.02, nextBound))
+                    if b <= a { a = max(segA, b - 0.02) }
+                }
+                words[i].start = a
+                words[i].end = b
+            }
+            for i in 1..<words.count {
+                if words[i].start < words[i - 1].end {
+                    let mid = (words[i - 1].end + words[i].start) * 0.5
+                    let prevEnd = max(words[i - 1].start + 0.01, min(words[i - 1].end, mid))
+                    words[i - 1].end = prevEnd
+                    words[i].start = max(words[i].start, prevEnd)
+                    if words[i].end <= words[i].start {
+                        words[i].end = min(segB, words[i].start + 0.02)
+                    }
+                }
+            }
+
+            // Silence-gap tightening: trim leading/trailing dead air from segment bounds.
+            let tightStart = max(segA, words.first?.start ?? segA)
+            let tightEnd = min(segB, words.last?.end ?? segB)
+            let finalStart = tightEnd > tightStart ? tightStart : segA
+            let finalEnd = tightEnd > tightStart ? tightEnd : segB
+            return HeardSegment(start: finalStart, end: finalEnd, text: text, words: words)
         }
     }
 
@@ -473,7 +559,6 @@ for s in segs:
                     if let h = whisperCppLine(String(line)) { heard.append(h) }
                 }
             }
-            // shortcut: no silence tightening for whisper.cpp lines, use word times or the model's segment times.
             if let last = result.stderr.split(whereSeparator: \.isNewline).last(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
                 _ = last
             }

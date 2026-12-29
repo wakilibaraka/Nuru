@@ -8,6 +8,26 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 12.3b: Offline Local Asset Library & Creative Overlays
+
+- **Files:** `core-rs/src/ffi/types.rs`, `core-rs/tests/keyframes_and_layers.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{LocalAssetLibrary,OverlayCompositor,TitleRenderer,LocalAI}.swift`, `macos-app/Sources/NuruApp/{Phase12UI,LocalAIViews,ModularShellViews,PlayerScreen,PlayerTimelineView}.swift`, `macos-app/Tests/NuruPlayerTests/CreativeOverlaysTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- **Implemented:**
+  - **Offline Local Asset Library (`LocalAssetLibrary.swift`):** 100% offline catalog & scanner covering `LUTs` (linked to `LutLibrary`), `Transitions` (11 built-in GPU transitions + `.json` drop-ins), `Fonts` (curated CoreText fonts + `.ttf`/`.otf`/`.ttc` drop-ins), `Stickers` (12 procedural offline badge/SF-Symbol stickers rendered locally to transparent `CGImage`/`MTLTexture` + image drop-ins), `SFX` (8 deterministic 48 kHz mono 16-bit WAV effects generated locally under `AssetPacks/SFX/.builtin/` + audio drop-ins), and `MotionPresets` (7 keyframed curves + `.json` drop-ins) under `~/Library/Application Support/Nuru/AssetPacks/{LUTs,Transitions,Fonts,Stickers,SFX,MotionPresets}`.
+  - **Creative Overlays (`OverlayCompositor.swift`, `core-rs/src/ffi/types.rs`):** Exposed `StickerInfo` & `HandwritingInfo` on `ClipInfo`; added progressive handwriting stroke rendering (`drawInSeconds` / `eraseOutSeconds`) with quantized 60-fps step LRU Metal texture cache, procedural/drop-in sticker compositing with center-origin transforms & `MotionPresetSpec` keyframe animation, and word-highlighted kinetic captions (`Highlight Pill`, `Underline Bar`, `Color Pop`, optional `Scale Pop`) cached per active word. `Essential` mode stays lightweight and completely untouched.
+  - **Word-Level Timings (`LocalAI.swift`):** Hardened `SpeechCaptioner.whisperCppJSON` (`whisper-cli -ojf -ml 1 -sow`) for BPE/SentencePiece (`▁`) and punctuation token merging, silence-gap tightening, monotonic overlap repair, and deterministic proportional word-timing fallback when tokens lack valid timestamps.
+  - **Creator / Cinema Pro UI (`Phase12UI.swift`, `LocalAIViews.swift`, `ModularShellViews.swift`, `PlayerScreen.swift`, `PlayerTimelineView.swift`):** Added `LocalAssetBrowserView` (search, category tabs, apply/add, Drop-In folder reveal), `HandwritingCanvasSheet` (`Canvas` + `DragGesture` stroke recorder, color/width/undo/erase/draw-in/erase-out), `StickerPickerSheet`, and `KineticCaptionStyleControls` in `LocalAISheet` & `Templates` sidebar.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **130 passed, 0 failed** (`91` unit + `39` integration, incl. `sticker_and_handwriting_clip_info_round_trips`).
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **152 tests** (`151` passed, `1` pre-existing skip, `0` failed, incl. `CreativeOverlaysTests` **4/4**), `NuruCoreTests` **3/3** passed (**154 passed, 1 skipped, 0 failed**).
+  - `./scripts/package-app.sh` → built `macos-app/build/Nuru.app` (`Nuru 0.5.1 (6)`).
+  - `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → codesign verified, stayed alive 6 s, diagnostics log written, zero crash reports; settled idle CPU **`0.0–0.1%`** (`< 2%`), RSS **`155.0 MB`** (`158736 KB`, `< 300 MB`).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (`5866 KB`) and `Nuru-User-Manual-v2.pdf` (`5201 KB`).
+- **Gaps:**
+  - Live GUI clicks on `HandwritingCanvasSheet`, `StickerPickerSheet`, and `LocalAssetBrowserView` inside a running window were compile-verified and backed by `CreativeOverlaysTests` + Rust round-trip tests rather than automated UI pointer tests.
+  - `whisper-cli -ojf` parsing and kinetic word highlighting were verified against synthetic BPE/collapsed-timestamp JSON fixtures rather than a live `whisper-cli` binary invocation on external speech audio.
+
+---
+
 ## 2026-12-29 — Phase 13 Gate: Creator OS End-to-End Sign-Off & Manual Rebuild
 
 - **Scope & Files:** Closed Phase 13 (`12.4`, `13.1`–`13.4`) and verified cross-repo Kioo `11.2`–`11.4` → Nuru data-only contracts (`kioo_session_v1.json`, `scene_plan_v1.json`, `.cube`, `.kioo_photo.json`, `design-tokens.json`). Updated `PLAN.md`, `STATUS_LOG.md`, recaptured `docs/manual/images/*.jpg`, and rebuilt `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`.

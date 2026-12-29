@@ -837,6 +837,44 @@ extension PlayerScreen {
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
             }
+
+            HStack(spacing: 6) {
+                Button {
+                    showStickerPicker = true
+                } label: {
+                    Label("Stickers…", systemImage: "star.square.on.square")
+                        .frame(maxWidth: .infinity)
+                }
+                .controlSize(.small)
+                Button {
+                    showHandwritingSheet = true
+                } label: {
+                    Label("Draw…", systemImage: "pencil.tip.crop.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .controlSize(.small)
+            }
+        }
+
+        if shellLayout.experienceMode != .essential {
+            NuruHairline(palette: palette)
+            Text("LOCAL ASSET LIBRARY")
+                .font(NuruTypography.mono(size: 9, weight: .semibold))
+                .foregroundStyle(palette.textMuted)
+            LocalAssetBrowserView(
+                palette: palette,
+                selectedCategory: $assetBrowserCategory,
+                searchText: $assetBrowserSearch,
+                items: localAssetItems,
+                onApply: applyAssetItem,
+                onRefresh: { localAssetItems = LocalAssetLibrary.scanAll() },
+                onRevealFolder: revealAssetPacksFolder
+            )
+            .onAppear {
+                if localAssetItems.isEmpty {
+                    localAssetItems = LocalAssetLibrary.scanAll()
+                }
+            }
         }
 
         if !templates.isEmpty {
@@ -871,6 +909,17 @@ extension PlayerScreen {
                     .buttonStyle(.plain)
                     .help(template.purpose)
                 }
+            }
+        }
+
+        if shellLayout.experienceMode != .essential && !captions.isEmpty {
+            NuruHairline(palette: palette)
+            Text("KINETIC CAPTIONS")
+                .font(NuruTypography.mono(size: 9, weight: .semibold))
+                .foregroundStyle(palette.textMuted)
+            KineticCaptionStyleControls(style: $kineticCaptionStyle) {
+                engine.setOverlays(overlayItems + captionOverlayItems())
+                scheduleAutosave()
             }
         }
 

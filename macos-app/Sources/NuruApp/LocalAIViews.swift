@@ -102,11 +102,77 @@ final class LocalAssistantController: ObservableObject {
     }
 }
 
+struct KineticCaptionStyleControls: View {
+    @Binding var style: KineticCaptionStyle
+    var onChange: () -> Void
+
+    private let colors: [(String, UInt32)] = [
+        ("Amber", 0xFFE6_A740),
+        ("Cyan", 0xFF5A_C8FA),
+        ("Coral", 0xFFFF_5A4C),
+        ("Green", 0xFF34_C759),
+        ("White", 0xFFFF_FFFF),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Toggle("Kinetic Word Highlight", isOn: $style.enabled)
+                    .onChange(of: style.enabled) { _, _ in onChange() }
+                if style.enabled {
+                    Toggle("Scale Pop", isOn: $style.scalePop)
+                        .onChange(of: style.scalePop) { _, _ in onChange() }
+                }
+            }
+            if style.enabled {
+                HStack(spacing: 8) {
+                    Picker("Highlight", selection: $style.highlightStyle) {
+                        ForEach(KineticHighlightStyle.allCases) { kind in
+                            Text(kind.displayName).tag(kind)
+                        }
+                    }
+                    .frame(maxWidth: 185)
+                    .onChange(of: style.highlightStyle) { _, _ in onChange() }
+
+                    HStack(spacing: 5) {
+                        ForEach(colors, id: \.1) { name, argb in
+                            Button {
+                                style.highlightColorARGB = argb
+                                style.activeTextColorARGB = (argb == 0xFFFF_FFFF || argb == 0xFFE6_A740 || argb == 0xFF5A_C8FA)
+                                    ? 0xFF11_100F
+                                    : 0xFFFF_FFFF
+                                onChange()
+                            } label: {
+                                Circle()
+                                    .fill(Color(
+                                        .sRGB,
+                                        red: Double((argb >> 16) & 0xFF) / 255.0,
+                                        green: Double((argb >> 8) & 0xFF) / 255.0,
+                                        blue: Double(argb & 0xFF) / 255.0,
+                                        opacity: 1
+                                    ))
+                                    .frame(width: 14, height: 14)
+                                    .overlay(
+                                        Circle().strokeBorder(Color.white, lineWidth: style.highlightColorARGB == argb ? 1.5 : 0)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .help(name)
+                        }
+                    }
+                }
+            }
+        }
+        .controlSize(.small)
+    }
+}
+
 struct LocalAISheet: View {
     @ObservedObject var assistant: LocalAssistantController
     let speechEngines: [SpeechEngine]
     @Binding var speechEngineIndex: Int
     @Binding var captionLanguage: String
+    @Binding var kineticStyle: KineticCaptionStyle
     let captions: [CaptionItem]
     let captionStatus: String
     let isCaptioning: Bool
@@ -115,6 +181,7 @@ struct LocalAISheet: View {
     var onImportSRT: () -> Void
     var onExportSRT: () -> Void
     var onClearCaptions: () -> Void
+    var onKineticStyleChanged: () -> Void
     var makeContext: () -> AssistantContext
     var onApplyProposals: ([AssistantEditProposal]) -> Void
     @Binding var commandBusEnabled: Bool
@@ -197,6 +264,7 @@ struct LocalAISheet: View {
             if !captionStatus.isEmpty {
                 Text(captionStatus).font(.caption).foregroundStyle(.secondary)
             }
+            KineticCaptionStyleControls(style: $kineticStyle, onChange: onKineticStyleChanged)
             if !captions.isEmpty {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 3) {

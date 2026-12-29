@@ -101,6 +101,14 @@ struct PlayerScreen: View {
     @State var titleBoxed = false
     @State var titleCard = false
     @State var titleTemplateName = ""
+    @State var titleFontFamily = "Helvetica Neue"
+    @State var showHandwritingSheet = false
+    @State var showStickerPicker = false
+    @State var localAssetItems: [LocalAssetItem] = []
+    @State var assetBrowserCategory: LocalAssetCategory = .stickers
+    @State var assetBrowserSearch = ""
+    @State var kineticCaptionStyle = KineticCaptionStyle()
+    @State var overlayMotionPresets: [UInt64: MotionPresetSpec] = [:]
     @State var showExportSheet = false
     @State var exportCodec: ExportCodec = .hevc10MOV
     @State var overlayItems: [OverlayItem] = []
@@ -445,6 +453,7 @@ struct PlayerScreen: View {
                 speechEngines: speechEngines,
                 speechEngineIndex: $speechEngineIndex,
                 captionLanguage: $captionLanguage,
+                kineticStyle: $kineticCaptionStyle,
                 captions: captions,
                 captionStatus: captionStatus,
                 isCaptioning: isCaptioning,
@@ -453,6 +462,10 @@ struct PlayerScreen: View {
                 onImportSRT: importCaptions,
                 onExportSRT: exportCaptions,
                 onClearCaptions: { applyCaptions([]) },
+                onKineticStyleChanged: {
+                    engine.setOverlays(overlayItems + captionOverlayItems())
+                    scheduleAutosave()
+                },
                 makeContext: makeAssistantContext,
                 onApplyProposals: applyAssistantProposals,
                 commandBusEnabled: Binding(
@@ -463,6 +476,32 @@ struct PlayerScreen: View {
                     }
                 ),
                 onClose: { showLocalAI = false }
+            )
+            .environment(\.locale, languageSettings.effectiveLocale)
+            .environment(\.layoutDirection, languageSettings.layoutDirection)
+        }
+        .sheet(isPresented: $showHandwritingSheet) {
+            HandwritingCanvasSheet(
+                palette: palette,
+                onInsert: { strokes, drawIn, eraseOut, dur in
+                    insertHandwriting(strokes: strokes, drawInSeconds: drawIn, eraseOutSeconds: eraseOut, duration: dur)
+                },
+                onClose: { showHandwritingSheet = false }
+            )
+            .environment(\.locale, languageSettings.effectiveLocale)
+            .environment(\.layoutDirection, languageSettings.layoutDirection)
+        }
+        .sheet(isPresented: $showStickerPicker) {
+            StickerPickerSheet(
+                palette: palette,
+                stickers: localAssetItems.filter { $0.category == .stickers }.isEmpty
+                    ? LocalAssetLibrary.scan(category: .stickers)
+                    : localAssetItems,
+                onInsert: { item, tint, dur in
+                    insertSticker(item, tintARGB: tint, duration: dur)
+                },
+                onRevealFolder: revealAssetPacksFolder,
+                onClose: { showStickerPicker = false }
             )
             .environment(\.locale, languageSettings.effectiveLocale)
             .environment(\.layoutDirection, languageSettings.layoutDirection)
@@ -1184,6 +1223,22 @@ struct PlayerScreen: View {
         let audioClips = buildAudioMixClips(from: info, skipHiddenVideo: true)
         let loadedOverlays: [OverlayItem] = info.clips.compactMap { clip in
             guard case .overlay(let index) = clip.track else { return nil }
+            let transform: OverlayTransform
+            if shellLayout.experienceMode != .essential {
+                let mid = Int64(((clip.start + clip.duration / 2) * nuruTicksPerSecond).rounded())
+                if let vl = project.evaluateFrame(timeTicks: mid).visualLayers.first(where: { $0.clipId == clip.id }) {
+                    transform = OverlayTransform(
+                        posX: vl.posX, posY: vl.posY,
+                        scaleX: vl.scaleX, scaleY: vl.scaleY,
+                        rotationDeg: vl.rotationDeg, opacity: vl.opacity
+                    )
+                } else {
+                    transform = OverlayTransform()
+                }
+            } else {
+                transform = OverlayTransform()
+            }
+            let motion = shellLayout.experienceMode != .essential ? overlayMotionPresets[clip.id] : nil
             if clip.kind == "title", let t = clip.title {
                 return OverlayItem(
                     id: clip.id, trackIndex: Int(index), start: clip.start, duration: clip.duration,
@@ -1192,13 +1247,35 @@ struct PlayerScreen: View {
                         bold: t.bold, italic: t.italic, colorARGB: t.color,
                         backgroundARGB: t.background, halign: t.halign, valign: t.valign,
                         boxed: t.boxed, animation: t.animation
-                    ))
+                    )),
+                    transform: transform,
+                    motionPreset: motion
                 )
             }
             if clip.kind == "image", let path = clip.path {
                 return OverlayItem(
                     id: clip.id, trackIndex: Int(index), start: clip.start, duration: clip.duration,
-                    content: .image(URL(fileURLWithPath: path))
+                    content: .image(URL(fileURLWithPath: path)),
+                    transform: transform,
+                    motionPreset: motion
+                )
+            }
+            if shellLayout.experienceMode != .essential, clip.kind == "sticker", let s = clip.sticker {
+                return OverlayItem(
+                    id: clip.id, trackIndex: Int(index), start: clip.start, duration: clip.duration,
+                    content: .sticker(StickerOverlaySpec(assetID: s.assetId, tintARGB: s.tint)),
+                    transform: transform,
+                    motionPreset: motion
+                )
+            }
+            if shellLayout.experienceMode != .essential, clip.kind == "handwriting", let hw = clip.handwriting {
+                return OverlayItem(
+                    id: clip.id, trackIndex: Int(index), start: clip.start, duration: clip.duration,
+                    content: .handwriting(HandwritingOverlaySpec.decode(
+                        strokesJson: hw.strokesJson, drawInSeconds: hw.drawInS, eraseOutSeconds: hw.eraseOutS
+                    )),
+                    transform: transform,
+                    motionPreset: motion
                 )
             }
             return nil
@@ -1919,12 +1996,11 @@ struct PlayerScreen: View {
         captions.enumerated().compactMap { index, caption in
             let duration = caption.end - caption.start
             guard duration > 0.02 else { return nil }
-            return OverlayItem(
-                id: 0x8000_0000_0000_0000 &+ UInt64(index),
-                trackIndex: 2,
-                start: caption.start,
-                duration: duration,
-                content: .title(TitleRenderSpec(
+            let content: OverlayContent
+            if shellLayout.experienceMode != .essential && kineticCaptionStyle.enabled {
+                content = .kineticCaption(KineticCaptionSpec(item: caption, style: kineticCaptionStyle))
+            } else {
+                content = .title(TitleRenderSpec(
                     text: SubtitleSRT.wrap(caption.text),
                     fontFamily: "Helvetica Neue",
                     sizeFraction: 0.045,
@@ -1937,6 +2013,13 @@ struct PlayerScreen: View {
                     boxed: true,
                     animation: "none"
                 ))
+            }
+            return OverlayItem(
+                id: 0x8000_0000_0000_0000 &+ UInt64(index),
+                trackIndex: 2,
+                start: caption.start,
+                duration: duration,
+                content: content
             )
         }
     }

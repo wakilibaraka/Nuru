@@ -225,7 +225,7 @@ public enum TitleRenderer {
         )
     }
 
-    private static func makeTexture(
+    public static func makeTexture(
         pixels: [UInt8], width: Int, height: Int, bytesPerRow: Int, device: MTLDevice
     ) throws -> MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(

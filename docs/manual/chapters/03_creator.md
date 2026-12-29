@@ -28,9 +28,20 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   get a 2 pt color border and a chip such as `Group 1 [▶1 · 🖼1 · ↻1]` shows in
   the toolbar. Click the chip to select the group. **Ungroup** removes it. Group
   and Ungroup are each one undo step and save in `.pfilm`.
-- **Titles, PiP and effects:** **Templates** adds CoreText titles and PiP images
-  on Overlay 1 or 2. **Effects** sets B&W, Grain, Vignette, Blur, Chroma key
-  and **Stabilization** (`Off / Light / Standard / Strong`).
+- **Titles, Stickers, Handwriting & Asset Library (12.3b):** **Templates**
+  adds CoreText titles, PiP images, offline procedural/drop-in **Stickers…**,
+  progressive **Draw…** handwriting overlays (configurable draw-in and
+  erase-out durations with cached Metal textures), and the **Local Asset
+  Library** browser covering **LUTs**, **Transitions**, **Fonts**, **Stickers**,
+  synthesized **SFX**, and **Motion Presets** (plus user drop-in packs under
+  `~/Library/Application Support/Nuru/AssetPacks/`). **Effects** sets B&W,
+  Grain, Vignette, Blur, Chroma key and **Stabilization** (`Off / Light /
+  Standard / Strong`).
+- **Kinetic Captions:** speech captions from `whisper-cli -ojf -ml 1 -sow` or
+  `faster-whisper` include per-word timings; enable **Kinetic Word Highlight**
+  (Highlight Pill, Underline Bar, or Color Pop + optional **Scale Pop**) in the
+  **Templates** sidebar or **Local AI** sheet. **Essential** keeps captions as
+  lightweight static overlays and skips the asset library entirely.
 - **Media Pool organizer:** scan a whole shoot folder, group by Time Session,
   Media Type, Kioo Rating, Lens/Aspect, Color Tag or Smart Bins, and export
   zero-copy APFS clones.

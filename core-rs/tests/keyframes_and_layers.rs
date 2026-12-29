@@ -481,3 +481,27 @@ fn evaluate_frame_six_layer_latency_is_fast() {
     // Debug builds are ~5-10x slower than release; verify comfortably fast even in debug.
     assert!(avg_us < 500.0, "evaluate_frame too slow: {avg_us:.2} us");
 }
+
+#[test]
+fn sticker_and_handwriting_clip_info_round_trips() {
+    let handle = create_project("Creative Overlays".into());
+    let s_id = handle
+        .add_sticker("badge.rec".into(), 0xFFFF_3B30, 0.5, 2.0, TrackSlot::Overlay { index: 0 })
+        .unwrap();
+    let strokes = r#"[{"points":[[0.1,0.2],[0.8,0.6]],"colorARGB":4294945088,"lineWidth":6.0}]"#;
+    let h_id = handle
+        .add_handwriting(strokes.into(), 0.75, 0.4, 1.0, 3.0, TrackSlot::Overlay { index: 1 })
+        .unwrap();
+
+    let s_clip = handle.clip(s_id).unwrap();
+    assert_eq!(s_clip.kind, "sticker");
+    assert_eq!(s_clip.sticker.as_ref().unwrap().asset_id, "badge.rec");
+    assert_eq!(s_clip.sticker.as_ref().unwrap().tint, 0xFFFF_3B30);
+
+    let h_clip = handle.clip(h_id).unwrap();
+    assert_eq!(h_clip.kind, "handwriting");
+    let hw = h_clip.handwriting.as_ref().unwrap();
+    assert_eq!(hw.strokes_json, strokes);
+    assert!((hw.draw_in_s - 0.75).abs() < 1e-9);
+    assert!((hw.erase_out_s - 0.4).abs() < 1e-9);
+}

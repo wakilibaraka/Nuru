@@ -104,6 +104,21 @@ pub struct TitleInfo {
     pub boxed: bool,
 }
 
+/// Sticker asset overlay metadata exposed on `ClipInfo`.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct StickerInfo {
+    pub asset_id: String,
+    pub tint: u32,
+}
+
+/// Freehand drawing overlay metadata exposed on `ClipInfo`.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HandwritingInfo {
+    pub strokes_json: String,
+    pub draw_in_s: f64,
+    pub erase_out_s: f64,
+}
+
 /// One clip for inspection.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ClipInfo {
@@ -144,6 +159,10 @@ pub struct ClipInfo {
     pub reversed: bool,
     /// Present for Title clips; nil for media/images.
     pub title: Option<TitleInfo>,
+    /// Present for Sticker clips; nil otherwise.
+    pub sticker: Option<StickerInfo>,
+    /// Present for Handwriting clips; nil otherwise.
+    pub handwriting: Option<HandwritingInfo>,
 }
 
 /// Read-only state for one timeline track header (`V1`..`V6`, `A1`..`A8`, `N`).
@@ -234,15 +253,15 @@ pub(super) fn ensure_unlocked(p: &Project, track: TrackRef) -> Result<(), NuruEr
 }
 
 pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
-    let (kind, path, source_width, source_height, has_audio, title) = match &c.kind {
+    let (kind, path, source_width, source_height, has_audio, title, sticker, handwriting) = match &c.kind {
         ClipKind::Media {
             path,
             src_w,
             src_h,
             has_audio,
             ..
-        } => ("media", Some(path.clone()), *src_w, *src_h, *has_audio, None),
-        ClipKind::Image { path, src_w, src_h } => ("image", Some(path.clone()), *src_w, *src_h, false, None),
+        } => ("media", Some(path.clone()), *src_w, *src_h, *has_audio, None, None, None),
+        ClipKind::Image { path, src_w, src_h } => ("image", Some(path.clone()), *src_w, *src_h, false, None, None, None),
         ClipKind::Title(spec) => {
             let halign = match spec.halign {
                 HAlign::Left => "left",
@@ -280,11 +299,42 @@ pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
                     animation: animation.into(),
                     boxed: spec.boxed,
                 }),
+                None,
+                None,
             )
         }
-        ClipKind::Sticker { .. } => ("sticker", None, 0, 0, false, None),
-        ClipKind::Handwriting { .. } => ("handwriting", None, 0, 0, false, None),
-        ClipKind::EffectLayer { .. } => ("effect_layer", None, 0, 0, false, None),
+        ClipKind::Sticker { asset_id, tint } => (
+            "sticker",
+            None,
+            0,
+            0,
+            false,
+            None,
+            Some(StickerInfo {
+                asset_id: asset_id.clone(),
+                tint: *tint,
+            }),
+            None,
+        ),
+        ClipKind::Handwriting {
+            strokes_json,
+            draw_in_s,
+            erase_out_s,
+        } => (
+            "handwriting",
+            None,
+            0,
+            0,
+            false,
+            None,
+            None,
+            Some(HandwritingInfo {
+                strokes_json: strokes_json.clone(),
+                draw_in_s: *draw_in_s,
+                erase_out_s: *erase_out_s,
+            }),
+        ),
+        ClipKind::EffectLayer { .. } => ("effect_layer", None, 0, 0, false, None, None, None),
     };
     ClipInfo {
         id: c.id,
@@ -322,6 +372,8 @@ pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         look_json: c.look_json.clone(),
         reversed: c.fx.reversed,
         title,
+        sticker,
+        handwriting,
     }
 }
 

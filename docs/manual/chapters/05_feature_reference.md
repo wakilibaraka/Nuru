@@ -1007,3 +1007,19 @@ imported from `.srt`.
 - **Universal Sort & Calendar/TOD Grouping**: Use the **`⇅`** (`arrow.up.arrow.down`) button beside **Group by** to cycle `Newest` / `Oldest` / `Name` / `Size`. New grouping modes match Kioo: `Date (Y / M / D)`, `Part of Day` (`Dawn`, `Morning`, `Midday`, `Afternoon`, `Golden Hour`, `Evening`, `Night`), `Hour of Day`, `Shoot & Chapter`, and `Genre`.
 - **10 Pro Shoot Presets & `shoot_catalog`**: Scanning a folder containing `kioo_session_v1.json` automatically loads Kioo's `shoot_catalog` (Shoot Days, Multi-Day Parent Events, Chapter Windows, and Genre tags). Start any of the 10 matching presets (`Wedding`, `Church / Sabbath`, etc.) from the Organizer `⋯` menu, or tag individual items via their Genre submenu.
 - **Google Drive / Photos CloudSync Delivery Folder**: Pick a target folder (auto-detects Google Drive for Desktop `My Drive/Kioo-Nuru-Share` when installed) and click **Sync** to mirror qualifying items (`Picks & Edited` by default) as zero-copy APFS clones / copies plus native 2048 px client Web JPEGs. `CloudSync/` folders are automatically excluded from Organizer scans so synced deliveries never duplicate.
+
+## Offline Local Asset Library & Creative Overlays (Slice 12.3b)
+
+- **Local Asset Library (`LocalAssetLibrary.swift`)**: 100% offline catalog and
+  drop-in scanner across **6 categories** (`LUTs`, `Transitions`, `Fonts`,
+  `Stickers`, `SFX`, `MotionPresets`) under
+  `~/Library/Application Support/Nuru/AssetPacks/{LUTs,Transitions,Fonts,Stickers,SFX,MotionPresets}`.
+  - **LUTs:** links installed `.cube`/`.lut` packs from `LutLibrary` plus drop-in LUT packs.
+  - **Transitions:** 11 built-in GPU transitions (`Crossfade`, `Dip to Black`, `Slide Left`, `Slide Up`, `Push`, `Zoom Punch`, `Wipe Left`, `Circle Iris`, `Whip Pan Blur`, `Glitch Cut`, `Light Leak`) plus `.json` drop-ins.
+  - **Fonts:** curated installed fonts plus `.ttf`/`.otf`/`.ttc` drop-ins registered on demand via CoreText.
+  - **Stickers:** 12 procedural offline badge/SF-Symbol stickers (`REC ●`, `OPEN GATE 3:2`, `Callout Arrow ↗`, `Star ★`, `Verified ✓`, `Sparkle ✦`, `Location Pin`, `Take Slate`, `Heart ♥`, `Viewfinder`, `LIVE`, `S5II Camera`) rendered to transparent `CGImage`/`MTLTexture`, plus drop-in PNG/SVG/JPG/HEIC packs.
+  - **SFX:** 8 deterministic offline 48 kHz mono 16-bit PCM WAV effects (`Whoosh`, `UI Pop`, `Film Click`, `Shutter Snap`, `Warm Chime`, `Riser`, `Ding`, `Bass Hit`) generated on demand under `AssetPacks/SFX/.builtin/`, plus drop-in `.wav`/`.aif`/`.mp3`/`.m4a` clips.
+  - **Motion Presets:** 7 keyframed animation curves (`Pop In`, `Slide Up`, `Slide Left`, `Gentle Zoom`, `Pulse`, `Spin In`, `Fade Drift`) plus `.json` drop-ins.
+- **Handwriting Overlays:** Freehand stroke recorder (`HandwritingCanvasSheet`) persists `ClipKind::Handwriting` (`strokes_json`, `draw_in_s`, `erase_out_s`) in `.pfilm` and renders progressive draw-in / erase-out strokes in `OverlayCompositor` with quantized LRU `MTLTexture` caching.
+- **Kinetic Captions & Word-Level Timings:** `SpeechCaptioner.whisperCppJSON` parses `whisper-cli -ojf -ml 1 -sow`, merging BPE/SentencePiece sub-word and punctuation tokens, tightening silence gaps, and falling back deterministically to character-weighted proportional timing when tokens lack valid sub-word timestamps. `KineticCaptionRenderer` renders active-word highlights (`Highlight Pill`, `Underline Bar`, `Color Pop`, optional `Scale Pop`) synced to timeline time and cached per `(captionID, activeWordIndex, style)`.
+- **Essential Mode Invariant:** `Essential` hides the `Templates` tab, skips asset scanning, and renders standard lightweight overlays only with zero extra idle allocations or timers.

@@ -912,9 +912,17 @@ private struct TrackMeterBar: View {
         let fadeOutW = min(barWidth * 0.45, CGFloat(clip.fadeOut / max(total, 0.01)) * contentW)
         let hidden = trackInfo(for: clip.track)?.hidden ?? false
 
+        let cardColor: Color
+        switch clip.kind {
+        case "title": cardColor = Color.yellow.opacity(0.28)
+        case "sticker": cardColor = Color.orange.opacity(0.30)
+        case "handwriting": cardColor = Color.teal.opacity(0.30)
+        default: cardColor = Color(red: 0.14, green: 0.14, blue: 0.15)
+        }
+
         return ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 6)
-                .fill(clip.kind == "title" ? Color.yellow.opacity(0.28) : Color(red: 0.14, green: 0.14, blue: 0.15))
+                .fill(cardColor)
 
             if shellLayout.experienceMode != .essential && timelineShowFilmstrip && clip.kind == "media" {
                 if !strip.isEmpty {
@@ -1388,7 +1396,7 @@ private struct TrackMeterBar: View {
 
     var overlayTrackClips: [(lane: Int, clip: ClipInfo)] {
         (timeline?.clips ?? []).compactMap { clip in
-            guard clip.kind == "title" || clip.kind == "image" else { return nil }
+            guard clip.kind == "title" || clip.kind == "image" || clip.kind == "sticker" || clip.kind == "handwriting" else { return nil }
             switch clip.track {
             case .overlay(let index): return (Int(index), clip)
             default: return nil
@@ -1465,7 +1473,7 @@ private struct TrackMeterBar: View {
                 text: text, overlayIndex: UInt32(titleOverlayIndex), at: at, duration: duration,
                 size: titleSize, color: 0xFFFF_FFFF, background: titleCard ? 0xFF00_0000 : 0x0000_0000,
                 bold: titleBold, italic: false, boxed: titleBoxed,
-                halign: "center", valign: "center", fontFamily: "Helvetica Neue"
+                halign: "center", valign: "center", fontFamily: titleFontFamily
             )
             showTitleSheet = false
             reloadTimeline(seekTo: at)

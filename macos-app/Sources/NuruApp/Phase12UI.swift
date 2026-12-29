@@ -280,3 +280,478 @@ struct KeyframeEditorView: View {
         } else { set() }
     }
 }
+
+// MARK: - Slice 12.3b: Local Asset Library, Handwriting Canvas & Sticker Picker
+
+extension PlayerScreen {
+    func insertSticker(_ item: LocalAssetItem, tintARGB: UInt32? = nil, duration: Double = 2.5) {
+        let project = ensureProject()
+        let at = max(0, engine.currentTime)
+        let assetID = item.url?.path ?? item.id
+        let tint = tintARGB ?? item.defaultTintARGB
+        do {
+            let id = try project.addSticker(
+                assetId: assetID, tint: tint, at: at, duration: max(0.3, duration),
+                track: .overlay(index: 0)
+            )
+            selectedClipID = id
+            selectedClipIDs = [id]
+            reloadTimeline(seekTo: at)
+            statusMessage = "Added sticker \(item.name) on V2"
+            scheduleAutosave()
+        } catch {
+            statusMessage = "Sticker: \(error.localizedDescription)"
+        }
+    }
+
+    func insertHandwriting(
+        strokes: [HandwritingStroke],
+        drawInSeconds: Double,
+        eraseOutSeconds: Double,
+        duration: Double = 3.0
+    ) {
+        guard !strokes.isEmpty else { return }
+        let project = ensureProject()
+        let at = max(0, engine.currentTime)
+        let spec = HandwritingOverlaySpec(
+            strokes: strokes, drawInSeconds: drawInSeconds, eraseOutSeconds: eraseOutSeconds
+        )
+        do {
+            let id = try project.addHandwriting(
+                strokesJson: spec.encodeStrokesJSON(),
+                drawInS: drawInSeconds,
+                eraseOutS: eraseOutSeconds,
+                at: at,
+                duration: max(0.4, duration),
+                track: .overlay(index: 1)
+            )
+            selectedClipID = id
+            selectedClipIDs = [id]
+            reloadTimeline(seekTo: at)
+            statusMessage = "Added handwriting overlay (\(strokes.count) stroke\(strokes.count == 1 ? "" : "s")) on V3"
+            scheduleAutosave()
+        } catch {
+            statusMessage = "Handwriting: \(error.localizedDescription)"
+        }
+    }
+
+    func applyAssetItem(_ item: LocalAssetItem) {
+        switch item.category {
+        case .luts:
+            if let url = item.url { loadLUTFile(url) }
+        case .transitions:
+            guard let project, let target = selectedVideoClip ?? clipAtPlayhead,
+                  let kind = item.transitionKind else {
+                statusMessage = "Select a video clip on V1 to apply \(item.name)"
+                return
+            }
+            do {
+                _ = try project.setClipTransition(id: target.id, kind: kind.rawValue, seconds: item.defaultDuration)
+                reloadTimeline(seekTo: engine.currentTime)
+                statusMessage = "Applied \(item.name) transition to \(target.name)"
+                scheduleAutosave()
+            } catch {
+                statusMessage = "Transition: \(error.localizedDescription)"
+            }
+        case .fonts:
+            if let url = item.url { LocalAssetLibrary.registerDropInFont(at: url) }
+            let family = item.fontFamily ?? item.name
+            titleFontFamily = family
+            kineticCaptionStyle.fontFamily = family
+            if !captions.isEmpty {
+                engine.setOverlays(overlayItems + captionOverlayItems())
+            }
+            statusMessage = "Font selected: \(family)"
+        case .stickers:
+            insertSticker(item, duration: item.defaultDuration)
+        case .sfx:
+            do {
+                let wavURL: URL?
+                if item.source == .bundled {
+                    wavURL = try LocalAssetLibrary.ensureBuiltInSFXFile(id: item.id)
+                } else {
+                    wavURL = item.url
+                }
+                guard let url = wavURL else { return }
+                addAudioFile(url, trackIndex: 1, narration: false, at: engine.currentTime, inpoint: 0, exact: false)
+            } catch {
+                statusMessage = "SFX: \(error.localizedDescription)"
+            }
+        case .motionPresets:
+            guard let preset = item.motionPreset else { return }
+            guard let clip = selectedVideoClip ?? timeline?.clips.first(where: { $0.id == selectedClipID }),
+                  case .overlay = clip.track else {
+                statusMessage = "Select an overlay clip on V2+ to apply \(preset.name)"
+                return
+            }
+            overlayMotionPresets[clip.id] = preset
+            reloadTimeline(seekTo: engine.currentTime)
+            statusMessage = "Applied motion preset \(preset.name) to \(clip.name)"
+        }
+    }
+
+    func revealAssetPacksFolder() {
+        let dir = LocalAssetLibrary.ensureAssetPackDirectories()
+        NSWorkspace.shared.activateFileViewerSelecting([dir])
+        statusMessage = "Opened AssetPacks folder"
+    }
+}
+
+struct LocalAssetBrowserView: View {
+    let palette: NuruPalette
+    @Binding var selectedCategory: LocalAssetCategory
+    @Binding var searchText: String
+    let items: [LocalAssetItem]
+    let onApply: (LocalAssetItem) -> Void
+    let onRefresh: () -> Void
+    let onRevealFolder: () -> Void
+
+    var body: some View {
+        let filtered = LocalAssetLibrary.search(query: searchText, category: selectedCategory, in: items)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                TextField("Search assets…", text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
+                Button(action: onRefresh) {
+                    Image(systemName: "arrow.clockwise").font(.system(size: 10))
+                }
+                .buttonStyle(.borderless)
+                .help("Rescan local AssetPacks folders")
+                Button(action: onRevealFolder) {
+                    Image(systemName: "folder").font(.system(size: 10))
+                }
+                .buttonStyle(.borderless)
+                .help("Reveal ~/Library/Application Support/Nuru/AssetPacks")
+            }
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 4)], spacing: 4) {
+                ForEach(LocalAssetCategory.allCases) { cat in
+                    let active = selectedCategory == cat
+                    Button {
+                        selectedCategory = cat
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: cat.systemImage).font(.system(size: 9))
+                            Text(cat.displayName)
+                                .font(NuruTypography.ui(size: 9.5, weight: active ? .bold : .medium))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(active ? palette.accentOnAmber : palette.textSecondary)
+                        .background(active ? palette.accentAmber : palette.surfaceElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if filtered.isEmpty {
+                Text("No \(selectedCategory.displayName) found. Drop files into AssetPacks/\(selectedCategory.rawValue).")
+                    .font(NuruTypography.ui(size: 10))
+                    .foregroundStyle(palette.textMuted)
+                    .padding(.vertical, 6)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(filtered.prefix(60)) { item in
+                            HStack(spacing: 6) {
+                                Image(systemName: item.systemSymbol ?? selectedCategory.systemImage)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(palette.accentAmber)
+                                    .frame(width: 16)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(item.name)
+                                        .font(NuruTypography.ui(size: 10.5, weight: .semibold))
+                                        .foregroundStyle(palette.textPrimary)
+                                        .lineLimit(1)
+                                    Text(item.subtitle)
+                                        .font(NuruTypography.mono(size: 8.5))
+                                        .foregroundStyle(palette.textMuted)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                Button(actionLabel(for: item.category)) {
+                                    onApply(item)
+                                }
+                                .controlSize(.mini)
+                                .buttonStyle(.bordered)
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background(palette.surfaceElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 5))
+                        }
+                    }
+                }
+                .frame(maxHeight: 220)
+            }
+        }
+    }
+
+    private func actionLabel(for category: LocalAssetCategory) -> String {
+        switch category {
+        case .luts, .transitions, .fonts, .motionPresets: return "Apply"
+        case .stickers, .sfx: return "Add"
+        }
+    }
+}
+
+struct HandwritingCanvasSheet: View {
+    let palette: NuruPalette
+    let onInsert: (_ strokes: [HandwritingStroke], _ drawIn: Double, _ eraseOut: Double, _ duration: Double) -> Void
+    let onClose: () -> Void
+
+    @State private var strokes: [HandwritingStroke] = []
+    @State private var activePoints: [HandwritingPoint] = []
+    @State private var selectedColorARGB: UInt32 = 0xFFFF_D60A
+    @State private var lineWidth: Double = 7.0
+    @State private var drawInSeconds: Double = 0.8
+    @State private var eraseOutSeconds: Double = 0.4
+    @State private var duration: Double = 3.0
+
+    private let paletteSwatches: [(String, UInt32)] = [
+        ("Amber", 0xFFFF_D60A),
+        ("White", 0xFFFF_FFFF),
+        ("Coral", 0xFFFF_5A4C),
+        ("Cyan", 0xFF5A_C8FA),
+        ("Green", 0xFF34_C759),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Handwriting Overlay")
+                    .font(NuruTypography.heading(size: 15, weight: .bold))
+                Spacer()
+                Text("Draws progressively on V3 at the playhead")
+                    .font(NuruTypography.ui(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 10) {
+                HStack(spacing: 5) {
+                    ForEach(paletteSwatches, id: \.1) { name, argb in
+                        Button {
+                            selectedColorARGB = argb
+                        } label: {
+                            Circle()
+                                .fill(Color(argb: argb))
+                                .frame(width: 18, height: 18)
+                                .overlay(
+                                    Circle().strokeBorder(Color.white, lineWidth: selectedColorARGB == argb ? 2 : 0)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .help(name)
+                    }
+                }
+                Divider().frame(height: 16)
+                Text("Width").font(.caption)
+                Slider(value: $lineWidth, in: 2...22, step: 1).frame(width: 90)
+                Text("\(Int(lineWidth)) px").font(NuruTypography.mono(size: 10))
+                Spacer()
+                Button("Undo Stroke") {
+                    if !strokes.isEmpty { strokes.removeLast() }
+                }
+                .disabled(strokes.isEmpty)
+                Button("Erase All") {
+                    strokes.removeAll()
+                    activePoints.removeAll()
+                }
+                .disabled(strokes.isEmpty && activePoints.isEmpty)
+            }
+            .controlSize(.small)
+
+            GeometryReader { geo in
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(nuruHex: "#11100F"))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(palette.borderHairline, lineWidth: 1)
+                        )
+                    Canvas { ctx, size in
+                        let all = strokes + (activePoints.isEmpty ? [] : [HandwritingStroke(points: activePoints, colorARGB: selectedColorARGB, lineWidth: lineWidth)])
+                        for s in all where !s.points.isEmpty {
+                            var path = Path()
+                            let first = CGPoint(x: s.points[0].x * size.width, y: s.points[0].y * size.height)
+                            path.move(to: first)
+                            for pt in s.points.dropFirst() {
+                                path.addLine(to: CGPoint(x: pt.x * size.width, y: pt.y * size.height))
+                            }
+                            ctx.stroke(
+                                path,
+                                with: .color(Color(argb: s.colorARGB)),
+                                style: StrokeStyle(lineWidth: CGFloat(s.lineWidth * (size.height / 540.0)), lineCap: .round, lineJoin: .round)
+                            )
+                        }
+                    }
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            let nx = min(max(value.location.x / max(geo.size.width, 1), 0), 1)
+                            let ny = min(max(value.location.y / max(geo.size.height, 1), 0), 1)
+                            activePoints.append(HandwritingPoint(x: nx, y: ny))
+                        }
+                        .onEnded { _ in
+                            if !activePoints.isEmpty {
+                                strokes.append(HandwritingStroke(
+                                    points: activePoints,
+                                    colorARGB: selectedColorARGB,
+                                    lineWidth: lineWidth
+                                ))
+                                activePoints.removeAll()
+                            }
+                        }
+                )
+            }
+            .aspectRatio(16.0 / 9.0, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+
+            HStack(spacing: 14) {
+                HStack(spacing: 4) {
+                    Text("Draw-in").font(.caption)
+                    Slider(value: $drawInSeconds, in: 0...2.5, step: 0.1).frame(width: 90)
+                    Text(String(format: "%.1fs", drawInSeconds)).font(NuruTypography.mono(size: 10))
+                }
+                HStack(spacing: 4) {
+                    Text("Erase-out").font(.caption)
+                    Slider(value: $eraseOutSeconds, in: 0...2.0, step: 0.1).frame(width: 90)
+                    Text(String(format: "%.1fs", eraseOutSeconds)).font(NuruTypography.mono(size: 10))
+                }
+                HStack(spacing: 4) {
+                    Text("Duration").font(.caption)
+                    Slider(value: $duration, in: 1...10, step: 0.5).frame(width: 90)
+                    Text(String(format: "%.1fs", duration)).font(NuruTypography.mono(size: 10))
+                }
+            }
+            .controlSize(.small)
+
+            HStack {
+                Spacer()
+                Button("Cancel", action: onClose).keyboardShortcut(.cancelAction)
+                Button("Insert Overlay") {
+                    onInsert(strokes, drawInSeconds, eraseOutSeconds, duration)
+                    onClose()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(strokes.isEmpty)
+            }
+        }
+        .padding(18)
+        .frame(width: 640)
+    }
+}
+
+struct StickerPickerSheet: View {
+    let palette: NuruPalette
+    let stickers: [LocalAssetItem]
+    let onInsert: (_ item: LocalAssetItem, _ tintARGB: UInt32, _ duration: Double) -> Void
+    let onRevealFolder: () -> Void
+    let onClose: () -> Void
+
+    @State private var query = ""
+    @State private var tintARGB: UInt32 = 0
+    @State private var duration: Double = 2.5
+
+    private let tints: [(String, UInt32)] = [
+        ("Auto", 0),
+        ("Amber", 0xFFE6_A740),
+        ("White", 0xFFFF_FFFF),
+        ("Red", 0xFFFF_3B30),
+        ("Cyan", 0xFF5A_C8FA),
+        ("Green", 0xFF34_C759),
+    ]
+
+    var body: some View {
+        let filtered = LocalAssetLibrary.search(query: query, category: .stickers, in: stickers)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Offline Stickers")
+                    .font(NuruTypography.heading(size: 15, weight: .bold))
+                Spacer()
+                Button("Open Drop-In Folder…", action: onRevealFolder).controlSize(.small)
+            }
+            HStack(spacing: 8) {
+                TextField("Filter stickers…", text: $query)
+                    .textFieldStyle(.roundedBorder)
+                Picker("Tint", selection: $tintARGB) {
+                    ForEach(tints, id: \.1) { name, code in
+                        Text(name).tag(code)
+                    }
+                }
+                .frame(width: 130)
+                Text("Dur").font(.caption)
+                Slider(value: $duration, in: 0.5...8.0, step: 0.5).frame(width: 90)
+                Text(String(format: "%.1fs", duration)).font(NuruTypography.mono(size: 10))
+            }
+            .controlSize(.small)
+
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 8)], spacing: 8) {
+                    ForEach(filtered) { item in
+                        let effectiveTint = tintARGB == 0 ? item.defaultTintARGB : tintARGB
+                        Button {
+                            onInsert(item, effectiveTint, duration)
+                            onClose()
+                        } label: {
+                            VStack(spacing: 6) {
+                                if let cg = LocalAssetLibrary.renderStickerCGImage(
+                                    assetID: item.url?.path ?? item.id,
+                                    tintARGB: effectiveTint,
+                                    size: 128
+                                ) {
+                                    Image(decorative: cg, scale: 2)
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 64, height: 44)
+                                } else {
+                                    Image(systemName: item.systemSymbol ?? "star.fill")
+                                        .font(.system(size: 24))
+                                        .frame(width: 64, height: 44)
+                                }
+                                Text(item.name)
+                                    .font(NuruTypography.ui(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(palette.textPrimary)
+                                    .lineLimit(1)
+                                Text(item.subtitle)
+                                    .font(NuruTypography.mono(size: 8.5))
+                                    .foregroundStyle(palette.textMuted)
+                                    .lineLimit(1)
+                            }
+                            .padding(8)
+                            .frame(maxWidth: .infinity)
+                            .background(palette.surfaceElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.borderHairline, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(height: 300)
+
+            HStack {
+                Spacer()
+                Button("Close", action: onClose).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(18)
+        .frame(width: 560)
+    }
+}
+
+private extension Color {
+    init(argb: UInt32) {
+        let a = Double((argb >> 24) & 0xFF) / 255.0
+        let r = Double((argb >> 16) & 0xFF) / 255.0
+        let g = Double((argb >> 8) & 0xFF) / 255.0
+        let b = Double(argb & 0xFF) / 255.0
+        self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
+    }
+}
