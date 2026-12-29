@@ -35,8 +35,14 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   Library** browser covering **LUTs**, **Transitions**, **Fonts**, **Stickers**,
   synthesized **SFX**, and **Motion Presets** (plus user drop-in packs under
   `~/Library/Application Support/Nuru/AssetPacks/`). **Effects** sets B&W,
-  Grain, Vignette, Blur, Chroma key and **Stabilization** (`Off / Light /
-  Standard / Strong`).
+  Grain, Vignette, Blur, Chroma key, **Stabilization** (`Off / Light /
+  Standard / Strong`), **2-Pass Vision Stab** (runs Apple Vision registration at
+  `~640×360` with zero-phase Gaussian smoothing, auto-zoom border clamp, and
+  source-time caching under `~/Library/Application Support/Nuru/StabilizationCache/`
+  so splits and slips reuse the analysis without writing sidecars to media
+  folders), and **Super Resolution** (`Off`, **Fast Spatial 2× (MetalFX)**, or
+  optional local **CoreML 2× (`.mlpackage`)**). **Essential** stays untouched
+  with zero stabilization or upscale overhead.
 - **Kinetic Captions:** speech captions from `whisper-cli -ojf -ml 1 -sow` or
   `faster-whisper` include per-word timings; enable **Kinetic Word Highlight**
   (Highlight Pill, Underline Bar, or Color Pop + optional **Scale Pop**) in the

@@ -285,4 +285,14 @@ public final class VideoStabilizer {
         }
         return out
     }
+
+    /// Instant lookup from a 2-pass Vision stabilization cache keyed by source media time.
+    public static func cachedTransform(
+        cacheKey: String?,
+        atSourceSeconds sourceTime: Double,
+        store: StabilizationCacheStore = .shared
+    ) -> StabilizationTransform? {
+        guard let cacheKey, !cacheKey.isEmpty else { return nil }
+        return store.transform(cacheKey: cacheKey, atSourceSeconds: sourceTime)
+    }
 }

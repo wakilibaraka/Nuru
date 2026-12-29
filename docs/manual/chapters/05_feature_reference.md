@@ -410,6 +410,23 @@ the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
   strength and switches it, the preview scales the picture by 1.087× / 1.176× /
   1.316×, a Strong H.264 export bakes the 1.316× crop, and Strong survives quit
   and relaunch.
+- **2-Pass Vision Stabilization (12.5, Creator / Cinema Pro):** click **Analyze
+  2-Pass** in the **Effects** inspector to estimate frame-to-frame translation at
+  `~640×360` using Vision `VNTranslationalImageRegistrationRequest` (with luma
+  gradient fallback), smooth the trajectory with a zero-phase Gaussian filter
+  (**Smooth** `10%–100%`, re-smoothed instantly without re-decoding), and lock
+  an exact auto-zoom border clamp (`Zoom` + `crop %/side`) so stabilized frames
+  never expose black edges. Results are cached under
+  `~/Library/Application Support/Nuru/StabilizationCache/<fnv64>_<size>_<mtime>_v1.json`
+  indexed by **source media time** (never writing sidecars into media folders),
+  so splitting or slipping a clip reuses the cached path in both playback and
+  export.
+- **Hybrid Super Resolution (12.5, Creator / Cinema Pro):** pick **Fast Spatial
+  2× (MetalFX)** (`MTLFXSpatialScaler` on Apple Silicon with GPU bicubic
+  fallback) or **CoreML 2× (Local .mlpackage)** (imports local `.mlpackage` /
+  `.mlmodelc` models into `~/Library/Application Support/Nuru/engines/upscale/`,
+  never downloading external URLs, and falls back cleanly to Fast Spatial 2× if
+  no model is installed). Disabled automatically in Essential mode.
 - **Titles (CoreText):** **Add Title…** opens a sheet with templates mapped from
   `nuru-core` `titles.rs`, text, size (0.02–0.30 of picture height), bold, box
   behind text and opaque title card. Titles go on **Overlay 1 or 2** at the

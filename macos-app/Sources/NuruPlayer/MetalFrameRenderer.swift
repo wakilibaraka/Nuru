@@ -366,6 +366,7 @@ public final class MetalFrameRenderer {
     private let compositorTransition: MTLRenderPipelineState
     private let compositorBlitPipelines: [MTLPixelFormat: MTLRenderPipelineState]
     private let compositorPool: CompositorTexturePool
+    public let upscaler: SuperResolutionUpscaler
     private let fallbackLUT: MTLTexture
     private let fallbackReferenceTexture: MTLTexture
     private let fallbackAIMaskTexture: MTLTexture
@@ -438,6 +439,7 @@ public final class MetalFrameRenderer {
         }
         compositorBlitPipelines = blits
         compositorPool = CompositorTexturePool(device: dev)
+        upscaler = SuperResolutionUpscaler(device: dev, library: library)
 
         let lutDescriptor = MTLTextureDescriptor()
         lutDescriptor.textureType = .type3D
@@ -505,6 +507,7 @@ public final class MetalFrameRenderer {
 
     public func purgeCompositorPool() {
         compositorPool.purge()
+        upscaler.purge()
     }
 
     private static func pipelineKey(_ fragment: String, _ format: MTLPixelFormat) -> String {
@@ -1064,6 +1067,99 @@ public final class MetalFrameRenderer {
         }
     }
 
+    private func maybeUpscaleBound(
+        _ bound: Bound,
+        pixelBuffer: CVPixelBuffer,
+        mode: UpscaleMode,
+        targetFormat: MTLPixelFormat,
+        on commandBuffer: MTLCommandBuffer
+    ) throws -> Bound {
+        guard mode != .off else { return bound }
+        let srcW = CVPixelBufferGetWidth(pixelBuffer)
+        let srcH = CVPixelBufferGetHeight(pixelBuffer)
+        let prepared = try upscaler.prepareLayerTexture(
+            plane0: bound.plane0,
+            plane1: bound.plane1,
+            isYUV: bound.usesYUV,
+            isFullRange: bound.isFullRange,
+            width: srcW,
+            height: srcH,
+            on: commandBuffer
+        )
+        let upscaled = try upscaler.encodeUpscale2x(source: prepared, mode: mode, on: commandBuffer)
+        return Bound(
+            pipeline: try pipeline("bgra_fragment", targetFormat),
+            plane0: upscaled,
+            plane1: nil,
+            retained: bound.retained,
+            usesYUV: false,
+            isFullRange: true
+        )
+    }
+
+    /// Upscale an `MTLTexture` 2× using MetalFX Fast Spatial 2× (or bicubic fallback / CoreML 2×)
+    /// into a CPU-readable `.shared` `MTLTexture` of size `2*width × 2*height`.
+    public func upscaleTexture(
+        _ source: MTLTexture,
+        mode: UpscaleMode,
+        modelsDirectory: URL? = nil,
+        wait: Bool = true
+    ) throws -> MTLTexture {
+        guard mode != .off else { return source }
+        let outW = source.width * 2
+        let outH = source.height * 2
+        guard outW >= 4, outH >= 4 else { throw SuperResolutionError.invalidSourceTexture }
+        let outFormat: MTLPixelFormat = source.pixelFormat == .bgra8Unorm ? .bgra8Unorm : .rgba16Float
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: outFormat, width: outW, height: outH, mipmapped: false
+        )
+        desc.usage = [.renderTarget, .shaderRead]
+        desc.storageMode = .shared
+        guard let sharedOut = device.makeTexture(descriptor: desc) else {
+            throw MetalFrameError.textureCreationFailed(-22, 0)
+        }
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            throw MetalFrameError.noCommandQueue
+        }
+        let scaledPrivate = try upscaler.encodeUpscale2x(
+            source: source, mode: mode, on: commandBuffer, modelsDirectory: modelsDirectory
+        )
+        if let blit = commandBuffer.makeBlitCommandEncoder() {
+            blit.copy(
+                from: scaledPrivate, sourceSlice: 0, sourceLevel: 0,
+                sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+                sourceSize: MTLSize(width: outW, height: outH, depth: 1),
+                to: sharedOut, destinationSlice: 0, destinationLevel: 0,
+                destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0)
+            )
+            blit.endEncoding()
+        }
+        commandBuffer.commit()
+        if wait {
+            commandBuffer.waitUntilCompleted()
+            if let error = commandBuffer.error {
+                throw MetalFrameError.renderFailed("\(error)")
+            }
+        }
+        return sharedOut
+    }
+
+    /// Render a `CVPixelBuffer` through the grade/LUT/stabilization pipeline and upscale 2×.
+    public func renderUpscaled(
+        pixelBuffer: CVPixelBuffer,
+        parameters: RenderParameters = RenderParameters(),
+        mode: UpscaleMode = .metalFx2x,
+        modelsDirectory: URL? = nil
+    ) throws -> MTLTexture {
+        let srcW = max(2, CVPixelBufferGetWidth(pixelBuffer))
+        let srcH = max(2, CVPixelBufferGetHeight(pixelBuffer))
+        let baseTarget = try makeOffscreenTexture(width: srcW, height: srcH)
+        var baseParams = parameters
+        baseParams.upscaleMode = .off
+        try render(pixelBuffer: pixelBuffer, into: baseTarget, parameters: baseParams, wait: true)
+        return try upscaleTexture(baseTarget, mode: mode, modelsDirectory: modelsDirectory, wait: true)
+    }
+
     // MARK: Rendering
 
     /// Draw one pixel buffer into an MTKView drawable, aspect-fit. Returns false
@@ -1082,11 +1178,15 @@ public final class MetalFrameRenderer {
         }
         descriptor.colorAttachments[0].loadAction = .clear
         descriptor.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
-            return false
-        }
         do {
-            let bound = try bind(pixelBuffer)
+            let rawBound = try bind(pixelBuffer, colorFormat: view.colorPixelFormat)
+            let bound = try maybeUpscaleBound(
+                rawBound, pixelBuffer: pixelBuffer, mode: parameters.upscaleMode,
+                targetFormat: view.colorPixelFormat, on: commandBuffer
+            )
+            guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
+                return false
+            }
             let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
             let source = CGSize(width: geometry.aspect, height: 1)
             let target = CGSize(width: view.drawableSize.width, height: view.drawableSize.height)
@@ -1104,7 +1204,6 @@ public final class MetalFrameRenderer {
             withExtendedLifetime(bound) {}
             return true
         } catch {
-            encoder.endEncoding()
             return false
         }
     }
@@ -1117,14 +1216,20 @@ public final class MetalFrameRenderer {
         parameters: RenderParameters = RenderParameters(),
         wait: Bool = true
     ) throws {
-        let bound = try bind(pixelBuffer, colorFormat: target.pixelFormat)
+        let rawBound = try bind(pixelBuffer, colorFormat: target.pixelFormat)
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            throw MetalFrameError.noCommandQueue
+        }
+        let bound = try maybeUpscaleBound(
+            rawBound, pixelBuffer: pixelBuffer, mode: parameters.upscaleMode,
+            targetFormat: target.pixelFormat, on: commandBuffer
+        )
         let descriptor = MTLRenderPassDescriptor()
         descriptor.colorAttachments[0].texture = target
         descriptor.colorAttachments[0].loadAction = .clear
         descriptor.colorAttachments[0].storeAction = .store
         descriptor.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        guard let commandBuffer = commandQueue.makeCommandBuffer(),
-              let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
             throw MetalFrameError.noCommandQueue
         }
         encode(
@@ -1178,14 +1283,20 @@ public final class MetalFrameRenderer {
               let texture = CVMetalTextureGetTexture(cvTexture) else {
             throw MetalFrameError.textureCreationFailed(9, status)
         }
-        let bound = try bind(pixelBuffer, colorFormat: metalFormat)
+        let rawBound = try bind(pixelBuffer, colorFormat: metalFormat)
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            throw MetalFrameError.noCommandQueue
+        }
+        let bound = try maybeUpscaleBound(
+            rawBound, pixelBuffer: pixelBuffer, mode: parameters.upscaleMode,
+            targetFormat: metalFormat, on: commandBuffer
+        )
         let descriptor = MTLRenderPassDescriptor()
         descriptor.colorAttachments[0].texture = texture
         descriptor.colorAttachments[0].loadAction = .clear
         descriptor.colorAttachments[0].storeAction = .store
         descriptor.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
-        guard let commandBuffer = commandQueue.makeCommandBuffer(),
-              let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
             throw MetalFrameError.noCommandQueue
         }
         let geometry = Self.frameGeometry(pixelBuffer: pixelBuffer, parameters: parameters)
@@ -1310,10 +1421,10 @@ public final class MetalFrameRenderer {
             dstTex: MTLTexture,
             outTex: MTLTexture
         ) throws {
-            let sourcePlane0: MTLTexture
-            let sourcePlane1: MTLTexture?
-            let isYUV: Bool
-            let isFullRange: Bool
+            var sourcePlane0: MTLTexture
+            var sourcePlane1: MTLTexture?
+            var isYUV: Bool
+            var isFullRange: Bool
             let srcW: Double
             let srcH: Double
             if let pb = layer.pixelBuffer {
@@ -1334,6 +1445,24 @@ public final class MetalFrameRenderer {
                 srcH = Double(tex.height)
             } else {
                 return
+            }
+
+            if layer.upscaleMode != .off {
+                let prepared = try upscaler.prepareLayerTexture(
+                    plane0: sourcePlane0,
+                    plane1: sourcePlane1,
+                    isYUV: isYUV,
+                    isFullRange: isFullRange,
+                    width: Int(srcW),
+                    height: Int(srcH),
+                    on: commandBuffer
+                )
+                sourcePlane0 = try upscaler.encodeUpscale2x(
+                    source: prepared, mode: layer.upscaleMode, on: commandBuffer
+                )
+                sourcePlane1 = nil
+                isYUV = false
+                isFullRange = true
             }
 
             let d = layer.desqueeze

@@ -74,6 +74,8 @@ public struct TimelineClip: Equatable, Sendable {
     public var reversed: Bool
     public var transition: TransitionEffectKind?
     public var transitionDuration: Double
+    public var stabilizationCacheKey: String?
+    public var upscaleMode: UpscaleMode
 
     public init(
         id: UInt64, url: URL, start: Double, inpoint: Double, duration: Double,
@@ -90,7 +92,9 @@ public struct TimelineClip: Equatable, Sendable {
         grade: GradeSettings? = nil,
         reversed: Bool = false,
         transition: TransitionEffectKind? = nil,
-        transitionDuration: Double = 0.0
+        transitionDuration: Double = 0.0,
+        stabilizationCacheKey: String? = nil,
+        upscaleMode: UpscaleMode = .off
     ) {
         self.id = id
         self.url = url
@@ -117,6 +121,8 @@ public struct TimelineClip: Equatable, Sendable {
         self.reversed = reversed
         self.transition = transition
         self.transitionDuration = max(0, transitionDuration)
+        self.stabilizationCacheKey = stabilizationCacheKey
+        self.upscaleMode = upscaleMode
     }
 
     public var end: Double { start + duration }
@@ -141,6 +147,8 @@ public struct TimelineClip: Equatable, Sendable {
             || grade != nil
             || reversed
             || transition != nil
+            || stabilizationCacheKey != nil
+            || upscaleMode != .off
     }
 
     /// Back-compat alias for `needsMetalCompositor`.
@@ -690,6 +698,12 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
                 self?.renderParameters ?? RenderParameters()
             },
             overlayItems: overlayItems,
+            stabilizationProvider: { [weak self] _, pb, t in
+                guard let self else { return .identity }
+                return self.stabilizer.process(
+                    pixelBuffer: pb, settings: self.renderParameters.stabilization, timestamp: t
+                )
+            },
             appliesGlobalGradeAndOverlays: true
         )
         liveCompositorContext = ctx
@@ -834,10 +848,14 @@ public final class VideoPlaybackEngine: ObservableObject, @unchecked Sendable {
         return d.outputAspect ?? (displayed.isFinite && displayed > 0.05 ? displayed : 16.0 / 9.0)
     }
 
-    /// Stabilization crop transform for one frame (preview). Resets on seek,
-    /// paused redraw or strength change inside `VideoStabilizer`.
+    /// Stabilization crop transform for one frame (preview). Checks the 2-pass Vision
+    /// cache keyed by source time first, falling back to the 1-pass causal stabilizer.
     public func stabilizationTransform(for pixelBuffer: CVPixelBuffer, at time: Double) -> StabilizationTransform {
-        stabilizer.process(
+        if let cacheKey = renderParameters.stabilizationCacheKey,
+           let cached = VideoStabilizer.cachedTransform(cacheKey: cacheKey, atSourceSeconds: time) {
+            return cached
+        }
+        return stabilizer.process(
             pixelBuffer: pixelBuffer,
             settings: renderParameters.stabilization,
             timestamp: time

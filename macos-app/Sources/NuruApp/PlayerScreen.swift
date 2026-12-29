@@ -192,6 +192,13 @@ struct PlayerScreen: View {
     @State var vocalSeparationModes: [UInt64: VocalSeparationMode] = [:]
     @State var voiceStudioSoundIsolationClips: Set<UInt64> = []
     @State var lastRecordedNarrationClipID: UInt64? = nil
+    @State var visionStabSmoothing: Double = VisionStabilizer2Pass.defaultSmoothingStrength
+    @State var visionStabAnalyzing = false
+    @State var visionStabProgress: Double = 0
+    @State var visionStabCancel: SpeechCancel?
+    @State var visionStabTask: Task<Void, Never>?
+    @State var visionStabStatus: String?
+    @State var coreMLUpscaleStatus: CoreMLUpscaleStatus = SuperResolutionUpscaler.coreMLStatus()
     @ObservedObject var languageSettings = NuruLanguageSettings.shared
 
     var themeID: NuruThemeID { shellLayout.themeID }
@@ -1204,6 +1211,7 @@ struct PlayerScreen: View {
         })
         // keepAllTracks (Slice 9.0): hidden video clips stay in the composition;
         // visibility is an instruction-layer toggle, not a player rebuild.
+        let essentialMode = shellLayout.experienceMode == .essential
         let clips: [TimelineClip] = info.clips.compactMap { clip in
             guard clip.kind == "media", let path = clip.path else { return nil }
             let trackIndex: Int
@@ -1217,7 +1225,9 @@ struct PlayerScreen: View {
                 start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
                 speed: clip.speed, trackIndex: trackIndex,
                 fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
-                reversed: clip.reversed
+                reversed: clip.reversed,
+                stabilizationCacheKey: essentialMode ? nil : clip.stabilizationCacheKey,
+                upscaleMode: essentialMode ? .off : UpscaleMode(coreName: clip.upscaleMode)
             )
         }
         let audioClips = buildAudioMixClips(from: info, skipHiddenVideo: true)
@@ -2790,16 +2800,18 @@ struct PlayerScreen: View {
             CleanFeedController.shared.close()
         }
         var keeper = effectsKeeper
-        let effects = keeper.resolve(
+        let effects = keeper.resolveAll(
             mode: mode,
             currentFX: engine.renderParameters.fx,
             currentWipeMode: engine.renderParameters.referenceWipe.mode,
-            currentStabilization: engine.renderParameters.stabilization
+            currentStabilization: engine.renderParameters.stabilization,
+            currentUpscaleMode: engine.renderParameters.upscaleMode
         )
         effectsKeeper = keeper
         engine.renderParameters.fx = effects.fx
         engine.renderParameters.referenceWipe.mode = effects.wipeMode
         engine.renderParameters.stabilization = effects.stabilization
+        engine.renderParameters.upscaleMode = effects.upscaleMode
         if mode == .essential {
             audioScrubEnabled = false
             skimTime = nil
@@ -2826,6 +2838,10 @@ struct PlayerScreen: View {
         previewQuality = mode.defaultPreviewQuality
         ensureVisibleTabsForMode()
         configureModePlayback()
+        if let clips = timeline?.clips,
+           clips.contains(where: { $0.stabilizationCacheKey != nil || $0.upscaleMode != "none" }) {
+            reloadTimeline(seekTo: engine.livePlaybackTime)
+        }
         if mode != .essential, let clips = timeline?.clips {
             requestThumbnails(for: clips)
             requestWaveforms(for: clips)
@@ -3059,6 +3075,7 @@ struct PlayerScreen: View {
         guard let first = videoClips.first, !exporter.isExporting else { return }
         exportNotice = nil
         let hiddenSlots = Set((timeline?.tracks ?? []).filter(\.hidden).map(\.slot))
+        let essentialMode = shellLayout.experienceMode == .essential
         let clips = (timeline?.clips ?? []).compactMap { clip -> TimelineClip? in
             guard clip.kind == "media", let path = clip.path, !hiddenSlots.contains(clip.track) else { return nil }
             let trackIndex: Int
@@ -3071,7 +3088,10 @@ struct PlayerScreen: View {
                 id: clip.id, url: URL(fileURLWithPath: path),
                 start: clip.start, inpoint: clip.inpoint, duration: clip.duration,
                 speed: clip.speed, trackIndex: trackIndex,
-                fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
+                fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
+                reversed: clip.reversed,
+                stabilizationCacheKey: essentialMode ? nil : clip.stabilizationCacheKey,
+                upscaleMode: essentialMode ? .off : UpscaleMode(coreName: clip.upscaleMode)
             )
         }
         guard !clips.isEmpty else { return }
@@ -3114,7 +3134,10 @@ struct PlayerScreen: View {
                     inpoint: clip.inpoint + (s - clip.start) * clip.speed,
                     duration: e - s, speed: clip.speed,
                     trackIndex: clip.trackIndex,
-                    fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
+                    fadeIn: clip.fadeIn, fadeOut: clip.fadeOut,
+                    reversed: clip.reversed,
+                    stabilizationCacheKey: clip.stabilizationCacheKey,
+                    upscaleMode: clip.upscaleMode
                 )
             }
         }
@@ -3143,6 +3166,7 @@ struct PlayerScreen: View {
         settings.crop = engine.renderParameters.crop
         settings.fx = engine.renderParameters.fx
         settings.stabilization = engine.renderParameters.stabilization
+        settings.upscaleMode = engine.renderParameters.upscaleMode
         settings.overlays = overlayItems + captionOverlayItems()
         // Export the same multi-track audio the live mixer plays: camera,
         // Audio 1–4 and narration, with clip volume, mute/solo and speed.

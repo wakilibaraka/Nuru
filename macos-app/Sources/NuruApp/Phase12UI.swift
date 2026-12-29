@@ -3,6 +3,7 @@
 // viewer layer stage overlay and keyframe editor. Essential never shows these.
 
 import SwiftUI
+import UniformTypeIdentifiers
 import NuruCore
 import NuruPlayer
 
@@ -753,5 +754,292 @@ private extension Color {
         let g = Double((argb >> 8) & 0xFF) / 255.0
         let b = Double(argb & 0xFF) / 255.0
         self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
+    }
+}
+
+// MARK: - Slice 12.5: 2-Pass Vision Stabilization & Hybrid Super Resolution UI
+
+extension PlayerScreen {
+    var activeVideoClipForFX: ClipInfo? {
+        if let sel = selectedVideoClip, sel.kind == "media" { return sel }
+        if let playhead = clipAtPlayhead, playhead.kind == "media" { return playhead }
+        return videoClips.first(where: { $0.kind == "media" })
+    }
+
+    var active2PassCacheData: StabilizationCacheData? {
+        guard let key = activeVideoClipForFX?.stabilizationCacheKey else { return nil }
+        return StabilizationCacheStore.shared.load(cacheKey: key)
+    }
+
+    var activeUpscaleMode: UpscaleMode {
+        if let clip = activeVideoClipForFX {
+            return UpscaleMode(coreName: clip.upscaleMode)
+        }
+        return engine.renderParameters.upscaleMode
+    }
+
+    func analyze2PassVisionStabilization() {
+        guard shellLayout.experienceMode != .essential else { return }
+        guard !visionStabAnalyzing else { return }
+        guard let clip = activeVideoClipForFX, let path = clip.path else {
+            statusMessage = "Select a video clip for 2-Pass Vision stabilization"
+            return
+        }
+        let url = URL(fileURLWithPath: path)
+        let cancel = SpeechCancel()
+        visionStabCancel = cancel
+        visionStabAnalyzing = true
+        visionStabProgress = 0
+        visionStabStatus = "Analyzing ~640×360 Vision path…"
+        let smoothing = visionStabSmoothing
+        let clipID = clip.id
+        let playhead = engine.currentTime
+
+        visionStabTask = Task {
+            do {
+                let data = try await VisionStabilizer2Pass.analyze(
+                    url: url,
+                    smoothingStrength: smoothing,
+                    cancelFlag: cancel,
+                    progress: { frac in
+                        Task { @MainActor in
+                            self.visionStabProgress = frac
+                        }
+                    }
+                )
+                await MainActor.run {
+                    visionStabAnalyzing = false
+                    visionStabCancel = nil
+                    visionStabProgress = 1.0
+                    if let project {
+                        try? project.setClipStabilizationCache(id: clipID, cacheKey: data.cacheKey)
+                        reloadTimeline(seekTo: playhead)
+                        scheduleAutosave()
+                    }
+                    let zoomText = String(format: "%.2f×", data.requiredZoom)
+                    let cropText = String(format: "%.1f%%", data.cropPercent)
+                    visionStabStatus = "Cached · Zoom \(zoomText) (crop \(cropText)/side)"
+                    statusMessage = "2-Pass Vision Stab ready · zoom \(zoomText)"
+                }
+            } catch {
+                await MainActor.run {
+                    visionStabAnalyzing = false
+                    visionStabCancel = nil
+                    visionStabProgress = 0
+                    if error is VisionStabilizerError, (error as? VisionStabilizerError) == .cancelled {
+                        visionStabStatus = "Cancelled"
+                        statusMessage = "2-Pass Vision Stab cancelled"
+                    } else {
+                        visionStabStatus = "Failed: \(error.localizedDescription)"
+                        statusMessage = "2-Pass Vision Stab failed: \(error.localizedDescription)"
+                    }
+                }
+            }
+        }
+    }
+
+    func cancel2PassVisionStabilization() {
+        visionStabCancel?.cancel()
+        visionStabTask?.cancel()
+        visionStabAnalyzing = false
+        visionStabStatus = "Cancelled"
+    }
+
+    func resmooth2PassVisionStabilization(_ strength: Double) {
+        visionStabSmoothing = strength
+        guard let clip = activeVideoClipForFX,
+              let key = clip.stabilizationCacheKey,
+              let existing = StabilizationCacheStore.shared.load(cacheKey: key) else { return }
+        let updated = VisionStabilizer2Pass.resmooth(data: existing, smoothingStrength: strength)
+        try? StabilizationCacheStore.shared.save(updated)
+        reloadTimeline(seekTo: engine.currentTime)
+        visionStabStatus = String(
+            format: "Cached · Zoom %.2f× (crop %.1f%%/side)",
+            updated.requiredZoom, updated.cropPercent
+        )
+        scheduleAutosave()
+    }
+
+    func clear2PassVisionStabilization() {
+        if let clip = activeVideoClipForFX {
+            if let key = clip.stabilizationCacheKey {
+                StabilizationCacheStore.shared.remove(cacheKey: key)
+            }
+            try? project?.setClipStabilizationCache(id: clip.id, cacheKey: nil)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        }
+        visionStabStatus = "Cleared"
+        statusMessage = "2-Pass stabilization cache cleared"
+    }
+
+    func clearAll2PassStabilizationCaches() {
+        StabilizationCacheStore.shared.clearAll()
+        if let clips = timeline?.clips, let project {
+            for c in clips where c.stabilizationCacheKey != nil {
+                try? project.setClipStabilizationCache(id: c.id, cacheKey: nil)
+            }
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        }
+        visionStabStatus = "All caches cleared"
+        statusMessage = "Cleared StabilizationCache"
+    }
+
+    func setActiveClipUpscaleMode(_ mode: UpscaleMode) {
+        guard shellLayout.experienceMode != .essential else { return }
+        engine.renderParameters.upscaleMode = mode
+        if let clip = activeVideoClipForFX, let project {
+            try? project.setClipUpscaleMode(id: clip.id, mode: mode.rawValue)
+            reloadTimeline(seekTo: engine.currentTime)
+            scheduleAutosave()
+        }
+        coreMLUpscaleStatus = SuperResolutionUpscaler.coreMLStatus()
+        if mode == .coreMl2x && !coreMLUpscaleStatus.isReady {
+            statusMessage = "Super Resolution: CoreML 2× selected (no .mlpackage installed; using Fast Spatial 2× fallback)"
+        } else {
+            statusMessage = "Super Resolution: \(mode.displayName)"
+        }
+    }
+
+    func importCoreMLUpscaleModel() {
+        let panel = NSOpenPanel()
+        panel.title = "Import CoreML 2× Upscale Model (.mlpackage / .mlmodelc)"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        let types = ["mlpackage", "mlmodelc"].compactMap { UTType(filenameExtension: $0) }
+        if !types.isEmpty { panel.allowedContentTypes = types }
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        do {
+            let dest = try SuperResolutionUpscaler.importCoreMLModel(from: url)
+            coreMLUpscaleStatus = SuperResolutionUpscaler.coreMLStatus()
+            statusMessage = "Imported CoreML upscaler: \(dest.lastPathComponent)"
+        } catch {
+            statusMessage = "Import failed: \(error.localizedDescription)"
+        }
+    }
+
+    @ViewBuilder
+    var visionStabAndUpscaleInspectorSection: some View {
+        let cached = active2PassCacheData
+        let cacheCount = StabilizationCacheStore.shared.cachedFileCount()
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("2-PASS VISION STAB")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.textMuted)
+                Spacer()
+                if let cached {
+                    Text(String(format: "Zoom %.2f× · %.1f%%", cached.requiredZoom, cached.cropPercent))
+                        .font(NuruTypography.mono(size: 9, weight: .semibold))
+                        .foregroundStyle(palette.accentAmber)
+                } else {
+                    Text("Cache: \(cacheCount)")
+                        .font(NuruTypography.mono(size: 9))
+                        .foregroundStyle(palette.textMuted)
+                }
+            }
+
+            HStack {
+                Text("Smooth")
+                    .font(NuruTypography.ui(size: 10, weight: .medium))
+                    .foregroundStyle(palette.textSecondary)
+                Slider(
+                    value: Binding(
+                        get: { visionStabSmoothing },
+                        set: { resmooth2PassVisionStabilization($0) }
+                    ),
+                    in: 0.1...1.0,
+                    step: 0.05
+                )
+                .controlSize(.mini)
+                .tint(palette.accentAmber)
+                Text("\(Int((visionStabSmoothing * 100).rounded()))%")
+                    .font(NuruTypography.mono(size: 9.5, weight: .medium))
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(width: 32, alignment: .trailing)
+            }
+
+            if visionStabAnalyzing {
+                HStack(spacing: 6) {
+                    ProgressView(value: visionStabProgress)
+                        .controlSize(.small)
+                    Button("Cancel") { cancel2PassVisionStabilization() }
+                        .controlSize(.mini)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    Button(cached == nil ? "Analyze 2-Pass" : "Re-Analyze") {
+                        analyze2PassVisionStabilization()
+                    }
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .disabled(activeVideoClipForFX == nil)
+
+                    Button("Clear") {
+                        clear2PassVisionStabilization()
+                    }
+                    .controlSize(.small)
+                    .disabled(cached == nil)
+                }
+            }
+
+            if let status = visionStabStatus {
+                Text(status)
+                    .font(NuruTypography.mono(size: 8.5))
+                    .foregroundStyle(palette.textMuted)
+                    .lineLimit(1)
+            } else if cacheCount > 0 {
+                Button("Clear All Cache (\(cacheCount))") {
+                    clearAll2PassStabilizationCaches()
+                }
+                .font(NuruTypography.ui(size: 9.5))
+                .buttonStyle(.borderless)
+            }
+        }
+
+        NuruHairline(palette: palette)
+
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("SUPER RESOLUTION")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.textMuted)
+                Spacer()
+                Text(SuperResolutionUpscaler.isMetalFXSupported ? "MetalFX" : "Bicubic")
+                    .font(NuruTypography.mono(size: 8.5))
+                    .foregroundStyle(palette.textMuted)
+            }
+
+            Picker("Super Resolution", selection: Binding(
+                get: { activeUpscaleMode },
+                set: { setActiveClipUpscaleMode($0) }
+            )) {
+                Text("Off").tag(UpscaleMode.off)
+                Text("Fast Spatial 2× (MetalFX)").tag(UpscaleMode.metalFx2x)
+                Text("CoreML 2× (Local .mlpackage)").tag(UpscaleMode.coreMl2x)
+            }
+            .labelsHidden()
+            .controlSize(.small)
+
+            if activeUpscaleMode == .coreMl2x {
+                HStack(spacing: 6) {
+                    Text(coreMLUpscaleStatus.summary)
+                        .font(NuruTypography.mono(size: 8.5))
+                        .foregroundStyle(coreMLUpscaleStatus.isReady ? palette.accentOk : palette.textMuted)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button("Import .mlpackage…") {
+                        importCoreMLUpscaleModel()
+                    }
+                    .controlSize(.mini)
+                }
+            }
+        }
     }
 }

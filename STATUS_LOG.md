@@ -8,6 +8,25 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 12.5: 2-Pass Vision Stabilization & Hybrid Super Resolution
+
+- **Files:** `core-rs/src/ffi/types.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{VisionStabilizer2Pass,SuperResolutionUpscaler,VideoStabilizer,RenderParameters,MetalFrameRenderer,MetalCompositorShaders,NuruMetalVideoCompositor,VideoPlaybackEngine,PlayerRenderView,VideoExporter}.swift`, `macos-app/Sources/NuruApp/{Phase12UI,ModularShellViews,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/VisionStabAndUpscaleTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- **Implemented:**
+  - **2-Pass Vision Stabilization (`VisionStabilizer2Pass.swift`, `VideoStabilizer.swift`):** Pass 1 decodes source video scaled to `~640×360` along `source_time` and runs Vision `VNTranslationalImageRegistrationRequest` (with `VideoStabilizer.estimateShift` gradient fallback); Pass 2 applies zero-phase Gaussian trajectory smoothing (re-smoothable without re-decoding) and computes exact `maxDx`, `maxDy`, and `requiredZoom >= 1.0` auto-zoom border clamp so stabilized frames never expose black borders. Results cache under `~/Library/Application Support/Nuru/StabilizationCache/<fnv64>_<size>_<mtime>_v1.json` (never writing sidecars into user media directories) and index by source media time so split/slip edits reuse the existing cache across `NuruMetalVideoCompositor`, `VideoPlaybackEngine`, and `VideoExporter`.
+  - **Hybrid Super Resolution (`SuperResolutionUpscaler.swift`, `RenderParameters.swift`, `MetalFrameRenderer.swift`, `MetalCompositorShaders.swift`):** Added `UpscaleMode` (`off`, `metalFx2x` **"Fast Spatial 2×"** via `MTLFXSpatialScaler` with pooled `.private` textures and Catmull-Rom bicubic shader fallback, and `coreMl2x` local `.mlpackage`/`.mlmodelc` slot under `~/Library/Application Support/Nuru/engines/upscale/` with zero network downloads and graceful fallback when absent). Integrated into compositor layer shading, `renderUpscaled`, and export.
+  - **Creator / Cinema Pro UI & Essential Mode Invariant (`Phase12UI.swift`, `ModularShellViews.swift`, `PlayerScreen.swift`):** Added `2-Pass Vision Stab` analyze/re-analyze, smoothing slider, zoom/crop readout, progress/cancel, clear cache, and `Super Resolution` picker + `.mlpackage` import in Creator/Cinema Pro `Effects` inspector. Exposed `stabilization_cache_key` & `upscale_mode` on `ClipInfo` and preserved `Essential` mode untouched (`ModeEffectsKeeper.resolveAll` + `.essential` guard).
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **130 passed, 0 failed** (`91` unit + `39` integration).
+  - `./scripts/build-rust-macos.sh` → regenerated Swift bindings & `NuruCoreFFI.xcframework`.
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **155 tests** (`154` passed, `1` pre-existing skip, `0` failed, incl. `VisionStabAndUpscaleTests` **3/3**), `NuruCoreTests` **3/3** passed (**157 passed, 1 skipped, 0 failed**).
+  - `./scripts/package-app.sh` → built `macos-app/build/Nuru.app` (`Nuru 0.5.1 (6)`).
+  - `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → codesign verified, stayed alive 6 s, diagnostics log written, zero crash reports; settled idle CPU **`0.2%–1.7%`** (`< 2%`), RSS **`194.7 MB`** (`199408 KB`, `< 300 MB`).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (`5868 KB`) and `Nuru-User-Manual-v2.pdf` (`5225 KB`).
+- **Gaps:**
+  - Live GUI pointer interactions with the `Effects` inspector buttons (`Analyze 2-Pass`, `Import .mlpackage…`) inside a running window and inference with a real external `.mlpackage` Real-ESRGAN bundle were verified via compilation, `VisionStabAndUpscaleTests`, and missing-model fallback checks rather than automated UI clicks or an external third-party `.mlpackage` download.
+
+---
+
 ## 2026-12-29 — Slice 12.3b: Offline Local Asset Library & Creative Overlays
 
 - **Files:** `core-rs/src/ffi/types.rs`, `core-rs/tests/keyframes_and_layers.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{LocalAssetLibrary,OverlayCompositor,TitleRenderer,LocalAI}.swift`, `macos-app/Sources/NuruApp/{Phase12UI,LocalAIViews,ModularShellViews,PlayerScreen,PlayerTimelineView}.swift`, `macos-app/Tests/NuruPlayerTests/CreativeOverlaysTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

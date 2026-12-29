@@ -683,5 +683,59 @@ extension MetalFrameRenderer {
         float4 live = float4(clamp(c.rgb, 0.0, 1.0), 1.0);
         return apply_reference_wipe(live, in.uv, refTex, r);
     }
+
+    // --- Slice 12.5: Hybrid Super Resolution helpers ---
+    fragment float4 upscale_blit_fragment(
+        FullscreenOut in [[stage_in]],
+        texture2d<float> srcTex [[texture(0)]]
+    ) {
+        constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        return srcTex.sample(s, in.uv);
+    }
+
+    fragment float4 upscale_yuv_to_rgba_fragment(
+        FullscreenOut in [[stage_in]],
+        texture2d<float> yTex [[texture(0)]],
+        texture2d<float> cbcTex [[texture(1)]],
+        constant float &fullRange [[buffer(0)]]
+    ) {
+        constexpr sampler s(mag_filter::linear, min_filter::linear, address::clamp_to_edge);
+        float3 rgb = yuv_709_to_rgb(yTex.sample(s, in.uv).r, cbcTex.sample(s, in.uv).rg, fullRange);
+        return float4(rgb, 1.0);
+    }
+
+    static inline float catmull_rom(float x) {
+        float ax = abs(x);
+        if (ax <= 1.0) {
+            return (1.5 * ax - 2.5) * ax * ax + 1.0;
+        } else if (ax < 2.0) {
+            return ((-0.5 * ax + 2.5) * ax - 4.0) * ax + 2.0;
+        }
+        return 0.0;
+    }
+
+    fragment float4 upscale_bicubic_fragment(
+        FullscreenOut in [[stage_in]],
+        texture2d<float> srcTex [[texture(0)]],
+        constant float2 &srcSize [[buffer(0)]]
+    ) {
+        constexpr sampler s(mag_filter::nearest, min_filter::nearest, address::clamp_to_edge);
+        float2 texel = in.uv * srcSize - 0.5;
+        float2 base = floor(texel);
+        float2 f = texel - base;
+        float4 sum = float4(0.0);
+        float wsum = 0.0;
+        for (int j = -1; j <= 2; j++) {
+            float wy = catmull_rom(float(j) - f.y);
+            for (int i = -1; i <= 2; i++) {
+                float wx = catmull_rom(float(i) - f.x);
+                float w = wx * wy;
+                float2 uv = (base + float2(float(i), float(j)) + 0.5) / max(srcSize, float2(1.0));
+                sum += srcTex.sample(s, clamp(uv, 0.0, 1.0)) * w;
+                wsum += w;
+            }
+        }
+        return clamp(sum / max(wsum, 1e-5), 0.0, 1.0);
+    }
     """
 }

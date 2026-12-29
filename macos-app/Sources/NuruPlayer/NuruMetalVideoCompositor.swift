@@ -266,6 +266,7 @@ public final class NuruMetalVideoCompositor: NSObject, AVVideoCompositing, @unch
                     layer.time = t
                     layer.desqueeze = globalParams.desqueeze
                     layer.fx = globalParams.fx
+                    layer.upscaleMode = clip.upscaleMode != .off ? clip.upscaleMode : globalParams.upscaleMode
 
                     if let look = clipLooks[clip.id] {
                         layer.grade = look.grade
@@ -280,10 +281,16 @@ public final class NuruMetalVideoCompositor: NSObject, AVVideoCompositing, @unch
                         layer.grade = globalParams.grade
                         layer.lut = globalParams.lut
                     }
+                    let sourceTime = entry.sourceTime(at: t)
                     if let aiMaskProvider {
-                        layer.aiMaskTexture = aiMaskProvider(clip.id, entry.sourceTime(at: t))
+                        layer.aiMaskTexture = aiMaskProvider(clip.id, sourceTime)
                     }
-                    if let stabProvider {
+                    if let cacheKey = clip.stabilizationCacheKey ?? globalParams.stabilizationCacheKey,
+                       let cached = StabilizationCacheStore.shared.transform(
+                           cacheKey: cacheKey, atSourceSeconds: sourceTime
+                       ) {
+                        layer.stabilizationTransform = cached
+                    } else if let stabProvider {
                         layer.stabilizationTransform = stabProvider(clip.id, pb, t)
                     }
                     return layer

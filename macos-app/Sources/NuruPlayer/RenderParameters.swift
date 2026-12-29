@@ -333,6 +333,27 @@ public enum TransitionEffectKind: String, Codable, CaseIterable, Equatable, Send
     }
 }
 
+/// Super-resolution mode matching `core-rs/src/fx.rs::UpscaleMode`.
+public enum UpscaleMode: String, CaseIterable, Codable, Equatable, Sendable {
+    case off = "none"
+    case metalFx2x = "metalfx_2x"
+    case coreMl2x = "coreml_esrgan_2x"
+
+    public init(coreName: String) {
+        self = UpscaleMode(rawValue: coreName) ?? .off
+    }
+
+    public var displayName: String {
+        switch self {
+        case .off: return "Off"
+        case .metalFx2x: return "Fast Spatial 2×"
+        case .coreMl2x: return "CoreML 2× (Local)"
+        }
+    }
+
+    public var isEnabled: Bool { self != .off }
+}
+
 /// One media layer fed into `MetalFrameRenderer.compositeFrame(...)`.
 /// Uses the locked center-origin normalized coordinate contract: `(0, 0)` is
 /// canvas center, `pos` is a canvas fraction, and `scale = (1, 1)` is fit-to-canvas.
@@ -341,6 +362,7 @@ public struct CompositorLayerFrame {
     public var texture: MTLTexture?
     public var desqueeze = DesqueezeParameters()
     public var stabilizationTransform = StabilizationTransform()
+    public var upscaleMode: UpscaleMode = .off
     public var chromaKey: ChromaKeySettings?
     public var shapeMask: ShapeMaskSettings?
     public var aiMaskTexture: MTLTexture?
@@ -547,6 +569,7 @@ public struct ModeEffectsKeeper: Equatable, Sendable {
     public private(set) var savedFX: FXSettings?
     public private(set) var savedWipeMode: ReferenceWipeMode?
     public private(set) var savedStabilization: StabilizationSettings?
+    public private(set) var savedUpscaleMode: UpscaleMode?
 
     public init() {}
 
@@ -559,11 +582,29 @@ public struct ModeEffectsKeeper: Equatable, Sendable {
         currentWipeMode: ReferenceWipeMode,
         currentStabilization: StabilizationSettings = StabilizationSettings()
     ) -> (fx: FXSettings, wipeMode: ReferenceWipeMode, stabilization: StabilizationSettings) {
+        let full = resolveAll(
+            mode: mode,
+            currentFX: currentFX,
+            currentWipeMode: currentWipeMode,
+            currentStabilization: currentStabilization,
+            currentUpscaleMode: savedUpscaleMode ?? .off
+        )
+        return (full.fx, full.wipeMode, full.stabilization)
+    }
+
+    public mutating func resolveAll(
+        mode: NuruExperienceMode,
+        currentFX: FXSettings,
+        currentWipeMode: ReferenceWipeMode,
+        currentStabilization: StabilizationSettings = StabilizationSettings(),
+        currentUpscaleMode: UpscaleMode = .off
+    ) -> (fx: FXSettings, wipeMode: ReferenceWipeMode, stabilization: StabilizationSettings, upscaleMode: UpscaleMode) {
         if mode == .essential {
             if !currentFX.isNeutral { savedFX = currentFX }
             if currentWipeMode != .off { savedWipeMode = currentWipeMode }
             if currentStabilization.isEnabled { savedStabilization = currentStabilization }
-            return (FXSettings(), .off, StabilizationSettings())
+            if currentUpscaleMode.isEnabled { savedUpscaleMode = currentUpscaleMode }
+            return (FXSettings(), .off, StabilizationSettings(), .off)
         }
         let fx: FXSettings
         if let saved = savedFX {
@@ -587,11 +628,20 @@ public struct ModeEffectsKeeper: Equatable, Sendable {
         } else {
             stabilization = currentStabilization
         }
-        return (fx, wipeMode, stabilization)
+        let upscaleMode: UpscaleMode
+        if let saved = savedUpscaleMode {
+            upscaleMode = saved
+            savedUpscaleMode = nil
+        } else {
+            upscaleMode = currentUpscaleMode
+        }
+        return (fx, wipeMode, stabilization, upscaleMode)
     }
 
     public var hasSavedEffects: Bool {
-        (savedFX.map { !$0.isNeutral } ?? false) || (savedStabilization?.isEnabled ?? false)
+        (savedFX.map { !$0.isNeutral } ?? false)
+            || (savedStabilization?.isEnabled ?? false)
+            || (savedUpscaleMode?.isEnabled ?? false)
     }
 }
 
@@ -619,8 +669,12 @@ public struct RenderParameters {
     public var fx = FXSettings()
     /// User-selected stabilization strength (preview + export).
     public var stabilization = StabilizationSettings()
-    /// Per-frame crop transform computed by `VideoStabilizer`.
+    /// Per-frame crop transform computed by `VideoStabilizer` or 2-pass Vision cache.
     public var stabilizationTransform = StabilizationTransform()
+    /// Active 2-pass stabilization cache key (source-time lookup when non-nil).
+    public var stabilizationCacheKey: String?
+    /// Super-resolution upscale mode (Creator / Cinema Pro only; off in Essential).
+    public var upscaleMode: UpscaleMode = .off
     public var referenceWipe = ReferenceWipeParameters()
     /// Title / PiP textures, drawn in order after the picture.
     public var overlays: [OverlayLayer] = []

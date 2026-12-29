@@ -139,6 +139,8 @@ public struct ExportRenderSettings: Sendable {
     public var crop = CropParameters()
     public var fx = FXSettings()
     public var stabilization = StabilizationSettings()
+    public var stabilizationCacheKey: String? = nil
+    public var upscaleMode: UpscaleMode = .off
     public var overlays: [OverlayItem] = []
     /// Camera + audio tracks + narration from the live mixer. Empty keeps
     /// the older source-camera-only path.
@@ -320,6 +322,8 @@ private func runNativeWrite(
     baseParameters.crop = request.settings.crop
     baseParameters.fx = request.settings.fx
     baseParameters.stabilization = request.settings.stabilization
+    baseParameters.stabilizationCacheKey = request.settings.stabilizationCacheKey
+    baseParameters.upscaleMode = request.settings.upscaleMode
     let stabilizer = VideoStabilizer()
     let overlayCompositor = OverlayCompositor(device: renderer.device)
     if let lut = request.settings.lut {

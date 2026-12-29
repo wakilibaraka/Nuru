@@ -157,6 +157,10 @@ pub struct ClipInfo {
     pub look_json: String,
     /// Live reverse playback flag (`ClipFx::reversed`).
     pub reversed: bool,
+    /// Source-media-indexed 2-pass Vision stabilization cache key (`ClipFx::stabilization_cache_key`).
+    pub stabilization_cache_key: Option<String>,
+    /// Clip super-resolution mode (`none` | `metalfx_2x` | `coreml_esrgan_2x`).
+    pub upscale_mode: String,
     /// Present for Title clips; nil for media/images.
     pub title: Option<TitleInfo>,
     /// Present for Sticker clips; nil otherwise.
@@ -371,6 +375,8 @@ pub(super) fn clip_info(track: TrackRef, c: &Clip) -> ClipInfo {
         transition: transition_name(c.fx.transition),
         look_json: c.look_json.clone(),
         reversed: c.fx.reversed,
+        stabilization_cache_key: c.fx.stabilization_cache_key.clone(),
+        upscale_mode: c.fx.upscale_mode.as_str().into(),
         title,
         sticker,
         handwriting,

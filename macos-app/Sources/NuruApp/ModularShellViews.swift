@@ -1695,6 +1695,10 @@ extension PlayerScreen {
         .labelsHidden()
         .controlSize(.small)
         .help("Smooths camera shake in preview and export. Slow pans are kept; stronger settings crop more.")
+        if shellLayout.experienceMode != .essential {
+            NuruHairline(palette: palette)
+            visionStabAndUpscaleInspectorSection
+        }
         NuruHairline(palette: palette)
         HStack(spacing: 6) {
             Button("Add Title…") {
