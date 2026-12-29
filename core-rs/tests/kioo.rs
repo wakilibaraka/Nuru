@@ -332,3 +332,82 @@ fn director_cut_assembles_in_scene_order_with_keep_fallback_and_vo_markers() {
     assert_eq!(project.bookmarks[1].time_ticks, 9 * 120_000);
     assert!(project.bookmarks[1].label.contains("Subscribe callout"));
 }
+
+#[test]
+fn parses_gallery_items_and_preserves_backward_compatibility() {
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "Kilifi Golden Hour",
+      "exported_at": "2026-12-29T17:30:00+03:00",
+      "captured_tz_offset": "+03:00",
+      "location": { "lat": -3.6305, "lon": 39.8499, "place_label": "Kilifi Creek", "accuracy_m": 12.5 },
+      "delivery_aspect": "3:2",
+      "takes": [],
+      "gallery_items": [
+        {
+          "file_name": "P1010501.JPG",
+          "relative_path": "Photos/2026-12-29/P1010501.JPG",
+          "proxy_path": "Proxies/KIOO_P1010501_PXY.JPG",
+          "media_type": "photo",
+          "captured_at": "2026-12-29T17:15:00",
+          "captured_tz_offset": "+03:00",
+          "location": { "lat": -3.6310, "lon": 39.8501, "place_label": "Bofa Beach", "accuracy_m": 8.0 },
+          "rating": "circle",
+          "color_tag": 1,
+          "custom_label": "Hero Portrait",
+          "look_recipe": "GOLD200",
+          "voice_note_file": "VO_P1010501.wav",
+          "voice_studio_preset": "warm_documentary"
+        },
+        {
+          "file_name": "KIOO_P1010502_PXY.mp4",
+          "relative_path": "Videos/P1010502.MP4",
+          "proxy_path": "Proxies/KIOO_P1010502_PXY.mp4",
+          "media_type": "video",
+          "captured_at": "2026-12-29T17:20:00+03:00",
+          "rating": "keep",
+          "color_tag": "amber",
+          "custom_label": "Dhow Sail",
+          "look_recipe": "Classic Chrome"
+        }
+      ]
+    }"#;
+
+    let session = parse_kioo_session_str(raw).expect("parse session with gallery_items");
+    assert_eq!(session.gallery_item_count, 2);
+    assert_eq!(session.gallery_items.len(), 2);
+
+    let first = &session.gallery_items[0];
+    assert_eq!(first.file_name, "P1010501.JPG");
+    assert_eq!(first.relative_path.as_deref(), Some("Photos/2026-12-29/P1010501.JPG"));
+    assert_eq!(first.proxy_path.as_deref(), Some("Proxies/KIOO_P1010501_PXY.JPG"));
+    assert_eq!(first.media_type, "photo");
+    assert_eq!(first.captured_at.as_deref(), Some("2026-12-29T17:15:00"));
+    assert_eq!(first.captured_tz_offset.as_deref(), Some("+03:00"));
+    assert_eq!(first.rating, KiooRating::Circle);
+    assert_eq!(first.color_tag.as_deref(), Some("teal"));
+    assert_eq!(first.custom_label.as_deref(), Some("Hero Portrait"));
+    assert_eq!(first.look_recipe.as_deref(), Some("GOLD200"));
+    assert_eq!(first.voice_note_file.as_deref(), Some("VO_P1010501.wav"));
+    assert_eq!(first.voice_studio_preset.as_deref(), Some("warm_documentary"));
+    let loc1 = first.location.as_ref().expect("item 1 location");
+    assert!((loc1.lat.unwrap() - (-3.6310)).abs() < 1e-6);
+    assert!((loc1.lon.unwrap() - 39.8501).abs() < 1e-6);
+    assert_eq!(loc1.place_label.as_deref(), Some("Bofa Beach"));
+
+    let second = &session.gallery_items[1];
+    assert_eq!(second.file_name, "KIOO_P1010502_PXY.mp4");
+    assert_eq!(second.media_type, "video");
+    assert_eq!(second.rating, KiooRating::Keep);
+    assert_eq!(second.color_tag.as_deref(), Some("amber"));
+    // Inherits session TZ and session location when item omits them.
+    assert_eq!(second.captured_tz_offset.as_deref(), Some("+03:00"));
+    let loc2 = second.location.as_ref().expect("inherited session location");
+    assert_eq!(loc2.place_label.as_deref(), Some("Kilifi Creek"));
+
+    // Backward compatibility: older sample without gallery_items loads with 0 gallery_items.
+    let legacy_sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/kioo_session_v1_sample.json");
+    let legacy = parse_kioo_session_file(&legacy_sample).expect("parse older v1 session");
+    assert_eq!(legacy.gallery_item_count, 0);
+    assert!(legacy.gallery_items.is_empty());
+}

@@ -1341,7 +1341,10 @@ extension PlayerScreen {
             .controlSize(.small)
             .tint(engine.renderParameters.grade.bypass ? palette.accentAmber : nil)
             .frame(maxWidth: .infinity)
-            Button("Reload") { lutEntries = LutLibrary.scan() }
+            Button("Reload") {
+                lutEntries = LutLibrary.scan()
+                pinnedLutIDs = LutLibrary.pinnedIDs(for: lutEntries)
+            }
                 .controlSize(.small)
         }
 
@@ -1367,35 +1370,56 @@ extension PlayerScreen {
                 .font(NuruTypography.ui(size: 10))
                 .foregroundStyle(palette.textMuted)
         } else {
+            let grouped = LutLibrary.groupedWithPinned(filtered, pinnedIDs: pinnedLutIDs)
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(LutLibrary.grouped(filtered)) { group in
+                ForEach(grouped) { group in
+                    let isPinnedGroup = group.category == "Pinned"
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(group.category.uppercased())
-                            .font(NuruTypography.mono(size: 9, weight: .bold))
-                            .foregroundStyle(palette.textMuted)
+                        HStack(spacing: 4) {
+                            if isPinnedGroup {
+                                Image(systemName: "pin.fill")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(palette.accentAmber)
+                            }
+                            Text(group.category.uppercased())
+                                .font(NuruTypography.mono(size: 9, weight: .bold))
+                                .foregroundStyle(isPinnedGroup ? palette.accentAmber : palette.textMuted)
+                        }
                         ForEach(group.entries) { entry in
                             let active = loadedLutPath == entry.url
-                            Button {
-                                loadLUTFile(entry.url)
-                            } label: {
-                                HStack {
-                                    Text(entry.name)
-                                        .font(NuruTypography.ui(size: 11, weight: active ? .bold : .regular))
-                                        .foregroundStyle(active ? palette.accentAmber : palette.textPrimary)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    if active {
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 9, weight: .bold))
-                                            .foregroundStyle(palette.accentAmber)
+                            let pinned = pinnedLutIDs.contains(entry.id)
+                            HStack(spacing: 4) {
+                                Button {
+                                    loadLUTFile(entry.url)
+                                } label: {
+                                    HStack {
+                                        Text(entry.name)
+                                            .font(NuruTypography.ui(size: 11, weight: (active || isPinnedGroup) ? .bold : .regular))
+                                            .foregroundStyle(active ? palette.accentAmber : palette.textPrimary)
+                                            .lineLimit(1)
+                                        Spacer()
+                                        if active {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundStyle(palette.accentAmber)
+                                        }
                                     }
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(active ? palette.surfaceElevated : (isPinnedGroup ? palette.accentAmber.opacity(0.08) : Color.clear))
+                                    .clipShape(RoundedRectangle(cornerRadius: 4))
                                 }
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(active ? palette.surfaceElevated : Color.clear)
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .buttonStyle(.plain)
+                                Button {
+                                    pinnedLutIDs = LutLibrary.togglePin(for: entry)
+                                } label: {
+                                    Image(systemName: pinned ? "star.fill" : "star")
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(pinned ? palette.accentAmber : palette.textMuted.opacity(0.6))
+                                }
+                                .buttonStyle(.plain)
+                                .help(pinned ? "Unpin \(entry.name)" : "Pin \(entry.name) to top")
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }

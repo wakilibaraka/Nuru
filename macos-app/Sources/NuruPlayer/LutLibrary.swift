@@ -78,4 +78,106 @@ public enum LutLibrary {
         }
         return order.map { LutGroup(category: $0, entries: map[$0] ?? []) }
     }
+
+    // MARK: - Pinned Film Looks (Slice 13.2)
+
+    public static let pinnedLutsKey = "nuru.pinnedLuts"
+    public static let pinnedLutsSeededKey = "nuru.pinnedLutsSeeded"
+
+    private static let defaultPinAliases: [String] = [
+        "warm 200", "warm200", "warm 400", "warm400", "warm negative", "film warm",
+        "gold 200", "gold200", "kodak gold 200", "golden negative", "kioo gold200",
+        "classic chrome", "chrome", "fold", "kilifi faded", "faded",
+    ]
+
+    public static func isDefaultFavoriteLook(_ entry: LutEntry) -> Bool {
+        let normalized = entry.name
+            .lowercased()
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: "-", with: " ")
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        if normalized == "warm" { return true }
+        return defaultPinAliases.contains { normalized.contains($0) }
+    }
+
+    /// Seeds default pinned film looks once (`nuru.pinnedLutsSeeded`) so
+    /// explicitly unpinning all looks is preserved across reloads/launches.
+    @discardableResult
+    public static func seedPinnedLUTsIfNeeded(
+        entries: [LutEntry],
+        defaults: UserDefaults = .standard
+    ) -> Set<String> {
+        if defaults.bool(forKey: pinnedLutsSeededKey) {
+            return Set(defaults.stringArray(forKey: pinnedLutsKey) ?? [])
+        }
+        guard !entries.isEmpty else { return [] }
+        let seeded = entries.filter { isDefaultFavoriteLook($0) }.map(\.id)
+        defaults.set(seeded, forKey: pinnedLutsKey)
+        defaults.set(true, forKey: pinnedLutsSeededKey)
+        return Set(seeded)
+    }
+
+    public static func pinnedIDs(
+        for entries: [LutEntry],
+        defaults: UserDefaults = .standard
+    ) -> Set<String> {
+        seedPinnedLUTsIfNeeded(entries: entries, defaults: defaults)
+    }
+
+    public static func isPinned(_ entry: LutEntry, defaults: UserDefaults = .standard) -> Bool {
+        let ids = defaults.stringArray(forKey: pinnedLutsKey) ?? []
+        return ids.contains(entry.id)
+    }
+
+    @discardableResult
+    public static func setPinned(
+        _ pinned: Bool,
+        for entry: LutEntry,
+        defaults: UserDefaults = .standard
+    ) -> Set<String> {
+        var ids = Set(defaults.stringArray(forKey: pinnedLutsKey) ?? [])
+        if pinned {
+            ids.insert(entry.id)
+        } else {
+            ids.remove(entry.id)
+        }
+        defaults.set(ids.sorted(), forKey: pinnedLutsKey)
+        defaults.set(true, forKey: pinnedLutsSeededKey)
+        return ids
+    }
+
+    @discardableResult
+    public static func togglePin(
+        for entry: LutEntry,
+        defaults: UserDefaults = .standard
+    ) -> Set<String> {
+        let current = Set(defaults.stringArray(forKey: pinnedLutsKey) ?? [])
+        return setPinned(!current.contains(entry.id), for: entry, defaults: defaults)
+    }
+
+    @discardableResult
+    public static func unpinAll(defaults: UserDefaults = .standard) -> Set<String> {
+        defaults.set([String](), forKey: pinnedLutsKey)
+        defaults.set(true, forKey: pinnedLutsSeededKey)
+        return []
+    }
+
+    /// Group entries with a top `Pinned` section when any entry is pinned.
+    public static func groupedWithPinned(
+        _ entries: [LutEntry],
+        pinnedIDs: Set<String>
+    ) -> [LutGroup] {
+        let base = grouped(entries)
+        let pinnedEntries = entries.filter { pinnedIDs.contains($0.id) }
+        guard !pinnedEntries.isEmpty else { return base }
+        return [LutGroup(category: "Pinned", entries: pinnedEntries)] + base
+    }
+
+    public static func groupedWithPinned(
+        _ entries: [LutEntry],
+        defaults: UserDefaults = .standard
+    ) -> [LutGroup] {
+        groupedWithPinned(entries, pinnedIDs: pinnedIDs(for: entries, defaults: defaults))
+    }
 }

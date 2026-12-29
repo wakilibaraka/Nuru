@@ -115,13 +115,14 @@ pub struct KiooScenePlan {
     pub scenes: Vec<KiooScenePlanItem>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum KiooRating {
     Circle,
     Keep,
     Ng,
     Outtake,
+    #[default]
     None,
 }
 
@@ -246,6 +247,50 @@ pub struct KiooLookRecipe {
     pub grade: Option<Value>,
 }
 
+/// Optional GPS / place metadata on a Kioo session or gallery item.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooLocation {
+    #[serde(default)]
+    pub lat: Option<f64>,
+    #[serde(default, alias = "lng", alias = "longitude")]
+    pub lon: Option<f64>,
+    #[serde(default, alias = "placeLabel", alias = "label")]
+    pub place_label: Option<String>,
+    #[serde(default, alias = "accuracyM")]
+    pub accuracy_m: Option<f64>,
+}
+
+/// One gallery / proxy catalog entry in `kioo_session_v1.json` (`gallery_items`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooGalleryItem {
+    #[serde(default, alias = "fileName", alias = "file")]
+    pub file_name: String,
+    #[serde(default, alias = "relativePath", alias = "path")]
+    pub relative_path: Option<String>,
+    #[serde(default, alias = "proxyPath", alias = "proxy_file", alias = "proxyFile")]
+    pub proxy_path: Option<String>,
+    #[serde(default, alias = "mediaType", alias = "type", alias = "kind")]
+    pub media_type: String,
+    #[serde(default, alias = "capturedAt", alias = "created_at", alias = "createdAt")]
+    pub captured_at: Option<String>,
+    #[serde(default, alias = "capturedTzOffset")]
+    pub captured_tz_offset: Option<String>,
+    #[serde(default)]
+    pub location: Option<KiooLocation>,
+    #[serde(default)]
+    pub rating: KiooRating,
+    #[serde(default, alias = "colorTag", alias = "color_label", alias = "colorLabel")]
+    pub color_tag: Option<String>,
+    #[serde(default, alias = "customLabel")]
+    pub custom_label: Option<String>,
+    #[serde(default, alias = "lookRecipe")]
+    pub look_recipe: Option<String>,
+    #[serde(default, alias = "voiceNoteFile")]
+    pub voice_note_file: Option<String>,
+    #[serde(default, alias = "voiceStudioPreset")]
+    pub voice_studio_preset: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KiooSession {
     pub schema: String,
@@ -263,6 +308,10 @@ pub struct KiooSession {
     pub look_recipes: Vec<KiooLookRecipe>,
     pub photo_cull_count: u32,
     pub look_recipe_count: u32,
+    #[serde(default)]
+    pub gallery_items: Vec<KiooGalleryItem>,
+    #[serde(default)]
+    pub gallery_item_count: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shoot_catalog: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -588,6 +637,103 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
     }
 }
 
+pub fn parse_location_obj(v: Option<&Value>) -> Option<KiooLocation> {
+    let obj = v.filter(|x| x.is_object())?;
+    let lat = f64_field(obj, &["lat", "latitude"]);
+    let lon = f64_field(obj, &["lon", "lng", "longitude"]);
+    let place_label = str_field(obj, &["place_label", "placeLabel", "label"]);
+    let accuracy_m = f64_field(obj, &["accuracy_m", "accuracyM"]);
+    if lat.is_none() && lon.is_none() && place_label.is_none() && accuracy_m.is_none() {
+        return None;
+    }
+    Some(KiooLocation {
+        lat,
+        lon,
+        place_label,
+        accuracy_m,
+    })
+}
+
+fn infer_media_type(raw: Option<String>, file_name: &str, proxy_path: Option<&str>) -> String {
+    if let Some(m) = raw.map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()) {
+        return m;
+    }
+    let probe = if !file_name.is_empty() {
+        file_name
+    } else {
+        proxy_path.unwrap_or("")
+    };
+    let ext = Path::new(probe)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "mov" | "mp4" | "m4v" | "mkv" | "avi" | "mts" | "m2ts" => {
+            if file_name.to_ascii_lowercase().starts_with("kioo_")
+                || file_name.to_ascii_lowercase().contains("_pxy")
+            {
+                "proxy".into()
+            } else {
+                "video".into()
+            }
+        }
+        "wav" | "mp3" | "m4a" | "aac" | "aif" | "aiff" | "flac" | "opus" | "caf" => "audio".into(),
+        _ => "photo".into(),
+    }
+}
+
+fn parse_gallery_item(
+    item: &Value,
+    default_tz: Option<&str>,
+    default_location: Option<&KiooLocation>,
+) -> Option<KiooGalleryItem> {
+    if !item.is_object() {
+        return None;
+    }
+    let relative_path = str_field(item, &["relative_path", "relativePath", "path"]);
+    let proxy_path = str_field(item, &["proxy_path", "proxyPath", "proxy_file", "proxyFile"]);
+    let file_name = str_field(item, &["file_name", "fileName", "file"])
+        .or_else(|| {
+            relative_path
+                .as_deref()
+                .or(proxy_path.as_deref())
+                .and_then(|p| Path::new(p).file_name().and_then(|s| s.to_str()))
+                .map(str::to_string)
+        })?;
+    let media_type = infer_media_type(
+        str_field(item, &["media_type", "mediaType", "type", "kind"]),
+        &file_name,
+        proxy_path.as_deref(),
+    );
+    let rating_raw = str_field(item, &["rating"]).or_else(|| str_field(item, &["cull"]));
+    let look_recipe = str_field(item, &["look_recipe", "lookRecipe"]).or_else(|| {
+        item.get("look_recipe")
+            .or_else(|| item.get("lookRecipe"))
+            .filter(|v| v.is_object())
+            .and_then(|v| serde_json::to_string(v).ok())
+    });
+    let location = parse_location_obj(item.get("location")).or_else(|| default_location.cloned());
+    let captured_tz_offset =
+        str_field(item, &["captured_tz_offset", "capturedTzOffset"]).or_else(|| default_tz.map(str::to_string));
+
+    Some(KiooGalleryItem {
+        file_name,
+        relative_path,
+        proxy_path,
+        media_type,
+        captured_at: str_field(item, &["captured_at", "capturedAt", "created_at", "createdAt"]),
+        captured_tz_offset,
+        location,
+        rating: KiooRating::parse(rating_raw.as_deref()),
+        color_tag: color_tag_value(item),
+        custom_label: str_field(item, &["custom_label", "customLabel"]),
+        look_recipe,
+        voice_note_file: str_field(item, &["voice_note_file", "voiceNoteFile"]),
+        voice_studio_preset: str_field(item, &["voice_studio_preset", "voiceStudioPreset"]),
+    })
+}
+
 /// Parse either `kioo_session_v1.json` (snake_case) or legacy `KIOO_takes_*.json` (camelCase).
 pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
     let root: Value = serde_json::from_str(raw).map_err(|e| format!("bad Kioo JSON: {e}"))?;
@@ -692,6 +838,24 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
     let photo_cull_count = photo_culls.len() as u32;
     let look_recipe_count = look_recipes.len() as u32;
 
+    let captured_tz_offset = str_field(&root, &["captured_tz_offset", "capturedTzOffset"]);
+    let location_val = root.get("location").filter(|v| !v.is_null()).cloned();
+    let default_location = parse_location_obj(location_val.as_ref());
+
+    let gallery_items: Vec<KiooGalleryItem> = root
+        .get("gallery_items")
+        .or_else(|| root.get("galleryItems"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    parse_gallery_item(item, captured_tz_offset.as_deref(), default_location.as_ref())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let gallery_item_count = gallery_items.len() as u32;
+
     let scene_plan_v1 = root
         .get("scene_plan_v1")
         .or_else(|| root.get("scenePlanV1"))
@@ -715,9 +879,11 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         look_recipes,
         photo_cull_count,
         look_recipe_count,
+        gallery_items,
+        gallery_item_count,
         shoot_catalog: root.get("shoot_catalog").filter(|v| !v.is_null()).cloned(),
-        captured_tz_offset: str_field(&root, &["captured_tz_offset", "capturedTzOffset"]),
-        location: root.get("location").filter(|v| !v.is_null()).cloned(),
+        captured_tz_offset,
+        location: location_val,
         voice_studio_preset: str_field(&root, &["voice_studio_preset", "voiceStudioPreset"]),
         scene_plan_v1,
     })

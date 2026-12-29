@@ -147,6 +147,9 @@ public struct ExportRenderSettings: Sendable {
     public var clipLooks: [UInt64: ClipLook] = [:]
     /// Normalize the exported audio mix to this integrated loudness (e.g. -14 LUFS).
     public var loudnessTargetLUFS: Double?
+    /// Zero-watermark guard: exports never inject a forced brand watermark; only
+    /// explicit user-placed `overlays` (or opt-in custom watermark) are rendered.
+    public var hasDefaultWatermark: Bool { false }
 
     public init() {}
 

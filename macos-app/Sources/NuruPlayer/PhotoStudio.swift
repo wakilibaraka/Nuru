@@ -14,20 +14,54 @@ import UniformTypeIdentifiers
 
 public struct PhotoItem: Identifiable, Equatable, Sendable {
     public var id: String { url.path }
-    public let url: URL
-    public let name: String
+    public var url: URL
+    public var name: String
     public let width: Int
     public let height: Int
     public let fileSize: Int64
     public var rating: MediaRating
+    public var colorTag: NuruClipColorTag?
+    public var customLabel: String?
+    public var lookRecipe: String?
+    public var voiceNoteFile: String?
+    public var voiceStudioPreset: String?
+    public var capturedAt: Date?
+    public var capturedTzOffset: String?
+    public var location: MediaLocation?
+    public var proxyURL: URL?
 
-    public init(url: URL, name: String, width: Int, height: Int, fileSize: Int64, rating: MediaRating) {
+    public init(
+        url: URL,
+        name: String,
+        width: Int,
+        height: Int,
+        fileSize: Int64,
+        rating: MediaRating,
+        colorTag: NuruClipColorTag? = nil,
+        customLabel: String? = nil,
+        lookRecipe: String? = nil,
+        voiceNoteFile: String? = nil,
+        voiceStudioPreset: String? = nil,
+        capturedAt: Date? = nil,
+        capturedTzOffset: String? = nil,
+        location: MediaLocation? = nil,
+        proxyURL: URL? = nil
+    ) {
         self.url = url
         self.name = name
         self.width = width
         self.height = height
         self.fileSize = fileSize
         self.rating = rating
+        self.colorTag = colorTag
+        self.customLabel = customLabel
+        self.lookRecipe = lookRecipe
+        self.voiceNoteFile = voiceNoteFile
+        self.voiceStudioPreset = voiceStudioPreset
+        self.capturedAt = capturedAt
+        self.capturedTzOffset = capturedTzOffset
+        self.location = location
+        self.proxyURL = proxyURL
     }
 }
 
@@ -72,6 +106,7 @@ public final class PhotoStore: @unchecked Sendable {
         var ratings: [String: MediaRating] = [:]
         var recipes: [String: PhotoRecipe] = [:]
         var lookRecipes: [PhotoLookPreset] = []
+        var galleryMetadata: [String: KiooItemMetadata]? = nil
     }
 
     public let url: URL
@@ -145,6 +180,23 @@ public final class PhotoStore: @unchecked Sendable {
         saveLocked()
         lock.unlock()
     }
+
+    public func metadata(for url: URL) -> KiooItemMetadata? {
+        lock.lock(); defer { lock.unlock() }
+        return payload.galleryMetadata?[Self.key(url.lastPathComponent)]
+    }
+
+    public func setMetadata(_ meta: KiooItemMetadata, for url: URL) {
+        lock.lock()
+        var map = payload.galleryMetadata ?? [:]
+        map[Self.key(url.lastPathComponent)] = meta
+        payload.galleryMetadata = map
+        if let r = meta.rating {
+            payload.ratings[Self.key(url.lastPathComponent)] = r
+        }
+        saveLocked()
+        lock.unlock()
+    }
 }
 
 // MARK: - Scan
@@ -212,10 +264,20 @@ public enum PhotoStudio {
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
             let dims = metadataSize(for: url)
             let auto: MediaRating = url.path.lowercased().contains("outtake") ? .outtake : .unrated
-            let rating = store?.rating(for: url) ?? auto
+            let meta = store?.metadata(for: url)
+            let rating = store?.rating(for: url) ?? meta?.rating ?? auto
             items.append(PhotoItem(
                 url: url, name: url.lastPathComponent,
-                width: dims.width, height: dims.height, fileSize: size, rating: rating
+                width: dims.width, height: dims.height, fileSize: size, rating: rating,
+                colorTag: meta?.colorTag,
+                customLabel: meta?.customLabel,
+                lookRecipe: meta?.lookRecipe,
+                voiceNoteFile: meta?.voiceNoteFile,
+                voiceStudioPreset: meta?.voiceStudioPreset,
+                capturedAt: meta?.capturedAt,
+                capturedTzOffset: meta?.capturedTzOffset,
+                location: meta?.location,
+                proxyURL: meta?.proxyPath.map { URL(fileURLWithPath: $0) }
             ))
         }
         return (items, filesSeen, max(0, filesSeen - keys.count))
@@ -770,6 +832,14 @@ public enum PhotoExportFormat: String, CaseIterable, Sendable, Identifiable {
 }
 
 public enum PhotoStudioExport {
+    /// Zero-watermark guard: Nuru never stamps unsolicited Kioo/Nuru watermarks
+    /// onto exported photos, carousels, or EXIF border frames unless explicitly opted in.
+    public static let hasDefaultWatermark = false
+
+    public static func shouldApplyCustomWatermark(_ text: String?) -> Bool {
+        !(text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+    }
+
     public static let carouselAspects: [(name: String, aspect: Double)] = [
         ("4x5", 4.0 / 5.0), ("1x1", 1.0), ("9x16", 9.0 / 16.0), ("3x2", 3.0 / 2.0),
     ]

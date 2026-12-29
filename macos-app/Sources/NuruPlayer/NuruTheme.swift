@@ -139,6 +139,21 @@ public enum NuruClipColorTag: String, CaseIterable, Codable, Identifiable, Senda
         }
     }
 
+    public static func fromKioo(_ raw: String?) -> NuruClipColorTag? {
+        guard let raw else { return nil }
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty, key != "none" else { return nil }
+        if let exact = Self(rawValue: key) { return exact }
+        switch key {
+        case "red": return .rose
+        case "green": return .emerald
+        case "blue": return .sky
+        case "purple": return .violet
+        case "yellow": return .amber
+        default: return nil
+        }
+    }
+
     public var color: Color { Color(nuruHex: hex) }
 }
 

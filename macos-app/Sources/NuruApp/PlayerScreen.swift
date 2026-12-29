@@ -165,6 +165,7 @@ struct PlayerScreen: View {
     @State var showFramingPopover = false
     @State var showExportPopover = false
     @State var lutSearchText = ""
+    @State var pinnedLutIDs: Set<String> = []
     @State var markers: [TimelineMarker] = []
     @State var timecodeMilliseconds = false
     @State var timelineExpanded = false
@@ -263,6 +264,7 @@ struct PlayerScreen: View {
         .task {
             engine.rewindsAtEnd = true
             lutEntries = LutLibrary.scan()
+            pinnedLutIDs = LutLibrary.pinnedIDs(for: lutEntries)
             DiagnosticsLog.log("Nuru started")
             restoreSession()
             configureModePlayback()
@@ -401,6 +403,7 @@ struct PlayerScreen: View {
                 onChooseSession: chooseKiooSession,
                 onBuildRoughCut: buildKiooRoughCut,
                 onBuildDirectorCut: buildKiooDirectorCut,
+                onIngestGallery: ingestKiooGallery,
                 onRelinkProxies: relinkKiooProxies,
                 onExportFcpxml: exportDirectorFcpxml,
                 onExportCapCut: exportDirectorCapCut,

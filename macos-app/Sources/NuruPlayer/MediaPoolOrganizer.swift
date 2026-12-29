@@ -31,19 +31,114 @@ public enum MediaRating: String, CaseIterable, Codable, Sendable {
     }
 }
 
+public struct MediaLocation: Codable, Equatable, Sendable {
+    public var lat: Double?
+    public var lon: Double?
+    public var placeLabel: String?
+    public var accuracyM: Double?
+
+    public init(lat: Double? = nil, lon: Double? = nil, placeLabel: String? = nil, accuracyM: Double? = nil) {
+        self.lat = lat
+        self.lon = lon
+        self.placeLabel = placeLabel
+        self.accuracyM = accuracyM
+    }
+}
+
+public struct KiooItemMetadata: Codable, Equatable, Sendable {
+    public var capturedAt: Date?
+    public var capturedTzOffset: String?
+    public var location: MediaLocation?
+    public var rating: MediaRating?
+    public var colorTag: NuruClipColorTag?
+    public var customLabel: String?
+    public var lookRecipe: String?
+    public var voiceNoteFile: String?
+    public var voiceStudioPreset: String?
+    public var proxyPath: String?
+    public var relativePath: String?
+
+    public init(
+        capturedAt: Date? = nil,
+        capturedTzOffset: String? = nil,
+        location: MediaLocation? = nil,
+        rating: MediaRating? = nil,
+        colorTag: NuruClipColorTag? = nil,
+        customLabel: String? = nil,
+        lookRecipe: String? = nil,
+        voiceNoteFile: String? = nil,
+        voiceStudioPreset: String? = nil,
+        proxyPath: String? = nil,
+        relativePath: String? = nil
+    ) {
+        self.capturedAt = capturedAt
+        self.capturedTzOffset = capturedTzOffset
+        self.location = location
+        self.rating = rating
+        self.colorTag = colorTag
+        self.customLabel = customLabel
+        self.lookRecipe = lookRecipe
+        self.voiceNoteFile = voiceNoteFile
+        self.voiceStudioPreset = voiceStudioPreset
+        self.proxyPath = proxyPath
+        self.relativePath = relativePath
+    }
+}
+
 public struct MediaItem: Equatable, Sendable, Identifiable {
     public var id: String { url.path }
-    public let url: URL
+    public var url: URL
     public let kind: MediaKind
     public let captureDate: Date?
     public let session: String
     public let aspect: String
     public let lens: String?
-    public let rating: MediaRating
+    public var rating: MediaRating
     public var colorTag: NuruClipColorTag?
+    public var capturedTzOffset: String?
+    public var location: MediaLocation?
+    public var customLabel: String?
+    public var lookRecipe: String?
+    public var voiceNoteFile: String?
+    public var voiceStudioPreset: String?
+    public var proxyURL: URL?
 
     public var name: String { url.lastPathComponent }
     public var baseName: String { url.deletingPathExtension().lastPathComponent }
+
+    public init(
+        url: URL,
+        kind: MediaKind,
+        captureDate: Date?,
+        session: String,
+        aspect: String,
+        lens: String?,
+        rating: MediaRating,
+        colorTag: NuruClipColorTag? = nil,
+        capturedTzOffset: String? = nil,
+        location: MediaLocation? = nil,
+        customLabel: String? = nil,
+        lookRecipe: String? = nil,
+        voiceNoteFile: String? = nil,
+        voiceStudioPreset: String? = nil,
+        proxyURL: URL? = nil
+    ) {
+        self.url = url
+        self.kind = kind
+        self.captureDate = captureDate
+        self.session = session
+        self.aspect = aspect
+        self.lens = lens
+        self.rating = rating
+        self.colorTag = colorTag
+        self.capturedTzOffset = capturedTzOffset
+        self.location = location
+        self.customLabel = customLabel
+        self.lookRecipe = lookRecipe
+        self.voiceNoteFile = voiceNoteFile
+        self.voiceStudioPreset = voiceStudioPreset
+        self.proxyURL = proxyURL
+    }
 }
 
 public struct SmartBin: Codable, Equatable, Identifiable, Sendable {
@@ -109,16 +204,18 @@ public struct MediaGroup: Identifiable, Equatable, Sendable {
     public let items: [MediaItem]
 }
 
-/// Shared color tags + smart bins saved next to the rest of Nuru's support files.
+/// Shared color tags + smart bins + Kioo gallery metadata saved next to the rest of Nuru's support files.
 public final class MediaTagStore: @unchecked Sendable {
     public let url: URL
     private let lock = NSLock()
     private var tagMap: [String: NuruClipColorTag] = [:]
     private var bins: [SmartBin] = []
+    private var kiooMetaMap: [String: KiooItemMetadata] = [:]
 
     private struct Payload: Codable {
         var tags: [String: NuruClipColorTag]
         var smartBins: [SmartBin]
+        var kiooMetadata: [String: KiooItemMetadata]?
     }
 
     public static var defaultURL: URL {
@@ -137,10 +234,11 @@ public final class MediaTagStore: @unchecked Sendable {
               let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return }
         tagMap = payload.tags
         bins = payload.smartBins
+        kiooMetaMap = payload.kiooMetadata ?? [:]
     }
 
     private func saveLocked() {
-        let payload = Payload(tags: tagMap, smartBins: bins)
+        let payload = Payload(tags: tagMap, smartBins: bins, kiooMetadata: kiooMetaMap.isEmpty ? nil : kiooMetaMap)
         guard let data = try? JSONEncoder().encode(payload) else { return }
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true
@@ -156,6 +254,22 @@ public final class MediaTagStore: @unchecked Sendable {
     public func setColorTag(_ tag: NuruClipColorTag?, for path: String) {
         lock.lock()
         if let tag { tagMap[path] = tag } else { tagMap.removeValue(forKey: path) }
+        saveLocked()
+        lock.unlock()
+    }
+
+    public func kiooMetadata(for url: URL) -> KiooItemMetadata? {
+        lock.lock(); defer { lock.unlock() }
+        return kiooMetaMap[url.path] ?? kiooMetaMap[url.lastPathComponent.lowercased()]
+    }
+
+    public func setKiooMetadata(_ meta: KiooItemMetadata, for url: URL) {
+        lock.lock()
+        kiooMetaMap[url.path] = meta
+        kiooMetaMap[url.lastPathComponent.lowercased()] = meta
+        if let tag = meta.colorTag {
+            tagMap[url.path] = tag
+        }
         saveLocked()
         lock.unlock()
     }
@@ -269,14 +383,24 @@ public enum MediaPoolOrganizer {
     ) -> MediaItem? {
         guard let kind = kind(for: url) else { return nil }
         let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
-        let date = (attrs?[.creationDate] as? Date) ?? (attrs?[.modificationDate] as? Date)
+        let kiooMeta = tagStore?.kiooMetadata(for: url)
+        let date = kiooMeta?.capturedAt
+            ?? (attrs?[.creationDate] as? Date)
+            ?? (attrs?[.modificationDate] as? Date)
         let (aspect, lens) = probe(url: url, kind: kind)
         let catalogTag = shootCatalog?.fileTags[url.lastPathComponent] ?? shootCatalog?.fileTags[url.path]
-        let colorTag = tagStore?.colorTag(for: url.path) ?? catalogTag?.colorTag
+        let colorTag = tagStore?.colorTag(for: url.path) ?? kiooMeta?.colorTag ?? catalogTag?.colorTag
         return MediaItem(
             url: url, kind: kind, captureDate: date,
             session: session(for: url, date: date), aspect: aspect, lens: lens,
-            rating: rating(for: url), colorTag: colorTag
+            rating: kiooMeta?.rating ?? rating(for: url), colorTag: colorTag,
+            capturedTzOffset: kiooMeta?.capturedTzOffset,
+            location: kiooMeta?.location,
+            customLabel: kiooMeta?.customLabel ?? catalogTag?.customLabel,
+            lookRecipe: kiooMeta?.lookRecipe,
+            voiceNoteFile: kiooMeta?.voiceNoteFile,
+            voiceStudioPreset: kiooMeta?.voiceStudioPreset,
+            proxyURL: kiooMeta?.proxyPath.map { URL(fileURLWithPath: $0) }
         )
     }
 

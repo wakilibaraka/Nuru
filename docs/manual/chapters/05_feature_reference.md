@@ -88,9 +88,14 @@ Measured max error: **0.0031** (8-bit steps are 0.0039), tolerance 0.025.
 official `VLog_to_V709_forV35_ver100.cube` (33³) is the reference LUT; it is
 uploaded to Metal as a `type3D` RGBA16Float texture with linear filtering
 (trilinear lookup). **LUT Library** lists every `.cube` / `.lut` in
-`~/Library/Application Support/Nuru/luts/<Category>/`, grouped by category.
-Select a look to load it; viewer and export use it at once. **No LUT** clears it;
-**Reload Library** rescans the folder.
+`~/Library/Application Support/Nuru/luts/<Category>/`, grouped by category,
+with a top **Pinned** section (also shown at the top of the Photo Studio LUT
+picker) that seeds favorite film looks (*Warm 200*, *Gold 200*, *Chrome*,
+*Fold* and aliases such as `Kodak Gold 200`, `Classic Chrome`, `Kilifi Faded`,
+`warm400`, `gold200`) once via `nuru.pinnedLutsSeeded` without overriding if
+you explicitly unpin all looks. Click the star icon beside any LUT to pin or
+unpin it. Select a look to load it; viewer and export use it at once. **No
+LUT** clears it; **Reload Library** rescans the folder.
 
 Run `./scripts/fetch-luts.sh` once to install **265 LUTs** in 14 categories:
 
@@ -480,10 +485,13 @@ estimate. Choosing another Format by hand updates Preset too, showing
 `Custom — <format>` for ffmpeg-only formats; multi-size batch buttons appear only
 for native formats.
 
-**Atomic writes:** every export is written to the core `export::part_path`
-location (`.<name>.<ext>.part`) and renamed to the real name only after the
-writer or ffmpeg succeeds. A failed or cancelled export never leaves a broken
-file under the final name.
+**Atomic writes & zero forced watermarks:** every export is written to the core
+`export::part_path` location (`.<name>.<ext>.part`) and renamed to the real name
+only after the writer or ffmpeg succeeds. A failed or cancelled export never
+leaves a broken file under the final name. Neither video exports nor Photo Studio
+batch/carousel exports ever stamp a forced or default `"KIOO"` / `"Nuru"`
+watermark — only explicit timeline overlays or user-opted-in border frames are
+rendered.
 
 | Format | Engine | Video | Audio |
 | --- | --- | --- | --- |
@@ -586,7 +594,13 @@ recipes. Nuru also reads legacy `KIOO_takes_*.json`.
 2. **Ingest — Nuru.** Drop a Kioo session folder or JSON (`kioo_session_v1.json`
    or `KIOO_takes_*.json`) onto the window, or open **Tools → Kioo Session & LAN
    Handoff…**. Nuru shows `CIRCLE`/`KEEP`/`NG` badges, lens squeeze factors, LUT
-   names, audio offsets, photo cull counts and look recipe counts.
+   names, audio offsets, photo cull counts, look recipe counts, `gallery_items`
+   counts, timezone (`captured_tz_offset`), and GPS `location` labels. When
+   `gallery_items` are present (Slice 13.2), Nuru bulk-ingests photos, video
+   proxies, capture timestamps with timezone offset, optional GPS coordinates,
+   ratings, color tags, custom labels, `look_recipe`, `voice_note_file`, and
+   `voice_studio_preset` directly into **Media Pool** and **Photo Studio** (or
+   click **Ingest Gallery** in the Kioo sheet).
 3. **Assembly — Build Rough Cut / Build Director Cut.** Click **Build Rough Cut**
    to place `CIRCLE` takes (optionally including `KEEP` and B-Cam clips on
    Overlay 1) in chronological order as one undoable edit with LUT opacity,
@@ -606,11 +620,12 @@ recipes. Nuru also reads legacy `KIOO_takes_*.json`.
    reference wipe against the Kioo still, clap sync with the backup WAV, trims,
    splits and speed ramps.
 5. **Relink — Relink Proxies → S5II Originals.** Click **Relink Proxies → S5II
-   Originals…** and choose the originals folder. Nuru matches by `camera_file`
-   basename then stripped `KIOO_`/`_PXY` stem, rejects ambiguous duplicates and
-   too-short originals, and updates only media path and source metadata — keeping
-   timeline start, in-point, duration, speed, look, desqueeze and slate rename
-   unchanged (zero timeline drift).
+   Originals…** and choose the originals folder. Nuru matches by `camera_file` /
+   `relative_path` basename then stripped `KIOO_`/`_PXY` stem across both
+   timeline clips and ingested Media Pool / Photo Studio gallery proxies,
+   rejects ambiguous duplicates and too-short video originals, and preserves
+   timeline timing, look, desqueeze, ratings, color tags, custom labels,
+   `look_recipe`, `voice_note_file`, TZ, and GPS metadata (zero timeline drift).
 6. **Export.** Hardware VideoToolbox export (H.264 / HEVC / ProRes) with the same
    Metal grade and desqueeze. "Keep recorded pixels" stores squeezed pixels with
    a pixel-aspect flag, no resampling.

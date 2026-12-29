@@ -38,6 +38,7 @@ struct KiooSheet: View {
     var onChooseSession: () -> Void
     var onBuildRoughCut: (KiooSessionLoadResult, Bool, Bool) -> Void
     var onBuildDirectorCut: (KiooSessionLoadResult, Bool, Bool) -> Void
+    var onIngestGallery: (KiooSessionLoadResult) -> Void
     var onRelinkProxies: () -> Void
     var onExportFcpxml: () -> Void
     var onExportCapCut: () -> Void
@@ -98,8 +99,9 @@ struct KiooSheet: View {
                         .lineLimit(1)
                 }
                 Spacer()
+                let canRelink = hasProjectClips || (sessionResult.map { !$0.session.galleryItems.isEmpty || !$0.session.takes.isEmpty } ?? false)
                 Button("Relink Proxies → S5II Originals…", action: onRelinkProxies)
-                    .disabled(!hasProjectClips)
+                    .disabled(!canRelink)
                 Button("FCPXML…", action: onExportFcpxml)
                     .disabled(!hasProjectClips)
                 Button("CapCut + .srt…", action: onExportCapCut)
@@ -122,8 +124,16 @@ struct KiooSheet: View {
                     if let plan = s.scenePlan, !plan.scenes.isEmpty {
                         summaryBadge("Scenes", "\(plan.scenes.count)", tint: .cyan)
                     }
-                    if s.photoCullCount > 0 {
+                    if !s.galleryItems.isEmpty {
+                        summaryBadge("Gallery", "\(s.galleryItems.count)", tint: .yellow)
+                    } else if s.photoCullCount > 0 {
                         summaryBadge("Photos", "\(s.photoCullCount)")
+                    }
+                    if let tz = s.capturedTzOffset, !tz.isEmpty {
+                        summaryBadge("TZ", tz)
+                    }
+                    if let place = s.location?.placeLabel, !place.isEmpty {
+                        summaryBadge("GPS", place)
                     }
                     if s.lookRecipeCount > 0 {
                         summaryBadge("Looks", "\(s.lookRecipeCount)")
@@ -138,10 +148,16 @@ struct KiooSheet: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    .frame(width: 240)
+                    .frame(width: 220)
                     Spacer()
                     Toggle("Include KEEP", isOn: $includeKeep).controlSize(.small)
                     Toggle("B-Cam → Overlay 1", isOn: $includeBCam).controlSize(.small)
+                    if !s.galleryItems.isEmpty {
+                        Button("Ingest Gallery (\(s.galleryItems.count))") {
+                            onIngestGallery(result)
+                        }
+                        .controlSize(.small)
+                    }
                     Button(s.scenePlan != nil ? "Build Director Cut" : "Build Rough Cut") {
                         if s.scenePlan != nil {
                             onBuildDirectorCut(result, includeKeep, includeBCam)
@@ -154,46 +170,97 @@ struct KiooSheet: View {
                     .disabled(s.takes.isEmpty)
                 }
 
-                let visible = filteredTakes(s.takes)
-                List(visible, id: \.id) { take in
-                    HStack(spacing: 10) {
-                        ratingPill(take.rating)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(take.takeLabel ?? take.slate)
-                                    .font(.system(.caption, design: .monospaced).bold())
-                                Text(String(format: "%.1fs", take.durationSeconds))
-                                    .font(.system(.caption2, design: .monospaced))
-                                    .foregroundStyle(.secondary)
-                                if take.squeezeFactor > 1.01 {
-                                    Text(String(format: "%.2f×", take.squeezeFactor))
-                                        .font(.caption2)
-                                        .foregroundStyle(.orange)
+                let visibleTakes = filteredTakes(s.takes)
+                let visibleGallery = filteredGallery(s.galleryItems)
+                List {
+                    if !visibleTakes.isEmpty {
+                        Section("Takes (\(visibleTakes.count))") {
+                            ForEach(visibleTakes, id: \.id) { take in
+                                HStack(spacing: 10) {
+                                    ratingPill(take.rating)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 6) {
+                                            Text(take.takeLabel ?? take.slate)
+                                                .font(.system(.caption, design: .monospaced).bold())
+                                            Text(String(format: "%.1fs", take.durationSeconds))
+                                                .font(.system(.caption2, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                            if take.squeezeFactor > 1.01 {
+                                                Text(String(format: "%.2f×", take.squeezeFactor))
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.orange)
+                                            }
+                                            if let lut = take.lutName, !lut.isEmpty {
+                                                Text(lut)
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.cyan)
+                                            }
+                                            if let vo = take.voiceoverCue, !vo.isEmpty {
+                                                Text("VO_LATER")
+                                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                                    .foregroundStyle(.cyan)
+                                            }
+                                        }
+                                        Text([take.cameraFile, take.proxyFile].compactMap { $0 }.joined(separator: " ← "))
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                    Spacer()
+                                    if take.audioOffsetMs != 0 {
+                                        Text("\(take.audioOffsetMs > 0 ? "+" : "")\(take.audioOffsetMs) ms")
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
-                                if let lut = take.lutName, !lut.isEmpty {
-                                    Text(lut)
-                                        .font(.caption2)
-                                        .foregroundStyle(.cyan)
-                                }
-                                if let vo = take.voiceoverCue, !vo.isEmpty {
-                                    Text("VO_LATER")
-                                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                        .foregroundStyle(.cyan)
-                                }
+                                .padding(.vertical, 2)
                             }
-                            Text([take.cameraFile, take.proxyFile].compactMap { $0 }.joined(separator: " ← "))
-                                .font(.system(size: 10, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        Spacer()
-                        if take.audioOffsetMs != 0 {
-                            Text("\(take.audioOffsetMs > 0 ? "+" : "")\(take.audioOffsetMs) ms")
-                                .font(.system(size: 10, design: .monospaced))
-                                .foregroundStyle(.secondary)
                         }
                     }
-                    .padding(.vertical, 2)
+                    if !visibleGallery.isEmpty {
+                        Section("Gallery & Proxies (\(visibleGallery.count))") {
+                            ForEach(Array(visibleGallery.enumerated()), id: \.offset) { _, g in
+                                HStack(spacing: 10) {
+                                    ratingPill(g.rating)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 6) {
+                                            Text(g.customLabel ?? g.fileName)
+                                                .font(.system(.caption, design: .monospaced).bold())
+                                            Text(g.mediaType.uppercased())
+                                                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                            if let look = g.lookRecipe, !look.isEmpty {
+                                                Text(look)
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.cyan)
+                                            }
+                                            if let vo = g.voiceNoteFile, !vo.isEmpty {
+                                                Text("VO")
+                                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                                    .foregroundStyle(.orange)
+                                            }
+                                            if let place = g.location?.placeLabel, !place.isEmpty {
+                                                Text(place)
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        Text([g.relativePath ?? g.fileName, g.proxyPath].compactMap { $0 }.joined(separator: " ← "))
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                    Spacer()
+                                    if let tz = g.capturedTzOffset, !tz.isEmpty {
+                                        Text(tz)
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
                 }
                 .listStyle(.inset)
 
@@ -336,6 +403,15 @@ struct KiooSheet: View {
         case .circle: return takes.filter { $0.rating == "circle" }
         case .keep: return takes.filter { $0.rating == "keep" }
         case .ng: return takes.filter { $0.rating == "ng" }
+        }
+    }
+
+    private func filteredGallery(_ items: [KiooGalleryItemInfo]) -> [KiooGalleryItemInfo] {
+        switch ratingFilter {
+        case .all: return items
+        case .circle: return items.filter { $0.rating == "circle" }
+        case .keep: return items.filter { $0.rating == "keep" }
+        case .ng: return items.filter { $0.rating == "ng" }
         }
     }
 

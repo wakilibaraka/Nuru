@@ -29,12 +29,30 @@ extension PlayerScreen {
         do {
             let loaded = try KiooSessionLoader.load(from: url)
             kiooSession = loaded
-            kiooStatusMessage = "Loaded \(loaded.session.sessionName): \(loaded.session.takes.count) take(s)."
-            statusMessage = kiooStatusMessage
+            if !loaded.session.galleryItems.isEmpty {
+                ingestKiooGallery(result: loaded)
+            } else {
+                kiooStatusMessage = "Loaded \(loaded.session.sessionName): \(loaded.session.takes.count) take(s)."
+                statusMessage = kiooStatusMessage
+            }
         } catch {
             kiooStatusMessage = error.localizedDescription
             engine.setError(error.localizedDescription)
         }
+    }
+
+    func ingestKiooGallery(result: KiooSessionLoadResult) {
+        let poolReport = mediaOrganizer.ingestKiooSession(
+            result,
+            photoStore: photoStudio.store,
+            lutEntries: lutEntries
+        )
+        let photoReport = photoStudio.ingestKiooGallery(result: result)
+        let total = max(poolReport.totalItems, photoReport.totalItems)
+        let msg = "Loaded \(result.session.sessionName): \(result.session.takes.count) take(s), \(total) gallery item(s) · \(poolReport.summary)"
+        kiooStatusMessage = msg
+        statusMessage = msg
+        DiagnosticsLog.log("Kioo gallery ingest: \(poolReport.summary)")
     }
 
     func buildKiooRoughCut(result: KiooSessionLoadResult, includeKeep: Bool, includeBCam: Bool) {
@@ -204,41 +222,64 @@ extension PlayerScreen {
     }
 
     func relinkKiooProxies() {
-        guard project != nil else { return }
-        saveRecoveryNow()
+        let hasGalleryItems = !mediaOrganizer.items.isEmpty
+            || !photoStudio.items.isEmpty
+            || !(kiooSession?.session.galleryItems.isEmpty ?? true)
+        guard project != nil || hasGalleryItems else { return }
+        if project != nil { saveRecoveryNow() }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.prompt = "Relink Originals"
-        panel.message = "Choose the folder containing full-resolution S5II originals (.MOV / .MP4)"
+        panel.message = "Choose the folder containing full-resolution S5II originals (.MOV / .MP4 / .JPG / .RW2)"
         guard panel.runModal() == .OK, let folder = panel.url else {
             restoreMainWindowFocus()
             return
         }
         restoreMainWindowFocus()
+        var parts: [String] = []
         let source = SessionStore.recoveryProjectURL
         let temp = SessionStore.supportDirectory.appendingPathComponent("kioo-relink-\(UUID().uuidString).pfilm")
         do {
-            let report = try KiooProxyRelinker.relink(
-                pfilmAt: source,
-                originalsFolder: folder,
-                session: kiooSession?.session,
-                outputAt: temp
-            )
-            let loaded = try NuruCore.loadPfilm(path: temp.path)
-            project?.autosaveEnd()
-            project = loaded
-            try? loaded.savePfilm(path: source.path)
-            startCoreAutosave(loaded)
-            if let url = projectURL { try? loaded.savePfilm(path: url.path) }
-            missingMedia = MediaRelink.missingPaths(pfilmAt: source)
-            reloadTimeline(seekTo: engine.currentTime)
-            kiooStatusMessage = report.summary
-            statusMessage = "Kioo relink: \(report.summary)"
-            DiagnosticsLog.log("Kioo proxy relink: \(report.summary)")
-            scheduleAutosave()
-            try? FileManager.default.removeItem(at: temp)
+            if project != nil {
+                let report = try KiooProxyRelinker.relink(
+                    pfilmAt: source,
+                    originalsFolder: folder,
+                    session: kiooSession?.session,
+                    outputAt: temp
+                )
+                let loaded = try NuruCore.loadPfilm(path: temp.path)
+                project?.autosaveEnd()
+                project = loaded
+                try? loaded.savePfilm(path: source.path)
+                startCoreAutosave(loaded)
+                if let url = projectURL { try? loaded.savePfilm(path: url.path) }
+                missingMedia = MediaRelink.missingPaths(pfilmAt: source)
+                reloadTimeline(seekTo: engine.currentTime)
+                parts.append("Timeline: \(report.summary)")
+                scheduleAutosave()
+                try? FileManager.default.removeItem(at: temp)
+            }
+            if !mediaOrganizer.items.isEmpty {
+                let poolReport = mediaOrganizer.relinkProxies(
+                    originalsFolder: folder,
+                    session: kiooSession?.session,
+                    photoStore: photoStudio.store
+                )
+                parts.append("Media Pool: \(poolReport.summary)")
+            }
+            if !photoStudio.items.isEmpty {
+                let photoReport = photoStudio.relinkProxies(
+                    originalsFolder: folder,
+                    session: kiooSession?.session
+                )
+                parts.append("Photo Studio: \(photoReport.summary)")
+            }
+            let summary = parts.isEmpty ? "No proxy items to relink" : parts.joined(separator: " | ")
+            kiooStatusMessage = summary
+            statusMessage = "Kioo relink: \(summary)"
+            DiagnosticsLog.log("Kioo proxy relink: \(summary)")
         } catch {
             try? FileManager.default.removeItem(at: temp)
             kiooStatusMessage = error.localizedDescription
@@ -336,8 +377,12 @@ extension PlayerScreen {
                 receivedKiooSessions.removeAll { $0.sessionURL == loaded.sessionURL }
                 receivedKiooSessions.insert(loaded, at: 0)
                 kiooSession = loaded
-                kiooStatusMessage = "Received \(loaded.session.sessionName) (\(loaded.session.takes.count) takes) via LAN."
-                statusMessage = kiooStatusMessage
+                if !loaded.session.galleryItems.isEmpty {
+                    ingestKiooGallery(result: loaded)
+                } else {
+                    kiooStatusMessage = "Received \(loaded.session.sessionName) (\(loaded.session.takes.count) takes) via LAN."
+                    statusMessage = kiooStatusMessage
+                }
                 DiagnosticsLog.log("Kioo LAN session received: \(loaded.session.sessionName)")
             }
         }

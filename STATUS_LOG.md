@@ -8,6 +8,25 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 13.2: Full Kioo Gallery & Proxy Bulk Ingest, Zero-Watermark Guard & Pinned Film Looks
+
+- Files: `core-rs/src/kioo_import.rs`, `core-rs/src/ffi/media.rs`, `core-rs/tests/kioo.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{KiooHandoff,KiooLanServer,MediaPoolOrganizer,NuruTheme,PhotoStudio,VideoExporter,LutLibrary}.swift`, `macos-app/Sources/NuruApp/{KiooSheet,PlayerKiooActions,MediaOrganizerModel,OrganizerViews,PhotoStudioView,ModularShellViews,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/KiooGalleryIngestTests.swift`, `docs/manual/chapters/05_feature_reference.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented:
+  - **Rust `core-rs`**: `kioo_import.rs` adds `KiooLocation` and additive `KiooGalleryItem` (`file_name`, `relative_path`, `proxy_path`, `media_type`, `captured_at`, `captured_tz_offset`, `location`, `rating`, `color_tag`, `custom_label`, `look_recipe`, `voice_note_file`, `voice_studio_preset`, all `#[serde(default)]` + camelCase aliases, inheriting session TZ/location defaults) and `gallery_items` / `gallery_item_count` on `KiooSession`; `ffi/media.rs` exposes `KiooLocationInfo`, `KiooGalleryItemInfo`, `gallery_items`, `look_recipes`, `captured_tz_offset`, and `location` on `KiooSessionInfo`.
+  - **Bulk Gallery/Proxy/TZ/GPS Ingest & 1-Click Relink**: `KiooHandoff.swift` adds `KiooGalleryIngester` (safe path resolution, ISO-8601 + `captured_tz_offset` instant parsing, `location` GPS mapping, `NuruClipColorTag.fromKioo`, `look_recipe` → `PhotoRecipe` `.cube`/grade resolution, `voice_note_file` & `voice_studio_preset` recording into `MediaTagStore` & `PhotoStore`) and `KiooProxyRelinker.relinkGallery(...)` (1-click proxy → S5II original relink across both photo and video proxies while preserving all ingested metadata). Wired into `KiooLanServer` (`"gallery_items"` in `POST /kioo/session` response), `MediaOrganizerModel`, `OrganizerViews`, `PhotoStudioView`, `KiooSheet`, and `PlayerKiooActions`.
+  - **Zero-Watermark Guard**: Audited `PhotoStudio.swift`, `VideoExporter.swift`, `OverlayCompositor.swift`, `DirectorExport.swift`, and `PhotoStudioView.swift` — confirmed zero forced/default `"KIOO"` or `"Nuru"` stamps across video, Photo Studio batch, carousel, and optional EXIF border exports (`PhotoStudioExport.hasDefaultWatermark == false`, `ExportRenderSettings.hasDefaultWatermark == false`, `PhotoRecipe.borderFrame == false`).
+  - **Pinned Film Looks**: `LutLibrary.swift` adds seed-once pinning (`nuru.pinnedLuts` / `nuru.pinnedLutsSeeded`) matching favorite film looks (*Warm 200*, *Gold 200*, *Chrome*, *Fold* and aliases `warm400`, `gold200`, `Kodak Gold 200`, `Classic Chrome`, `Kilifi Faded`, `Warm`) into a top `Pinned` group in `ModularShellViews` (`lutsInspectorContent`) and `PhotoStudioView` LUT picker with star-button pin/unpin persistence that respects explicit unpin-all.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **129 passed, 0 failed** (`91` unit + `38` integration incl. `kioo` **10/10**).
+  - `./scripts/build-rust-macos.sh` → regenerated Swift bindings + `NuruCoreFFI.xcframework`.
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **141 tests** (`140` passed, `1` pre-existing skip, `0` failed, incl. `KiooGalleryIngestTests` **3/3**), `NuruCoreTests` **3/3** passed (**143 passed, 1 skipped, 0 failed**).
+  - `./scripts/verify-handoff.sh` → **`HANDOFF CONTRACT OK`** (Kioo 18/18 + Nuru Rust 129 + Swift 144).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (5205 KB) + `Nuru-User-Manual-v2.pdf` (4742 KB).
+  - `./scripts/package-app.sh` + `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → `Nuru 0.5.1 (6)` launched with real 4K S5II media, stayed alive 6 s, diagnostics log written, zero crash reports; settled idle CPU **`0.0%`** (`< 2%`), RSS **`178.2 MB`** (`182464 KB`, `< 300 MB`).
+- Gaps: Interactive GUI clicks on the `KiooSheet` gallery/relink buttons and LUT star pins inside the running `Nuru.app` window were compile-verified and backed by `KiooGalleryIngestTests` rather than automated UI clicks.
+
+---
+
 ## 2026-12-29 — Slice 13.1: Director Mode (`scene_plan_v1`) Auto-Assembly, VO-Marker Narration & Universal NLE Export
 
 - Files: `core-rs/src/kioo_import.rs`, `core-rs/src/ffi/media.rs`, `core-rs/tests/kioo.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{DirectorExport,VoiceRecorder}.swift`, `macos-app/Sources/NuruApp/{KiooSheet,PlayerKiooActions,ModularShellViews,Phase12UI,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/DirectorModeTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

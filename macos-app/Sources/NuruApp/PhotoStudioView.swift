@@ -3,6 +3,7 @@
 // Phase 10.1–10.2: Photo Studio sheet, model and command-bus helpers.
 
 import AppKit
+import struct NuruCore.KiooSessionInfo
 import NuruPlayer
 import SwiftUI
 import UniformTypeIdentifiers
@@ -158,6 +159,94 @@ final class PhotoStudioModel: ObservableObject {
         lastErrors = []
         status = "Scanned \(items.count) unique photos · \(report.filesSeen) files on disk · \(report.duplicates) APFS clones skipped"
         return items.count
+    }
+
+    @discardableResult
+    func ingestKiooGallery(result: KiooSessionLoadResult) -> KiooGalleryIngestReport {
+        if lutEntries.isEmpty {
+            lutEntries = LutLibrary.scan()
+        }
+        let report = KiooGalleryIngester.ingest(
+            result: result,
+            tagStore: nil,
+            photoStore: store,
+            lutEntries: lutEntries
+        )
+        if folderURL == nil {
+            folderURL = result.mediaDir
+        }
+        var merged = items
+        var indexByName: [String: Int] = [:]
+        for (idx, existing) in merged.enumerated() {
+            indexByName[existing.name.lowercased()] = idx
+        }
+        for incoming in report.photoItems {
+            if let idx = indexByName[incoming.name.lowercased()] {
+                merged[idx] = incoming
+            } else {
+                indexByName[incoming.name.lowercased()] = merged.count
+                merged.append(incoming)
+            }
+        }
+        items = merged
+        if selectedID == nil, let first = items.first {
+            setSelected(first)
+        } else if let selected = selectedItem {
+            recipe = store.recipe(for: selected.url)
+            refreshPreview(debounce: false)
+        }
+        lastAction = "kioo_gallery_ingest"
+        lastCount = report.photoItems.count
+        status = report.summary
+        return report
+    }
+
+    @discardableResult
+    func relinkProxies(originalsFolder: URL, session: KiooSessionInfo? = nil) -> KiooRelinkReport {
+        let asMedia: [MediaItem] = items.map { p in
+            MediaItem(
+                url: p.url,
+                kind: .photo,
+                captureDate: p.capturedAt,
+                session: session?.sessionName ?? "",
+                aspect: MediaPoolOrganizer.aspectLabel(width: Double(p.width), height: Double(p.height)),
+                lens: nil,
+                rating: p.rating,
+                colorTag: p.colorTag,
+                capturedTzOffset: p.capturedTzOffset,
+                location: p.location,
+                customLabel: p.customLabel,
+                lookRecipe: p.lookRecipe,
+                voiceNoteFile: p.voiceNoteFile,
+                voiceStudioPreset: p.voiceStudioPreset,
+                proxyURL: p.proxyURL
+            )
+        }
+        let res = KiooProxyRelinker.relinkGallery(
+            items: asMedia,
+            originalsFolder: originalsFolder,
+            session: session,
+            tagStore: nil,
+            photoStore: store
+        )
+        var updatedPhotos: [PhotoItem] = []
+        updatedPhotos.reserveCapacity(items.count)
+        for (old, relinked) in zip(items, res.items) {
+            var next = old
+            next.url = relinked.url
+            next.name = relinked.name
+            next.proxyURL = relinked.proxyURL
+            updatedPhotos.append(next)
+        }
+        items = updatedPhotos
+        if let selected = selectedItem {
+            recipe = store.recipe(for: selected.url)
+            refreshPreview(debounce: false)
+        }
+        lastAction = "kioo_photo_relink"
+        lastCount = res.report.relinked
+        status = "Photo relink: \(res.report.summary)"
+        return res.report
     }
 
     func setSelected(_ item: PhotoItem) {
@@ -1200,9 +1289,21 @@ struct PhotoStudioSheet: View {
                     set: { model.setLUT($0.isEmpty ? nil : $0) }
                 )) {
                     Text("None").tag("")
-                    ForEach(model.lutEntries) { entry in
-                        Text(entry.category.isEmpty ? entry.name : "\(entry.category) · \(entry.name)")
-                            .tag(entry.url.path)
+                    let groups = LutLibrary.groupedWithPinned(model.lutEntries)
+                    if let pinned = groups.first(where: { $0.category == "Pinned" }) {
+                        Section("Pinned") {
+                            ForEach(pinned.entries) { entry in
+                                Text("★ \(entry.name)")
+                                    .tag(entry.url.path)
+                            }
+                        }
+                    }
+                    ForEach(groups.filter { $0.category != "Pinned" }) { group in
+                        Section(group.category) {
+                            ForEach(group.entries) { entry in
+                                Text(entry.name).tag(entry.url.path)
+                            }
+                        }
                     }
                 }
                 .labelsHidden()

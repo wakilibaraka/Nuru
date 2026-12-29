@@ -4,6 +4,7 @@
 
 import AppKit
 import Foundation
+import NuruCore
 import NuruPlayer
 
 extension Notification.Name {
@@ -81,6 +82,59 @@ final class MediaOrganizerModel: ObservableObject {
             items[index].colorTag = tag
         }
         revision += 1
+    }
+
+    @discardableResult
+    func ingestKiooSession(
+        _ result: KiooSessionLoadResult,
+        photoStore: PhotoStore? = nil,
+        lutEntries: [LutEntry] = []
+    ) -> KiooGalleryIngestReport {
+        let report = KiooGalleryIngester.ingest(
+            result: result,
+            tagStore: tagStore,
+            photoStore: photoStore,
+            lutEntries: lutEntries
+        )
+        var merged = items
+        var indexByPath: [String: Int] = [:]
+        for (idx, existing) in merged.enumerated() {
+            indexByPath[existing.url.path] = idx
+        }
+        for incoming in report.mediaItems {
+            if let idx = indexByPath[incoming.url.path] {
+                merged[idx] = incoming
+            } else {
+                indexByPath[incoming.url.path] = merged.count
+                merged.append(incoming)
+            }
+        }
+        items = merged
+        if scannedFolder == nil {
+            scannedFolder = result.mediaDir
+        }
+        revision += 1
+        status = report.summary
+        return report
+    }
+
+    @discardableResult
+    func relinkProxies(
+        originalsFolder: URL,
+        session: KiooSessionInfo? = nil,
+        photoStore: PhotoStore? = nil
+    ) -> KiooRelinkReport {
+        let res = KiooProxyRelinker.relinkGallery(
+            items: items,
+            originalsFolder: originalsFolder,
+            session: session,
+            tagStore: tagStore,
+            photoStore: photoStore
+        )
+        items = res.items
+        revision += 1
+        status = "Gallery relink: \(res.report.summary)"
+        return res.report
     }
 
     func saveSmartBin(name: String, matching group: MediaGroup) {

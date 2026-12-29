@@ -532,6 +532,7 @@ public final class KiooLanServer: @unchecked Sendable {
                 "ok": true,
                 "session_name": parsed.sessionName,
                 "takes": parsed.takes.count,
+                "gallery_items": parsed.galleryItems.count,
             ]
             let replyData = (try? JSONSerialization.data(withJSONObject: replyObj)) ?? Data("{\"ok\":true}".utf8)
             sendResponse(conn, status: 200, reason: "OK", contentType: "application/json", body: replyData)

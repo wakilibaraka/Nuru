@@ -252,7 +252,19 @@ struct OrganizerBrowser: View {
                         .font(NuruTypography.mono(size: 9.5))
                         .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)
+                    if let label = item.customLabel, !label.isEmpty {
+                        Text(label)
+                            .font(NuruTypography.mono(size: 8))
+                            .foregroundStyle(palette.accentAmber)
+                            .lineLimit(1)
+                    }
                     Spacer(minLength: 0)
+                    if let place = item.location?.placeLabel, !place.isEmpty {
+                        Text(place)
+                            .font(NuruTypography.mono(size: 8))
+                            .foregroundStyle(palette.textSecondary)
+                            .lineLimit(1)
+                    }
                     Text("\(item.kind.rawValue) · \(item.aspect)")
                         .font(NuruTypography.mono(size: 8))
                         .foregroundStyle(palette.textMuted)
@@ -260,10 +272,19 @@ struct OrganizerBrowser: View {
                 }
             }
             .buttonStyle(.plain)
-            .help("Add \(item.name) to the timeline")
+            .help(organizerTooltip(for: item))
         }
         .padding(.leading, 16)
         .frame(height: 18)
+    }
+
+    private func organizerTooltip(for item: MediaItem) -> String {
+        var parts = ["Add \(item.name) to the timeline"]
+        if let tz = item.capturedTzOffset, !tz.isEmpty { parts.append("TZ \(tz)") }
+        if let place = item.location?.placeLabel, !place.isEmpty { parts.append(place) }
+        if let recipe = item.lookRecipe, !recipe.isEmpty { parts.append("Look: \(recipe)") }
+        if let vo = item.voiceNoteFile, !vo.isEmpty { parts.append("VO: \(vo)") }
+        return parts.joined(separator: " · ")
     }
 
     private func chooseFolder() {

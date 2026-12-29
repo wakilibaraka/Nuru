@@ -752,6 +752,40 @@ pub struct KiooTakeInfo {
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooLocationInfo {
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub place_label: Option<String>,
+    pub accuracy_m: Option<f64>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooGalleryItemInfo {
+    pub file_name: String,
+    pub relative_path: Option<String>,
+    pub proxy_path: Option<String>,
+    pub media_type: String,
+    pub captured_at: Option<String>,
+    pub captured_tz_offset: Option<String>,
+    pub location: Option<KiooLocationInfo>,
+    pub rating: String,
+    pub color_tag: Option<String>,
+    pub custom_label: Option<String>,
+    pub look_recipe: Option<String>,
+    pub voice_note_file: Option<String>,
+    pub voice_studio_preset: Option<String>,
+}
+
+fn location_info(loc: crate::kioo_import::KiooLocation) -> KiooLocationInfo {
+    KiooLocationInfo {
+        lat: loc.lat,
+        lon: loc.lon,
+        place_label: loc.place_label,
+        accuracy_m: loc.accuracy_m,
+    }
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
 pub struct KiooSessionInfo {
     pub schema: String,
     pub session_name: String,
@@ -759,9 +793,13 @@ pub struct KiooSessionInfo {
     pub camera_model: String,
     pub camera_firmware: String,
     pub delivery_aspect: String,
+    pub captured_tz_offset: Option<String>,
+    pub location: Option<KiooLocationInfo>,
     pub voice_studio_preset: Option<String>,
     pub scene_plan: Option<KiooScenePlanInfo>,
     pub takes: Vec<KiooTakeInfo>,
+    pub gallery_items: Vec<KiooGalleryItemInfo>,
+    pub look_recipes: Vec<KiooLookRecipeInfo>,
     pub reference_stills: Vec<String>,
     pub photo_cull_count: u32,
     pub look_recipe_count: u32,
@@ -788,6 +826,7 @@ pub fn parse_scene_plan(path: String) -> Result<KiooScenePlanInfo, NuruError> {
 pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
     let session =
         crate::kioo_import::parse_kioo_session_file(std::path::Path::new(&path)).map_err(err)?;
+    let session_location = crate::kioo_import::parse_location_obj(session.location.as_ref()).map(location_info);
     Ok(KiooSessionInfo {
         schema: session.schema,
         session_name: session.session_name,
@@ -795,6 +834,8 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
         camera_model: session.camera_model,
         camera_firmware: session.camera_firmware,
         delivery_aspect: session.delivery_aspect,
+        captured_tz_offset: session.captured_tz_offset,
+        location: session_location,
         voice_studio_preset: session.voice_studio_preset,
         scene_plan: session.scene_plan_v1.map(scene_plan_info),
         takes: session
@@ -823,6 +864,35 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 voice_studio_preset: t.voice_studio_preset,
                 voiceover_cue: t.voiceover_cue,
                 notes: t.notes,
+            })
+            .collect(),
+        gallery_items: session
+            .gallery_items
+            .into_iter()
+            .map(|g| KiooGalleryItemInfo {
+                file_name: g.file_name,
+                relative_path: g.relative_path,
+                proxy_path: g.proxy_path,
+                media_type: g.media_type,
+                captured_at: g.captured_at,
+                captured_tz_offset: g.captured_tz_offset,
+                location: g.location.map(location_info),
+                rating: g.rating.as_str().to_string(),
+                color_tag: g.color_tag,
+                custom_label: g.custom_label,
+                look_recipe: g.look_recipe,
+                voice_note_file: g.voice_note_file,
+                voice_studio_preset: g.voice_studio_preset,
+            })
+            .collect(),
+        look_recipes: session
+            .look_recipes
+            .into_iter()
+            .map(|r| KiooLookRecipeInfo {
+                name: r.name,
+                cube_file: r.cube_file,
+                lut_name: r.lut_name,
+                grade_json: r.grade.and_then(|g| serde_json::to_string(&g).ok()),
             })
             .collect(),
         reference_stills: session.reference_stills,
