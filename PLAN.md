@@ -16,6 +16,8 @@
 
 ---
 
+> **Priority Execution Order (Locked 2026-12-29):** **`12.4` (Studio Audio + Offline Podcast/Voiceover Studio) → `13.1` (Director Mode & VO-Marker Auto-Assembly) → `13.2` (Full Kioo Gallery/Proxy Bulk Ingest & Look Parity) → `13.3` (All Lumix S5II Languages `l10n`) → `13.4` (Top-Right Toolbar & UX Polish) → resume queued `12.3b`, `12.5`, `12.6`, `12.7`.** Paired companion roadmap: [`../lumix_monitor/PLAN.md`](../lumix_monitor/PLAN.md) (Kioo Phase `11.1–11.6`).
+
 ## Slice Status Checklist
 
 | Phase | Slice | Feature | Status | Commit / Evidence |
@@ -62,10 +64,15 @@
 | **12** | 12.2 | **Hybrid Zero-Copy Metal Multi-Layer Compositor (`NuruPlayer`)**: shared shader library, `NuruMetalVideoCompositor` (`AVVideoCompositing`), 24 blend modes (gamma-encoded Rec.709/sRGB `rgba16Float`), YCbCr tunable Chroma Key + spill suppress, Shape/AI masks, per-layer LUT/grade, GPU transitions, direct Metal Capture Frame & chunk-cached reverse playback | `[x]` | Slice 12.2 — `MetalCompositorShaders.swift`, `NuruMetalVideoCompositor.swift`, `ReversePlaybackCache.swift`, `MetalCompositorTests` 10/10, Rust 122/122, Swift 129/129 |
 | **12** | 12.3a | **Native Nuru UI Integration (Creator/Cinema Pro)**: `ViewerLayerStageOverlay` (drag/scale/rotate + snap guides), inline timeline diamond keyframes, `KeyframeEditorView` (playhead diamond + Bezier curve popover), Slip `[Y]`, Bookmarks/Beat Pins, Extract Audio, Capture/Freeze Frame, Reverse Clip, Multi-Aspect presets, Replace/Duplicate Media, numeric readouts, Finder drag-and-drop, ms/frame timecode toggle, expandable timeline height; Essential untouched | `[x]` | Complete (`6c3f88b` + follow-up: inline timeline diamonds, expandable timeline height toggle; Finder drop & slider numeric readouts verified existing) |
 | **12** | 12.3b | **Offline Local Asset Library & Creative Overlays**: offline royalty-free LUTs/transitions/fonts/stickers/SFX/motion presets + user pack drop-in, Handwriting draw-in/erase-out texture cache, Stickers, Kinetic Captions (add word-level timestamps to `whisper-cli` before kinetic rendering; `faster-whisper` already emits word times) | `[ ]` | Queued |
-| **12** | 12.4 | **Studio Audio Suite**: per-buffer ramped Audio Envelopes (no zipper noise), separated Voice Changer vs speed-ramp `TimePitch`, Reverb, stereo→mono safe `AVAudioEnvironmentNode` 3D Spatial Sound, `AUSoundIsolation` latency/PDC check & Hybrid CoreML Vocal Separator | `[ ]` | Queued |
-| **12** | 12.5 | **2-Pass Vision Stabilization & Hybrid Super Resolution**: `~640×360` Vision analysis, auto-zoom border clamp, App Support cache keyed by source hash/size/mtime/version; `MetalFX Fast Spatial 2×` default + optional CoreML `.mlpackage` | `[ ]` | Queued |
-| **12** | 12.6 | **On-Device Vision Magic Remover & Magic Mask**: macOS 14+ full-range luma MP4 cache bound plane-0 `.r8Unorm`, 2–3 frame temporal smoothing, `VNTrackObjectRequest` → `VNGenerateForegroundInstanceMaskRequest`, local `.mlpackage` import slot (unverified URLs left empty) | `[ ]` | Queued |
-| **12** | 12.7 | **Stability Stress Suite, Living Manual `v2.1` & Phase 12 Gate**: real 4K 10-bit S5II (4:2:2 vs 4:2:0 decode check + V2+ auto-proxy fallback), pixel-parity + 100-frame leak soak tests, rebuilt A4 PDF, packaged smoke check | `[ ]` | Queued |
+| **12** | 12.4 | **Studio Audio + Offline Podcast/Voiceover Studio** *(NEXT PRIORITY — runs ahead of `12.3b`/`12.5`/`12.6`; paired with Kioo `11.3`)*: per-buffer ramped Audio Envelopes, separated Voice Changer vs speed-ramp `TimePitch`, Reverb, 3D Spatial Sound, `AUSoundIsolation` PDC check, CoreML Vocal Separator, **plus Stage 1 offline DeepFilterNet (de-noise/de-reverb cached WAV) + Stage 2 live `AVAudioEngine` Voice Studio DSP Rack & presets** | `[ ]` | Next Priority (ahead of `12.3b`/`12.5`/`12.6`) |
+| **12** | 12.5 | **2-Pass Vision Stabilization & Hybrid Super Resolution**: `~640×360` Vision analysis, auto-zoom border clamp, App Support cache keyed by source hash/size/mtime/version; `MetalFX Fast Spatial 2×` default + optional CoreML `.mlpackage` | `[ ]` | Queued (after Phase 13) |
+| **12** | 12.6 | **On-Device Vision Magic Remover & Magic Mask**: macOS 14+ full-range luma MP4 cache bound plane-0 `.r8Unorm`, 2–3 frame temporal smoothing, `VNTrackObjectRequest` → `VNGenerateForegroundInstanceMaskRequest`, local `.mlpackage` import slot (unverified URLs left empty) | `[ ]` | Queued (after Phase 13) |
+| **12** | 12.7 | **Stability Stress Suite, Living Manual `v2.1` & Phase 12 Gate**: real 4K 10-bit S5II (4:2:2 vs 4:2:0 decode check + V2+ auto-proxy fallback), pixel-parity + 100-frame leak soak tests, rebuilt A4 PDF, packaged smoke check | `[ ]` | Queued (after Phase 13) |
+| **13** | 13.1 | **Director Mode (`scene_plan_v1`) Auto-Assembly, VO-Marker Narration & Universal NLE Export** *(Priority 2 — right after `12.4`; paired with Kioo `11.2`)* | `[ ]` | Queued (right after `12.4`) |
+| **13** | 13.2 | **Full Kioo Gallery & Proxy Bulk Ingest, Zero-Watermark Guard & Pinned Film Looks** *(paired with Kioo `11.4`–`11.5`)* | `[ ]` | Queued (after `13.1`) |
+| **13** | 13.3 | **All Lumix S5II Languages Localization (`l10n` `.xcstrings` incl. RTL)** *(paired with Kioo `11.5`)* | `[ ]` | Queued (after `13.2`) |
+| **13** | 13.4 | **Top-Right Toolbar & Gallery UX Polish** *(Priority 6 — Last; paired with Kioo `11.6`)* | `[ ]` | Queued (after `13.3`) |
+| **13** | **Gate** | **Phase 13 Creator OS End-to-End Live Gate** *(Kioo `11` ↔ Nuru `12.4`/`13`, Director Mode → VO → Voice Studio → NLE/4K export, `<2%` idle / `<10%` playback CPU, Manual `v2.2`)* | `[ ]` | Queued |
 
 ---
 
@@ -209,7 +216,12 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
    - **12.3a (Core Interaction & Desktop Ergonomics):** `ViewerLayerStageOverlay`, inline timeline diamond keyframes, `KeyframeEditorView` (playhead diamond toggle + Bezier popover), Slip `[Y]`, Bookmarks/Beat Pins, Extract Audio, Capture/Freeze Frame, Reverse Clip, Multi-Aspect presets, Replace/Duplicate Media, numeric slider readouts, Finder drag-and-drop, ms/frame timecode toggle, expandable timeline height. `Essential` stays minimal and untouched.
    - **12.3b (Offline Local Asset Library & Creative Overlays):** offline royalty-free LUTs, transitions, fonts, stickers, SFX, motion presets + user drop-in pack folders; Handwriting draw-in/erase-out texture cache; Stickers; word-highlighted Kinetic Captions (`faster-whisper` already emits word timestamps via `word_timestamps=True`; `whisper-cli` currently emits segment-level lines only and will be upgraded to emit word-level timestamps with proportional fallback).
 5. **Audio, Vision AI & Stability Budgets (`12.4`–`12.7`):**
-   - **12.4:** per-buffer gain ramps for Audio Envelopes (no zipper noise), separated `TimePitch` voice-changer offset vs speed-ramp pitch lock, safe stereo→mono downmix for `AVAudioEnvironmentNode`, and `AUSoundIsolation` latency/PDC check.
+   - **12.4 *(NEXT PRIORITY — ahead of `12.3b`/`12.5`/`12.6`; paired with Kioo `11.3`)*:**
+     - Existing Studio Audio deliverables: per-buffer gain ramps for Audio Envelopes (no zipper noise), separated `TimePitch` voice-changer offset vs speed-ramp pitch lock, Reverb, safe stereo→mono downmix for `AVAudioEnvironmentNode` 3D Spatial Sound, `AUSoundIsolation` latency/PDC check, and Hybrid CoreML Vocal Separator.
+     - **Offline Podcast & Voiceover Studio ("Adobe Podcast Enhance Speech" alternative — 100% local on Apple Silicon):**
+       - **Stage 1 — Offline Speech Cleanup:** Integrate local **DeepFilterNet** (Rust/ONNX) to strip background noise and room echo automatically; cache cleaned WAV files under App Support keyed by source hash/size/mtime/version (never mutating originals).
+       - **Stage 2 — Live `AVAudioEngine` Voice Studio DSP Rack:** 80 Hz HPF, 110–180 Hz warmth/proximity boost (`+2` to `+4 dB` for deeper/richer voice), optional subtle `-0.5` to `-1.0` semitone / formant polish, 3–4 kHz presence lift, 6–8 kHz de-esser, broadcast compressor, `-14 / -16 LUFS` loudness normalizer, and `AUSoundIsolation` live preview toggle.
+       - **1-Tap Presets & Kioo Auto-Apply:** *Clean Voiceover*, *Deep Podcast*, *Warm Documentary*, *Radio Punch*, *Indoor Echo Fix*, plus creative FX (*Telephone*, *Megaphone*, *Cinematic Reverb*). Auto-applies `voice_studio_preset` tagged by Kioo `11.3` inside `kioo_session_v1.json`.
    - **12.5:** Vision stab analysis at `~640×360`, auto-zoom border clamp, cached under App Support keyed by source hash/size/mtime/version (never polluting media folders); MetalFX clearly labeled **Fast Spatial 2×**.
    - **12.6:** minimum target is **`macOS 14.0`** (`Package.swift`). Store Magic Remover/Mask caches as full-range luma MP4 (bind plane 0 directly as `.r8Unorm` via `CVMetalTextureCache`), apply 2–3 frame temporal smoothing, map `VNTrackObjectRequest` box → `VNGenerateForegroundInstanceMaskRequest` (`#available(macOS 14.0, *)`), and leave unverified CoreML model URLs empty behind a local `.mlpackage` import slot.
    - **12.7:** test real 4K 10-bit S5II clips (documenting 4:2:2 vs 4:2:0 decode behavior on base Apple Silicon) with optional V2+ auto-proxy fallback.
@@ -262,3 +274,42 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   creators/sources, 22 with YouTube).
 - [ ] Live S5 II check of the new original V-Log → S-Log3 / V-Log → LogC3
   converters and the ARRI LogC3 pipeline (not tested on a camera body).
+
+---
+
+## Phase 13 — Creator OS Pipeline: Director Mode Auto-Assembly, Kioo Gallery/Proxy Ingest, S5II Localization & Toolbar Polish
+
+> **Cross-Repo Companion Roadmap:** [`../lumix_monitor/PLAN.md`](../lumix_monitor/PLAN.md) (Kioo Phase `11.1–11.6`).
+> **Execution Order:** Runs right after **`12.4`** (Studio Audio + Offline Podcast/Voiceover Studio) and **ahead of** queued `12.3b`, `12.5`, `12.6`, and `12.7` so the full Kioo → Nuru Creator OS pipeline ships end-to-end together.
+> **Clean-Room Boundary:** Nuru (`GPL-3.0-or-later`) and Kioo interoperate strictly via data formats (`kioo_session_v1.json`, `scene_plan_v1.json`, `.cube` LUTs, `.kioo_photo.json`, `design-tokens.json`).
+
+### Already Shipped vs. Delta Audit (Do Not Rebuild)
+
+| Area | Already Shipped in Nuru | Remaining Delta in `12.4` + Phase 13 |
+| --- | --- | --- |
+| **Kioo session import & LAN** | `7.1–7.3` (`kioo_import.rs`, `KiooHandoff`, `KiooLanServer`, proxy relink, Metal reference wipe), `7.5` Shoot Catalog parity | **`13.1`:** Additive `scene_plan_v1` + `voiceover_cue` parsing, multi-scene `.pfilm` auto-assembly, Narration VO markers, `.fcpxml`/CapCut exporters. **`13.2`:** Full gallery/proxy/date/TZ/GPS bulk ingest polish |
+| **Voiceover recording** | `9.3` `VoiceRecorder` (`48 kHz` WAV straight onto `Narration` track, VU, `3-2-1`, headphone guard) | **`12.4`:** DeepFilterNet offline cleanup + live `AVAudioEngine` Voice Studio DSP rack & presets (auto-applies Kioo `voice_studio_preset`). **`13.1`:** Jump directly between VO-placeholder markers to record + 1-click enhance |
+| **Photo Studio & EXIF borders** | `10.1–10.2` Photo Studio, cull/batch grade, carousels, EXIF Border Frames, EXIF Health Audit | **`13.2`:** Verify zero forced watermark across all exports (opt-in custom watermark only) |
+| **LUT Library** | 191-entry catalog v3 (`265` installed cubes, `14` categories, `docs/luts-creators.md`) | **`13.2`:** Pin/highlight favorite film looks (*Warm 200*, *Gold 200*, *Chrome*, *Fold*) |
+| **Modular UI & Themes** | `8.1–8.4` Contact-Sheet themes (`Darkroom Film` / `Warm Paper Light`), Clipchamp shell, 5 keymaps | **`13.4`:** Move Photo/Video mode switch + Theme quick toggle to top-right toolbar; gallery zoom/density & A/B compare polish |
+| **Localization (`l10n`)** | English UI copy | **`13.3`:** String Catalogs (`.xcstrings`) covering `en`, `sw`, and full Lumix S5II UI language set (incl. RTL) |
+
+- **13.1 — Director Mode (`scene_plan_v1`) Auto-Assembly, VO-Marker Narration & Universal NLE Export** *(Priority 2 — right after `12.4`; paired with Kioo `11.2`)*:
+  - Extend `core-rs/src/kioo_import.rs` to parse additive `scene_plan_v1` fields (`scene_id`/`set`, `shot_type`, `target_duration_sec`, `description`, `framing_hint`/`graphic_cue`, `voiceover_cue` / `VO_LATER`) from `kioo_session_v1.json`.
+  - Auto-assemble multi-scene `.pfilm` timelines from Kioo takes (`Scene 1 - T1/T2/T3`, selecting `CIRCLE` takes) and place **Voiceover Placeholder Markers** on the `Narration` track where Kioo flagged `VO_LATER`.
+  - Wire existing `VoiceRecorder` (`9.3`) to jump directly between VO markers, record narration with live monitoring, and apply `12.4` Voice Studio enhancement in 1 click.
+  - Add **`.fcpxml`** timeline export (with scene & VO markers) for Final Cut Pro / DaVinci Resolve and **ordered scene-folder + `.srt` cue sheet** export for CapCut.
+
+- **13.2 — Full Kioo Gallery & Proxy Bulk Ingest, Zero-Watermark Guard & Pinned Film Looks** *(paired with Kioo `11.4`–`11.5`)*:
+  - Extend `KiooHandoff` / `KiooLanServer` (`7.2`–`7.3`) to ingest full Kioo gallery catalogs, proxies, date/time/TZ, and optional GPS location directly into Media Pool & Photo Studio with 1-click proxy → S5II original relink.
+  - Audit all video/photo export paths to confirm **zero forced watermark** (opt-in custom watermark only).
+  - Pin favorite film looks (*Warm 200*, *Gold 200*, *Chrome*, *Fold*) in the 191-entry LUT Library.
+
+- **13.3 — All Lumix S5II Languages Localization (`l10n`)** *(paired with Kioo `11.5`)*:
+  - Migrate SwiftUI UI strings to Apple String Catalogs (`.xcstrings`) supporting `en`, `sw`, and the full Lumix S5II UI language set (`de`, `fr`, `es`, `it`, `pt`, `nl`, `sv`, `da`, `fi`, `no`, `pl`, `cs`, `hu`, `ro`, `tr`, `el`, `ru`, `uk`, `ja`, `zh-Hans`, `zh-Hant`, `ko`, `th`, `ar` incl. RTL layout verification), keeping terminology aligned with Kioo.
+
+- **13.4 — Top-Right Toolbar & Gallery UX Polish** *(Priority 6 — Last; paired with Kioo `11.6`)*:
+  - Move the **Photo/Video mode switch + Theme quick toggle** (`Darkroom Film` / `Warm Paper Light`) into the **top-right toolbar** per notebook sketch (paired with Kioo's right-bar move in `11.6`).
+  - Add pinch-to-zoom / density slider parity and A/B quick compare polish in Photo Studio & Media Pool.
+
+- **Phase 13 Gate**: End-to-end Kioo `11` → Nuru `12.4` / `13` live shoot-to-delivery run (Director Mode multi-scene import → VO-marker narration + DeepFilterNet/Voice Studio enhancement → `.fcpxml`/CapCut/4K export, gallery/proxy relink, zero-watermark export check, S5II `l10n` spot-check incl. RTL, top-right toolbar screenshots in both themes, `< 2%` idle / `< 10%` playback CPU, `cargo test` + `swift test` green, Living Manual `v2.2` rebuilt).

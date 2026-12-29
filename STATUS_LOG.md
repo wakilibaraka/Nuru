@@ -919,3 +919,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   - `scripts/fetch-luts.sh`: sections 13–15 — generate Nuru converters into Log conversions (`VLOGSLOG.cube`, `VLOGLOGC.cube`), V-Log Alchemy ARRI Classic 709 into ARRI & Alexa, 35 Nick Driftwood Real Time LUTs into Cinematic (33-point + INPUT: V-Log checked); licence notes written. Clean temp run: **265 cubes, 14 categories**, exit 0 (ARRI & Alexa 1, Cinematic 64, Log conversions 17).
   - Checks: generator asserts pass; converter self-check passes; `bash -n` OK; clean fetch exit 0. Kioo: analyze + targeted tests run separately (see Kioo STATUS_LOG).
   - Not verified: original converters and ARRI pipeline not tested on an S5 II body; ARRI ZIP contents verified (87 looks 33-pt to Rec.709, 87 looks 33-pt LogC3 log-to-log, 87 looks 65-pt LogC4, 48-cube LogC3 package, 22-cube LogC4 package) but not rendered; OFFWHITECOLOR, ALLRAD, HueCraft, Filmy, Payhip pages were read through search/agent because curl returned 429/403.
+
+## 2026-12-29 — Creator OS Roadmap Alignment (Nuru `12.4` + Phase 13 ↔ Kioo Phase 11)
+
+- **Scope:** Docs-only alignment across `Nuru/PLAN.md` and `lumix_monitor/PLAN.md` incorporating the Creator OS notebook notes (4 pages) and voice notes. No code modified.
+- **Locked `/grill-me` decisions:**
+  1. Fold Offline Podcast/Voiceover Studio into **Nuru `12.4`**, append **Nuru Phase 13 (`13.1–13.4` + Gate)** paired with **Kioo Phase 11 (`11.1–11.6` + Gate)**, and include an **Already Shipped vs. Delta** audit table so agents do not rebuild existing work.
+  2. **Reprioritized execution order:** **`12.4` → `13.1` → `13.2` → `13.3` → `13.4`** runs ahead of queued `12.3b`, `12.5`, `12.6`, and `12.7`.
+  3. **Director Mode (`scene_plan_v1.json`)** extends Kioo's Slice `6.5` in place (100% offline JSON); Nuru `13.1` auto-assembles multi-scene `.pfilm` timelines, places `VO_LATER` placeholder markers on `Narration`, links `VoiceRecorder` (`9.3`) to jump/record/enhance, and exports `.fcpxml` + CapCut ordered folders/ `.srt`.
+  4. **Hybrid Voice Studio:** Nuru `12.4` runs offline **DeepFilterNet** (cached clean WAV in App Support) + live `AVAudioEngine` DSP rack (80 Hz HPF, 110–180 Hz warmth boost, optional subtle pitch/formant polish, presence/de-ess, compressor, `-14/-16 LUFS`, `AUSoundIsolation` preview) + presets (*Clean Voiceover*, *Deep Podcast*, *Warm Documentary*, *Radio Punch*, *Indoor Echo Fix*, creative FX) auto-applying Kioo `11.3`'s `voice_studio_preset`.
+  5. **Layout moves in both apps:** Photo/Video mode switch + Theme quick toggle move to the **top-right toolbar** in Nuru (`13.4`) and **right bar** in Kioo (`11.6`).
+  6. Update, commit, and push **only** `PLAN.md` and `STATUS_LOG.md` in both repos.
+- **Already Shipped vs. Delta summary:** `7.1–7.3` `kioo_session_v1` import/LAN/proxy relink, `7.5` Shoot Catalog parity, `9.3` `VoiceRecorder`, `10.1–10.2` Photo Studio/EXIF borders/EXIF audit, 191-entry LUT catalog v3 (265 cubes), and `8.1–8.4` Contact-Sheet themes/Clipchamp shell/keymaps are already shipped and scoped as delta-only follow-ups.
+- **Verification:** Docs-only update (`PLAN.md` + `STATUS_LOG.md`); no code changed, no build or test suite run.
