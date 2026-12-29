@@ -1146,3 +1146,16 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
   6. Update, commit, and push **only** `PLAN.md` and `STATUS_LOG.md` in both repos.
 - **Already Shipped vs. Delta summary:** `7.1–7.3` `kioo_session_v1` import/LAN/proxy relink, `7.5` Shoot Catalog parity, `9.3` `VoiceRecorder`, `10.1–10.2` Photo Studio/EXIF borders/EXIF audit, 191-entry LUT catalog v3 (265 cubes), and `8.1–8.4` Contact-Sheet themes/Clipchamp shell/keymaps are already shipped and scoped as delta-only follow-ups.
 - **Verification:** Docs-only update (`PLAN.md` + `STATUS_LOG.md`); no code changed, no build or test suite run.
+
+## 2026-12-29 — Gate 2 Follow-Ups, Real S5II Corpus, External NLE & Live Shared-Wi-Fi LAN Check (`186a322` + live pass)
+
+- **Gate 2 Follow-Ups (`186a322`):**
+  - Updated `PLAN.md` line 70 summary (`12.7` → `[x]`).
+  - Added `location: Option<KiooLocation>` to `KiooTake` (`core-rs/src/kioo_import.rs`) + `KiooTakeInfo` (`core-rs/src/ffi/media.rs`) + Rust test `parses_take_location_field` (`core-rs/tests/kioo.rs`); rebuilt XCFramework (`cargo test` **131/131**).
+  - Updated `MediaPoolTests.swift` `testRealS5IICorpusGrouping` corpus path (`"/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19"`): **ran and passed** (`items=532`, `Video:20`, `Photo:512`, `sessions=22`); `swift test` **166/166 passed, 0 skipped**.
+  - External NLE check: `xmllint --noout` **OK** on FCPXML 1.10; `/Applications/CapCut.app` launched cleanly with APFS-cloned `01_Intro_T01_CIRCLE.MP4` + `.srt`, then quit cleanly.
+- **Live Shared-Wi-Fi LAN Receiver Check (`"Daima Mimi Mkenya "`, `192.168.163.53:49200`):**
+  - Started `LAN Receiver (_nuru._tcp)` inside `macos-app/build/Nuru.app` (verified `lsof -iTCP:49200` listening, pairing token `393688`).
+  - S22+ Kioo Bonjour `_nuru._tcp` discovered **`Emmanuel's MacBook Air · 192.168.163.53:49200`** live and reached Nuru (`401` with partial token); `GET /kioo/luts` verified `401` (bad token) and `200` (`393688`).
+  - Cosmetic note spotted in `nuru_lan_on.png`: `KiooSheet.swift` displays port with locale grouping (`49,200`); harmless display-only issue.
+  - External DeepFilterNet / `.mlpackage` models remain optional runtime plug-ins (built-in Rust STFT + mid-side + MetalFX fallbacks used).
