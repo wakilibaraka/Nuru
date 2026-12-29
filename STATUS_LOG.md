@@ -8,6 +8,35 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Phase 13 Gate: Creator OS End-to-End Sign-Off & Manual Rebuild
+
+- **Scope & Files:** Closed Phase 13 (`12.4`, `13.1`–`13.4`) and verified cross-repo Kioo `11.2`–`11.4` → Nuru data-only contracts (`kioo_session_v1.json`, `scene_plan_v1.json`, `.cube`, `.kioo_photo.json`, `design-tokens.json`). Updated `PLAN.md`, `STATUS_LOG.md`, recaptured `docs/manual/images/*.jpg`, and rebuilt `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`.
+- **Verified (Automated Suites & Contract):**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **129 passed, 0 failed** (`91` unit + `38` integration).
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **148 tests** (`147` passed, `1` pre-existing skip, `0` failed) + `NuruCoreTests` **3/3 passed** (**150 passed, 1 skipped, 0 failed**).
+  - `./scripts/verify-handoff.sh` → **`HANDOFF CONTRACT OK`** (Kioo `18/18` + Nuru Rust `129/129` + Nuru Swift `150 passed, 1 skipped`).
+- **Verified (Packaged App & Real S5II Media Livecheck):**
+  - `./scripts/package-app.sh` → built `macos-app/build/Nuru.app` (`Nuru 0.5.1 (6)`, `23.71 s`).
+  - `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → codesign verified, stayed alive 6 s, diagnostics log written, zero crash reports.
+  - Isolated `Nuru.app` command-bus livecheck (`-nuru.commandBusEnabled YES` on `105241_video_05.MP4` `3840×2560` 25 fps `yuv420p10le` 10-bit HEVC + `2026-12-19/Photos`):
+    - **Idle CPU:** **`0.0%`** across 5 samples (`< 2%` PASS); RSS **`169.5–171.1 MB`** (`< 300 MB` PASS).
+    - **Essential 4K Playback CPU (10 s):** **`5.9%–9.6%`**, median **`6.5%`**, mean **`7.15%`** (`< 10%` PASS), peak RSS **`157.0 MB`**, **`0` dropped frames**.
+    - **Creator 4K Playback CPU (8 s):** `52.4%–90.1%`, median **`54.65%`**, mean **`58.77%`**, peak RSS **`173.4 MB`**, **`0` dropped frames**.
+    - **Top-Right Cluster & Photo Studio:** `theme.set` (`warm_paper_light` ↔ `darkroom_film`), `workspace.set` (`social_vertical` → `photo_studio` preserving `active_video_workspace: "social_vertical"`, `photo_studio_open: true` → `youtube_16_9`), `photo.open` scanned **`235`** unique photos in `2026-12-19/Photos`, `photo.compare` enabled.
+    - **Kioo LAN Ingest (`kioo.lan.start`, port `49200`, `bonjour: true`):** `POST /kioo/session` carrying Kioo `11.2` (`scene_plan_v1`, `VO_LATER`), `11.3` (`voice_studio_preset: "deep_podcast"`), and `11.4` (`gallery_items` with `captured_tz_offset`, `color_label`, `custom_label`) returned `200 OK` (`takes: 1, gallery_items: 1`), `received_count: 1`, `latest_session_exists: true`.
+    - **Arabic (`ar`) RTL Startup (`-nuru.languageCode ar`):** `effective_language: "ar"`, `is_rtl: true`, `has_media: true`, `dropped_frames: 0`, idle CPU **`0.0%`**, RSS **`180.2 MB`** (`< 300 MB` PASS).
+    - **Crash Reports:** **0** new `Nuru-*.ips` files in `~/Library/Logs/DiagnosticReports/`.
+  - **4K Export Benchmark (`nuru-bench` release on `105241_video_05.MP4`, `--export h264 --grade --crop 1.7777777777777777 --audio-mix`):** `3840×2160`, `59.52 s`, `1,488` frames, AAC stereo 48 kHz, zero watermark → **`26.93 s` (`2.21× realtime`, `> 1.5×` PASS)**, `266.2 MB`, `ffprobe` verified `h264,High,3840,2160,yuv420p,1488`.
+- **Verified (Manual & Screenshots):**
+  - `python3 docs/manual/scripts/capture_screenshots.py` recaptured all **7** real-media screenshots (`01-quickstart-darkroom.jpg`..`07-photo-studio-warm-paper.jpg`, `236–452 KB`, verified visually in `Darkroom Film` & `Warm Paper Light` showing Slice 13.4's top-right Video/Photo + Film/Paper cluster).
+  - `python3 docs/manual/scripts/build_manual.py` rebuilt `docs/manual/build/Nuru-User-Manual-v2.html` (`5861 KB`, 11 embedded images) and `docs/manual/build/Nuru-User-Manual-v2.pdf` (`5098 KB`, **53 pages** A4).
+- **Gaps:**
+  - Live S22+ + S5II + SCORP-C2 wireless/USB hardware session was not active during this macOS-only gate pass; Kioo `11.2`–`11.4` LAN handoff was exercised via authenticated `POST /kioo/session`, while physical S5II/SCORP-C2 rig closeout stays tracked in `lumix_monitor` Phase 11.
+  - The `< 10%` 4K playback CPU gate is met in `Essential` compact playback (`6.5%` median); `Creator` mode (`1/2` preview + filmstrips + waveforms + 15 Hz scope worker) runs at `54.65%` median of one core with `0` dropped frames.
+  - Opening `.fcpxml`/CapCut outputs in external NLEs and interactive pointer clicks on Photo Studio pinch/density controls rely on `DirectorModeTests` / `KiooGalleryIngestTests` / `ShellToolbarTests` rather than manual GUI automation.
+
+---
+
 ## 2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish
 
 - Files: `macos-app/Sources/NuruPlayer/{WorkspaceConfig,PhotoStudio}.swift`, `macos-app/Sources/NuruPlayer/Resources/Localizable.xcstrings`, `macos-app/Sources/NuruApp/{ModularShellViews,PlayerScreen,NuruApp,PhotoStudioView,OrganizerViews}.swift`, `macos-app/Tests/NuruPlayerTests/ShellToolbarTests.swift`, `docs/manual/chapters/{01_quickstart,03_creator}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
