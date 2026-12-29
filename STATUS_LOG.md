@@ -8,6 +8,25 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 13.1: Director Mode (`scene_plan_v1`) Auto-Assembly, VO-Marker Narration & Universal NLE Export
+
+- Files: `core-rs/src/kioo_import.rs`, `core-rs/src/ffi/media.rs`, `core-rs/tests/kioo.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{DirectorExport,VoiceRecorder}.swift`, `macos-app/Sources/NuruApp/{KiooSheet,PlayerKiooActions,ModularShellViews,Phase12UI,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/DirectorModeTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented:
+  - **Rust `core-rs`**: `kioo_import.rs` adds polymorphic `deserialize_scene_id` (accepting JSON integer or string), `KiooScenePlan` / `KiooScenePlanItem` (`parse_scene_plan_str` / `parse_scene_plan_file`), additive `scene_plan_v1` on `KiooSession`, `scene_id` / `take_label` / `voiceover_cue` on `KiooTake`, and `build_director_cut` (also used automatically by `build_rough_cut` when `scene_plan_v1` is present) grouping/sorting takes in planned scene order (`CIRCLE`, or best `KEEP` fallback per scene), honoring `Scene N - T1/T2/T3` labels, carrying `voice_studio_preset`, and emitting `[VO_LATER]` timeline `Bookmark`s (`vo_markers_added`). `ffi/media.rs` exports `KiooScenePlanInfo`, `KiooScenePlanItemInfo`, `parse_scene_plan`, extended `KiooTakeInfo`/`KiooSessionInfo`/`KiooRoughCutInfo`, and `ProjectHandle::import_kioo_director_cut`.
+  - **Swift `NuruPlayer` + `NuruApp`**:
+    - `DirectorExport.swift`: valid FCPXML 1.10 exporter (`<!DOCTYPE fcpxml>`, `<fcpxml version="1.10">`, `<media-rep kind="original-media">`, `<event><project><sequence><spine><asset-clip><marker>` with rational `"<num>/<den>s"` times and zero spaces before `s`, plus optional `OK`/`KEEP`/`BAD` bin events) and CapCut ordered scene-folder exporter (`01_<Slug>_T02_CIRCLE.<ext>` via zero-copy APFS `MediaPoolOrganizer.cloneFile` + sequential `<Project>_cues.srt`, handling missing media cleanly).
+    - `VoiceRecorder.swift` + `NuruApp`: `VoiceoverMarker` / `voMarkers(from:)` / `nextVOMarker` / `previousVOMarker` helpers, cyan mic bookmarks on the timeline ruler, `Prev VO` / `Next VO` jump buttons + active cue readout in the Audio sidebar, 1-click `Enhance Voice (12.4)` on recorded/selected `Narration` clips, and `Build Director Cut`, `FCPXML…`, and `CapCut + .srt…` export triggers in `KiooSheet`, Export popover, and Export inspector (Creator/Cinema Pro; Essential untouched).
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **128 passed, 0 failed** (`91` unit + `37` integration incl. `kioo` **9/9**).
+  - `./scripts/build-rust-macos.sh` → regenerated Swift bindings + `NuruCoreFFI.xcframework`.
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **138 tests** (`137` passed, `1` pre-existing skip, `0` failed, incl. `DirectorModeTests` **3/3** and `KiooHandoffTests` **2/2**), `NuruCoreTests` **3/3** passed (**140 passed, 1 skipped, 0 failed**).
+  - `./scripts/verify-handoff.sh` → **`HANDOFF CONTRACT OK`** (Kioo 18/18 + Nuru Rust 128 + Swift 141).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (5204 KB) + `Nuru-User-Manual-v2.pdf` (4721 KB).
+  - `./scripts/package-app.sh` + `./scripts/smoke-installed.sh macos-app/build/Nuru.app "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19/Videos/02_1017-1052/105241_video_05.MP4"` → `Nuru 0.5.1 (6)` launched with real 4K S5II media, stayed alive 6 s, diagnostics log written, zero crash reports; settled idle CPU **`0.0%`** (`< 2%`), RSS **`177.9 MB`** (`182160 KB`, `< 300 MB`).
+- Gaps: Interactive GUI clicks on the new `KiooSheet` / Audio sidebar VO buttons and opening the `.fcpxml` / CapCut folder inside Final Cut Pro / DaVinci Resolve / CapCut were not run manually; FCPXML schema/DTD hierarchy and CapCut folder + `.srt` outputs were verified via `XMLDocument` XPath and automated `DirectorModeTests`.
+
+---
+
 ## 2026-12-29 — Slice 12.4: Studio Audio + Offline Podcast/Voiceover Studio
 
 - Files: `core-rs/src/{speech_cleanup,lib,fx,kioo_import}.rs`, `core-rs/src/ffi/{types,media}.rs`, `core-rs/tests/audio_fx.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{VoiceStudioProcessor,AudioEngineMixer}.swift`, `macos-app/Sources/NuruApp/{VoiceStudioView,ModularShellViews,PlayerScreen,PlayerKiooActions,PlayerSessionActions}.swift`, `macos-app/Tests/NuruPlayerTests/VoiceStudioTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.

@@ -8,6 +8,19 @@
 import AVFoundation
 import CoreAudio
 import Foundation
+import NuruCore
+
+public struct VoiceoverMarker: Equatable, Sendable, Identifiable {
+    public let id: UInt64
+    public let timeSeconds: Double
+    public let label: String
+
+    public init(id: UInt64, timeSeconds: Double, label: String) {
+        self.id = id
+        self.timeSeconds = timeSeconds
+        self.label = label
+    }
+}
 
 /// Conservative output-device check for the voiceover feedback guard.
 public enum AudioOutputProbe {
@@ -86,6 +99,41 @@ public final class VoiceRecorder: ObservableObject {
     public nonisolated static func countdownSteps(from seconds: Int) -> [Int] {
         guard seconds > 0 else { return [] }
         return Array(stride(from: seconds, through: 1, by: -1))
+    }
+
+    public nonisolated static func isVoiceoverBookmarkLabel(_ label: String) -> Bool {
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let upper = trimmed.uppercased()
+        return upper.contains("VO_LATER") || upper.hasPrefix("[VO") || upper.hasPrefix("VO:")
+    }
+
+    public nonisolated static func voMarkers(from bookmarks: [BookmarkInfo]) -> [VoiceoverMarker] {
+        bookmarks
+            .filter { isVoiceoverBookmarkLabel($0.label) }
+            .sorted { $0.timeTicks < $1.timeTicks }
+            .map {
+                VoiceoverMarker(
+                    id: $0.id,
+                    timeSeconds: Double($0.timeTicks) / 120_000.0,
+                    label: $0.label
+                )
+            }
+    }
+
+    public nonisolated static func nextVOMarker(
+        in markers: [VoiceoverMarker],
+        after currentTime: Double,
+        tolerance: Double = 0.05
+    ) -> VoiceoverMarker? {
+        markers.first { $0.timeSeconds > currentTime + tolerance } ?? markers.first
+    }
+
+    public nonisolated static func previousVOMarker(
+        in markers: [VoiceoverMarker],
+        before currentTime: Double,
+        tolerance: Double = 0.05
+    ) -> VoiceoverMarker? {
+        markers.last { $0.timeSeconds < currentTime - tolerance } ?? markers.last
     }
 
     /// Peak and RMS of mono float samples (used by the live VU meter and tests).

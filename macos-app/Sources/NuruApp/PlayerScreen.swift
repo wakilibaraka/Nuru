@@ -182,6 +182,7 @@ struct PlayerScreen: View {
     @State var voiceCleanupBusyClipIDs: Set<UInt64> = []
     @State var vocalSeparationModes: [UInt64: VocalSeparationMode] = [:]
     @State var voiceStudioSoundIsolationClips: Set<UInt64> = []
+    @State var lastRecordedNarrationClipID: UInt64? = nil
 
     var themeID: NuruThemeID { shellLayout.themeID }
     var palette: NuruPalette { NuruDesignTokens.palette(for: themeID) }
@@ -399,7 +400,10 @@ struct PlayerScreen: View {
                 receivedSessions: receivedKiooSessions,
                 onChooseSession: chooseKiooSession,
                 onBuildRoughCut: buildKiooRoughCut,
+                onBuildDirectorCut: buildKiooDirectorCut,
                 onRelinkProxies: relinkKiooProxies,
+                onExportFcpxml: exportDirectorFcpxml,
+                onExportCapCut: exportDirectorCapCut,
                 onLoadReferenceStill: loadReferenceStill,
                 onToggleLanServer: toggleKiooLanServer,
                 onRegenerateToken: {
@@ -1662,6 +1666,13 @@ struct PlayerScreen: View {
         voiceRecorder.stop()
         if case .finished(let url, let duration) = voiceRecorder.state {
             addAudioFile(url, trackIndex: 0, narration: true, at: playhead, inpoint: 0)
+            if let recordedClip = timeline?.clips
+                .filter({ $0.track == .narration && $0.path == url.path })
+                .max(by: { $0.id < $1.id }) {
+                lastRecordedNarrationClipID = recordedClip.id
+                selectedClipID = recordedClip.id
+                selectedClipIDs = [recordedClip.id]
+            }
             statusMessage = String(format: "Voiceover recorded %.1f s onto Narration", duration)
         }
     }

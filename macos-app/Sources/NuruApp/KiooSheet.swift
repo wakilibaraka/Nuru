@@ -37,7 +37,10 @@ struct KiooSheet: View {
 
     var onChooseSession: () -> Void
     var onBuildRoughCut: (KiooSessionLoadResult, Bool, Bool) -> Void
+    var onBuildDirectorCut: (KiooSessionLoadResult, Bool, Bool) -> Void
     var onRelinkProxies: () -> Void
+    var onExportFcpxml: () -> Void
+    var onExportCapCut: () -> Void
     var onLoadReferenceStill: (URL) -> Void
     var onToggleLanServer: (Bool) -> Void
     var onRegenerateToken: () -> Void
@@ -97,6 +100,10 @@ struct KiooSheet: View {
                 Spacer()
                 Button("Relink Proxies → S5II Originals…", action: onRelinkProxies)
                     .disabled(!hasProjectClips)
+                Button("FCPXML…", action: onExportFcpxml)
+                    .disabled(!hasProjectClips)
+                Button("CapCut + .srt…", action: onExportCapCut)
+                    .disabled(!hasProjectClips)
             }
 
             if let result = sessionResult {
@@ -112,6 +119,9 @@ struct KiooSheet: View {
                     summaryBadge("CIRCLE", "\(circleCount)", tint: .green)
                     summaryBadge("KEEP", "\(keepCount)", tint: .orange)
                     summaryBadge("NG", "\(ngCount)", tint: .red)
+                    if let plan = s.scenePlan, !plan.scenes.isEmpty {
+                        summaryBadge("Scenes", "\(plan.scenes.count)", tint: .cyan)
+                    }
                     if s.photoCullCount > 0 {
                         summaryBadge("Photos", "\(s.photoCullCount)")
                     }
@@ -132,8 +142,12 @@ struct KiooSheet: View {
                     Spacer()
                     Toggle("Include KEEP", isOn: $includeKeep).controlSize(.small)
                     Toggle("B-Cam → Overlay 1", isOn: $includeBCam).controlSize(.small)
-                    Button("Build Rough Cut") {
-                        onBuildRoughCut(result, includeKeep, includeBCam)
+                    Button(s.scenePlan != nil ? "Build Director Cut" : "Build Rough Cut") {
+                        if s.scenePlan != nil {
+                            onBuildDirectorCut(result, includeKeep, includeBCam)
+                        } else {
+                            onBuildRoughCut(result, includeKeep, includeBCam)
+                        }
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Color(red: 0.90, green: 0.65, blue: 0.25))
@@ -146,7 +160,7 @@ struct KiooSheet: View {
                         ratingPill(take.rating)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
-                                Text(take.slate)
+                                Text(take.takeLabel ?? take.slate)
                                     .font(.system(.caption, design: .monospaced).bold())
                                 Text(String(format: "%.1fs", take.durationSeconds))
                                     .font(.system(.caption2, design: .monospaced))
@@ -159,6 +173,11 @@ struct KiooSheet: View {
                                 if let lut = take.lutName, !lut.isEmpty {
                                     Text(lut)
                                         .font(.caption2)
+                                        .foregroundStyle(.cyan)
+                                }
+                                if let vo = take.voiceoverCue, !vo.isEmpty {
+                                    Text("VO_LATER")
+                                        .font(.system(size: 9, weight: .bold, design: .monospaced))
                                         .foregroundStyle(.cyan)
                                 }
                             }

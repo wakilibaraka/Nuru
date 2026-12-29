@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Dennis Walter Godowsky
 
 use nuru_core::kioo_import::{
-    build_rough_cut, match_proxy_to_camera, parse_delivery_canvas, parse_kioo_session_file,
-    parse_kioo_session_str, KiooRating,
+    build_director_cut, build_rough_cut, match_proxy_to_camera, parse_delivery_canvas,
+    parse_kioo_session_file, parse_kioo_session_str, parse_scene_plan_str, KiooRating,
 };
+use nuru_core::fx::VoicePreset;
 use nuru_core::project::{Project, TrackRef};
 use std::path::Path;
 
@@ -198,4 +199,136 @@ fn adversarial_kioo_json_and_native_parity() {
     } else {
         panic!("expected media clip");
     }
+}
+
+#[test]
+fn parses_standalone_scene_plan_v1_with_polymorphic_scene_id() {
+    let raw = r#"{
+      "schema": "scene_plan_v1",
+      "title": "YouTube Helios Review",
+      "scenes": [
+        {
+          "scene_id": 1,
+          "set": "A",
+          "shot_type": "A-Roll Medium",
+          "target_duration_sec": 30,
+          "description": "Hook on S5II + Helios 58mm f/2",
+          "framing_hint": "16:9 rule of thirds",
+          "graphic_cue": "Lower third: Helios 44-2",
+          "voiceover_cue": "VO_LATER: Mention M42 adapter cost",
+          "lens_hint": "58mm f/2.0",
+          "status": "planned"
+        },
+        {
+          "scene_id": "scene_2",
+          "set": "B",
+          "shot_type": "B-Roll Close",
+          "target_duration_sec": 12,
+          "description": "Aperture ring focus pull"
+        }
+      ]
+    }"#;
+    let plan = parse_scene_plan_str(raw).expect("parse scene_plan_v1");
+    assert_eq!(plan.title.as_deref(), Some("YouTube Helios Review"));
+    assert_eq!(plan.scenes.len(), 2);
+    assert_eq!(plan.scenes[0].scene_id.as_deref(), Some("1"));
+    assert_eq!(plan.scenes[0].shot_type.as_deref(), Some("A-Roll Medium"));
+    assert_eq!(plan.scenes[0].target_duration_sec, Some(30.0));
+    assert_eq!(plan.scenes[0].voiceover_cue.as_deref(), Some("VO_LATER: Mention M42 adapter cost"));
+    assert_eq!(plan.scenes[1].scene_id.as_deref(), Some("scene_2"));
+    assert_eq!(plan.scenes[1].set.as_deref(), Some("B"));
+}
+
+#[test]
+fn director_cut_assembles_in_scene_order_with_keep_fallback_and_vo_markers() {
+    // Takes were filmed out of scene order (Scene 2 first, Scene 1 second).
+    // Scene 1 has CIRCLE on T2; Scene 2 has only KEEP takes (best fallback = T2);
+    // Scene 3 is VO-only planned with no filmed takes yet.
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "Helios Review",
+      "delivery_aspect": "16:9",
+      "voice_studio_preset": "clean_voiceover",
+      "scene_plan_v1": {
+        "schema": "scene_plan_v1",
+        "title": "Helios Review",
+        "scenes": [
+          {
+            "scene_id": 1,
+            "set": "A",
+            "shot_type": "Hook Medium",
+            "target_duration_sec": 8,
+            "voiceover_cue": "VO_LATER: Mention M42 adapter cost"
+          },
+          {
+            "scene_id": "scene_2",
+            "set": "B",
+            "shot_type": "Lens Macro",
+            "target_duration_sec": 6
+          },
+          {
+            "scene_id": 3,
+            "set": "C",
+            "shot_type": "Outro",
+            "voiceover_cue": "VO_LATER: Subscribe callout"
+          }
+        ]
+      },
+      "takes": [
+        {
+          "id": "s2-t1", "scene": 2, "scene_id": "scene_2", "shot": "B", "take": 1,
+          "slate": "S02B-T01", "take_label": "Scene 2 - T1",
+          "started_at": "2026-12-29T09:00:00+00:00", "duration_seconds": 3.0,
+          "rating": "keep", "camera_file": "P1010010.MOV"
+        },
+        {
+          "id": "s2-t2", "scene": 2, "scene_id": "scene_2", "shot": "B", "take": 2,
+          "slate": "S02B-T02", "take_label": "Scene 2 - T2",
+          "started_at": "2026-12-29T09:02:00+00:00", "duration_seconds": 4.0,
+          "rating": "keep", "camera_file": "P1010011.MOV",
+          "voice_studio_preset": "warm_documentary"
+        },
+        {
+          "id": "s1-t1", "scene": 1, "scene_id": 1, "shot": "A", "take": 1,
+          "slate": "S01A-T01", "take_label": "Scene 1 - T1",
+          "started_at": "2026-12-29T09:10:00+00:00", "duration_seconds": 2.0,
+          "rating": "ng", "camera_file": "P1010020.MOV"
+        },
+        {
+          "id": "s1-t2", "scene": 1, "scene_id": 1, "shot": "A", "take": 2,
+          "slate": "S01A-T02", "take_label": "Scene 1 - T2",
+          "started_at": "2026-12-29T09:12:00+00:00", "duration_seconds": 5.0,
+          "rating": "circle", "camera_file": "P1010021.MOV",
+          "voiceover_cue": "VO_LATER: Mention M42 adapter cost"
+        }
+      ]
+    }"#;
+
+    let session = parse_kioo_session_str(raw).expect("parse director session");
+    assert_eq!(session.takes[0].scene_id.as_deref(), Some("scene_2"));
+    assert_eq!(session.takes[3].scene_id.as_deref(), Some("1"));
+    assert_eq!(session.takes[3].take_label.as_deref(), Some("Scene 1 - T2"));
+
+    let mut project = Project::default();
+    let report = build_director_cut(&mut project, &session, Path::new("/media"), false, false);
+    assert_eq!(report.video_clips_added, 2);
+    assert_eq!(report.vo_markers_added, 2);
+    assert_eq!(report.skipped_ng, 1);
+
+    let clips = &project.track(TrackRef::Video).clips;
+    assert_eq!(clips.len(), 2);
+    // Scene 1 comes BEFORE Scene 2 even though Scene 2 was shot earlier.
+    assert_eq!(clips[0].rename.as_deref(), Some("Scene 1 - T2"));
+    assert_eq!(clips[1].rename.as_deref(), Some("Scene 2 - T2"));
+    assert!((clips[0].start - 0.0).abs() < 1e-6);
+    assert!((clips[1].start - 5.0).abs() < 1e-6);
+    assert_eq!(clips[0].fx.voice_preset, VoicePreset::CleanVoiceover);
+    assert_eq!(clips[1].fx.voice_preset, VoicePreset::WarmDocumentary);
+
+    assert_eq!(project.bookmarks.len(), 2);
+    assert_eq!(project.bookmarks[0].time_ticks, 0);
+    assert!(project.bookmarks[0].label.contains("[VO_LATER]"));
+    assert!(project.bookmarks[0].label.contains("Mention M42 adapter cost"));
+    assert_eq!(project.bookmarks[1].time_ticks, 9 * 120_000);
+    assert!(project.bookmarks[1].label.contains("Subscribe callout"));
 }

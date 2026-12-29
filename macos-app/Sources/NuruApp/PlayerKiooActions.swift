@@ -38,14 +38,34 @@ extension PlayerScreen {
     }
 
     func buildKiooRoughCut(result: KiooSessionLoadResult, includeKeep: Bool, includeBCam: Bool) {
+        runKiooAssembly(result: result, includeKeep: includeKeep, includeBCam: includeBCam, directorMode: result.session.scenePlan != nil)
+    }
+
+    func buildKiooDirectorCut(result: KiooSessionLoadResult, includeKeep: Bool, includeBCam: Bool) {
+        runKiooAssembly(result: result, includeKeep: includeKeep, includeBCam: includeBCam, directorMode: true)
+    }
+
+    private func runKiooAssembly(
+        result: KiooSessionLoadResult,
+        includeKeep: Bool,
+        includeBCam: Bool,
+        directorMode: Bool
+    ) {
         let active = ensureProject()
         do {
-            let report = try active.importKiooRoughCut(
-                sessionPath: result.sessionURL.path,
-                mediaDir: result.mediaDir.path,
-                includeKeep: includeKeep,
-                includeBcam: includeBCam
-            )
+            let report = directorMode
+                ? try active.importKiooDirectorCut(
+                    sessionPath: result.sessionURL.path,
+                    mediaDir: result.mediaDir.path,
+                    includeKeep: includeKeep,
+                    includeBcam: includeBCam
+                )
+                : try active.importKiooRoughCut(
+                    sessionPath: result.sessionURL.path,
+                    mediaDir: result.mediaDir.path,
+                    includeKeep: includeKeep,
+                    includeBcam: includeBCam
+                )
             appliedLookClipID = nil
             reloadTimeline(seekTo: 0)
             applyScheduledClipLookIfNeeded()
@@ -54,12 +74,129 @@ extension PlayerScreen {
             let presetTag = result.session.voiceStudioPreset
                 ?? result.session.takes.compactMap(\.voiceStudioPreset).first
             let voiceNote = presetTag.flatMap { VoiceStudioPreset(kiooKey: $0)?.label }.map { " · Voice Studio: \($0)" } ?? ""
-            let msg = "Rough cut: \(report.videoClipsAdded) video, \(report.overlayClipsAdded) B-Cam, "
-                + "\(report.skippedNg) NG skipped (\(report.canvasWidth)×\(report.canvasHeight))\(voiceNote)."
+            let voNote = report.voMarkersAdded > 0 ? " · \(report.voMarkersAdded) VO marker(s)" : ""
+            let kindLabel = directorMode ? "Director cut" : "Rough cut"
+            let msg = "\(kindLabel): \(report.videoClipsAdded) video, \(report.overlayClipsAdded) B-Cam, "
+                + "\(report.skippedNg) NG skipped (\(report.canvasWidth)×\(report.canvasHeight))\(voNote)\(voiceNote)."
             kiooStatusMessage = msg
             statusMessage = msg
-            DiagnosticsLog.log("Kioo rough cut: \(msg)")
+            DiagnosticsLog.log("Kioo \(kindLabel): \(msg)")
             scheduleAutosave()
+        } catch {
+            kiooStatusMessage = error.localizedDescription
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    // MARK: - Slice 13.1 VO Markers, 1-Click Enhance & Universal NLE Export
+
+    var voMarkers: [VoiceoverMarker] {
+        VoiceRecorder.voMarkers(from: projectBookmarks)
+    }
+
+    var activeVOMarker: VoiceoverMarker? {
+        voMarkers.first { abs($0.timeSeconds - engine.currentTime) <= 0.15 }
+    }
+
+    var enhanceTargetNarrationClip: ClipInfo? {
+        guard let clips = timeline?.clips else { return nil }
+        if let selID = selectedClipID,
+           let selected = clips.first(where: { $0.id == selID && $0.track == .narration && $0.hasAudio }) {
+            return selected
+        }
+        if let lastID = lastRecordedNarrationClipID,
+           let last = clips.first(where: { $0.id == lastID && $0.hasAudio }) {
+            return last
+        }
+        return clips.last(where: { $0.track == .narration && $0.hasAudio })
+    }
+
+    func jumpToNextVOMarker() {
+        guard let target = VoiceRecorder.nextVOMarker(in: voMarkers, after: engine.currentTime) else {
+            statusMessage = "No [VO_LATER] markers on timeline"
+            return
+        }
+        engine.seek(to: target.timeSeconds)
+        statusMessage = target.label
+    }
+
+    func jumpToPreviousVOMarker() {
+        guard let target = VoiceRecorder.previousVOMarker(in: voMarkers, before: engine.currentTime) else {
+            statusMessage = "No [VO_LATER] markers on timeline"
+            return
+        }
+        engine.seek(to: target.timeSeconds)
+        statusMessage = target.label
+    }
+
+    func enhanceLastVoiceoverClip() {
+        guard let clip = enhanceTargetNarrationClip else {
+            statusMessage = "Record or select a Narration clip first"
+            return
+        }
+        applyVoiceStudioPreset(.cleanVoiceover, to: clip)
+    }
+
+    func exportDirectorFcpxml() {
+        guard let timeline else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "fcpxml") ?? .xml]
+        let defaultName = (kiooSession?.session.sessionName ?? timeline.name)
+            .replacingOccurrences(of: "/", with: "-")
+        panel.nameFieldStringValue = "\(defaultName.isEmpty ? "Nuru_Director" : defaultName).fcpxml"
+        panel.message = "Export Final Cut Pro / DaVinci Resolve FCPXML 1.10 with scene and [VO_LATER] markers"
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        do {
+            try DirectorExport.exportFcpxml(
+                timeline: timeline,
+                bookmarks: projectBookmarks,
+                session: kiooSession?.session,
+                projectName: kiooSession?.session.sessionName ?? timeline.name,
+                to: url
+            )
+            let msg = "Exported FCPXML → \(url.lastPathComponent)"
+            kiooStatusMessage = msg
+            statusMessage = msg
+            DiagnosticsLog.log(msg)
+        } catch {
+            kiooStatusMessage = error.localizedDescription
+            engine.setError(error.localizedDescription)
+        }
+    }
+
+    func exportDirectorCapCut() {
+        guard let timeline else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Export CapCut Folder"
+        panel.message = "Choose destination folder for CapCut ordered scene clips + .srt cue sheet"
+        guard panel.runModal() == .OK, let root = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        let rawName = (kiooSession?.session.sessionName ?? timeline.name)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let folderName = "CapCut_" + (rawName.isEmpty ? "Director" : rawName.replacingOccurrences(of: "/", with: "-"))
+        let destFolder = root.appendingPathComponent(folderName, isDirectory: true)
+        do {
+            let report = try DirectorExport.exportCapCutFolder(
+                timeline: timeline,
+                bookmarks: projectBookmarks,
+                session: kiooSession?.session,
+                projectName: rawName.isEmpty ? timeline.name : rawName,
+                to: destFolder
+            )
+            kiooStatusMessage = report.summary
+            statusMessage = report.summary
+            DiagnosticsLog.log(report.summary)
         } catch {
             kiooStatusMessage = error.localizedDescription
             engine.setError(error.localizedDescription)

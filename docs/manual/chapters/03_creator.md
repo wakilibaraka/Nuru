@@ -136,6 +136,15 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   volume/pan envelopes, Reverb presets, 3D Spatial Audio, and vocal separation.
   Kioo `kioo_session_v1.json` `voice_studio_preset` tags auto-apply on rough-cut
   import. Essential mode stays untouched with zero heavy DSP overhead.
+- **Director Mode & VO Markers (13.1):** when a Kioo session includes
+  `scene_plan_v1`, Nuru assembles takes in scene order (picking `CIRCLE`, or
+  best `KEEP` fallback, per scene; honoring `Scene N - T1/T2/T3` labels) and
+  places cyan `[VO_LATER]` voiceover placeholder markers on the ruler. Use
+  **Prev VO** / **Next VO** in the **Audio** sidebar to jump straight to each
+  marker, record onto **Narration**, and click **Enhance Voice (12.4)** in one
+  tap. Export the assembled sequence via **Export FCPXML (1.10)…** (Final Cut
+  Pro / DaVinci Resolve with scene + `[VO_LATER]` markers) or **CapCut Folder +
+  .srt…** (`01_<Slug>_T02_CIRCLE.<ext>` zero-copy APFS clones + `<Project>_cues.srt`).
 
 ## Export in Creator
 

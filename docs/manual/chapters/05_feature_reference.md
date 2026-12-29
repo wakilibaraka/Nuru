@@ -587,10 +587,21 @@ recipes. Nuru also reads legacy `KIOO_takes_*.json`.
    or `KIOO_takes_*.json`) onto the window, or open **Tools → Kioo Session & LAN
    Handoff…**. Nuru shows `CIRCLE`/`KEEP`/`NG` badges, lens squeeze factors, LUT
    names, audio offsets, photo cull counts and look recipe counts.
-3. **Assembly — Build Rough Cut.** Click **Build Rough Cut** to place `CIRCLE`
-   takes (optionally including `KEEP` and B-Cam clips on Overlay 1) in
-   chronological order as one undoable edit with LUT opacity, delivery canvas and
-   anamorphic desqueeze pre-applied. `NG` takes stay excluded.
+3. **Assembly — Build Rough Cut / Build Director Cut.** Click **Build Rough Cut**
+   to place `CIRCLE` takes (optionally including `KEEP` and B-Cam clips on
+   Overlay 1) in chronological order as one undoable edit with LUT opacity,
+   delivery canvas and anamorphic desqueeze pre-applied. `NG` takes stay
+   excluded. When `scene_plan_v1` is present in `kioo_session_v1.json` (Slice
+   13.1), **Build Director Cut** groups and sorts takes by planned scene order
+   (`CIRCLE`, or best `KEEP` fallback per scene), honors `Scene N - T1/T2/T3`
+   `take_label`s, carries `voice_studio_preset`, and places cyan `[VO_LATER]`
+   placeholder bookmarks on the timeline wherever `voiceover_cue` is flagged.
+   Use **Prev VO** / **Next VO** in the **Audio** sidebar to jump between VO
+   markers, record onto **Narration**, and click **Enhance Voice (12.4)**.
+   Export the assembled timeline via **Export FCPXML (1.10)…** (valid FCPXML
+   1.10 with rational `"<dur>/<fps>s"` times and scene + `[VO_LATER]`
+   `<marker>`s) or **CapCut Folder + .srt…** (`01_<Slug>_T02_CIRCLE.<ext>` via
+   zero-copy APFS `clonefile` + sequential `<Project>_cues.srt`).
 4. **Edit and grade.** Live V-Log → V-709 Metal LUT, anamorphic desqueeze,
    reference wipe against the Kioo still, clap sync with the backup WAV, trims,
    splits and speed ramps.

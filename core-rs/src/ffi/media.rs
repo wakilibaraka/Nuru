@@ -682,9 +682,58 @@ pub fn captions_from_srt(text: String) -> Result<String, NuruError> {
 // MARK: - Slice 7.1 Kioo session import & rough-cut mapping
 
 #[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooScenePlanItemInfo {
+    pub scene_id: Option<String>,
+    pub set: Option<String>,
+    pub shot_type: Option<String>,
+    pub target_duration_sec: Option<f64>,
+    pub description: Option<String>,
+    pub framing_hint: Option<String>,
+    pub graphic_cue: Option<String>,
+    pub voiceover_cue: Option<String>,
+    pub lens_hint: Option<String>,
+    pub status: Option<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooScenePlanInfo {
+    pub schema: String,
+    pub title: Option<String>,
+    pub scenes: Vec<KiooScenePlanItemInfo>,
+}
+
+fn scene_plan_info(plan: crate::kioo_import::KiooScenePlan) -> KiooScenePlanInfo {
+    KiooScenePlanInfo {
+        schema: plan.schema,
+        title: plan.title,
+        scenes: plan
+            .scenes
+            .into_iter()
+            .map(|s| KiooScenePlanItemInfo {
+                scene_id: s.scene_id,
+                set: s.set,
+                shot_type: s.shot_type,
+                target_duration_sec: s.target_duration_sec,
+                description: s.description,
+                framing_hint: s.framing_hint,
+                graphic_cue: s.graphic_cue,
+                voiceover_cue: s.voiceover_cue,
+                lens_hint: s.lens_hint,
+                status: s.status,
+            })
+            .collect(),
+    }
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
 pub struct KiooTakeInfo {
     pub id: String,
+    pub scene: u32,
+    pub scene_id: Option<String>,
+    pub shot: String,
+    pub take: u32,
     pub slate: String,
+    pub take_label: Option<String>,
     pub started_at: String,
     pub duration_seconds: f64,
     pub rating: String,
@@ -698,6 +747,7 @@ pub struct KiooTakeInfo {
     pub lut_name: Option<String>,
     pub cube_file: Option<String>,
     pub voice_studio_preset: Option<String>,
+    pub voiceover_cue: Option<String>,
     pub notes: String,
 }
 
@@ -710,6 +760,7 @@ pub struct KiooSessionInfo {
     pub camera_firmware: String,
     pub delivery_aspect: String,
     pub voice_studio_preset: Option<String>,
+    pub scene_plan: Option<KiooScenePlanInfo>,
     pub takes: Vec<KiooTakeInfo>,
     pub reference_stills: Vec<String>,
     pub photo_cull_count: u32,
@@ -720,10 +771,17 @@ pub struct KiooSessionInfo {
 pub struct KiooRoughCutInfo {
     pub video_clips_added: u32,
     pub overlay_clips_added: u32,
+    pub vo_markers_added: u32,
     pub skipped_ng: u32,
     pub skipped_unrated: u32,
     pub canvas_width: u32,
     pub canvas_height: u32,
+}
+
+#[uniffi::export]
+pub fn parse_scene_plan(path: String) -> Result<KiooScenePlanInfo, NuruError> {
+    let plan = crate::kioo_import::parse_scene_plan_file(std::path::Path::new(&path)).map_err(err)?;
+    Ok(scene_plan_info(plan))
 }
 
 #[uniffi::export]
@@ -738,12 +796,18 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
         camera_firmware: session.camera_firmware,
         delivery_aspect: session.delivery_aspect,
         voice_studio_preset: session.voice_studio_preset,
+        scene_plan: session.scene_plan_v1.map(scene_plan_info),
         takes: session
             .takes
             .into_iter()
             .map(|t| KiooTakeInfo {
                 id: t.id,
+                scene: t.scene,
+                scene_id: t.scene_id,
+                shot: t.shot,
+                take: t.take,
                 slate: t.slate,
+                take_label: t.take_label,
                 started_at: t.started_at,
                 duration_seconds: t.duration_seconds,
                 rating: t.rating.as_str().to_string(),
@@ -757,6 +821,7 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 lut_name: t.lut.lut_name,
                 cube_file: t.lut.cube_file,
                 voice_studio_preset: t.voice_studio_preset,
+                voiceover_cue: t.voiceover_cue,
                 notes: t.notes,
             })
             .collect(),
@@ -795,6 +860,43 @@ impl ProjectHandle {
         Ok(KiooRoughCutInfo {
             video_clips_added: report.video_clips_added,
             overlay_clips_added: report.overlay_clips_added,
+            vo_markers_added: report.vo_markers_added,
+            skipped_ng: report.skipped_ng,
+            skipped_unrated: report.skipped_unrated,
+            canvas_width: report.canvas_width,
+            canvas_height: report.canvas_height,
+        })
+    }
+
+    /// Import a Kioo session using Director Mode (`scene_plan_v1` scene order,
+    /// `CIRCLE` or best `KEEP` fallback per scene, and `[VO_LATER]` bookmarks).
+    pub fn import_kioo_director_cut(
+        &self,
+        session_path: String,
+        media_dir: String,
+        include_keep: bool,
+        include_bcam: bool,
+    ) -> Result<KiooRoughCutInfo, NuruError> {
+        let session =
+            crate::kioo_import::parse_kioo_session_file(std::path::Path::new(&session_path))
+                .map_err(err)?;
+        let report = self.mutate(|p| {
+            ensure_unlocked(p, TrackRef::Video)?;
+            if include_bcam {
+                ensure_unlocked(p, TrackRef::Overlay(0))?;
+            }
+            Ok(crate::kioo_import::build_director_cut(
+                p,
+                &session,
+                std::path::Path::new(&media_dir),
+                include_keep,
+                include_bcam,
+            ))
+        })?;
+        Ok(KiooRoughCutInfo {
+            video_clips_added: report.video_clips_added,
+            overlay_clips_added: report.overlay_clips_added,
+            vo_markers_added: report.vo_markers_added,
             skipped_ng: report.skipped_ng,
             skipped_unrated: report.skipped_unrated,
             canvas_width: report.canvas_width,

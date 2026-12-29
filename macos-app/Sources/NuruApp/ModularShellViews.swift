@@ -266,6 +266,28 @@ extension PlayerScreen {
                     .disabled(videoClips.isEmpty || exporter.isExporting)
                 }
                 Divider()
+                if shellLayout.experienceMode != .essential {
+                    Button {
+                        showExportPopover = false
+                        exportDirectorFcpxml()
+                    } label: {
+                        Label("Export FCPXML (1.10)…", systemImage: "film.stack")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+                    .disabled(videoClips.isEmpty)
+
+                    Button {
+                        showExportPopover = false
+                        exportDirectorCapCut()
+                    } label: {
+                        Label("CapCut Folder + .srt…", systemImage: "folder.badge.plus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .controlSize(.small)
+                    .disabled(videoClips.isEmpty)
+                    Divider()
+                }
                 Button {
                     showExportPopover = false
                     exporter.clear()
@@ -587,6 +609,38 @@ extension PlayerScreen {
                 Text(voiceRecorder.monitorMuted ? "Monitor muted (headphone guard)" : "Headphones — monitor on")
                     .font(NuruTypography.ui(size: 9))
                     .foregroundStyle(palette.textMuted)
+
+                if shellLayout.experienceMode != .essential {
+                    if !voMarkers.isEmpty {
+                        HStack(spacing: 6) {
+                            Button("Prev VO", action: jumpToPreviousVOMarker)
+                                .controlSize(.mini)
+                            Button("Next VO", action: jumpToNextVOMarker)
+                                .controlSize(.mini)
+                            Spacer()
+                            Text("\(voMarkers.count) VO")
+                                .font(NuruTypography.mono(size: 9, weight: .semibold))
+                                .foregroundStyle(.cyan)
+                        }
+                        if let active = activeVOMarker {
+                            Text(active.label)
+                                .font(NuruTypography.ui(size: 9.5))
+                                .foregroundStyle(.cyan)
+                                .lineLimit(2)
+                        }
+                    }
+                    if let targetVO = enhanceTargetNarrationClip {
+                        Button {
+                            enhanceLastVoiceoverClip()
+                        } label: {
+                            Label("Enhance Voice (12.4)", systemImage: "sparkles")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .controlSize(.small)
+                        .disabled(voiceCleanupBusyClipIDs.contains(targetVO.id))
+                        .help("Apply Stage 1 speech cleanup + Clean Voiceover DSP preset to \(targetVO.name)")
+                    }
+                }
             }
         }
 
@@ -1666,6 +1720,21 @@ extension PlayerScreen {
         .controlSize(.small)
         .frame(maxWidth: .infinity)
         .disabled(videoClips.isEmpty)
+
+        if shellLayout.experienceMode != .essential {
+            NuruHairline(palette: palette)
+            Text("NLE & DIRECTOR EXPORT")
+                .font(NuruTypography.mono(size: 9, weight: .semibold))
+                .foregroundStyle(palette.textMuted)
+            Button("Export FCPXML (1.10)…", action: exportDirectorFcpxml)
+                .controlSize(.small)
+                .frame(maxWidth: .infinity)
+                .disabled(videoClips.isEmpty)
+            Button("CapCut Folder + .srt…", action: exportDirectorCapCut)
+                .controlSize(.small)
+                .frame(maxWidth: .infinity)
+                .disabled(videoClips.isEmpty)
+        }
     }
 
     func inspectorSlider(

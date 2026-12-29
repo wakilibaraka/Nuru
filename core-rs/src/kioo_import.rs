@@ -7,9 +7,113 @@
 
 use crate::desqueeze::{Coverage, Desqueeze, Direction};
 use crate::project::{Clip, ClipKind, Project, TrackRef};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+
+/// Custom deserializer accepting JSON integer (`1`) or string (`"scene_1"` / `"S01"`).
+pub fn deserialize_scene_id<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    struct SceneIdVisitor;
+
+    impl<'de> serde::de::Visitor<'de> for SceneIdVisitor {
+        type Value = Option<String>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("a string, integer, or null scene_id")
+        }
+
+        fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+
+        fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
+            Ok(None)
+        }
+
+        fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Self::Value, E> {
+            Ok(Some(v.to_string()))
+        }
+
+        fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Self::Value, E> {
+            Ok(Some(v.to_string()))
+        }
+
+        fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<Self::Value, E> {
+            if v.is_finite() && v.fract() == 0.0 {
+                Ok(Some((v as i64).to_string()))
+            } else {
+                Err(E::custom("scene_id number must be an integer"))
+            }
+        }
+
+        fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
+            let trimmed = v.trim();
+            Ok((!trimmed.is_empty()).then(|| trimmed.to_string()))
+        }
+
+        fn visit_string<E: serde::de::Error>(self, v: String) -> Result<Self::Value, E> {
+            let trimmed = v.trim();
+            Ok((!trimmed.is_empty()).then(|| trimmed.to_string()))
+        }
+    }
+
+    deserializer.deserialize_any(SceneIdVisitor)
+}
+
+fn scene_id_from_value(v: Option<&Value>) -> Option<String> {
+    let val = v?;
+    if let Some(s) = val.as_str() {
+        let trimmed = s.trim();
+        return (!trimmed.is_empty()).then(|| trimmed.to_string());
+    }
+    if let Some(n) = val.as_i64() {
+        return Some(n.to_string());
+    }
+    if let Some(n) = val.as_u64() {
+        return Some(n.to_string());
+    }
+    None
+}
+
+/// One scene row in `scene_plan_v1.json` (or embedded `kioo_session_v1.scene_plan_v1`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooScenePlanItem {
+    #[serde(default, alias = "sceneId", deserialize_with = "deserialize_scene_id")]
+    pub scene_id: Option<String>,
+    #[serde(default)]
+    pub set: Option<String>,
+    #[serde(default, alias = "shotType")]
+    pub shot_type: Option<String>,
+    #[serde(default, alias = "targetDurationSec")]
+    pub target_duration_sec: Option<f64>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default, alias = "framingHint")]
+    pub framing_hint: Option<String>,
+    #[serde(default, alias = "graphicCue")]
+    pub graphic_cue: Option<String>,
+    #[serde(default, alias = "voiceoverCue")]
+    pub voiceover_cue: Option<String>,
+    #[serde(default, alias = "lensHint")]
+    pub lens_hint: Option<String>,
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+/// Standalone `scene_plan_v1.json` Director Mode shot/scene plan.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooScenePlan {
+    #[serde(default)]
+    pub schema: String,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub scenes: Vec<KiooScenePlanItem>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -82,9 +186,13 @@ pub struct KiooLut {
 pub struct KiooTake {
     pub id: String,
     pub scene: u32,
+    #[serde(default, alias = "sceneId", deserialize_with = "deserialize_scene_id")]
+    pub scene_id: Option<String>,
     pub shot: String,
     pub take: u32,
     pub slate: String,
+    #[serde(default, alias = "takeLabel")]
+    pub take_label: Option<String>,
     pub started_at: String,
     pub ended_at: Option<String>,
     pub duration_seconds: f64,
@@ -108,6 +216,8 @@ pub struct KiooTake {
     pub lighting_rig: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice_studio_preset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "voiceoverCue")]
+    pub voiceover_cue: Option<String>,
     pub slate_markers_ms: Vec<i64>,
     pub setting_marker_count: u32,
 }
@@ -161,12 +271,15 @@ pub struct KiooSession {
     pub location: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice_studio_preset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none", alias = "scenePlanV1")]
+    pub scene_plan_v1: Option<KiooScenePlan>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KiooRoughCutReport {
     pub video_clips_added: u32,
     pub overlay_clips_added: u32,
+    pub vo_markers_added: u32,
     pub skipped_ng: u32,
     pub skipped_unrated: u32,
     pub canvas_width: u32,
@@ -441,9 +554,11 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
     KiooTake {
         id: str_field(v, &["id"]).unwrap_or_else(|| slate.clone()),
         scene,
+        scene_id: scene_id_from_value(v.get("scene_id").or_else(|| v.get("sceneId"))),
         shot,
         take: take_num,
         slate,
+        take_label: str_field(v, &["take_label", "takeLabel"]),
         started_at: str_field(v, &["started_at", "startedAt"]).unwrap_or_default(),
         ended_at: str_field(v, &["ended_at", "endedAt"]),
         duration_seconds: f64_field(v, &["duration_seconds", "durationSeconds"])
@@ -467,6 +582,7 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
         mic_rig,
         lighting_rig,
         voice_studio_preset: str_field(v, &["voice_studio_preset", "voiceStudioPreset"]),
+        voiceover_cue: str_field(v, &["voiceover_cue", "voiceoverCue"]),
         slate_markers_ms,
         setting_marker_count,
     }
@@ -576,6 +692,12 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
     let photo_cull_count = photo_culls.len() as u32;
     let look_recipe_count = look_recipes.len() as u32;
 
+    let scene_plan_v1 = root
+        .get("scene_plan_v1")
+        .or_else(|| root.get("scenePlanV1"))
+        .filter(|v| v.is_object())
+        .and_then(|v| serde_json::from_value::<KiooScenePlan>(v.clone()).ok());
+
     Ok(KiooSession {
         schema,
         session_name: str_field(&root, &["session_name", "sessionName"])
@@ -597,7 +719,24 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         captured_tz_offset: str_field(&root, &["captured_tz_offset", "capturedTzOffset"]),
         location: root.get("location").filter(|v| !v.is_null()).cloned(),
         voice_studio_preset: str_field(&root, &["voice_studio_preset", "voiceStudioPreset"]),
+        scene_plan_v1,
     })
+}
+
+/// Parse standalone `scene_plan_v1.json`.
+pub fn parse_scene_plan_str(raw: &str) -> Result<KiooScenePlan, String> {
+    let plan: KiooScenePlan =
+        serde_json::from_str(raw).map_err(|e| format!("bad scene_plan_v1 JSON: {e}"))?;
+    if !plan.schema.is_empty() && plan.schema != "scene_plan_v1" {
+        return Err(format!("unsupported scene plan schema '{}'", plan.schema));
+    }
+    Ok(plan)
+}
+
+pub fn parse_scene_plan_file(path: &Path) -> Result<KiooScenePlan, String> {
+    let raw = std::fs::read_to_string(path)
+        .map_err(|e| format!("could not read {}: {e}", path.display()))?;
+    parse_scene_plan_str(&raw)
 }
 
 /// Merge photo culls and look recipes into a `kioo_session_v1.json` file.
@@ -776,9 +915,184 @@ fn resolve_media_path(media_dir: &Path, file_name: &str) -> String {
     media_dir.join(safe_rel).to_string_lossy().into_owned()
 }
 
-/// Build a chronological rough cut on `project` from a parsed `KiooSession`.
-/// Excludes `Ng` takes; places `Circle` (and optionally `Keep`) on `Video`,
-/// optionally puts `bcam_file` on `Overlay(0)`.
+fn parse_scene_number(raw: Option<&str>) -> Option<u32> {
+    let s = raw?.trim();
+    if let Ok(n) = s.parse::<u32>() {
+        return Some(n);
+    }
+    let digits: String = s.chars().skip_while(|c| !c.is_ascii_digit()).take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse::<u32>().ok()
+}
+
+fn scene_matches_take(scene: &KiooScenePlanItem, scene_index_1based: u32, take: &KiooTake) -> bool {
+    match (take.scene_id.as_deref(), scene.scene_id.as_deref()) {
+        (Some(tid), Some(sid)) => {
+            if tid.eq_ignore_ascii_case(sid) {
+                return true;
+            }
+            if let (Some(tn), Some(sn)) = (parse_scene_number(Some(tid)), parse_scene_number(Some(sid))) {
+                return tn == sn;
+            }
+            false
+        }
+        (None, Some(sid)) => parse_scene_number(Some(sid)) == Some(take.scene),
+        (Some(tid), None) => parse_scene_number(Some(tid)) == Some(scene_index_1based),
+        (None, None) => take.scene == scene_index_1based,
+    }
+}
+
+fn format_vo_marker_label(scene_label: Option<&str>, cue: &str) -> String {
+    let mut body = cue.trim();
+    for prefix in ["[VO_LATER]", "VO_LATER:", "VO_LATER"] {
+        if body.len() >= prefix.len() && body[..prefix.len()].eq_ignore_ascii_case(prefix) {
+            body = body[prefix.len()..].trim_start_matches([':', '-', ' ']).trim();
+            break;
+        }
+    }
+    let clean = if body.is_empty() { "Record voiceover" } else { body };
+    match scene_label {
+        Some(sc) if !sc.is_empty() => format!("[VO_LATER] {sc} · {clean}"),
+        _ => format!("[VO_LATER] {clean}"),
+    }
+}
+
+fn emit_vo_bookmark(project: &mut Project, at_seconds: f64, label: String, report: &mut KiooRoughCutReport) {
+    let ticks = (at_seconds.max(0.0) * crate::keyframes::TICKS_PER_SECOND as f64).round() as i64;
+    // 0x38BDF8FF = sky blue RGBA marker for VO placeholders.
+    crate::edit::add_bookmark(project, ticks, label, 0x38BD_F8FF);
+    report.vo_markers_added += 1;
+}
+
+fn append_take_to_project(
+    project: &mut Project,
+    session: &KiooSession,
+    take: &KiooTake,
+    media_dir: &Path,
+    include_bcam: bool,
+    cw: u32,
+    ch: u32,
+    crop_aspect: Option<f64>,
+    cursor: &mut f64,
+    report: &mut KiooRoughCutReport,
+) {
+    let primary = take
+        .camera_file
+        .as_deref()
+        .or(take.proxy_file.as_deref())
+        .unwrap_or(take.slate.as_str());
+    let resolved_path = resolve_media_path(media_dir, primary);
+    let dur = if take.duration_seconds > 0.1 {
+        take.duration_seconds
+    } else {
+        5.0
+    };
+    let factor = take.lens.squeeze_factor.clamp(1.0, 3.0);
+    let desqueeze = Desqueeze {
+        factor,
+        direction: Direction::StretchWidth,
+        lens_coverage: coverage_from(&take.lens.lens_covers),
+        footage_area: coverage_from(&take.lens.shot_in),
+        vignette_crop: (take.lens.corner_trim_pct / 100.0).clamp(0.0, 0.4),
+        crop_to_aspect: crop_aspect,
+        lens_name: Some(take.lens.name.clone()),
+    };
+    let lut_path = take
+        .lut
+        .cube_file
+        .as_deref()
+        .map(|f| resolve_media_path(media_dir, f));
+    let look_json = serde_json::json!({
+        "grade": {
+            "temperature": 0.0,
+            "tint": 0.0,
+            "exposure": 0.0,
+            "shadows": 0.0,
+            "highlights": 0.0,
+            "contrast": 0.0,
+            "saturation": 0.0,
+            "lutStrength": (take.lut.lut_opacity / 100.0).clamp(0.0, 1.0),
+            "bypass": false
+        },
+        "lutPath": lut_path,
+        "desqueezeFactor": factor,
+        "cropAspect": crop_aspect,
+        "cropCenterX": 0.5,
+        "cropCenterY": 0.5
+    })
+    .to_string();
+
+    let id = project.new_id();
+    let resolved_voice_preset = take
+        .voice_studio_preset
+        .as_deref()
+        .or(session.voice_studio_preset.as_deref())
+        .and_then(crate::fx::VoicePreset::from_str)
+        .unwrap_or_default();
+    let mut fx = crate::fx::ClipFx::default();
+    fx.voice_preset = resolved_voice_preset;
+    let display_name = take
+        .take_label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(take.slate.as_str())
+        .to_string();
+
+    let mut clip = Clip {
+        id,
+        kind: ClipKind::Media {
+            path: resolved_path,
+            has_video: true,
+            has_audio: true,
+            src_w: cw,
+            src_h: ch,
+            src_duration: dur,
+        },
+        start: *cursor,
+        inpoint: 0.0,
+        duration: dur,
+        grade: Default::default(),
+        desqueeze: desqueeze.clone(),
+        look_json,
+        volume: 1.0,
+        muted: false,
+        solo: false,
+        fx,
+        rename: Some(display_name),
+    };
+    {
+        let vtrack = project.track_mut(TrackRef::Video);
+        vtrack.clips.push(clip.clone());
+        vtrack.sort();
+    }
+    report.video_clips_added += 1;
+
+    if include_bcam {
+        if let Some(bcam) = take.bcam_file.as_deref() {
+            clip.id = project.new_id();
+            clip.rename = Some(format!("{} (B-Cam)", take.slate));
+            clip.kind = ClipKind::Media {
+                path: resolve_media_path(media_dir, bcam),
+                has_video: true,
+                has_audio: false,
+                src_w: 1920,
+                src_h: 1080,
+                src_duration: dur,
+            };
+            clip.desqueeze = Desqueeze::default();
+            let otrack = project.track_mut(TrackRef::Overlay(0));
+            otrack.clips.push(clip);
+            otrack.sort();
+            report.overlay_clips_added += 1;
+        }
+    }
+    *cursor += dur;
+}
+
+/// Build a chronological or `scene_plan_v1` rough cut on `project` from a parsed `KiooSession`.
+/// Excludes `Ng` takes; places `Circle` (and `Keep` when `include_keep` or scene-fallback)
+/// on `Video`, optionally puts `bcam_file` on `Overlay(0)`, and emits `[VO_LATER]` timeline
+/// bookmarks for flagged `voiceover_cue`s.
 pub fn build_rough_cut(
     project: &mut Project,
     session: &KiooSession,
@@ -786,6 +1100,10 @@ pub fn build_rough_cut(
     include_keep: bool,
     include_bcam: bool,
 ) -> KiooRoughCutReport {
+    if session.scene_plan_v1.is_some() {
+        return build_director_cut(project, session, media_dir, include_keep, include_bcam);
+    }
+
     let (cw, ch) = parse_delivery_canvas(&session.delivery_aspect, 3840, 2160);
     project.canvas.width = cw;
     project.canvas.height = ch;
@@ -814,110 +1132,208 @@ pub fn build_rough_cut(
     let mut cursor = project.duration();
     let crop_aspect = aspect_ratio_value(&session.delivery_aspect);
     for take in selected {
-        let primary = take
-            .camera_file
-            .as_deref()
-            .or(take.proxy_file.as_deref())
-            .unwrap_or(take.slate.as_str());
-        let resolved_path = resolve_media_path(media_dir, primary);
-        let dur = if take.duration_seconds > 0.1 {
-            take.duration_seconds
-        } else {
-            5.0
-        };
-        let factor = take.lens.squeeze_factor.clamp(1.0, 3.0);
-        let desqueeze = Desqueeze {
-            factor,
-            direction: Direction::StretchWidth,
-            lens_coverage: coverage_from(&take.lens.lens_covers),
-            footage_area: coverage_from(&take.lens.shot_in),
-            vignette_crop: (take.lens.corner_trim_pct / 100.0).clamp(0.0, 0.4),
-            crop_to_aspect: crop_aspect,
-            lens_name: Some(take.lens.name.clone()),
-        };
-        let lut_path = take
-            .lut
-            .cube_file
-            .as_deref()
-            .map(|f| resolve_media_path(media_dir, f));
-        let look_json = serde_json::json!({
-            "grade": {
-                "temperature": 0.0,
-                "tint": 0.0,
-                "exposure": 0.0,
-                "shadows": 0.0,
-                "highlights": 0.0,
-                "contrast": 0.0,
-                "saturation": 0.0,
-                "lutStrength": (take.lut.lut_opacity / 100.0).clamp(0.0, 1.0),
-                "bypass": false
-            },
-            "lutPath": lut_path,
-            "desqueezeFactor": factor,
-            "cropAspect": crop_aspect,
-            "cropCenterX": 0.5,
-            "cropCenterY": 0.5
-        })
-        .to_string();
-
-        let id = project.new_id();
-        let resolved_voice_preset = take
-            .voice_studio_preset
-            .as_deref()
-            .or(session.voice_studio_preset.as_deref())
-            .and_then(crate::fx::VoicePreset::from_str)
-            .unwrap_or_default();
-        let mut fx = crate::fx::ClipFx::default();
-        fx.voice_preset = resolved_voice_preset;
-        let mut clip = Clip {
-            id,
-            kind: ClipKind::Media {
-                path: resolved_path,
-                has_video: true,
-                has_audio: true,
-                src_w: cw,
-                src_h: ch,
-                src_duration: dur,
-            },
-            start: cursor,
-            inpoint: 0.0,
-            duration: dur,
-            grade: Default::default(),
-            desqueeze: desqueeze.clone(),
-            look_json,
-            volume: 1.0,
-            muted: false,
-            solo: false,
-            fx,
-            rename: Some(take.slate.clone()),
-        };
-        {
-            let vtrack = project.track_mut(TrackRef::Video);
-            vtrack.clips.push(clip.clone());
-            vtrack.sort();
+        if let Some(cue) = take.voiceover_cue.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            let label = format_vo_marker_label(take.take_label.as_deref().or(Some(take.slate.as_str())), cue);
+            emit_vo_bookmark(project, cursor, label, &mut report);
         }
-        report.video_clips_added += 1;
+        append_take_to_project(
+            project,
+            session,
+            take,
+            media_dir,
+            include_bcam,
+            cw,
+            ch,
+            crop_aspect,
+            &mut cursor,
+            &mut report,
+        );
+    }
 
-        if include_bcam {
-            if let Some(bcam) = take.bcam_file.as_deref() {
-                clip.id = project.new_id();
-                clip.rename = Some(format!("{} (B-Cam)", take.slate));
-                clip.kind = ClipKind::Media {
-                    path: resolve_media_path(media_dir, bcam),
-                    has_video: true,
-                    has_audio: false,
-                    src_w: 1920,
-                    src_h: 1080,
-                    src_duration: dur,
-                };
-                clip.desqueeze = Desqueeze::default();
-                let otrack = project.track_mut(TrackRef::Overlay(0));
-                otrack.clips.push(clip);
-                otrack.sort();
-                report.overlay_clips_added += 1;
+    report
+}
+
+/// Director Mode assembly: groups and sorts takes by `scene_plan_v1` scene order
+/// (selecting `CIRCLE` takes, or the best `KEEP` fallback per scene), honors
+/// `Scene N - T1/T2/T3` `take_label`s, carries `voice_studio_preset`, and emits
+/// `[VO_LATER]` timeline bookmarks wherever `voiceover_cue` is flagged.
+pub fn build_director_cut(
+    project: &mut Project,
+    session: &KiooSession,
+    media_dir: &Path,
+    include_keep: bool,
+    include_bcam: bool,
+) -> KiooRoughCutReport {
+    let (cw, ch) = parse_delivery_canvas(&session.delivery_aspect, 3840, 2160);
+    project.canvas.width = cw;
+    project.canvas.height = ch;
+
+    let mut report = KiooRoughCutReport {
+        canvas_width: cw,
+        canvas_height: ch,
+        ..Default::default()
+    };
+
+    let mut cursor = project.duration();
+    let crop_aspect = aspect_ratio_value(&session.delivery_aspect);
+    let mut consumed_indices: HashSet<usize> = HashSet::new();
+
+    if let Some(plan) = &session.scene_plan_v1 {
+        for (idx, scene) in plan.scenes.iter().enumerate() {
+            let scene_num = (idx + 1) as u32;
+            let scene_label = format!("Scene {scene_num}");
+            let mut scene_takes: Vec<(usize, &KiooTake)> = session
+                .takes
+                .iter()
+                .enumerate()
+                .filter(|(ti, t)| !consumed_indices.contains(ti) && scene_matches_take(scene, scene_num, t))
+                .collect();
+
+            for (ti, _) in &scene_takes {
+                consumed_indices.insert(*ti);
+            }
+
+            scene_takes.sort_by(|(_, a), (_, b)| {
+                a.take
+                    .cmp(&b.take)
+                    .then_with(|| {
+                        capture_sort_key(a, session.captured_tz_offset.as_deref())
+                            .cmp(&capture_sort_key(b, session.captured_tz_offset.as_deref()))
+                    })
+                    .then_with(|| a.slate.cmp(&b.slate))
+            });
+
+            let mut circles: Vec<&KiooTake> = Vec::new();
+            let mut keeps: Vec<&KiooTake> = Vec::new();
+            for (_, take) in scene_takes {
+                match take.rating {
+                    KiooRating::Circle => circles.push(take),
+                    KiooRating::Keep => keeps.push(take),
+                    KiooRating::Ng | KiooRating::Outtake => report.skipped_ng += 1,
+                    KiooRating::None => report.skipped_unrated += 1,
+                }
+            }
+
+            let mut chosen: Vec<&KiooTake> = if !circles.is_empty() {
+                if include_keep {
+                    let mut all = circles;
+                    all.extend(keeps);
+                    all.sort_by(|a, b| a.take.cmp(&b.take).then_with(|| a.slate.cmp(&b.slate)));
+                    all
+                } else {
+                    report.skipped_unrated += keeps.len() as u32;
+                    circles
+                }
+            } else if !keeps.is_empty() {
+                if include_keep {
+                    keeps
+                } else {
+                    // Best KEEP fallback: pick the latest/highest-take KEEP so the planned scene is covered.
+                    report.skipped_unrated += keeps.len().saturating_sub(1) as u32;
+                    vec![*keeps.last().expect("non-empty keeps")]
+                }
+            } else {
+                Vec::new()
+            };
+
+            let scene_vo = scene.voiceover_cue.as_deref().map(str::trim).filter(|s| !s.is_empty());
+            let mut emitted_scene_vo = false;
+
+            if chosen.is_empty() {
+                if let Some(cue) = scene_vo {
+                    emit_vo_bookmark(
+                        project,
+                        cursor,
+                        format_vo_marker_label(Some(&scene_label), cue),
+                        &mut report,
+                    );
+                }
+                continue;
+            }
+
+            for take in chosen.drain(..) {
+                let take_vo = take.voiceover_cue.as_deref().map(str::trim).filter(|s| !s.is_empty());
+                if let Some(cue) = take_vo {
+                    let lbl = take.take_label.as_deref().unwrap_or(scene_label.as_str());
+                    emit_vo_bookmark(
+                        project,
+                        cursor,
+                        format_vo_marker_label(Some(lbl), cue),
+                        &mut report,
+                    );
+                    emitted_scene_vo = true;
+                } else if !emitted_scene_vo {
+                    if let Some(cue) = scene_vo {
+                        emit_vo_bookmark(
+                            project,
+                            cursor,
+                            format_vo_marker_label(Some(&scene_label), cue),
+                            &mut report,
+                        );
+                        emitted_scene_vo = true;
+                    }
+                }
+                append_take_to_project(
+                    project,
+                    session,
+                    take,
+                    media_dir,
+                    include_bcam,
+                    cw,
+                    ch,
+                    crop_aspect,
+                    &mut cursor,
+                    &mut report,
+                );
             }
         }
-        cursor += dur;
+    }
+
+    // Append any remaining unplanned takes in scene/take or chronological order.
+    let mut remaining: Vec<&KiooTake> = Vec::new();
+    for (idx, take) in session.takes.iter().enumerate() {
+        if consumed_indices.contains(&idx) {
+            continue;
+        }
+        match take.rating {
+            KiooRating::Circle => remaining.push(take),
+            KiooRating::Keep if include_keep => remaining.push(take),
+            KiooRating::Ng | KiooRating::Outtake => report.skipped_ng += 1,
+            _ => report.skipped_unrated += 1,
+        }
+    }
+    remaining.sort_by(|a, b| {
+        a.scene
+            .cmp(&b.scene)
+            .then_with(|| a.take.cmp(&b.take))
+            .then_with(|| {
+                capture_sort_key(a, session.captured_tz_offset.as_deref())
+                    .cmp(&capture_sort_key(b, session.captured_tz_offset.as_deref()))
+            })
+            .then_with(|| a.slate.cmp(&b.slate))
+    });
+    for take in remaining {
+        if let Some(cue) = take.voiceover_cue.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            let lbl = take.take_label.as_deref().unwrap_or(take.slate.as_str());
+            emit_vo_bookmark(
+                project,
+                cursor,
+                format_vo_marker_label(Some(lbl), cue),
+                &mut report,
+            );
+        }
+        append_take_to_project(
+            project,
+            session,
+            take,
+            media_dir,
+            include_bcam,
+            cw,
+            ch,
+            crop_aspect,
+            &mut cursor,
+            &mut report,
+        );
     }
 
     report

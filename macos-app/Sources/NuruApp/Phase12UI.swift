@@ -135,9 +135,10 @@ struct RulerBookmarks: View {
         ForEach(bookmarks, id: \.id) { b in
             let secs = Double(b.timeTicks) / nuruTicksPerSecond
             let x = CGFloat(min(max(secs / max(total, 0.01), 0), 1)) * contentW
-            Image(systemName: "bookmark.fill")
+            let isVO = VoiceRecorder.isVoiceoverBookmarkLabel(b.label)
+            Image(systemName: isVO ? "mic.fill" : "bookmark.fill")
                 .font(.system(size: 8))
-                .foregroundStyle(palette.accentAmber)
+                .foregroundStyle(isVO ? .cyan : palette.accentAmber)
                 .offset(x: x - 4, y: 1)
                 .help(b.label)
                 .onTapGesture { onSeek(secs) }
