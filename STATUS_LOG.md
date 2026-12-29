@@ -8,6 +8,26 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-29 — Slice 12.4: Studio Audio + Offline Podcast/Voiceover Studio
+
+- Files: `core-rs/src/{speech_cleanup,lib,fx,kioo_import}.rs`, `core-rs/src/ffi/{types,media}.rs`, `core-rs/tests/audio_fx.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{VoiceStudioProcessor,AudioEngineMixer}.swift`, `macos-app/Sources/NuruApp/{VoiceStudioView,ModularShellViews,PlayerScreen,PlayerKiooActions,PlayerSessionActions}.swift`, `macos-app/Tests/NuruPlayerTests/VoiceStudioTests.swift`, `docs/manual/chapters/{03_creator,05_feature_reference}.md`, `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`.
+- Implemented:
+  - **Rust `core-rs`**: new `speech_cleanup.rs` (pure-Rust `rustfft` STFT MMSE/Wiener noise-floor reduction + late-reflection spectral de-reverb + 48 kHz WAV I/O, never mutating originals); `fx.rs` extended `VoicePreset` with all 9 canonical `voice_studio_preset` snake_case keys (`none`, `clean_voiceover`, `deep_podcast`, `warm_documentary`, `radio_punch`, `indoor_echo_fix`, `telephone`, `megaphone`, `cinematic_reverb`) alongside legacy variants; `kioo_import.rs` additive `voice_studio_preset` parsing on `KiooSession`/`KiooTake` + auto-apply in `build_rough_cut`; `ffi/{types,media}.rs` `clean_speech_wav(...)`, `ClipInfo` studio audio fields (`audio_pan`, `reverb_preset`, `voice_preset`, `spatial_3d`), and `KiooSessionInfo`/`KiooTakeInfo.voice_studio_preset`.
+  - **Swift `NuruPlayer` + `NuruApp`**:
+    - `VoiceStudioProcessor.swift`: Stage 1 checks optional external DeepFilterNet binary (`Application Support/Nuru/engines/deepfilternet/` or `PATH`) first and falls back to `NuruCore.cleanSpeechWav(...)` cached under `Application Support/Nuru/VoiceCleanup/<hash>_<size>_<mtime>_v1.wav`; Stage 2 `AVAudioEngine` DSP Rack (80 Hz HPF, 110–180 Hz warmth, subtle pitch polish, 3–4 kHz presence lift, 6–8 kHz de-esser, Apple `DynamicsProcessor` compressor, `-14/-16 LUFS` targeting, `@available(macOS 13.0, *)` `AUSoundIsolation` live toggle + PDC latency check).
+    - `AudioEngineMixer.swift`: per-buffer ramped `volumeEnvelope` & `panEnvelope` (zero zipper noise, live streaming double-buffered `EnvelopeFeeder` + offline `renderMixToFile` parity), separated `AVAudioUnitTimePitch` (speed-ramp pitch lock `pitch = 0` vs voice-changer pitch shift), `AVAudioUnitReverb`, stereo→mono `AVAudioMixerNode` downmix into `AVAudioEnvironmentNode` (`AudioSpatial3D`), hybrid CoreML vocal separator slot (`engines/vocals/`) with mid-side fallback, and Stage 1 `cleanedAudioURL` routing across live playback, scrub preview, and `VideoExporter`.
+    - `VoiceStudioView.swift` + `ModularShellViews.swift` + `PlayerScreen.swift` + `PlayerKiooActions.swift`: Voice Studio inspector controls in Creator/Cinema Pro (Essential untouched) + automatic `voice_studio_preset` application & Stage 1 cleanup on Kioo session rough-cut ingest.
+- **Verified:**
+  - `cargo test --manifest-path core-rs/Cargo.toml` → **126 passed, 0 failed** (`91` unit incl. `speech_cleanup::tests::clean_speech_improves_snr_and_preserves_wav_roundtrip` + `35` integration incl. `audio_fx` 5/5).
+  - `./scripts/build-rust-macos.sh` → regenerated Swift bindings + `NuruCoreFFI.xcframework`.
+  - `swift test --package-path macos-app` → `NuruPlayerTests` **135 tests** (`134` passed, `1` pre-existing skip, `0` failed, incl. `VoiceStudioTests` **5/5**), `NuruCoreTests` **3/3** passed (**137 passed, 1 skipped, 0 failed**).
+  - `./scripts/verify-handoff.sh` → **`HANDOFF CONTRACT OK`** (Kioo 18/18 + Nuru Rust 126 + Swift 138).
+  - `python3 docs/manual/scripts/build_manual.py` → rebuilt `Nuru-User-Manual-v2.html` (5202 KB) + `Nuru-User-Manual-v2.pdf` (4688 KB).
+  - `./scripts/package-app.sh` + `./scripts/smoke-installed.sh macos-app/build/Nuru.app test-media/synthetic/S5II_1080p_10bit_422.MOV` → `Nuru 0.5.1 (6)` launched, diagnostics log written, stayed alive 6 s, zero crash reports; settled idle CPU **`0.0%–1.8%`** (`< 2%`), RSS **`188–203 MB`** (`< 300 MB`).
+- Gaps: External DeepFilterNet binary and external `.mlpackage` vocal separation model paths were not exercised against third-party binaries/models (built-in pure-Rust STFT and mid-side spectral fallback ran and passed); interactive GUI button clicks in the Voice Studio sidebar were compile-verified and backed by unit/integration tests rather than automated UI clicks.
+
+---
+
 ## 2026-12-27 — Slice 12.2: Hybrid Zero-Copy Metal Multi-Layer Compositor, 24 Blend Modes, Chroma Key, Capture Frame & Reverse Cache
 
 - Files: `core-rs/src/ffi/media.rs`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{RenderParameters,MetalFrameRenderer,MetalCompositorShaders,ReversePlaybackCache,NuruMetalVideoCompositor,VideoPlaybackEngine,PlayerRenderView,VideoExporter}.swift`, `macos-app/Tests/NuruPlayerTests/{MetalCompositorTests,SpeedPackTests}.swift`, `PLAN.md`, `STATUS_LOG.md`.

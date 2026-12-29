@@ -34,6 +34,15 @@ public struct AudioMixClip: Equatable, Sendable {
     public var eqMid: Double
     public var eqHigh: Double
     public var voiceIsolation: Bool
+    public var pan: Double
+    public var volumeEnvelope: [AudioEnvelopePoint]
+    public var panEnvelope: [AudioEnvelopePoint]
+    public var reverbPreset: AudioReverbPreset
+    public var voicePreset: VoiceStudioPreset
+    public var spatial3d: AudioSpatial3D?
+    public var cleanedAudioURL: URL?
+    public var vocalSeparation: VocalSeparationMode
+    public var useAUSoundIsolation: Bool
 
     public init(
         id: UInt64, role: Role, trackIndex: Int = 0, url: URL,
@@ -41,7 +50,16 @@ public struct AudioMixClip: Equatable, Sendable {
         speed: Double = 1.0, volume: Double = 1.0,
         fadeIn: Double = 0.0, fadeOut: Double = 0.0,
         eqLow: Double = 0.0, eqMid: Double = 0.0, eqHigh: Double = 0.0,
-        voiceIsolation: Bool = false
+        voiceIsolation: Bool = false,
+        pan: Double = 0.0,
+        volumeEnvelope: [AudioEnvelopePoint] = [],
+        panEnvelope: [AudioEnvelopePoint] = [],
+        reverbPreset: AudioReverbPreset = .none,
+        voicePreset: VoiceStudioPreset = .none,
+        spatial3d: AudioSpatial3D? = nil,
+        cleanedAudioURL: URL? = nil,
+        vocalSeparation: VocalSeparationMode = .none,
+        useAUSoundIsolation: Bool = false
     ) {
         self.id = id
         self.role = role
@@ -58,7 +76,18 @@ public struct AudioMixClip: Equatable, Sendable {
         self.eqMid = max(-12, min(12, eqMid))
         self.eqHigh = max(-12, min(12, eqHigh))
         self.voiceIsolation = voiceIsolation
+        self.pan = max(-1, min(1, pan))
+        self.volumeEnvelope = volumeEnvelope
+        self.panEnvelope = panEnvelope
+        self.reverbPreset = reverbPreset
+        self.voicePreset = voicePreset
+        self.spatial3d = spatial3d
+        self.cleanedAudioURL = cleanedAudioURL
+        self.vocalSeparation = vocalSeparation
+        self.useAUSoundIsolation = useAUSoundIsolation
     }
+
+    public var effectiveAudioURL: URL { cleanedAudioURL ?? url }
 
     public var end: Double { start + duration }
 
@@ -84,6 +113,25 @@ public struct AudioMixClip: Equatable, Sendable {
         }
         return max(0, min(1, gain))
     }
+
+    /// Combined keyframed volume envelope and clip-edge fade multiplier at `localTime`.
+    public func effectiveVolume(at localTime: Double) -> Float {
+        let base = AudioEnvelopePoint.evaluate(volumeEnvelope, at: localTime, fallback: volume)
+        return Float(max(0, min(4.0, base))) * fadeMultiplier(at: localTime)
+    }
+
+    /// Keyframed stereo pan (`-1.0...1.0`) at `localTime`.
+    public func effectivePan(at localTime: Double) -> Float {
+        let p = AudioEnvelopePoint.evaluate(panEnvelope, at: localTime, fallback: pan)
+        return Float(max(-1, min(1, p)))
+    }
+
+    /// Balanced stereo pan gains (`(1, 1)` at center `0`, `(1, 0)` left, `(0, 1)` right).
+    public static func stereoPanGains(pan: Float) -> (left: Float, right: Float) {
+        let p = max(-1, min(1, pan))
+        if p < 0 { return (1.0, 1.0 + p) }
+        return (1.0 - p, 1.0)
+    }
 }
 
 /// The mix graph. Voices are created per clip and removed on stop, so each
@@ -98,31 +146,35 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
     @Published public private(set) var trackLevels: [String: Float] = [:]
     @Published public private(set) var isRunning = false
     @Published public private(set) var lastError: String?
+    /// Total Plugin Delay Compensation latency (seconds) across active Voice Studio units.
+    @Published public private(set) var activePDCLatencySeconds: Double = 0
 
     private final class Voice {
         let clip: AudioMixClip
         let file: AVAudioFile
         let player: AVAudioPlayerNode
+        let nodes: [AVAudioNode]
         let timePitch: AVAudioUnitTimePitch?
-        let eq: AVAudioUnitEQ?
         let meterNode: AVAudioNode
         let meterInstalled: Bool
         let isNarration: Bool
 
         init(clip: AudioMixClip, file: AVAudioFile, player: AVAudioPlayerNode,
-             timePitch: AVAudioUnitTimePitch?, eq: AVAudioUnitEQ?, meterInstalled: Bool) {
+             nodes: [AVAudioNode], timePitch: AVAudioUnitTimePitch?,
+             meterNode: AVAudioNode, meterInstalled: Bool) {
             self.clip = clip
             self.file = file
             self.player = player
+            self.nodes = nodes
             self.timePitch = timePitch
-            self.eq = eq
-            self.meterNode = eq ?? timePitch ?? player
+            self.meterNode = meterNode
             self.meterInstalled = meterInstalled
             self.isNarration = clip.role == .narration
         }
     }
 
     private var voices: [Voice] = []
+    private var environmentNode: AVAudioEnvironmentNode?
     private var scrubVoice: AVAudioPlayerNode?
     private var masterMuted = false
     private var meterGeneration = 0
@@ -164,13 +216,27 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         guard !usable.isEmpty else { return }
 
         var pending: [(player: AVAudioPlayerNode, delay: Double)] = []
+        var pdcNodes: [AVAudioUnit] = []
+        var anyEnvNeeded = false
+        for clip in usable where clip.spatial3d != nil {
+            _ = clip
+            anyEnvNeeded = true
+            break
+        }
+        if anyEnvNeeded && environmentNode == nil {
+            let env = AVAudioEnvironmentNode()
+            engine.attach(env)
+            engine.connect(env, to: engine.mainMixerNode, format: nil)
+            environmentNode = env
+        }
+
         for clip in usable {
             let file: AVAudioFile
             do {
-                file = try AVAudioFile(forReading: clip.url)
+                file = try AVAudioFile(forReading: clip.effectiveAudioURL)
             } catch {
                 // One unreadable clip must not silence the other tracks.
-                lastError = "\(clip.url.lastPathComponent): \(error.localizedDescription)"
+                lastError = "\(clip.effectiveAudioURL.lastPathComponent): \(error.localizedDescription)"
                 continue
             }
             let sampleRate = file.processingFormat.sampleRate
@@ -186,47 +252,141 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
 
             let player = AVAudioPlayerNode()
             engine.attach(player)
-            // At 1x the time-pitch unit has no work to do; bypassing it keeps
-            // normal-speed playback on the lighter player -> EQ/mix path.
+            var attachedNodes: [AVAudioNode] = []
+            var tail: AVAudioNode = player
+            let procFormat = file.processingFormat
+
+            // 1. Speed-ramp pitch lock (`pitch = 0`, bypassed at 1x).
             let timePitch: AVAudioUnitTimePitch?
             if abs(speed - 1.0) > 0.0001 {
                 let unit = AVAudioUnitTimePitch()
                 unit.rate = Float(speed)
-                unit.pitch = 0 // preserve pitch at every speed (10%..800%)
+                unit.pitch = 0
                 unit.overlap = 8
                 engine.attach(unit)
-                engine.connect(player, to: unit, format: file.processingFormat)
+                engine.connect(tail, to: unit, format: procFormat)
+                tail = unit
+                attachedNodes.append(unit)
                 timePitch = unit
             } else {
                 timePitch = nil
             }
-            let eq = Self.makeEQIfNeeded(for: clip)
-            let chainEnd: AVAudioNode = timePitch ?? player
-            if let eq {
-                engine.attach(eq)
-                engine.connect(chainEnd, to: eq, format: file.processingFormat)
-                engine.connect(eq, to: engine.mainMixerNode, format: file.processingFormat)
-            } else {
-                engine.connect(chainEnd, to: engine.mainMixerNode, format: file.processingFormat)
+
+            // 2. Separated voice-changer / Voice Studio pitch polish (`rate = 1`).
+            let recipe = clip.voicePreset.dspRecipe
+            if abs(recipe.pitchShiftCents) > 0.1 {
+                let voicePitch = AVAudioUnitTimePitch()
+                voicePitch.rate = 1.0
+                voicePitch.pitch = recipe.pitchShiftCents
+                voicePitch.overlap = 8
+                engine.attach(voicePitch)
+                engine.connect(tail, to: voicePitch, format: procFormat)
+                tail = voicePitch
+                attachedNodes.append(voicePitch)
+                pdcNodes.append(voicePitch)
             }
-            player.volume = masterMuted ? 0 : Float(max(0, min(clip.volume, 2.0)))
-            let count = AVAudioFrameCount(min(frames, Double(UInt32.max - 1)))
-            player.scheduleSegment(
-                file,
-                startingFrame: AVAudioFramePosition(sourceStart.rounded()),
-                frameCount: count,
-                at: nil,
-                completionHandler: nil
-            )
+
+            // 3. Optional macOS AUSoundIsolation live toggle + PDC latency tracking.
+            if clip.useAUSoundIsolation, #available(macOS 13.0, *) {
+                let (isoUnit, _) = VoiceStudioProcessor.makeAUSoundIsolationIfAvailable()
+                if let isoUnit {
+                    engine.attach(isoUnit)
+                    engine.connect(tail, to: isoUnit, format: procFormat)
+                    tail = isoUnit
+                    attachedNodes.append(isoUnit)
+                    pdcNodes.append(isoUnit)
+                }
+            }
+
+            // 4. Clip 3-band EQ + Voice Isolation contour.
+            if let eq = Self.makeEQIfNeeded(for: clip) {
+                engine.attach(eq)
+                engine.connect(tail, to: eq, format: procFormat)
+                tail = eq
+                attachedNodes.append(eq)
+                pdcNodes.append(eq)
+            }
+
+            // 5. Voice Studio DSP Rack (80 Hz HPF, 110–180 Hz warmth, 3–4 kHz presence, 6–8 kHz de-esser, compressor).
+            if let studioEQ = VoiceStudioProcessor.makeVoiceStudioEQ(recipe: recipe) {
+                engine.attach(studioEQ)
+                engine.connect(tail, to: studioEQ, format: procFormat)
+                tail = studioEQ
+                attachedNodes.append(studioEQ)
+                pdcNodes.append(studioEQ)
+            }
+            if let comp = VoiceStudioProcessor.makeDynamicsCompressor(recipe: recipe) {
+                engine.attach(comp)
+                engine.connect(tail, to: comp, format: procFormat)
+                tail = comp
+                attachedNodes.append(comp)
+                pdcNodes.append(comp)
+            }
+
+            // 6. Reverb (`AVAudioUnitReverb`).
+            let effectiveReverb = clip.reverbPreset != .none ? clip.reverbPreset : recipe.reverbPreset
+            if effectiveReverb != .none {
+                let reverb = AVAudioUnitReverb()
+                reverb.loadFactoryPreset(effectiveReverb.avPreset)
+                reverb.wetDryMix = clip.reverbPreset != .none ? clip.reverbPreset.defaultWetDryMix : recipe.reverbWetDryMix
+                engine.attach(reverb)
+                engine.connect(tail, to: reverb, format: procFormat)
+                tail = reverb
+                attachedNodes.append(reverb)
+                pdcNodes.append(reverb)
+            }
+
+            // 7. Output routing: safe stereo->mono downmix into AVAudioEnvironmentNode when spatial3d is set.
+            if let spatial = clip.spatial3d, let env = environmentNode,
+               let monoFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1) {
+                let downmix = AVAudioMixerNode()
+                downmix.position = spatial.point3D
+                downmix.renderingAlgorithm = .equalPowerPanning
+                engine.attach(downmix)
+                engine.connect(tail, to: downmix, format: procFormat)
+                engine.connect(downmix, to: env, format: monoFormat)
+                attachedNodes.append(downmix)
+            } else {
+                engine.connect(tail, to: engine.mainMixerNode, format: procFormat)
+            }
+
+            let needsBufferEnvelope = !clip.volumeEnvelope.isEmpty || !clip.panEnvelope.isEmpty || clip.vocalSeparation != .none
+            if needsBufferEnvelope {
+                player.volume = masterMuted ? 0 : 1.0
+                player.pan = 0
+                Self.scheduleEnvelopeBuffers(
+                    player: player,
+                    file: file,
+                    clip: clip,
+                    skipSeconds: skip,
+                    sourceStartFrame: AVAudioFramePosition(sourceStart.rounded()),
+                    totalSourceFrames: Int(frames.rounded()),
+                    speed: speed
+                )
+            } else {
+                player.volume = masterMuted ? 0 : Float(max(0, min(clip.volume, 2.0)))
+                player.pan = Float(max(-1, min(1, clip.pan)))
+                let count = AVAudioFrameCount(min(frames, Double(UInt32.max - 1)))
+                player.scheduleSegment(
+                    file,
+                    startingFrame: AVAudioFramePosition(sourceStart.rounded()),
+                    frameCount: count,
+                    at: nil,
+                    completionHandler: nil
+                )
+            }
+
             let metered = metersEnabled
             let voice = Voice(
                 clip: clip, file: file, player: player,
-                timePitch: timePitch, eq: eq, meterInstalled: metered
+                nodes: attachedNodes, timePitch: timePitch,
+                meterNode: tail, meterInstalled: metered
             )
             if metered { installMeter(on: voice.meterNode, key: clip.meterKey) }
             voices.append(voice)
             pending.append((player, max(clip.start - time, 0) + 0.06))
         }
+        activePDCLatencySeconds = VoiceStudioProcessor.totalPDCLatency(for: pdcNodes)
         guard !voices.isEmpty else { return }
         engine.prepare()
         do {
@@ -255,7 +415,7 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         }
         guard !masterMuted,
               let clip = clips.first(where: { time >= $0.start && time < $0.end && $0.volume > 0.0001 }),
-              let file = try? AVAudioFile(forReading: clip.url) else { return }
+              let file = try? AVAudioFile(forReading: clip.effectiveAudioURL) else { return }
         let rate = file.processingFormat.sampleRate
         let speed = max(Float(Self.minSpeed), min(Float(Self.maxSpeed), Float(clip.speed)))
         let skip = time - clip.start
@@ -266,6 +426,7 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: file.processingFormat)
         player.volume = Float(max(0, min(clip.volume * 0.65, 2.0)))
+        player.pan = clip.effectivePan(at: skip)
         player.scheduleSegment(
             file, startingFrame: AVAudioFramePosition(sourceStart.rounded()),
             frameCount: AVAudioFrameCount(frames), at: nil, completionHandler: nil
@@ -294,17 +455,131 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             voice.player.stop()
             if voice.meterInstalled { voice.meterNode.removeTap(onBus: 0) }
             engine.detach(voice.player)
-            if let timePitch = voice.timePitch { engine.detach(timePitch) }
-            if let eq = voice.eq { engine.detach(eq) }
+            for node in voice.nodes {
+                engine.detach(node)
+            }
         }
         voices.removeAll()
+        if let env = environmentNode {
+            engine.detach(env)
+            environmentNode = nil
+        }
         if engine.isRunning { engine.stop() }
         isRunning = false
         DispatchQueue.main.async { [weak self] in
             self?.narrationLevel = 0
             self?.trackLevels = [:]
+            self?.activePDCLatencySeconds = 0
         }
         if !keepError { lastError = nil }
+    }
+
+    private final class EnvelopeFeeder: @unchecked Sendable {
+        let lock = NSLock()
+        let file: AVAudioFile
+        let clip: AudioMixClip
+        let skipSeconds: Double
+        let speed: Double
+        let sampleRate: Double
+        var remainingFrames: Int
+        var producedSourceFrames: Int = 0
+        weak var player: AVAudioPlayerNode?
+
+        init(
+            file: AVAudioFile, clip: AudioMixClip, skipSeconds: Double,
+            sourceStartFrame: AVAudioFramePosition, totalSourceFrames: Int,
+            speed: Double, player: AVAudioPlayerNode
+        ) {
+            self.file = file
+            self.clip = clip
+            self.skipSeconds = skipSeconds
+            self.speed = speed
+            self.sampleRate = file.processingFormat.sampleRate
+            self.remainingFrames = totalSourceFrames
+            self.player = player
+            file.framePosition = sourceStartFrame
+        }
+
+        func scheduleNextChunk() {
+            lock.lock()
+            guard let player, remainingFrames > 0 else {
+                lock.unlock()
+                return
+            }
+            let chunkFrames = min(8192, remainingFrames)
+            guard let buffer = AVAudioPCMBuffer(
+                pcmFormat: file.processingFormat,
+                frameCapacity: AVAudioFrameCount(chunkFrames)
+            ) else {
+                remainingFrames = 0
+                lock.unlock()
+                return
+            }
+            do {
+                try file.read(into: buffer, frameCount: AVAudioFrameCount(chunkFrames))
+            } catch {
+                remainingFrames = 0
+                lock.unlock()
+                return
+            }
+            let n = Int(buffer.frameLength)
+            if n == 0 {
+                remainingFrames = 0
+                lock.unlock()
+                return
+            }
+            let startOffset = producedSourceFrames
+            producedSourceFrames += n
+            remainingFrames -= n
+            let hasMore = remainingFrames > 0
+            lock.unlock()
+
+            if let channels = buffer.floatChannelData {
+                let chCount = Int(buffer.format.channelCount)
+                if clip.vocalSeparation != .none && chCount >= 2 {
+                    var l = Array(UnsafeBufferPointer(start: channels[0], count: n))
+                    var r = Array(UnsafeBufferPointer(start: channels[1], count: n))
+                    VoiceStudioProcessor.applyMidSideVocalSeparation(
+                        left: &l, right: &r, mode: clip.vocalSeparation
+                    )
+                    for i in 0..<n { channels[0][i] = l[i]; channels[1][i] = r[i] }
+                }
+                for i in 0..<n {
+                    let localTime = skipSeconds + Double(startOffset + i) / (sampleRate * speed)
+                    let gain = clip.effectiveVolume(at: localTime)
+                    let pan = clip.spatial3d == nil ? clip.effectivePan(at: localTime) : 0
+                    let (panL, panR) = AudioMixClip.stereoPanGains(pan: pan)
+                    if chCount >= 2 {
+                        channels[0][i] *= gain * panL
+                        channels[1][i] *= gain * panR
+                    } else if chCount == 1 {
+                        channels[0][i] *= gain
+                    }
+                }
+            }
+            player.scheduleBuffer(buffer) { [weak self] in
+                if hasMore { self?.scheduleNextChunk() }
+            }
+        }
+    }
+
+    private static func scheduleEnvelopeBuffers(
+        player: AVAudioPlayerNode,
+        file: AVAudioFile,
+        clip: AudioMixClip,
+        skipSeconds: Double,
+        sourceStartFrame: AVAudioFramePosition,
+        totalSourceFrames: Int,
+        speed: Double
+    ) {
+        let feeder = EnvelopeFeeder(
+            file: file, clip: clip, skipSeconds: skipSeconds,
+            sourceStartFrame: sourceStartFrame, totalSourceFrames: totalSourceFrames,
+            speed: speed, player: player
+        )
+        // Double-buffer: keep two chunks queued ahead on the player.
+        feeder.scheduleNextChunk()
+        feeder.scheduleNextChunk()
     }
 
     /// 3-band clip EQ plus optional voice-isolation contour (HP 90 Hz +
@@ -550,8 +825,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
         for clip in clips.sorted(by: { $0.start < $1.start }) {
             let volume = max(0.0, min(clip.volume, 2.0))
             let speed = max(Float(minSpeed), min(Float(maxSpeed), Float(clip.speed)))
-            guard clip.duration > 0.001, volume > 0.0001,
-                  let file = try? AVAudioFile(forReading: clip.url) else {
+            guard clip.duration > 0.001, (volume > 0.0001 || !clip.volumeEnvelope.isEmpty),
+                  let file = try? AVAudioFile(forReading: clip.effectiveAudioURL) else {
                 skipped += 1
                 continue
             }
@@ -566,20 +841,66 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             }
             let engine = AVAudioEngine()
             let player = AVAudioPlayerNode()
+            engine.attach(player)
+            var tail: AVAudioNode = player
+            let procFormat = file.processingFormat
+
             let timePitch = AVAudioUnitTimePitch()
             timePitch.rate = speed
             timePitch.pitch = 0
             timePitch.overlap = 8
-            let eq = Self.makeEQIfNeeded(for: clip)
-            engine.attach(player)
             engine.attach(timePitch)
-            engine.connect(player, to: timePitch, format: file.processingFormat)
-            if let eq {
+            engine.connect(tail, to: timePitch, format: procFormat)
+            tail = timePitch
+
+            let recipe = clip.voicePreset.dspRecipe
+            if abs(recipe.pitchShiftCents) > 0.1 {
+                let voicePitch = AVAudioUnitTimePitch()
+                voicePitch.rate = 1.0
+                voicePitch.pitch = recipe.pitchShiftCents
+                voicePitch.overlap = 8
+                engine.attach(voicePitch)
+                engine.connect(tail, to: voicePitch, format: procFormat)
+                tail = voicePitch
+            }
+
+            if let eq = Self.makeEQIfNeeded(for: clip) {
                 engine.attach(eq)
-                engine.connect(timePitch, to: eq, format: file.processingFormat)
-                engine.connect(eq, to: engine.mainMixerNode, format: file.processingFormat)
+                engine.connect(tail, to: eq, format: procFormat)
+                tail = eq
+            }
+            if let studioEQ = VoiceStudioProcessor.makeVoiceStudioEQ(recipe: recipe) {
+                engine.attach(studioEQ)
+                engine.connect(tail, to: studioEQ, format: procFormat)
+                tail = studioEQ
+            }
+            if let comp = VoiceStudioProcessor.makeDynamicsCompressor(recipe: recipe) {
+                engine.attach(comp)
+                engine.connect(tail, to: comp, format: procFormat)
+                tail = comp
+            }
+            let effectiveReverb = clip.reverbPreset != .none ? clip.reverbPreset : recipe.reverbPreset
+            if effectiveReverb != .none {
+                let reverb = AVAudioUnitReverb()
+                reverb.loadFactoryPreset(effectiveReverb.avPreset)
+                reverb.wetDryMix = clip.reverbPreset != .none ? clip.reverbPreset.defaultWetDryMix : recipe.reverbWetDryMix
+                engine.attach(reverb)
+                engine.connect(tail, to: reverb, format: procFormat)
+                tail = reverb
+            }
+            if let spatial = clip.spatial3d,
+               let monoFormat = AVAudioFormat(standardFormatWithSampleRate: fileRate, channels: 1) {
+                let env = AVAudioEnvironmentNode()
+                let downmix = AVAudioMixerNode()
+                downmix.position = spatial.point3D
+                downmix.renderingAlgorithm = .equalPowerPanning
+                engine.attach(env)
+                engine.attach(downmix)
+                engine.connect(tail, to: downmix, format: procFormat)
+                engine.connect(downmix, to: env, format: monoFormat)
+                engine.connect(env, to: engine.mainMixerNode, format: nil)
             } else {
-                engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+                engine.connect(tail, to: engine.mainMixerNode, format: procFormat)
             }
             do {
                 try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: outChunk)
@@ -605,6 +926,8 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             let clipFrames = Int((clip.duration * sampleRate).rounded())
             var produced = 0
             var idle = 0
+            var tmpL = [Float](repeating: 0, count: Int(outChunk))
+            var tmpR = [Float](repeating: 0, count: Int(outChunk))
             while produced < clipFrames && idle < 12 {
                 let status = try? engine.renderOffline(outChunk, to: buffer)
                 guard let status else { break }
@@ -617,13 +940,27 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
                     let count = min(n, clipFrames - produced)
                     let dest = startFrame + produced
                     if dest < totalFrames && count > 0 {
+                        for k in 0..<count {
+                            tmpL[k] = l[k]
+                            tmpR[k] = r[k]
+                        }
+                        if clip.vocalSeparation != .none {
+                            var subL = Array(tmpL[0..<count])
+                            var subR = Array(tmpR[0..<count])
+                            VoiceStudioProcessor.applyMidSideVocalSeparation(
+                                left: &subL, right: &subR, mode: clip.vocalSeparation
+                            )
+                            for k in 0..<count { tmpL[k] = subL[k]; tmpR[k] = subR[k] }
+                        }
                         let end = min(totalFrames, dest + count)
                         var i = 0
                         while dest + i < end {
                             let localTime = Double(produced + i) / sampleRate
-                            let gain = Float(volume) * clip.fadeMultiplier(at: localTime)
-                            left[dest + i] += l[i] * gain
-                            right[dest + i] += r[i] * gain
+                            let gain = clip.effectiveVolume(at: localTime)
+                            let pan = clip.spatial3d == nil ? clip.effectivePan(at: localTime) : 0
+                            let (panL, panR) = AudioMixClip.stereoPanGains(pan: pan)
+                            left[dest + i] += tmpL[i] * gain * panL
+                            right[dest + i] += tmpR[i] * gain * panR
                             i += 1
                         }
                     }
@@ -639,8 +976,9 @@ public final class AudioEngineMixer: ObservableObject, @unchecked Sendable {
             if produced > 0 { mixed += 1 } else { skipped += 1 }
         }
 
+        let effectiveTargetLUFS = loudnessTargetLUFS ?? clips.compactMap { $0.voicePreset.dspRecipe.targetLUFS }.first
         let loudnessGainDB: Double
-        if let target = loudnessTargetLUFS {
+        if let target = effectiveTargetLUFS {
             loudnessGainDB = AudioLoudness.normalize(
                 left: &left, right: &right, sampleRate: sampleRate, targetLUFS: target
             )

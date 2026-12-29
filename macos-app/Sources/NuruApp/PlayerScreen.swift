@@ -178,6 +178,10 @@ struct PlayerScreen: View {
     @State var normalizeExportLUFS = false
     @State var clipToolBusy = false
     @State var hoverGapTrack: TrackSlot?
+    @State var voiceStudioCleanedURLs: [UInt64: URL] = [:]
+    @State var voiceCleanupBusyClipIDs: Set<UInt64> = []
+    @State var vocalSeparationModes: [UInt64: VocalSeparationMode] = [:]
+    @State var voiceStudioSoundIsolationClips: Set<UInt64> = []
 
     var themeID: NuruThemeID { shellLayout.themeID }
     var palette: NuruPalette { NuruDesignTokens.palette(for: themeID) }
@@ -1151,29 +1155,7 @@ struct PlayerScreen: View {
                 reversed: clip.reversed
             )
         }
-        let audioClips: [AudioMixClip] = info.clips.compactMap { clip in
-            guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
-            if hiddenSlots.contains(clip.track) {
-                if case .audio = clip.track {} else if case .narration = clip.track {} else { return nil }
-            }
-            let role: AudioMixClip.Role
-            let index: Int
-            switch clip.track {
-            case .video: role = .camera; index = 0
-            case .overlay(let i): role = .camera; index = Int(i) + 1
-            case .audio(let i): role = .audio; index = Int(i)
-            case .narration: role = .narration; index = 0
-            }
-            return AudioMixClip(
-                id: clip.id, role: role, trackIndex: index,
-                url: URL(fileURLWithPath: path), start: clip.start,
-                inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed, volume: effectiveVolume(for: clip),
-                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut,
-                eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
-                voiceIsolation: clip.voiceIsolation
-            )
-        }
+        let audioClips = buildAudioMixClips(from: info, skipHiddenVideo: true)
         let loadedOverlays: [OverlayItem] = info.clips.compactMap { clip in
             guard case .overlay(let index) = clip.track else { return nil }
             if clip.kind == "title", let t = clip.title {
@@ -1694,31 +1676,8 @@ struct PlayerScreen: View {
     }
 
     func liveAudioMixClips() -> [AudioMixClip] {
-        let hiddenSlots = Set((timeline?.tracks ?? []).filter(\.hidden).map(\.slot))
-        let clips: [AudioMixClip] = (timeline?.clips ?? []).compactMap { clip in
-            guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
-            if hiddenSlots.contains(clip.track) {
-                if case .audio = clip.track {} else if case .narration = clip.track {} else { return nil }
-            }
-            let role: AudioMixClip.Role
-            let index: Int
-            switch clip.track {
-            case .video: role = .camera; index = 0
-            case .overlay(let i): role = .camera; index = Int(i) + 1
-            case .audio(let i): role = .audio; index = Int(i)
-            case .narration: role = .narration; index = 0
-            }
-            return AudioMixClip(
-                id: clip.id, role: role, trackIndex: index,
-                url: URL(fileURLWithPath: path), start: clip.start,
-                inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed, volume: effectiveVolume(for: clip),
-                fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut,
-                eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
-                voiceIsolation: clip.voiceIsolation
-            )
-        }
-        return autoDuckEnabled ? AudioDucking.apply(to: clips) : clips
+        guard let info = timeline else { return [] }
+        return buildAudioMixClips(from: info, skipHiddenVideo: true)
     }
 
     func hiddenVideoTrackIndices() -> Set<Int> {
@@ -1968,25 +1927,7 @@ struct PlayerScreen: View {
     }
 
     func captionAudioMix(from info: TimelineInfo) -> [AudioMixClip] {
-        info.clips.compactMap { clip in
-            guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
-            let role: AudioMixClip.Role
-            let index: Int
-            switch clip.track {
-            case .video: role = .camera; index = 0
-            case .audio(let i): role = .audio; index = Int(i)
-            case .narration: role = .narration; index = 0
-            default: return nil
-            }
-            return AudioMixClip(
-                id: clip.id, role: role, trackIndex: index,
-                url: URL(fileURLWithPath: path), start: clip.start,
-                inpoint: clip.inpoint, duration: clip.duration,
-                speed: clip.speed, volume: effectiveVolume(for: clip),
-                eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
-                voiceIsolation: clip.voiceIsolation
-            )
-        }
+        buildAudioMixClips(from: info, skipHiddenVideo: false)
     }
 
     func generateCaptions() {
@@ -3069,39 +3010,7 @@ struct PlayerScreen: View {
                 if essential { look.desqueezeFactor = 1 }
                 return (clip.id, look)
             })
-            let exportMix: [AudioMixClip] = info.clips.compactMap { clip in
-                guard clip.kind == "media", clip.hasAudio, let path = clip.path else { return nil }
-                let role: AudioMixClip.Role
-                let index: Int
-                switch clip.track {
-                case .video: role = .camera; index = 0
-                case .overlay(let i): role = .camera; index = Int(i) + 1
-                case .audio(let i): role = .audio; index = Int(i)
-                case .narration: role = .narration; index = 0
-                }
-                var start = clip.start
-                var duration = clip.duration
-                var inpoint = clip.inpoint
-                if let range {
-                    let lower = max(0, range.lowerBound)
-                    let s = max(start, lower)
-                    let e = min(start + duration, range.upperBound)
-                    guard e - s > 0.02 else { return nil }
-                    inpoint += (s - start) * clip.speed
-                    start = s - lower
-                    duration = e - s
-                }
-                return AudioMixClip(
-                    id: clip.id, role: role, trackIndex: index,
-                    url: URL(fileURLWithPath: path), start: start,
-                    inpoint: inpoint, duration: duration,
-                    speed: clip.speed, volume: effectiveVolume(for: clip),
-                    fadeIn: clip.soundFadeIn, fadeOut: clip.soundFadeOut,
-                    eqLow: clip.eqLow, eqMid: clip.eqMid, eqHigh: clip.eqHigh,
-                    voiceIsolation: clip.voiceIsolation
-                )
-            }
-            settings.audioMix = autoDuckEnabled ? AudioDucking.apply(to: exportMix) : exportMix
+            settings.audioMix = buildAudioMixClips(from: info, skipHiddenVideo: false, range: range)
         }
         let batch = exportCodec.isFFmpeg ? [] : Array(exportBatchSizes).sorted()
         DiagnosticsLog.log("Export started: \(exportCodec.displayName) -> \(url.lastPathComponent) clips=\(exportClips.count) range=\(range.map { "\($0.lowerBound)-\($0.upperBound)" } ?? "all")")

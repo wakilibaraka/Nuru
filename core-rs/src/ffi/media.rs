@@ -697,6 +697,7 @@ pub struct KiooTakeInfo {
     pub squeeze_factor: f64,
     pub lut_name: Option<String>,
     pub cube_file: Option<String>,
+    pub voice_studio_preset: Option<String>,
     pub notes: String,
 }
 
@@ -708,6 +709,7 @@ pub struct KiooSessionInfo {
     pub camera_model: String,
     pub camera_firmware: String,
     pub delivery_aspect: String,
+    pub voice_studio_preset: Option<String>,
     pub takes: Vec<KiooTakeInfo>,
     pub reference_stills: Vec<String>,
     pub photo_cull_count: u32,
@@ -735,6 +737,7 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
         camera_model: session.camera_model,
         camera_firmware: session.camera_firmware,
         delivery_aspect: session.delivery_aspect,
+        voice_studio_preset: session.voice_studio_preset,
         takes: session
             .takes
             .into_iter()
@@ -753,6 +756,7 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 squeeze_factor: t.lens.squeeze_factor,
                 lut_name: t.lut.lut_name,
                 cube_file: t.lut.cube_file,
+                voice_studio_preset: t.voice_studio_preset,
                 notes: t.notes,
             })
             .collect(),
@@ -797,4 +801,40 @@ impl ProjectHandle {
             canvas_height: report.canvas_height,
         })
     }
+}
+
+// MARK: - Slice 12.4 Offline Speech Cleanup
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct SpeechCleanupReportInfo {
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub frames: u64,
+    pub duration_seconds: f64,
+    pub snr_improvement_db: f32,
+}
+
+/// Pure-Rust STFT speech cleanup (de-noise + de-reverb) outputting a 48 kHz WAV
+/// without mutating the source file.
+#[uniffi::export]
+pub fn clean_speech_wav(
+    input_path: String,
+    output_path: String,
+    denoise_amount: f32,
+    dereverb_amount: f32,
+) -> Result<SpeechCleanupReportInfo, NuruError> {
+    let report = crate::speech_cleanup::clean_speech_wav(
+        std::path::Path::new(&input_path),
+        std::path::Path::new(&output_path),
+        denoise_amount,
+        dereverb_amount,
+    )
+    .map_err(err)?;
+    Ok(SpeechCleanupReportInfo {
+        sample_rate: report.sample_rate,
+        channels: report.channels,
+        frames: report.frames as u64,
+        duration_seconds: report.duration_seconds,
+        snr_improvement_db: report.snr_improvement_db,
+    })
 }

@@ -681,6 +681,41 @@ extension PlayerScreen {
                         set: { setClipAudioFx(clip.id, low: clip.eqLow, mid: clip.eqMid, high: clip.eqHigh, voiceIsolation: $0) }
                     ))
                     .controlSize(.small)
+
+                    VoiceStudioInspectorSection(
+                        clip: clip,
+                        palette: palette,
+                        isBusyCleaning: voiceCleanupBusyClipIDs.contains(clip.id),
+                        hasCleanedCache: voiceStudioCleanedURLs[clip.id] != nil,
+                        pdcLatencySeconds: engine.audioMixer.activePDCLatencySeconds,
+                        isAUSoundIsolationOn: voiceStudioSoundIsolationClips.contains(clip.id),
+                        vocalSeparation: vocalSeparationModes[clip.id] ?? .none,
+                        onApplyPreset: { applyVoiceStudioPreset($0, to: clip) },
+                        onCleanSpeech: { runVoiceCleanup(for: clip) },
+                        onClearCleaned: {
+                            voiceStudioCleanedURLs.removeValue(forKey: clip.id)
+                            refreshLiveAudioMix()
+                            statusMessage = "Switched back to original audio"
+                        },
+                        onToggleAUSoundIsolation: { enabled in
+                            if enabled {
+                                voiceStudioSoundIsolationClips.insert(clip.id)
+                            } else {
+                                voiceStudioSoundIsolationClips.remove(clip.id)
+                            }
+                            refreshLiveAudioMix()
+                        },
+                        onSetStudioAudio: { pan, reverb, voice, spatial in
+                            setClipStudioAudio(clip.id, pan: pan, reverbPreset: reverb, voicePreset: voice, spatial3d: spatial)
+                        },
+                        onSetVocalSeparation: { mode in
+                            vocalSeparationModes[clip.id] = mode
+                            refreshLiveAudioMix()
+                        },
+                        onToggleKeyframe: { channel, value in
+                            toggleClipAudioKeyframe(clip: clip, channel: channel, value: value)
+                        }
+                    )
                 }
             }
         }

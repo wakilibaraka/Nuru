@@ -21,5 +21,6 @@ pub mod kioo_import;
 pub mod lut;
 pub mod project;
 pub mod render_plan;
+pub mod speech_cleanup;
 pub mod stills;
 pub mod titles;

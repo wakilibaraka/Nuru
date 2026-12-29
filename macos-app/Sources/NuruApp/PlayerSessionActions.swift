@@ -118,6 +118,10 @@ extension PlayerScreen {
         timeline = nil
         selectedClipID = nil
         hasCopiedClip = false
+        voiceStudioCleanedURLs = [:]
+        voiceCleanupBusyClipIDs = []
+        vocalSeparationModes = [:]
+        voiceStudioSoundIsolationClips = []
         loadedLutPath = nil
         engine.renderParameters.lut = nil
         engine.renderParameters.grade = NuruPlayer.GradeSettings()

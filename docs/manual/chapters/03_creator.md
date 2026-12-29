@@ -126,6 +126,16 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
   inspector, the **Tools** menu or the Advanced Export sheet. Export measures the
   stereo mix with K-weighted loudness (ITU-R BS.1770-style gates), scales it to
   −14 LUFS, then applies the master limiter.
+- **Voice Studio & Offline Speech Cleanup (12.4):** select any clip with audio
+  in the **Audio** sidebar to access 1-tap studio presets (*Clean Voiceover*,
+  *Deep Podcast*, *Warm Documentary*, *Radio Punch*, *Indoor Echo Fix*,
+  *Telephone*, *Megaphone*, *Cinematic Reverb*), offline de-noise/de-reverb
+  cached under `Application Support/Nuru/VoiceCleanup/` (using optional local
+  DeepFilterNet or built-in pure-Rust `rustfft` STFT cleanup; never mutating
+  originals), live `AUSoundIsolation` with PDC latency readout, keyframed
+  volume/pan envelopes, Reverb presets, 3D Spatial Audio, and vocal separation.
+  Kioo `kioo_session_v1.json` `voice_studio_preset` tags auto-apply on rough-cut
+  import. Essential mode stays untouched with zero heavy DSP overhead.
 
 ## Export in Creator
 

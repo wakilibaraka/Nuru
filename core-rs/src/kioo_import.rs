@@ -106,6 +106,8 @@ pub struct KiooTake {
     pub delivery_aspect: String,
     pub mic_rig: Option<String>,
     pub lighting_rig: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_studio_preset: Option<String>,
     pub slate_markers_ms: Vec<i64>,
     pub setting_marker_count: u32,
 }
@@ -157,6 +159,8 @@ pub struct KiooSession {
     pub captured_tz_offset: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_studio_preset: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -462,6 +466,7 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
         delivery_aspect,
         mic_rig,
         lighting_rig,
+        voice_studio_preset: str_field(v, &["voice_studio_preset", "voiceStudioPreset"]),
         slate_markers_ms,
         setting_marker_count,
     }
@@ -591,6 +596,7 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         shoot_catalog: root.get("shoot_catalog").filter(|v| !v.is_null()).cloned(),
         captured_tz_offset: str_field(&root, &["captured_tz_offset", "capturedTzOffset"]),
         location: root.get("location").filter(|v| !v.is_null()).cloned(),
+        voice_studio_preset: str_field(&root, &["voice_studio_preset", "voiceStudioPreset"]),
     })
 }
 
@@ -855,6 +861,14 @@ pub fn build_rough_cut(
         .to_string();
 
         let id = project.new_id();
+        let resolved_voice_preset = take
+            .voice_studio_preset
+            .as_deref()
+            .or(session.voice_studio_preset.as_deref())
+            .and_then(crate::fx::VoicePreset::from_str)
+            .unwrap_or_default();
+        let mut fx = crate::fx::ClipFx::default();
+        fx.voice_preset = resolved_voice_preset;
         let mut clip = Clip {
             id,
             kind: ClipKind::Media {
@@ -874,7 +888,7 @@ pub fn build_rough_cut(
             volume: 1.0,
             muted: false,
             solo: false,
-            fx: Default::default(),
+            fx,
             rename: Some(take.slate.clone()),
         };
         {

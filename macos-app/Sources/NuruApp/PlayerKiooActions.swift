@@ -50,8 +50,12 @@ extension PlayerScreen {
             reloadTimeline(seekTo: 0)
             applyScheduledClipLookIfNeeded()
             refreshMissingMedia()
+            autoRunKiooVoiceCleanupIfNeeded()
+            let presetTag = result.session.voiceStudioPreset
+                ?? result.session.takes.compactMap(\.voiceStudioPreset).first
+            let voiceNote = presetTag.flatMap { VoiceStudioPreset(kiooKey: $0)?.label }.map { " · Voice Studio: \($0)" } ?? ""
             let msg = "Rough cut: \(report.videoClipsAdded) video, \(report.overlayClipsAdded) B-Cam, "
-                + "\(report.skippedNg) NG skipped (\(report.canvasWidth)×\(report.canvasHeight))."
+                + "\(report.skippedNg) NG skipped (\(report.canvasWidth)×\(report.canvasHeight))\(voiceNote)."
             kiooStatusMessage = msg
             statusMessage = msg
             DiagnosticsLog.log("Kioo rough cut: \(msg)")

@@ -423,22 +423,36 @@ impl ReverbPreset {
 pub enum VoicePreset {
     #[default]
     None,
+    CleanVoiceover,
+    DeepPodcast,
+    WarmDocumentary,
+    RadioPunch,
+    IndoorEchoFix,
+    Telephone,
+    Megaphone,
+    CinematicReverb,
     Chipmunk,
     Deep,
     Radio,
-    Megaphone,
     Robot,
     Echo,
     Concert,
 }
 
 impl VoicePreset {
-    pub const ALL: [VoicePreset; 8] = [
+    pub const ALL: [VoicePreset; 15] = [
         VoicePreset::None,
+        VoicePreset::CleanVoiceover,
+        VoicePreset::DeepPodcast,
+        VoicePreset::WarmDocumentary,
+        VoicePreset::RadioPunch,
+        VoicePreset::IndoorEchoFix,
+        VoicePreset::Telephone,
+        VoicePreset::Megaphone,
+        VoicePreset::CinematicReverb,
         VoicePreset::Chipmunk,
         VoicePreset::Deep,
         VoicePreset::Radio,
-        VoicePreset::Megaphone,
         VoicePreset::Robot,
         VoicePreset::Echo,
         VoicePreset::Concert,
@@ -446,17 +460,25 @@ impl VoicePreset {
     pub fn as_str(self) -> &'static str {
         match self {
             VoicePreset::None => "none",
+            VoicePreset::CleanVoiceover => "clean_voiceover",
+            VoicePreset::DeepPodcast => "deep_podcast",
+            VoicePreset::WarmDocumentary => "warm_documentary",
+            VoicePreset::RadioPunch => "radio_punch",
+            VoicePreset::IndoorEchoFix => "indoor_echo_fix",
+            VoicePreset::Telephone => "telephone",
+            VoicePreset::Megaphone => "megaphone",
+            VoicePreset::CinematicReverb => "cinematic_reverb",
             VoicePreset::Chipmunk => "chipmunk",
             VoicePreset::Deep => "deep",
             VoicePreset::Radio => "radio",
-            VoicePreset::Megaphone => "megaphone",
             VoicePreset::Robot => "robot",
             VoicePreset::Echo => "echo",
             VoicePreset::Concert => "concert",
         }
     }
     pub fn from_str(s: &str) -> Option<Self> {
-        VoicePreset::ALL.into_iter().find(|v| v.as_str() == s)
+        let normalized = s.trim().to_ascii_lowercase();
+        VoicePreset::ALL.into_iter().find(|v| v.as_str() == normalized)
     }
 }
 

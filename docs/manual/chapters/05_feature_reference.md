@@ -354,6 +354,29 @@ the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
   **Stop VO** to finish; the take is added to **Narration** at the playhead and
   saved under `Application Support/Nuru/Narration`. The monitor stays muted
   unless headphones are detected (headphone guard).
+- **Studio Audio & Offline Podcast/Voiceover Studio (Slice 12.4):**
+  - **Stage 1 Offline Speech Cleanup:** checks optional local DeepFilterNet
+    binaries under `~/Library/Application Support/Nuru/engines/deepfilternet/`
+    (or `PATH`) first and otherwise runs pure-Rust `rustfft` STFT MMSE/Wiener
+    noise reduction plus late-tail spectral de-reverb (`clean_speech_wav`),
+    caching 48 kHz WAVs under `~/Library/Application Support/Nuru/VoiceCleanup/`
+    keyed by source path, size, and mtime (never mutating original media).
+  - **Stage 2 Live & Export DSP Rack:** 80 Hz HPF, 110–180 Hz warmth/proximity
+    boost, optional subtle pitch polish (via separated `AVAudioUnitTimePitch`),
+    3–4 kHz presence lift, 6–8 kHz de-esser, Apple `DynamicsProcessor`
+    compressor, `-14 / -16 LUFS` loudness targeting, and live `AUSoundIsolation`
+    toggle with PDC latency reporting.
+  - **Envelopes, Reverb, 3D Spatial & Vocal Separation:** per-buffer ramped
+    volume and pan envelopes (zero zipper noise), `AVAudioUnitReverb` presets
+    (`Studio`, `Room`, `Hall`, `Cathedral`, `Plate`), stereo→mono downmix into
+    `AVAudioEnvironmentNode` for 3D Spatial Audio, and a hybrid CoreML vocal
+    separator slot (`engines/vocals/*.mlpackage`) with mid-side fallback. Live
+    playback and `VideoExporter` share the identical DSP chain.
+  - **1-Tap Presets & Kioo Auto-Apply:** *Clean Voiceover*, *Deep Podcast*,
+    *Warm Documentary*, *Radio Punch*, *Indoor Echo Fix*, *Telephone*,
+    *Megaphone*, and *Cinematic Reverb* round-trip cleanly with Kioo
+    `kioo_session_v1.json` `voice_studio_preset`. Essential mode keeps its
+    minimal fast path untouched.
 
 ## 5.7 Titles, PiP overlays, aspect presets and GPU effects
 
