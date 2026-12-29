@@ -411,3 +411,23 @@ fn parses_gallery_items_and_preserves_backward_compatibility() {
     assert_eq!(legacy.gallery_item_count, 0);
     assert!(legacy.gallery_items.is_empty());
 }
+
+#[test]
+fn parses_take_location_field() {
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "GPS Takes",
+      "takes": [{
+        "id": "t1", "scene": 1, "shot": "A", "take": 1, "slate": "S01A-T01",
+        "started_at": "2026-12-29T18:00:00+03:00", "duration_seconds": 6.0,
+        "rating": "circle",
+        "location": { "lat": -1.2921, "lon": 36.8219, "place_label": "Kilifi", "accuracy_m": 12.5 }
+      }]
+    }"#;
+    let session = parse_kioo_session_str(raw).expect("parse take location");
+    let loc = session.takes[0].location.as_ref().expect("take location present");
+    assert!((loc.lat.unwrap() - (-1.2921)).abs() < 1e-6);
+    assert!((loc.lon.unwrap() - 36.8219).abs() < 1e-6);
+    assert_eq!(loc.place_label.as_deref(), Some("Kilifi"));
+    assert_eq!(loc.accuracy_m, Some(12.5));
+}

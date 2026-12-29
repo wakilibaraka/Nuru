@@ -748,6 +748,7 @@ pub struct KiooTakeInfo {
     pub cube_file: Option<String>,
     pub voice_studio_preset: Option<String>,
     pub voiceover_cue: Option<String>,
+    pub location: Option<KiooLocationInfo>,
     pub notes: String,
 }
 
@@ -863,6 +864,7 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 cube_file: t.lut.cube_file,
                 voice_studio_preset: t.voice_studio_preset,
                 voiceover_cue: t.voiceover_cue,
+                location: t.location.map(location_info),
                 notes: t.notes,
             })
             .collect(),

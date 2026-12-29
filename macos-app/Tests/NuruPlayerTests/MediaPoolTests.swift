@@ -158,10 +158,14 @@ final class MediaPoolTests: XCTestCase {
 
     /// Real S5II corpus check (skipped when the shoot folder is not mounted).
     func testRealS5IICorpusGrouping() throws {
-        let root = URL(fileURLWithPath: "/Users/baraka/Pictures/Lumix S5II/2026-12-19")
-        guard FileManager.default.fileExists(atPath: root.path) else {
+        let candidates = [
+            "/Users/baraka/Pictures/Lumix S5II/2026-12-19",
+            "/Users/baraka/Pictures/December 19 Lumix S5II /2026-12-19",
+        ]
+        guard let matchedPath = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
             throw XCTSkip("real S5II corpus not present")
         }
+        let root = URL(fileURLWithPath: matchedPath)
         let storeURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("nuru-real-tags-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: storeURL) }

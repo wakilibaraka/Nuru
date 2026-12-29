@@ -204,6 +204,8 @@ pub struct KiooTake {
     pub color_tag: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub captured_tz_offset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<KiooLocation>,
     pub proxy_file: Option<String>,
     pub camera_file: Option<String>,
     pub bcam_file: Option<String>,
@@ -619,6 +621,7 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
             .unwrap_or_else(|| "Standard".into()),
         color_tag: i64_field(v, &["color_tag", "colorTag"]),
         captured_tz_offset: str_field(v, &["captured_tz_offset", "capturedTzOffset"]),
+        location: parse_location_obj(v.get("location")),
         proxy_file: str_field(v, &["proxy_file", "proxyFile"]),
         camera_file: str_field(v, &["camera_file", "cameraFile"]),
         bcam_file: str_field(v, &["bcam_file", "bCamFile"]),
