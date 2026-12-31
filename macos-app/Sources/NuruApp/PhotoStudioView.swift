@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
-// Phase 10.1–10.2: Photo Studio sheet, model and command-bus helpers.
+// Phase 10.1–10.2: Photo Studio workspace, model and command-bus helpers.
 
 import AppKit
 import struct NuruCore.KiooSessionInfo
@@ -968,45 +968,55 @@ final class PhotoStudioModel: ObservableObject {
 
 // MARK: - Sheet
 
-struct PhotoStudioSheet: View {
+struct PhotoStudioWorkspace: View {
     @ObservedObject var model: PhotoStudioModel
+    let palette: NuruPalette
     var onClose: () -> Void
     @FocusState private var keyFocus: Bool
     @State private var pinchBaseColumns: Int?
     @State private var holdingAB = false
 
-    private let amber = Color(nuruHex: "#E6A740")
-    private let ink = Color(nuruHex: "#11100F")
-    private let panel = Color(nuruHex: "#1B1A18")
-    private let text = Color(nuruHex: "#F4F1EA")
-    private let muted = Color(nuruHex: "#A8A298")
+    private var amber: Color { palette.accentAmber }
+    private var accentText: Color { palette.accentText }
+    private var onAmber: Color { palette.accentOnAmber }
+    private var panel: Color { palette.surfacePanel }
+    private var rail: Color { palette.surfaceRail }
+    private var text: Color { palette.textPrimary }
+    private var muted: Color { palette.textMuted }
+    // The preview stage stays Film Black in every theme, so its labels use fixed light ink.
+    private let stageText = Color(nuruHex: "#F4F1EA")
+    private let stageMuted = Color(nuruHex: "#A8A298")
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider().overlay(Color.white.opacity(0.08))
-            HStack(spacing: 0) {
-                photoGrid
-                    .frame(width: 276)
-                Divider().overlay(Color.white.opacity(0.08))
-                VStack(spacing: 0) {
-                    previewStage
-                    actionBar
-                    Divider().overlay(Color.white.opacity(0.08))
-                    bottomStrip
+        GeometryReader { geo in
+            let layout = PhotoWorkspaceLayout.forSize(
+                width: Double(geo.size.width),
+                height: Double(geo.size.height)
+            )
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    photoGrid
+                        .frame(width: CGFloat(layout.gridWidth))
+                    paneDivider
+                    VStack(spacing: 0) {
+                        previewStage
+                        actionBar
+                        NuruHairline(palette: palette)
+                        bottomStrip
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    paneDivider
+                    inspector
+                        .frame(width: CGFloat(layout.inspectorWidth))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Divider().overlay(Color.white.opacity(0.08))
-                inspector
-                    .frame(width: 322)
+                NuruHairline(palette: palette)
+                footer(compact: layout.compact)
             }
-            Divider().overlay(Color.white.opacity(0.08))
-            footer
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
-        .frame(minWidth: 1160, idealWidth: 1280, minHeight: 780, idealHeight: 860)
-        .background(ink)
+        .background(palette.canvasBg)
         .foregroundStyle(text)
-        .preferredColorScheme(.dark)
         .focusable()
         .focusEffectDisabled()
         .focused($keyFocus)
@@ -1017,6 +1027,13 @@ struct PhotoStudioSheet: View {
         .onKeyPress { press in
             handleKey(press)
         }
+    }
+
+    private var paneDivider: some View {
+        Rectangle()
+            .fill(palette.borderHairline)
+            .frame(width: 1)
+            .frame(maxHeight: .infinity)
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
@@ -1040,39 +1057,32 @@ struct PhotoStudioSheet: View {
         }
     }
 
-    // MARK: Header
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "camera.aperture")
-                .foregroundStyle(amber)
-            Text(NuruL10n.t("Photo Studio"))
-                .font(.system(size: 16, weight: .bold))
-            Text("Lightweight culling · grade · deliver")
-                .font(.system(size: 11))
-                .foregroundStyle(muted)
-            Spacer()
-            if let folder = model.folderURL {
-                Text(folder.lastPathComponent)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(muted)
-                    .lineLimit(1)
-            }
-            Button(NuruL10n.t("Choose Folder…")) { model.chooseFolder() }
-                .controlSize(.small)
-            Button(NuruL10n.t("Close")) { onClose() }
-                .controlSize(.small)
-                .keyboardShortcut(.cancelAction)
-        }
-        .padding(.horizontal, 14)
-        .frame(height: 42)
-        .background(panel)
-    }
-
     // MARK: Grid
 
     private var photoGrid: some View {
         VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(NuruL10n.t("Photo Studio").uppercased())
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(0.7)
+                        .foregroundStyle(accentText)
+                    Text(model.folderURL?.lastPathComponent ?? NuruL10n.t("No folder"))
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(muted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 4)
+                Button(NuruL10n.t("Choose Folder…")) { model.chooseFolder() }
+                    .controlSize(.mini)
+                    .lineLimit(1)
+                    .help("Choose photo folder")
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(panel)
+            NuruHairline(palette: palette)
             HStack(spacing: 6) {
                 Picker("Filter", selection: $model.filter) {
                     ForEach(PhotoFilter.allCases) { f in
@@ -1189,14 +1199,14 @@ struct PhotoStudioSheet: View {
                 )
             }
         }
-        .background(panel.opacity(0.65))
+        .background(panel)
     }
 
     // MARK: Preview
 
     private var previewStage: some View {
         ZStack {
-            Color.black
+            palette.stageBg
             if model.compareMode, let image = model.preview, let peer = model.compareImage {
                 let singlePhotoCompare = model.compareName == "Original"
                 HStack(spacing: 6) {
@@ -1245,10 +1255,12 @@ struct PhotoStudioSheet: View {
                         .foregroundStyle(amber.opacity(0.75))
                     Text(model.items.isEmpty ? "Choose a shoot folder" : "Loading preview…")
                         .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(stageText)
                     if let item = model.selectedItem {
                         Text("\(item.name) · \(item.width)×\(item.height) · \(ByteCountFormatter.string(fromByteCount: item.fileSize, countStyle: .file))")
                             .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(muted)
+                            .foregroundStyle(stageMuted)
+                            .lineLimit(1)
                     }
                 }
             }
@@ -1259,6 +1271,8 @@ struct PhotoStudioSheet: View {
                         Text("\(item.name) · \(model.previewPixelSize)")
                             .font(.system(size: 10, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                             .padding(.horizontal, 7).padding(.vertical, 3)
                             .background(Color.black.opacity(0.62))
                             .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -1295,7 +1309,7 @@ struct PhotoStudioSheet: View {
                 badge(label)
                 Text(name)
                     .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(stageMuted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -1310,63 +1324,42 @@ struct PhotoStudioSheet: View {
     // MARK: Actions
 
     private var actionBar: some View {
-        HStack(spacing: 6) {
-            actionButton("P Pick", active: model.selectedItem?.rating == .circle) {
-                model.cullSelected(.circle); keyFocus = true
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                actionButton("P Pick", active: model.selectedItem?.rating == .circle) {
+                    model.cullSelected(.circle); keyFocus = true
+                }
+                actionButton("K Keep", active: model.selectedItem?.rating == .keep) {
+                    model.cullSelected(.keep); keyFocus = true
+                }
+                actionButton("X Reject", active: model.selectedItem?.rating == .ng) {
+                    model.cullSelected(.ng); keyFocus = true
+                }
+                actionButton("U", active: false) { model.cullSelected(.unrated); keyFocus = true }
+                Spacer(minLength: 4)
+                actionButton(model.abCompare.showingOriginal ? "A/B Orig" : "A/B", active: model.abCompare.showingOriginal) {
+                    model.toggleABOriginal()
+                    keyFocus = true
+                }
+                .help("Toggle Original vs Graded (\\)")
+                holdABButton
             }
-            actionButton("K Keep", active: model.selectedItem?.rating == .keep) {
-                model.cullSelected(.keep); keyFocus = true
+            PhotoActionFlowLayout(spacing: 6) {
+                actionButton(model.showWipe ? "Wipe ON" : "Before/After", active: model.showWipe) {
+                    model.showWipe.toggle()
+                    model.refreshPreview(debounce: false)
+                    keyFocus = true
+                }
+                actionButton("Compare", active: model.compareMode) {
+                    model.toggleCompare()
+                    keyFocus = true
+                }
+                actionButton("Copy Look", active: false) { model.copyLook(); keyFocus = true }
+                actionButton("Paste Look", active: false) { model.pasteLook(mode: "selection"); keyFocus = true }
+                actionButton("Apply to Picks", active: false) { model.applyToPicks(); keyFocus = true }
+                actionButton("Auto WB", active: false) { model.autoWhiteBalanceSync(); keyFocus = true }
+                actionButton("Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
             }
-            actionButton("X Reject", active: model.selectedItem?.rating == .ng) {
-                model.cullSelected(.ng); keyFocus = true
-            }
-            actionButton("U", active: false) { model.cullSelected(.unrated); keyFocus = true }
-            Spacer()
-            actionButton(model.abCompare.showingOriginal ? "A/B Orig" : "A/B", active: model.abCompare.showingOriginal) {
-                model.toggleABOriginal()
-                keyFocus = true
-            }
-            .help("Toggle Original vs Graded (\\)")
-            Image(systemName: holdingAB ? "eye.slash.fill" : "eye")
-                .font(.system(size: 10, weight: .semibold))
-                .padding(.horizontal, 6).padding(.vertical, 5)
-                .background(holdingAB ? amber : Color.white.opacity(0.08))
-                .foregroundStyle(holdingAB ? Color.black : text)
-                .clipShape(RoundedRectangle(cornerRadius: 5))
-                .help("Press and hold to peek Original")
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { _ in
-                            if !holdingAB {
-                                holdingAB = true
-                                model.setABHoldOriginal(true)
-                                keyFocus = true
-                            }
-                        }
-                        .onEnded { _ in
-                            holdingAB = false
-                            model.setABHoldOriginal(false)
-                        }
-                )
-            actionButton(model.showWipe ? "Wipe ON" : "Before/After", active: model.showWipe) {
-                model.showWipe.toggle()
-                model.refreshPreview(debounce: false)
-                keyFocus = true
-            }
-            actionButton("Compare", active: model.compareMode) {
-                model.toggleCompare()
-                keyFocus = true
-            }
-            actionButton("Copy Look", active: false) { model.copyLook(); keyFocus = true }
-            actionButton("Paste Look", active: false) { model.pasteLook(mode: "selection"); keyFocus = true }
-            actionButton("Apply to Picks", active: false) { model.applyToPicks(); keyFocus = true }
-            actionButton("Auto WB", active: false) { model.autoWhiteBalanceSync(); keyFocus = true }
-            actionButton("Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 36)
-        .background(panel.opacity(0.9))
-        .overlay(alignment: .bottom) {
             if model.showWipe {
                 Slider(value: Binding(
                     get: { model.wipeFraction },
@@ -1374,20 +1367,49 @@ struct PhotoStudioSheet: View {
                 ), in: 0...1)
                 .controlSize(.mini)
                 .tint(amber)
-                .padding(.horizontal, 36)
-                .offset(y: 14)
             }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(rail.opacity(0.92))
+    }
+
+    private var holdABButton: some View {
+        Image(systemName: holdingAB ? "eye.slash.fill" : "eye")
+            .font(.system(size: 10, weight: .semibold))
+            .padding(.horizontal, 6).padding(.vertical, 5)
+            .background(holdingAB ? amber : Color.white.opacity(0.08))
+            .foregroundStyle(holdingAB ? onAmber : text)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .help("Press and hold to peek Original")
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        if !holdingAB {
+                            holdingAB = true
+                            model.setABHoldOriginal(true)
+                            keyFocus = true
+                        }
+                    }
+                    .onEnded { _ in
+                        holdingAB = false
+                        model.setABHoldOriginal(false)
+                    }
+            )
     }
 
     private func actionButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
-            .buttonStyle(.plain)
-            .font(.system(size: 10, weight: .semibold))
-            .padding(.horizontal, 7).padding(.vertical, 4)
-            .background(active ? amber : Color.white.opacity(0.08))
-            .foregroundStyle(active ? Color.black : text)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+        Button(action: action) {
+            Text(title)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 10, weight: .semibold))
+        .padding(.horizontal, 7).padding(.vertical, 4)
+        .background(active ? amber : Color.white.opacity(0.08))
+        .foregroundStyle(active ? onAmber : text)
+        .clipShape(RoundedRectangle(cornerRadius: 5))
     }
 
     // MARK: Bottom strip
@@ -1397,22 +1419,25 @@ struct PhotoStudioSheet: View {
             Text("P/K/X cull · ←/→ browse · \\ A/B · B wipe · C/V look")
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(muted)
-            Spacer()
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
             if model.isBusy {
                 ProgressView().controlSize(.mini)
                 Text("Working…")
                     .font(.system(size: 10))
-                    .foregroundStyle(amber)
+                    .foregroundStyle(accentText)
             }
             if model.lastCount > 0 {
                 Text("\(model.lastAction): \(model.lastCount)")
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(muted)
+                    .lineLimit(1)
             }
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
-        .background(panel.opacity(0.5))
+        .background(rail.opacity(0.65))
     }
 
     // MARK: Inspector
@@ -1430,7 +1455,7 @@ struct PhotoStudioSheet: View {
             }
             .padding(12)
         }
-        .background(panel.opacity(0.85))
+        .background(panel)
     }
 
     private var exifSection: some View {
@@ -1453,10 +1478,10 @@ struct PhotoStudioSheet: View {
                         HStack(alignment: .top, spacing: 5) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.system(size: 9))
-                                .foregroundStyle(Color.orange)
+                                .foregroundStyle(accentText)
                             Text(issue.summary)
                                 .font(.system(size: 10))
-                                .foregroundStyle(Color(nuruHex: "#F2C27A"))
+                                .foregroundStyle(accentText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -1526,7 +1551,7 @@ struct PhotoStudioSheet: View {
             }
             .buttonStyle(.plain)
             .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(amber)
+            .foregroundStyle(accentText)
         }
     }
 
@@ -1690,7 +1715,7 @@ struct PhotoStudioSheet: View {
             .font(.system(size: 9, weight: .semibold))
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(active ? amber : Color.white.opacity(0.08))
-            .foregroundStyle(active ? Color.black : text)
+            .foregroundStyle(active ? onAmber : text)
             .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
@@ -1702,6 +1727,7 @@ struct PhotoStudioSheet: View {
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(muted)
                     .lineLimit(1)
+                    .truncationMode(.middle)
                 Spacer()
                 Button("Choose…") { model.chooseDoubleExposure() }
                     .controlSize(.mini)
@@ -1748,7 +1774,7 @@ struct PhotoStudioSheet: View {
                 mode: $model.scopeMode,
                 onClose: nil
             )
-            .frame(width: 298)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Toggle("Pre-LUT source", isOn: $model.scopePreLUT)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
@@ -1802,7 +1828,7 @@ struct PhotoStudioSheet: View {
             if !model.lastErrors.isEmpty {
                 Text(model.lastErrors.prefix(3).joined(separator: "\n"))
                     .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(Color(nuruHex: "#FF7A6B"))
+                    .foregroundStyle(palette.accentRedText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1824,7 +1850,7 @@ struct PhotoStudioSheet: View {
             Text(title.uppercased())
                 .font(.system(size: 9, weight: .bold))
                 .tracking(0.8)
-                .foregroundStyle(amber)
+                .foregroundStyle(accentText)
             Spacer()
             if !trailing.isEmpty {
                 Text(trailing)
@@ -1837,7 +1863,7 @@ struct PhotoStudioSheet: View {
 
     // MARK: Footer
 
-    private var footer: some View {
+    private func footer(compact: Bool) -> some View {
         HStack(spacing: 8) {
             if model.isBusy {
                 ProgressView(value: model.progress)
@@ -1848,14 +1874,66 @@ struct PhotoStudioSheet: View {
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(muted)
                 .lineLimit(1)
-            Spacer()
-            Text("Lumix S5II · DC-S5M2 · 3:2 open gate")
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(muted.opacity(0.75))
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+            if !compact {
+                Text("Lumix S5II · DC-S5M2 · 3:2 open gate")
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+            }
         }
         .padding(.horizontal, 12)
         .frame(height: 28)
-        .background(panel)
+        .background(rail)
+    }
+}
+
+/// Wraps the secondary Photo Studio actions instead of clipping or truncating labels.
+private struct PhotoActionFlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .greatestFiniteMagnitude
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            widest = max(widest, x - spacing)
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(
+            width: proposal.width.map { min(widest, $0) } ?? widest,
+            height: y + rowHeight
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > bounds.width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            view.place(
+                at: CGPoint(x: bounds.minX + x, y: bounds.minY + y),
+                proposal: ProposedViewSize(size)
+            )
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }
 

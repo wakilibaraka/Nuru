@@ -185,6 +185,33 @@ final class KiooMediaEditHandoffTests: XCTestCase {
         return ctx.makeImage()!
     }
 
+    private func patternImage(width: Int, height: Int, shifted: Bool = false) -> CGImage {
+        var pixels = [UInt8](repeating: 255, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let rx = x * 180 / max(width - 1, 1)
+                let gy = y * 160 / max(height - 1, 1)
+                if shifted {
+                    pixels[i] = UInt8(210 - rx / 3)
+                    pixels[i + 1] = UInt8(70 + gy / 2)
+                    pixels[i + 2] = UInt8(120 + rx / 3)
+                } else {
+                    pixels[i] = UInt8(40 + rx)
+                    pixels[i + 1] = UInt8(55 + gy)
+                    pixels[i + 2] = UInt8(90 + (x + y) % 80)
+                }
+                pixels[i + 3] = 255
+            }
+        }
+        let ctx = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        return ctx.makeImage()!
+    }
+
     private func pixel(_ image: CGImage, x: Int, y: Int) -> (r: Int, g: Int, b: Int) {
         var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let ctx = CGContext(
@@ -322,6 +349,96 @@ final class KiooMediaEditHandoffTests: XCTestCase {
         ))
         XCTAssertEqual(motionOut.width, 32)
         XCTAssertLessThan(pixel(motionOut, x: 2, y: 2).r, 90)
+    }
+
+    func testPhotoStudioRendererAppliesFullKiooFixtureAndRoundTripsJSON() throws {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("nuru-n3-e2e-\(UUID().uuidString)")
+        try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tmp) }
+
+        let baseURL = tmp.appendingPathComponent("S5II_0001.JPG")
+        let overlayURL = tmp.appendingPathComponent("S5II_0002.JPG")
+        let baseImage = patternImage(width: 96, height: 64)
+        let overlayImage = patternImage(width: 96, height: 64, shifted: true)
+        XCTAssertTrue(PhotoStudioExport.write(baseImage, to: baseURL, format: .jpeg, quality: 0.95))
+        XCTAssertTrue(PhotoStudioExport.write(overlayImage, to: overlayURL, format: .jpeg, quality: 0.95))
+
+        let session = try NuruCore.parseKiooSession(path: fixtureURL().path)
+        let loaded = KiooSessionLoadResult(sessionURL: fixtureURL(), mediaDir: tmp, session: session)
+        let store = PhotoStore(url: tmp.appendingPathComponent("photo-studio.json"))
+        let report = KiooGalleryIngester.ingest(result: loaded, tagStore: nil, photoStore: store)
+        XCTAssertEqual(report.photosIngested, 1)
+        XCTAssertEqual(report.withFilmEffects, 1)
+
+        let recipe = store.recipe(for: baseURL)
+        XCTAssertEqual(recipe.useKiooBrightnessCurve, true)
+        XCTAssertEqual(recipe.kiooAdjust?.brightness ?? 0, -8, accuracy: 1e-6)
+        XCTAssertEqual(recipe.kiooAdjust?.fade ?? 0, 5, accuracy: 1e-6)
+        XCTAssertEqual(recipe.kiooAdjust?.grain ?? 0, 18, accuracy: 1e-6)
+        let fx = try XCTUnwrap(recipe.kiooFilmEffects)
+        XCTAssertEqual(fx.grain, 22, accuracy: 1e-6)
+        XCTAssertEqual(fx.halation, 15, accuracy: 1e-6)
+        XCTAssertEqual(fx.glow, 9, accuracy: 1e-6)
+        XCTAssertEqual(fx.relight, 20, accuracy: 1e-6)
+        XCTAssertEqual(fx.blurKind, .zoom)
+        XCTAssertEqual(fx.blurAmount, 20, accuracy: 1e-6)
+        XCTAssertEqual(fx.maskScope, .subject)
+        XCTAssertEqual(fx.maskCenterX, 0.4, accuracy: 1e-6)
+        XCTAssertEqual(fx.maskCenterY, 0.6, accuracy: 1e-6)
+        XCTAssertEqual(fx.doubleExposureBlend, .screen)
+        XCTAssertEqual(fx.doubleExposureOpacity, 35, accuracy: 1e-6)
+        XCTAssertEqual(fx.doubleExposureFileName, "S5II_0002.JPG")
+        XCTAssertEqual(recipe.doubleExposurePath, overlayURL.path)
+        XCTAssertEqual(recipe.doubleExposureOpacity, 0.35, accuracy: 1e-6)
+        XCTAssertEqual(recipe.effectiveDoubleExposureBlend, .screen)
+
+        guard let metal = try? MetalFrameRenderer() else {
+            throw XCTSkip("Metal device unavailable in this test host")
+        }
+        let renderer = PhotoStudioRenderer(renderer: metal)
+        let rendered = try XCTUnwrap(renderer.render(url: baseURL, recipe: recipe, maxDimension: 96))
+        let raw = try XCTUnwrap(renderer.renderRaw(url: baseURL, recipe: recipe, maxDimension: 96))
+        XCTAssertEqual(rendered.width, 96)
+        XCTAssertEqual(rendered.height, 64)
+
+        // Subject mask keeps the corner raw and edits inside the oval.
+        let maskedCorner = pixel(rendered, x: 1, y: 1)
+        let rawCorner = pixel(raw, x: 1, y: 1)
+        XCTAssertEqual(maskedCorner.r, rawCorner.r, accuracy: 2)
+        XCTAssertEqual(maskedCorner.g, rawCorner.g, accuracy: 2)
+        XCTAssertEqual(maskedCorner.b, rawCorner.b, accuracy: 2)
+        let editedCenter = pixel(rendered, x: 38, y: 38)
+        let rawCenter = pixel(raw, x: 38, y: 38)
+        XCTAssertTrue(
+            abs(editedCenter.r - rawCenter.r) + abs(editedCenter.g - rawCenter.g)
+                + abs(editedCenter.b - rawCenter.b) > 10,
+            "fixture effects must change the masked subject pixels"
+        )
+
+        let merged = try XCTUnwrap(KiooMediaEditRoundTrip.mergedJSON(
+            preservedJSON: recipe.kiooMediaEditJSON, recipe: recipe
+        ))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(merged.utf8)) as? [String: Any])
+        XCTAssertEqual((json["kioo_only"] as? [String: Any])?["future"] as? Bool, true)
+        XCTAssertEqual(json["cover_frame_uri"] as? String, "content://media/external/images/media/42")
+        let outFx = try XCTUnwrap(json["film_effects"] as? [String: Any])
+        XCTAssertEqual((outFx["grain"] as? NSNumber)?.doubleValue ?? 0, 22, accuracy: 1e-6)
+        XCTAssertEqual((outFx["halation"] as? NSNumber)?.doubleValue ?? 0, 15, accuracy: 1e-6)
+        XCTAssertEqual((outFx["glow"] as? NSNumber)?.doubleValue ?? 0, 9, accuracy: 1e-6)
+        XCTAssertEqual((outFx["relight"] as? NSNumber)?.doubleValue ?? 0, 20, accuracy: 1e-6)
+        XCTAssertEqual(outFx["blur_kind"] as? String, "zoom")
+        XCTAssertEqual((outFx["blur_amount"] as? NSNumber)?.doubleValue ?? 0, 20, accuracy: 1e-6)
+        XCTAssertEqual(outFx["mask_scope"] as? String, "subject")
+        XCTAssertEqual((outFx["mask_cx"] as? NSNumber)?.doubleValue ?? 0, 0.4, accuracy: 1e-6)
+        XCTAssertEqual((outFx["mask_cy"] as? NSNumber)?.doubleValue ?? 0, 0.6, accuracy: 1e-6)
+        XCTAssertEqual(outFx["dx_blend"] as? String, "screen")
+        XCTAssertEqual((outFx["dx_opacity"] as? NSNumber)?.doubleValue ?? 0, 35, accuracy: 1e-6)
+        XCTAssertEqual(outFx["dx_file"] as? String, "S5II_0002.JPG")
+        let outAdjust = try XCTUnwrap(json["adjust_params"] as? [String: Any])
+        XCTAssertEqual((outAdjust["brightness"] as? NSNumber)?.doubleValue ?? 0, -8, accuracy: 1e-4)
+        XCTAssertEqual((outAdjust["fade"] as? NSNumber)?.doubleValue ?? 0, 5, accuracy: 1e-6)
+        XCTAssertEqual((outAdjust["grain"] as? NSNumber)?.doubleValue ?? 0, 18, accuracy: 1e-6)
     }
 
     func testKiooMediaEditRoundTripPreservesKiooOnlyFieldsAndUpdatesFX() throws {

@@ -235,44 +235,50 @@ struct PlayerScreen: View {
         VStack(spacing: 0) {
             workspaceHeaderBar
             NuruHairline(palette: palette)
-            HStack(spacing: 0) {
-                leftIconRail
-                NuruHairline(palette: palette, vertical: true)
-                if !shellLayout.sidebar1Collapsed {
-                    sidebar1Panel
-                    SidebarResizeHandle(
-                        palette: palette,
-                        direction: 1,
-                        width: $shellLayout.sidebar1Width,
-                        range: ShellLayoutPreferences.sidebar1Range,
-                        onCommit: persistShellLayout
-                    )
-                }
-                VStack(spacing: 0) {
-                    viewerStage
-                        .frame(minWidth: 540, minHeight: 360)
-                    NuruHairline(palette: palette)
-                    transportBar
+            if isPhotoModeActive {
+                PhotoStudioWorkspace(model: photoStudio, palette: palette, onClose: {
+                    setPhotoMode(false)
+                })
+            } else {
+                HStack(spacing: 0) {
+                    leftIconRail
+                    NuruHairline(palette: palette, vertical: true)
+                    if !shellLayout.sidebar1Collapsed {
+                        sidebar1Panel
+                        SidebarResizeHandle(
+                            palette: palette,
+                            direction: 1,
+                            width: $shellLayout.sidebar1Width,
+                            range: ShellLayoutPreferences.sidebar1Range,
+                            onCommit: persistShellLayout
+                        )
+                    }
+                    VStack(spacing: 0) {
+                        viewerStage
+                            .frame(minWidth: 540, minHeight: 360)
+                        NuruHairline(palette: palette)
+                        transportBar
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if !shellLayout.sidebar2Collapsed {
+                        SidebarResizeHandle(
+                            palette: palette,
+                            direction: -1,
+                            width: $shellLayout.sidebar2Width,
+                            range: ShellLayoutPreferences.sidebar2Range,
+                            onCommit: persistShellLayout
+                        )
+                        sidebar2Panel
+                    }
+                    NuruHairline(palette: palette, vertical: true)
+                    rightIconRail
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !shellLayout.sidebar2Collapsed {
-                    SidebarResizeHandle(
-                        palette: palette,
-                        direction: -1,
-                        width: $shellLayout.sidebar2Width,
-                        range: ShellLayoutPreferences.sidebar2Range,
-                        onCommit: persistShellLayout
-                    )
-                    sidebar2Panel
-                }
-                NuruHairline(palette: palette, vertical: true)
-                rightIconRail
+                NuruHairline(palette: palette)
+                timelineBar
+                NuruHairline(palette: palette)
+                detailsBar
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            NuruHairline(palette: palette)
-            timelineBar
-            NuruHairline(palette: palette)
-            detailsBar
         }
         .background(palette.canvasBg)
         .preferredColorScheme(shellLayout.isLightTheme ? .light : .dark)
@@ -297,9 +303,11 @@ struct PlayerScreen: View {
             pinnedLutIDs = LutLibrary.pinnedIDs(for: lutEntries)
             DiagnosticsLog.log("Nuru started")
             restoreSession()
-            if shellLayout.workspace == .photoStudio && !showPhotoStudio {
-                shellLayout.setPhotoMode(false)
-                persistShellLayout()
+            if shellLayout.workspace == .photoStudio {
+                photoStudio.openDefaultIfNeeded()
+                showPhotoStudio = true
+            } else {
+                showPhotoStudio = false
             }
             configureModePlayback()
             speechEngines = LocalEngines.speechEngines()
@@ -522,13 +530,6 @@ struct PlayerScreen: View {
             )
             .environment(\.locale, languageSettings.effectiveLocale)
             .environment(\.layoutDirection, languageSettings.layoutDirection)
-        }
-        .sheet(isPresented: $showPhotoStudio) {
-            PhotoStudioSheet(model: photoStudio, onClose: {
-                setPhotoMode(false)
-            })
-                .environment(\.locale, languageSettings.effectiveLocale)
-                .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
     }
 
@@ -2990,6 +2991,8 @@ struct PlayerScreen: View {
                     return event
                 }
             }
+            // Photo Studio handles its own culling and browsing keys in the shared window.
+            if isPhotoModeActive { return event }
             // Slice 9.0: ⇧S toggles audible drag scrubbing in every keymap preset.
             if event.modifierFlags.contains(.shift), !event.modifierFlags.contains(.command),
                !event.modifierFlags.contains(.option), !event.modifierFlags.contains(.control),

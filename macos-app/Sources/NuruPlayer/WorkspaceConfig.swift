@@ -385,3 +385,28 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
         }
     }
 }
+
+/// Responsive pane widths for the embedded Photo Studio workspace.
+public struct PhotoWorkspaceLayout: Equatable, Sendable {
+    public let gridWidth: Double
+    public let inspectorWidth: Double
+    public let compact: Bool
+
+    /// Keep the photo grid and inspector proportional on wide windows and
+    /// compact them together on narrow or short windows so the preview keeps room.
+    public static func forSize(width: Double, height: Double) -> PhotoWorkspaceLayout {
+        let w = max(width, 760)
+        let compact = width < 1080 || height < 620
+        let grid = compact
+            ? min(max(w * 0.18, 170), 220)
+            : min(max(w * 0.205, 220), 310)
+        let inspector = compact
+            ? min(max(w * 0.26, 236), 300)
+            : min(max(w * 0.255, 288), 372)
+        return PhotoWorkspaceLayout(
+            gridWidth: grid.rounded(),
+            inspectorWidth: inspector.rounded(),
+            compact: compact
+        )
+    }
+}

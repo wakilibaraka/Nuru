@@ -160,7 +160,7 @@ struct ScopesPanel: View {
             }
         }
         .padding(8)
-        .frame(width: 300)
+        .frame(maxWidth: 300)
         .background(Color.black.opacity(0.72))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.15)))

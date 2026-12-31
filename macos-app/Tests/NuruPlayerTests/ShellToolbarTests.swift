@@ -67,6 +67,30 @@ final class ShellToolbarTests: XCTestCase {
         XCTAssertEqual(legacy.themeID, .warmPaperLight)
     }
 
+    func testPhotoWorkspaceLayoutAdaptsToWindowSize() {
+        let regular = PhotoWorkspaceLayout.forSize(width: 1200, height: 760)
+        XCTAssertFalse(regular.compact)
+        XCTAssertEqual(regular.gridWidth, 246)
+        XCTAssertEqual(regular.inspectorWidth, 306)
+        XCTAssertGreaterThan(1200 - regular.gridWidth - regular.inspectorWidth, 600)
+
+        let wide = PhotoWorkspaceLayout.forSize(width: 1800, height: 1000)
+        XCTAssertEqual(wide.gridWidth, 310)
+        XCTAssertEqual(wide.inspectorWidth, 372)
+        XCTAssertFalse(wide.compact)
+
+        let compact = PhotoWorkspaceLayout.forSize(width: 960, height: 600)
+        XCTAssertTrue(compact.compact)
+        XCTAssertLessThan(compact.gridWidth, regular.gridWidth)
+        XCTAssertLessThan(compact.inspectorWidth, regular.inspectorWidth)
+        XCTAssertGreaterThan(960 - compact.gridWidth - compact.inspectorWidth, 500)
+
+        let narrow = PhotoWorkspaceLayout.forSize(width: 700, height: 500)
+        XCTAssertTrue(narrow.compact)
+        XCTAssertGreaterThanOrEqual(narrow.gridWidth, 170)
+        XCTAssertGreaterThanOrEqual(narrow.inspectorWidth, 236)
+    }
+
     func testGalleryGridDensityClampingPinchMathAndTileBounds() {
         XCTAssertEqual(GalleryGridDensity.clampColumns(0), 2)
         XCTAssertEqual(GalleryGridDensity.clampColumns(2), 2)

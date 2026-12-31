@@ -225,12 +225,45 @@ extension PlayerScreen {
                 .buttonStyle(.plain)
                 .help("Keyboard shortcuts & preset switcher (?)")
 
-                exportDropdownMenu
+                if isPhotoModeActive {
+                    photoExportButton
+                } else {
+                    exportDropdownMenu
+                }
             }
         }
         .padding(.horizontal, 12)
         .frame(height: 42)
         .background(palette.surfaceRail)
+    }
+
+    var photoExportButton: some View {
+        let hasTarget = !photoStudio.picks.isEmpty || photoStudio.selectedItem != nil
+        return Button {
+            photoStudio.exportBatchAsync(formatName: "jpeg")
+        } label: {
+            HStack(spacing: 5) {
+                if photoStudio.isBusy {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(palette.accentOnAmber)
+                } else {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 10, weight: .bold))
+                    Text(NuruL10n.t("Export"))
+                        .font(NuruTypography.ui(size: 11, weight: .bold))
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .foregroundStyle(palette.accentOnAmber)
+            .background(hasTarget ? palette.accentAmber : palette.textMuted.opacity(0.45))
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+        }
+        .buttonStyle(.plain)
+        .disabled(!hasTarget || photoStudio.isBusy)
+        .help(hasTarget ? "Export picks or selected photo as JPEG" : "Pick a photo (P or K) to export")
     }
 
     var exportDropdownMenu: some View {
