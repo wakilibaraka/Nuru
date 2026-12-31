@@ -212,7 +212,7 @@ struct PlayerScreen: View {
     @ObservedObject var languageSettings = NuruLanguageSettings.shared
 
     var themeID: NuruThemeID { shellLayout.themeID }
-    var palette: NuruPalette { NuruDesignTokens.palette(for: themeID) }
+    var palette: NuruPalette { shellLayout.activePalette }
 
     static let thumbnailCache = ThumbnailCache(capacity: 24, maxPixelSize: 160)
     static let analysisWorker = FrameAnalysisWorker(minInterval: 1.0 / 15.0)
@@ -275,7 +275,7 @@ struct PlayerScreen: View {
             detailsBar
         }
         .background(palette.canvasBg)
-        .preferredColorScheme(themeID.isLight ? .light : .dark)
+        .preferredColorScheme(shellLayout.isLightTheme ? .light : .dark)
         .environment(\.locale, languageSettings.effectiveLocale)
         .environment(\.layoutDirection, languageSettings.layoutDirection)
         .frame(minWidth: 1200, idealWidth: 1440, minHeight: 760, idealHeight: 900, alignment: .top)
@@ -2270,7 +2270,8 @@ struct PlayerScreen: View {
             ["cmd": "kioo.lan.status", "fields": [], "does": "report Kioo LAN receiver status, port, token, received sessions"],
             ["cmd": "kioo.lan.stop", "fields": [], "does": "stop Kioo LAN receiver"],
             ["cmd": "ui.state", "fields": [], "does": "report theme, workspace, mode, keymap, language, sidebars, markers"],
-            ["cmd": "theme.set", "fields": ["id"], "does": "set theme (darkroom_film | warm_paper_light)"],
+            ["cmd": "theme.set", "fields": ["id"], "does": "set theme (darkroom_film | warm_paper_light | anodized_graphite | warm_carbon | brushed_slate | warm_paper_linen | daylight_alabaster | studio_stone)"],
+            ["cmd": "corner.set", "fields": ["id"], "does": "set corner style (rounded | boxy | auto)"],
             ["cmd": "language.set", "fields": ["code"], "does": "set UI language (system or 26 Lumix S5II codes)"],
             ["cmd": "workspace.set", "fields": ["id"], "does": "set workspace (youtube_16_9 | social_vertical | open_gate_3_2 | photo_studio)"],
             ["cmd": "mode.set", "fields": ["id"], "does": "set experience mode (essential | creator | cinema_pro)"],
@@ -2398,10 +2399,30 @@ struct PlayerScreen: View {
         case "ui.state":
             return reply(true, uiStatePayload())
         case "theme.set":
-            guard let raw = object["id"] as? String, let id = NuruThemeID(rawValue: raw) else {
-                return reply(false, "theme.set needs id: darkroom_film | warm_paper_light")
+            guard let raw = object["id"] as? String else {
+                return reply(false, "theme.set needs id: darkroom_film | warm_paper_light | anodized_graphite | warm_carbon | brushed_slate | warm_paper_linen | daylight_alabaster | studio_stone")
             }
-            setTheme(id)
+            if let id = NuruThemeID(rawValue: raw) {
+                setTheme(id)
+                return reply(true, uiStatePayload())
+            }
+            if let surface = NuruSurfaceID(storageKey: raw) {
+                setSurface(surface)
+                return reply(true, uiStatePayload())
+            }
+            return reply(false, "theme.set needs id: darkroom_film | warm_paper_light | anodized_graphite | warm_carbon | brushed_slate | warm_paper_linen | daylight_alabaster | studio_stone")
+        case "corner.set":
+            guard let raw = object["id"] as? String else {
+                return reply(false, "corner.set needs id: rounded | boxy | auto")
+            }
+            if raw == "auto" {
+                setCornerStyle(nil)
+                return reply(true, uiStatePayload())
+            }
+            guard let style = NuruCornerStyle(rawValue: raw) else {
+                return reply(false, "corner.set needs id: rounded | boxy | auto")
+            }
+            setCornerStyle(style)
             return reply(true, uiStatePayload())
         case "language.set":
             guard let raw = object["code"] as? String else {
@@ -2702,6 +2723,8 @@ struct PlayerScreen: View {
     func uiStatePayload() -> [String: Any] {
         [
             "theme": themeID.rawValue,
+            "surface": shellLayout.surfaceID?.rawValue ?? "",
+            "corner_style": shellLayout.activeCornerStyle.rawValue,
             "workspace": shellLayout.workspace.rawValue,
             "active_video_workspace": shellLayout.activeVideoWorkspace.rawValue,
             "photo_studio_open": showPhotoStudio,
@@ -2740,15 +2763,27 @@ struct PlayerScreen: View {
     }
 
     func setTheme(_ id: NuruThemeID) {
-        shellLayout.themeID = id
+        shellLayout.setTheme(id)
         persistShellLayout()
         statusMessage = "Theme: \(id.label)"
+    }
+
+    func setSurface(_ id: NuruSurfaceID) {
+        shellLayout.setSurface(id)
+        persistShellLayout()
+        statusMessage = "Surface: \(id.label)"
+    }
+
+    func setCornerStyle(_ style: NuruCornerStyle?) {
+        shellLayout.cornerStyle = style
+        persistShellLayout()
+        statusMessage = "Corners: \(shellLayout.activeCornerStyle.label)"
     }
 
     func toggleTheme() {
         shellLayout.toggleTheme()
         persistShellLayout()
-        statusMessage = "Theme: \(shellLayout.themeID.label)"
+        statusMessage = "Theme: \(shellLayout.activeThemeLabel)"
     }
 
     func setPhotoMode(_ enabled: Bool) {
@@ -3248,6 +3283,8 @@ struct PlayerScreen: View {
         case .nuruAddAudioTrack: addAudioTrack()
         case .nuruShowShortcuts: showShortcutsSheet = true
         case .nuruSetTheme: if let id = note.object as? NuruThemeID { setTheme(id) }
+        case .nuruSetSurface: if let id = note.object as? NuruSurfaceID { setSurface(id) }
+        case .nuruSetCornerStyle: if let style = note.object as? NuruCornerStyle { setCornerStyle(style) }
         case .nuruSetWorkspace: if let preset = note.object as? NuruWorkspacePreset { applyWorkspace(preset) }
         case .nuruSetMode: if let mode = note.object as? NuruExperienceMode { applyExperienceMode(mode) }
         case .nuruOpenPhotoStudio: openPhotoStudio()

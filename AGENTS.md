@@ -16,6 +16,14 @@ Start any new agent thread with: "Read PLAN.md, STATUS_LOG.md, and git log -n 10
 
 ---
 
+## Token Efficiency, Tracking & Single-Base Rules
+
+- **Flexible Single-Base Rule**: Default to working directly in `/Users/baraka/Desktop/Lumix/Nuru` on the active branch (`main`). Avoid isolated worktrees/clones unless explicitly requested.
+- **Token Efficiency & Tracking**: `cat` and heredocs (`cat << 'EOF'`) are allowed alongside native tools; use `/ponytail` for lightweight progress/handoff state; run `graphify query "<question>" --budget N` before raw source reads, and `graphify update .` after code changes.
+- **Atomic Slices**: Commit and push after every verified slice (explicit file paths only).
+
+---
+
 ## Multi-Agent Safe-Change & Handoff Standards
 
 Every agent modifying this codebase **must** follow these engineering guardrails:
@@ -28,6 +36,13 @@ Every agent modifying this codebase **must** follow these engineering guardrails
 6. **Clean git & truthful reporting**: Inspect `git diff --stat` and `git diff` before staging; **never** amend/squash/force-push `main`. Keep `PLAN.md` and `STATUS_LOG.md` updated in the same commit (or immediate follow-up doc commit). Separate what was verified via tests vs physically tested on real S5II media.
 
 ---
+
+## Lightweight Workflow Rules
+
+- `cat` and `cat << 'EOF'` heredocs are allowed for reads/edits alongside the native tools.
+- Keep context small: use `/ponytail` for lightweight slice tracking and `graphify query "<question>" --budget N` before raw file reads or searches. Run `graphify update .` after code changes.
+- Work directly on the active branch in this repo (flexible single-base default; no separate worktrees).
+- Commit and push each verified slice atomically with Conventional Commits (explicit file paths only).
 
 ## Build & Test
 

@@ -28,7 +28,8 @@ the bottom Details bar.
 - **Themes & Photo/Video toggle:** the top-right toolbar cluster holds a
   compact **Video / Photo** switch right beside the **Film / Paper** theme
   button (**Darkroom Film** default ↔ **Warm Paper Light**; **View → Theme**
-  also toggles). Clicking **Photo** opens Photo Studio while remembering your
+  also selects the six Studio v2 surfaces and the **View → Corner Style**
+  options). Clicking **Photo** opens Photo Studio while remembering your
   active video workspace; clicking **Video** (or closing Photo Studio) returns
   to that video workspace cleanly. The Viewer stage stays Film Black in both
   themes so exposure and colour judgement do not change.

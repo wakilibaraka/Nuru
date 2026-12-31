@@ -687,11 +687,18 @@ contract:
 
 - **Themes:** **Darkroom Film** (default — Film Black `#11100F`, Matte Black
   stage `#080707`, Edge-Print Amber `#E6A740`, Grease-Pencil Red `#FF5A4C`) and
-  **Warm Paper Light** (Warm Paper `#F2F2EE`, Developer Ink `#131312`). The
-  Viewer stage stays **Film Black** in both themes so exposure and colour
-  judgement are never skewed. `backdrop_blur_over_video` is locked to `false`;
-  no blur is drawn over video. The header toggle shows **Film / Paper**, and
-  **View → Theme** toggles too.
+  **Warm Paper Light** (Warm Paper `#F2F2EE`, Developer Ink `#131312`). Six
+  Studio v2 surfaces are also available in **View → Theme**: **Anodized
+  Graphite**, **Warm Carbon**, **Brushed Slate** (dark) and **Warm Paper /
+  Linen**, **Daylight Alabaster**, **Studio Stone** (light). Studio surfaces
+  use a matte near-black media stage (`#0A0B0D` on Graphite and all light
+  surfaces), and the Viewer stage stays dark in every theme so exposure and
+  colour judgement are never skewed. `backdrop_blur_over_video` is locked to
+  `false`; no blur is drawn over video. The header toggle shows **Film / Paper**,
+  and **View → Theme** toggles too.
+- **Corner style:** **View → Corner Style** selects **Rounded** or **Boxy**
+  (BMPCC) corner tokens from the shared spec, or **Follow Mode** (Essential
+  and Creator default to Rounded; Cinema Pro defaults to Boxy).
 - **Pencil Points Rule:** Grease-Pencil Red is reserved for errors, alerts, REC
   and the active pointer.
 - **Typography:** Archivo (with tabular numerals) when installed; JetBrains Mono

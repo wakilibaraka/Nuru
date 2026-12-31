@@ -183,4 +183,77 @@ final class Phase8WorkspaceTests: XCTestCase {
         let legacy = try JSONDecoder().decode(ViewerSnapshot.self, from: Data(legacyJSON.utf8))
         XCTAssertNil(legacy.markers)
     }
+
+    func testStudioV2SurfacesMatchDesignTokensJSON() throws {
+        let url = designTokensURL()
+        let loaded = try NuruDesignTokens.loadSurfaces(from: url)
+        XCTAssertEqual(loaded.count, 6)
+        let dark = NuruSurfaceID.allCases.filter { !$0.isLight }
+        let light = NuruSurfaceID.allCases.filter { $0.isLight }
+        XCTAssertEqual(dark.count, 3)
+        XCTAssertEqual(light.count, 3)
+        for id in NuruSurfaceID.allCases {
+            let palette = try XCTUnwrap(loaded[id])
+            XCTAssertEqual(palette, NuruDesignTokens.surfacePalette(for: id), "\(id.rawValue) drifted from design-tokens.json")
+            if id == .graphite || id.isLight {
+                XCTAssertEqual(palette.stageBgHex, "#0A0B0D", "\(id.rawValue) media stage must stay matte #0A0B0D")
+            }
+        }
+        XCTAssertEqual(NuruDesignTokens.surfacePalette(for: .graphite).surfaceWellHex, "#101215")
+        XCTAssertEqual(NuruDesignTokens.surfacePalette(for: .paper).grainOpacity, 0.042, accuracy: 0.0001)
+        XCTAssertNil(NuruSurfaceID(storageKey: "unknown_surface"))
+        XCTAssertEqual(NuruSurfaceID(storageKey: "studio_dark"), .graphite)
+        XCTAssertEqual(NuruSurfaceID(storageKey: "daylight_alabaster"), .alabaster)
+        XCTAssertEqual(NuruSurfaceID(storageKey: "anodized_graphite")?.toggled, .paper)
+        XCTAssertEqual(NuruSurfaceID.stone.toggled, .slate)
+    }
+
+    func testStudioV2CornerTokensMatchDesignTokensJSON() throws {
+        let url = designTokensURL()
+        let radii = try NuruDesignTokens.loadCornerStyles(from: url)
+        XCTAssertEqual(radii[.rounded], NuruCornerRadii(stage: 24, card: 16, control: 12, pill: 999))
+        XCTAssertEqual(radii[.boxy], NuruCornerRadii(stage: 4, card: 4, control: 3, pill: 4))
+        XCTAssertEqual(radii[.rounded], NuruDesignTokens.roundedRadii)
+        XCTAssertEqual(radii[.boxy], NuruDesignTokens.boxyRadii)
+
+        let defaults = try NuruDesignTokens.loadCornerStyleDefaults(from: url)
+        XCTAssertEqual(defaults, NuruDesignTokens.cornerStyleDefaults)
+        XCTAssertEqual(NuruCornerStyle.defaultForMode(.essential), .rounded)
+        XCTAssertEqual(NuruCornerStyle.defaultForMode(.creator), .rounded)
+        XCTAssertEqual(NuruCornerStyle.defaultForMode(.cinemaPro), .boxy)
+
+        let boxyPalette = NuruDesignTokens.palette(for: .darkroomFilm).withCornerStyle(.boxy)
+        XCTAssertEqual(boxyPalette.radiusCard, 4)
+        XCTAssertEqual(boxyPalette.radiusControl, 3)
+        XCTAssertEqual(NuruDesignTokens.surfacePalette(for: .graphite).radiusStage, 24)
+    }
+
+    func testStudioSurfaceAndCornerPersistence() throws {
+        let suite = "baraka.nuru.tests.studio.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        var prefs = ShellLayoutPreferences()
+        XCTAssertNil(prefs.surfaceID)
+        XCTAssertEqual(prefs.activeCornerStyle, .rounded)
+        prefs.setSurface(.graphite)
+        prefs.cornerStyle = .boxy
+        prefs.save(to: defaults)
+
+        let reloaded = ShellLayoutPreferences.load(from: defaults)
+        XCTAssertEqual(reloaded.surfaceID, .graphite)
+        XCTAssertEqual(reloaded.activeCornerStyle, .boxy)
+        XCTAssertEqual(reloaded.activePalette.stageBgHex, "#0A0B0D")
+        XCTAssertFalse(reloaded.isLightTheme)
+
+        var toggled = reloaded
+        toggled.toggleTheme()
+        XCTAssertEqual(toggled.surfaceID, .paper)
+        XCTAssertTrue(toggled.isLightTheme)
+
+        toggled.setTheme(.darkroomFilm)
+        XCTAssertNil(toggled.surfaceID)
+        XCTAssertEqual(toggled.themeID, .darkroomFilm)
+        XCTAssertEqual(toggled.activePalette, NuruDesignTokens.palette(for: .darkroomFilm).withCornerStyle(.boxy))
+    }
 }

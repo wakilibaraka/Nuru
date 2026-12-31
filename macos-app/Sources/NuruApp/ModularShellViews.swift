@@ -191,20 +191,20 @@ extension PlayerScreen {
                     toggleTheme()
                 } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: themeID == .darkroomFilm ? "moon.fill" : "sun.max.fill")
+                        Image(systemName: shellLayout.isLightTheme ? "sun.max.fill" : "moon.fill")
                             .font(.system(size: 10))
-                        Text(NuruL10n.t(themeID == .darkroomFilm ? "Film" : "Paper"))
+                        Text(NuruL10n.t(shellLayout.isLightTheme ? "Paper" : "Film"))
                             .font(NuruTypography.ui(size: 10, weight: .semibold))
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .foregroundStyle(palette.textPrimary)
                     .background(palette.surfacePanel)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(palette.borderHairline, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                    .overlay(RoundedRectangle(cornerRadius: palette.radiusControl).strokeBorder(palette.borderHairline, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .help("Toggle theme: Darkroom Film ↔ Warm Paper Light")
+                .help("Toggle theme: \(shellLayout.activeThemeLabel) ↔ \(shellLayout.surfaceID?.toggled.label ?? shellLayout.themeID.toggled.label)")
 
                 Button {
                     showShortcutsSheet = true
@@ -514,8 +514,8 @@ extension PlayerScreen {
                     } label: {
                         HStack(spacing: 8) {
                             ZStack {
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(palette.stageBg)
+                                RoundedRectangle(cornerRadius: palette.radiusControl)
+                                    .fill(palette.surfaceWell)
                                     .frame(width: 48, height: 30)
                                 if let thumb = thumbnails[clip.id] {
                                     Image(decorative: thumb, scale: 1)
@@ -996,7 +996,7 @@ extension PlayerScreen {
             VStack {
                 HStack {
                     if shellLayout.workspace == .photoStudio {
-                        DarkroomStatBand(text: "PHOTO STUDIO · 3:2", badge: "STILL")
+                        DarkroomStatBand(text: "PHOTO STUDIO · 3:2", badge: "STILL", cornerRadius: palette.radiusControl)
                     }
                     Spacer()
                     floatingFramingPill
@@ -1315,8 +1315,25 @@ extension PlayerScreen {
             Menu {
                 Section(NuruL10n.t("Theme")) {
                     ForEach(NuruThemeID.allCases) { id in
-                        Button(themeID == id ? "✓ \(id.localizedLabel)" : id.localizedLabel) {
+                        Button(themeID == id && shellLayout.surfaceID == nil ? "✓ \(id.localizedLabel)" : id.localizedLabel) {
                             setTheme(id)
+                        }
+                    }
+                    Divider()
+                    ForEach(NuruSurfaceID.allCases) { id in
+                        Button(shellLayout.surfaceID == id ? "✓ \(id.localizedLabel)" : id.localizedLabel) {
+                            setSurface(id)
+                        }
+                    }
+                }
+                Section(NuruL10n.t("Corner Style")) {
+                    Button(shellLayout.cornerStyle == nil ? "✓ \(NuruL10n.t("Follow Mode"))" : NuruL10n.t("Follow Mode")) {
+                        setCornerStyle(nil)
+                    }
+                    Divider()
+                    ForEach(NuruCornerStyle.allCases) { style in
+                        Button(shellLayout.activeCornerStyle == style ? "✓ \(style.label)" : style.label) {
+                            setCornerStyle(style)
                         }
                     }
                 }
@@ -1419,7 +1436,7 @@ extension PlayerScreen {
                 .controlSize(.small)
                 .disabled(engine.renderParameters.lut == nil)
         }
-        DarkroomStatBand(text: lutDisplayName, badge: "LUT")
+        DarkroomStatBand(text: lutDisplayName, badge: "LUT", cornerRadius: palette.radiusControl)
 
         inspectorSlider("LUT Mix", \.lutStrength, 0, 1)
 
@@ -1519,7 +1536,7 @@ extension PlayerScreen {
 
     @ViewBuilder
     var desqueezeInspectorContent: some View {
-        DarkroomStatBand(text: String(format: "%.2f×", desqueezeFactor), badge: "ANAM")
+        DarkroomStatBand(text: String(format: "%.2f×", desqueezeFactor), badge: "ANAM", cornerRadius: palette.radiusControl)
         Slider(
             value: Binding(
                 get: { desqueezeFactor },
@@ -1719,7 +1736,7 @@ extension PlayerScreen {
     @ViewBuilder
     var cropInspectorContent: some View {
         if engine.hasMedia {
-            DarkroomStatBand(text: cropReadout, badge: "CROP")
+            DarkroomStatBand(text: cropReadout, badge: "CROP", cornerRadius: palette.radiusControl)
         }
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
             Button("Off — Full") { setCrop(nil) }
@@ -1830,7 +1847,7 @@ extension PlayerScreen {
                 .help("Match the exported audio mix to −14 LUFS integrated loudness")
         }
         if let plan = exportPlan {
-            DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", badge: "PLAN")
+            DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", badge: "PLAN", cornerRadius: palette.radiusControl)
         }
         Button(NuruL10n.t("Advanced Export…")) {
             exporter.clear()
@@ -1906,7 +1923,7 @@ extension PlayerScreen {
 
     var detailsBar: some View {
         HStack(spacing: 10) {
-            DarkroomStatBand(text: statsLine, badge: shellLayout.workspace.shortLabel)
+            DarkroomStatBand(text: statsLine, badge: shellLayout.workspace.shortLabel, cornerRadius: palette.radiusControl)
             Text(shellLayout.experienceMode.performanceNote)
                 .font(NuruTypography.mono(size: 9, weight: .medium))
                 .foregroundStyle(palette.textSecondary)

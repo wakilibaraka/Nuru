@@ -17,9 +17,9 @@ struct KeycapChip: View {
             .padding(.vertical, 2)
             .foregroundStyle(highlighted ? palette.accentOnAmber : palette.textPrimary)
             .background(highlighted ? palette.accentAmber : palette.surfaceElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
             .overlay(
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: palette.radiusControl)
                     .strokeBorder(highlighted ? palette.accentAmber : palette.borderHairline, lineWidth: 1)
             )
     }
@@ -29,6 +29,7 @@ struct KeycapChip: View {
 struct DarkroomStatBand: View {
     let text: String
     var badge: String? = nil
+    var cornerRadius: CGFloat = 4
 
     var body: some View {
         HStack(spacing: 6) {
@@ -39,7 +40,7 @@ struct DarkroomStatBand: View {
                     .padding(.horizontal, 4)
                     .padding(.vertical, 1)
                     .background(Color(nuruHex: "#E6A740"))
-                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .clipShape(RoundedRectangle(cornerRadius: min(cornerRadius, 4)))
             }
             Text(text)
                 .font(NuruTypography.mono(size: 10, weight: .medium))
@@ -49,9 +50,9 @@ struct DarkroomStatBand: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
         .background(Color(nuruHex: "#11100F"))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(
-            RoundedRectangle(cornerRadius: 4)
+            RoundedRectangle(cornerRadius: cornerRadius)
                 .strokeBorder(Color(nuruHex: "#2F2C27"), lineWidth: 1)
         )
     }

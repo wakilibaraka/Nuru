@@ -1,17 +1,17 @@
 # Graph Report - Nuru  (2026-12-31)
 
 ## Corpus Check
-- 194 files · ~492,630 words
+- 194 files · ~495,634 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 3, .toml 2, .cube 2)
 
 ## Summary
-- 5297 nodes · 14111 edges · 223 communities (189 shown, 34 thin omitted)
-- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 2095 edges (avg confidence: 0.84)
+- 5370 nodes · 14296 edges · 222 communities (185 shown, 37 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 2114 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `783af38a`
+- Built from commit: `12f074d0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - ScrubCache
 - NuruPalette
 - .analyze
-- String
+- Codable
 - CaseIterable
 - NuruExperienceMode
 - XCTestCase
@@ -35,7 +35,7 @@
 - .body
 - KiooLanServer
 - PhotoRecipe
-- TrackRef
+- Project
 - .mono
 - media.rs
 - types.rs
@@ -48,12 +48,12 @@
 - Sendable
 - Equatable
 - KiooSessionLoadResult
-- VideoPlaybackEngine
+- NuruPalette
 - CompositorLayerFrame
 - MediaItem
 - KeyframeEditorView
-- NuruCompositorContext
-- TimelineClip
+- V2AutoProxyManager
+- VideoPlaybackEngine
 - TitleSpec
 - LocalAssetItem
 - PhotoStore
@@ -62,13 +62,13 @@
 - autosave.rs
 - desqueeze.rs
 - Cinematic & Moody (35 entries)
-- NuruTimeOfDayBucket
+- MediaItem
 - .audioSidebarContent
 - grade.rs
 - lut.rs
 - .reverse
 - TransitionEffectKind
-- LutEntry
+- SessionStore
 - ExportRequest
 - Nuru — Status Log
 - AVFoundation
@@ -81,116 +81,115 @@
 - String
 - BlendMode
 - BlendModeKind
-- StabilizationSettings
-- ReversePlaybackCache
+- Easing
+- .timelineToolbar
 - PhotoStudioTests
 - NuruCore
 - Skin Tone & Melanin (24 entries)
 - Roadmap
-- .sync
-- OverlayItem
+- OverlayCompositor
+- CreativeOverlaysTests
 - MetalCompositorTests
 - prepare-test-media.sh
 - 2026-12-25 — Slices 8.5 & 8.6: Universal macOS Command Shortcuts & Editroom-Inspired Multi-Track V/A Stacking Timeline
 - build_lut_collection.py
 - LocalCommandServer
-- History
-- WorkspaceSupport.swift
-- .compositeFrame
+- PlaybackGate
+- ThumbnailCache
+- kioo.rs
 - ExportCodec
 - fx.rs
 - Travel, Street & Everyday (21 entries)
 - steps
 - LocalAISheet
 - runPhase12Livecheck
-- CleanFeedController
-- Foundation
+- project.rs
+- parse_take
 - In-Camera S5II Recipes (20 entries)
 - UtilityWindowController
 - 2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish
-- String
+- ClipLook
 - .renderMixToFile
 - TitleRenderSpec
-- ShapeMaskKind
+- NuruTimeOfDayBucket
 - build_manual.py
 - audiosync.rs
 - NuruApp.swift
 - LocalAssistant
-- V2AutoProxyManager
 - VoiceStudioPreset
 - VoicePreset
 - steps
-- steps
+- KeyframeChannel
 - LocalAI.swift
-- SpeechCancel
+- AudioError
 - FxOverlayTests
-- PlaybackPipelineTests
+- RenderParameters
 - build_log_converters.py
 - captions.rs
-- SessionStore
-- ViewerSnapshot
+- Clip
+- VoiceoverMarker
 - make-demo-footage.py
 - Official & Technical (15 entries)
-- ReferenceWipeOverlay
-- NuruDesignTokensError
+- ScopesPanel
+- NuruCornerStyle
 - ShapeMaskKind
 - TransitionKind
 - 5 · Feature Reference
-- ScopesPanel
+- Style
 - KiooSheet
 - EditStressTests
 - VoiceStudioTests
-- NuruVideoCompositionInstruction
-- .as_str
+- NuruCompositorContext
+- UpscaleMode
 - 7 · Shortcuts & Cheat Sheets
-- KeymapManager
+- Slice Status Checklist
 - URL
 - MediaGroupDimension
 - ExportController
 - ExportAudioMixTests
-- Slice Status Checklist
-- speech_cleanup.rs
+- audit_regressions.rs
+- QuickExportPreset
 - Command bus (local tools and assistant proposals)
 - Black & White (12 entries)
 - Detailed cards by category
-- runPlaybackBenchmark
-- KeyChord
+- SpeedPackTests
+- .decodeMono
 - NuruShootGenre
 - AudioReverbPreset
-- ClipFx
+- PanZoom
 - Lightroom Presets & Grades (11 entries)
-- .addAudioFile
-- CropParameters
+- ExportError
+- LutUpload
 - Size
 - Building, packaging, releasing
 - Silver Screen Export
 - 2 · Essential Tier
 - NuruCrashReporter
-- GuideMode
+- .handleBusCommand
 - KeymapPreset
 - .testZeroWatermarkGuardAcrossPhotoAndVideoExports
 - CodingKeys
-- CodingKeys
+- AudioSyncTests
 - StallGuard
-- LayerEffectKind
+- render_plan.rs
 - Motion
-- WipeOverlay
+- stills.rs
 - ARRI & Alexa Looks (9 entries)
 - .body
-- ObservableObject
+- NuruThemeID
 - LocalAssetCategory
 - GradeStyle
-- WaveformCache
+- .writeWAV
 - Nuru — Phase 0: Porting Plan (audit and architecture)
 - README.md
-- AiMaskMode
+- .base
 - ReverbPreset
 - 6 · Scenario Recipes
-- LocalizedError
+- KiooSession
 - NuruTextResponderRouter
-- PhotoExportFormat
-- ClipLook
-- AudioSpatial3D
+- KiooRating
+- SpeechCancel
+- AudioMixClip
 - Log & Colour Conversions (7 entries)
 - 1 · Quick-Start
 - 3 · Creator Tier
@@ -204,10 +203,10 @@
 - Changelog
 - Codecs, the S5II/S5IIX, and the legal side
 - Anamorphic desqueeze
-- Slice 6.1 — Captions (`whisper.cpp` / faster-whisper)
-- KineticHighlightStyle
-- TimelineBenchmarkResult
-- PreviewQuality
+- XCTestCase
+- set_keyframe
+- .voMarkers
+- State
 - Canvas
 - Decisions
 - 1. Shared Visual Language
@@ -223,7 +222,6 @@
 - Trademarks
 - Licensing
 - main.swift
-- timelineClipsFromProject
 - 4. Kioo ↔ Nuru interoperability
 - AUDIO-SYNC.md
 - Package.swift
@@ -239,129 +237,125 @@
 - nuru-core
 
 ## God Nodes (most connected - your core abstractions)
-1. `PlayerScreen` - 409 edges
+1. `PlayerScreen` - 411 edges
 2. `Project` - 118 edges
 3. `NuruError` - 103 edges
 4. `ProjectHandle` - 100 edges
 5. `VideoPlaybackEngine` - 95 edges
 6. `PhotoStudioModel` - 85 edges
 7. `MetalFrameRenderer` - 83 edges
-8. `TimelineClip` - 69 edges
-9. `KeyAction` - 65 edges
-10. `NuruPlayer` - 63 edges
+8. `NuruPalette` - 74 edges
+9. `TimelineClip` - 69 edges
+10. `KeyAction` - 65 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Photo Studio limits` --references--> `ScopesPanel`  [INFERRED]
-  docs/manual/chapters/05_feature_reference.md → macos-app/Sources/NuruApp/WorkspaceViews.swift
-- `2026-12-24 — Export carries the live multi-track audio mix` --references--> `AudioMixClip`  [INFERRED]
-  STATUS_LOG.md → macos-app/Sources/NuruPlayer/AudioEngineMixer.swift
-- `Slice 6.3 — Command bus` --references--> `LocalCommandServer`  [INFERRED]
-  PORTING_PLAN.md → macos-app/Sources/NuruPlayer/LocalAI.swift
-- `2026-12-25 — Master roadmap restructured (`PLAN.md`), shared Kioo design tokens & parity blueprint (docs only)` --references--> `MetalFrameRenderer`  [INFERRED]
-  STATUS_LOG.md → macos-app/Sources/NuruPlayer/MetalFrameRenderer.swift
 - `2026-12-24 — Slice 3.1: Native timeline playback, scrub and edits` --references--> `TimelineClip`  [INFERRED]
   STATUS_LOG.md → macos-app/Sources/NuruPlayer/VideoPlaybackEngine.swift
+- `2026-12-24 — Export carries the live multi-track audio mix` --references--> `AudioMixClip`  [INFERRED]
+  STATUS_LOG.md → macos-app/Sources/NuruPlayer/AudioEngineMixer.swift
+- `2026-12-25 — Master roadmap restructured (`PLAN.md`), shared Kioo design tokens & parity blueprint (docs only)` --references--> `MetalFrameRenderer`  [INFERRED]
+  STATUS_LOG.md → macos-app/Sources/NuruPlayer/MetalFrameRenderer.swift
+- `Stacked tracks and clip tools` --references--> `ScrubCache`  [INFERRED]
+  docs/manual/chapters/05_feature_reference.md → macos-app/Sources/NuruPlayer/ScrubCache.swift
+- `5.7 Titles, PiP overlays, aspect presets and GPU effects` --references--> `OverlayCompositor`  [INFERRED]
+  docs/manual/chapters/05_feature_reference.md → macos-app/Sources/NuruPlayer/OverlayCompositor.swift
 
 ## Import Cycles
 - 2-file cycle: `core-rs/src/ffi/media.rs -> core-rs/src/ffi/mod.rs -> core-rs/src/ffi/media.rs`
 
-## Communities (223 total, 34 thin omitted)
+## Communities (222 total, 37 thin omitted)
 
 ### Community 0 - "PlayerScreen"
-Cohesion: 0.02
-Nodes (48): .colorInspectorContent, .activeAIMaskFeather, .activeAIMaskInvert, .activeAIMaskMode, .activeClipAIMaskInfo, .activeUpscaleMode, .activeVideoClipForFX, .magicMaskInspectorSection (+40 more)
+Cohesion: 0.03
+Nodes (41): .activeAIMaskFeather, .activeAIMaskInvert, .activeAIMaskMode, .activeClipAIMaskInfo, .activeUpscaleMode, .activeVideoClipForFX, .projectBookmarks, .selectedOverlayLayer (+33 more)
 
 ### Community 1 - "NuruError"
-Cohesion: 0.06
-Nodes (14): KiooRoughCutInfo, ProjectHandle, fits_essential(), Inner, ProjectHandle, BookmarkInfo, clip_info(), ClipInfo (+6 more)
+Cohesion: 0.07
+Nodes (13): clear_keyframe_channel(), KiooRoughCutInfo, ProjectHandle, fits_essential(), ProjectHandle, clip_info(), ClipInfo, ensure_unlocked() (+5 more)
 
 ### Community 2 - "StabilizationStrength"
 Cohesion: 0.05
 Nodes (30): .active2PassCacheData, StabilizationStrength, .cropMargin, .cropPercent, .displayName, light, off, .smoothingTau (+22 more)
 
 ### Community 3 - "Project"
-Cohesion: 0.08
-Nodes (87): add_bookmark(), add_clip(), add_image_opens_gap_and_snaps(), adding_to_empty_track_does_not_ripple(), clear_keyframe_channel(), Clipboard, close(), close_gaps() (+79 more)
+Cohesion: 0.09
+Nodes (75): add_clip(), add_image_opens_gap_and_snaps(), adding_to_empty_track_does_not_ripple(), Clipboard, close(), close_gaps(), copy_clips(), copy_range() (+67 more)
 
 ### Community 4 - "keyframes_and_layers.rs"
-Cohesion: 0.04
-Nodes (56): set_keyframe(), SpatialAudio3D, cubic_bezier(), ease_out_bounce(), Easing, Bounce, CubicBezier, EaseIn (+48 more)
+Cohesion: 0.06
+Nodes (10): CanvasHelper, golden_edit_round_trip(), media(), std::sync::Arc<nuru_core::ffi::ProjectHandle>, evaluate_frame_six_layer_latency_is_fast(), legacy_v1_0_pfilm_loads_and_v1_1_round_trips(), split_trim_and_slip_preserve_keyframes_and_source_time_caches(), sticker_and_handwriting_clip_info_round_trips() (+2 more)
 
 ### Community 5 - ".scheduleAutosave"
-Cohesion: 0.09
-Nodes (3): .transportBar, FadeDrag, 2026-12-26 — Creator 10-minute YouTube workflow live check: multiclip, music, grades, export fixes
+Cohesion: 0.08
+Nodes (3): .transportBar, .magicMaskInspectorSection, 2026-12-26 — Creator 10-minute YouTube workflow live check: multiclip, music, grades, export fixes
 
 ### Community 6 - "kioo_import.rs"
-Cohesion: 0.07
-Nodes (62): parse_kioo_session(), append_take_to_project(), aspect_ratio_value(), build_director_cut(), build_rough_cut(), capture_sort_key(), color_tag_value(), coverage_from() (+54 more)
+Cohesion: 0.18
+Nodes (20): append_take_to_project(), aspect_ratio_value(), build_director_cut(), build_rough_cut(), capture_sort_key(), coverage_from(), days_from_civil(), emit_vo_bookmark() (+12 more)
 
 ### Community 7 - "ScrubCache"
-Cohesion: 0.05
-Nodes (23): 5.4 Timeline, tracks and editing, Stacked tracks and clip tools, PlaybackGate, .isPlaying, .pendingCount, WorkKind, ai, analysis (+15 more)
+Cohesion: 0.23
+Nodes (4): ScrubCache, Page, .pageCount, PageKey
 
 ### Community 8 - "NuruPalette"
-Cohesion: 0.05
-Nodes (34): TrimDrag, TrimEdge, end, start, .timelineBar, TimelinePlayheadCap, .body, TimelinePlayheadStem (+26 more)
+Cohesion: 0.06
+Nodes (18): .controls, FadeDrag, TrimDrag, TrimEdge, end, start, .timelineBar, TimelinePlayheadCap (+10 more)
 
 ### Community 9 - ".analyze"
-Cohesion: 0.07
-Nodes (19): CoreMLMagicMaskStatus, .isReady, missing, ready, .summary, MagicMaskAnalysisResult, MagicMaskCacheStore, MaskReaderState (+11 more)
+Cohesion: 0.05
+Nodes (24): ReversePlaybackCache, .cachedByteCount, CachedChunk, .cachedChunkCount, ChunkKey, CoreMLMagicMaskStatus, .isReady, missing (+16 more)
 
-### Community 10 - "String"
-Cohesion: 0.07
-Nodes (24): KiooItemMetadata, MediaKind, audio, photo, proxy, .title, video, MediaLocation (+16 more)
+### Community 10 - "Codable"
+Cohesion: 0.08
+Nodes (33): KiooItemMetadata, MediaKind, audio, photo, proxy, .title, video, MediaLocation (+25 more)
 
 ### Community 11 - "CaseIterable"
-Cohesion: 0.03
-Nodes (66): RatingFilter, all, circle, .id, keep, ng, Tab, .id (+58 more)
+Cohesion: 0.05
+Nodes (45): RatingFilter, all, circle, .id, keep, ng, Tab, .id (+37 more)
 
 ### Community 12 - "NuruExperienceMode"
-Cohesion: 0.04
-Nodes (51): LeftRailTab, audio, .id, .label, .localizedLabel, mediaPool, .systemImage, templates (+43 more)
+Cohesion: 0.03
+Nodes (61): NuruCornerStyleID, boxy, .id, .label, .localizedLabel, rounded, NuruCornerTokens, LeftRailTab (+53 more)
 
 ### Community 13 - "XCTestCase"
-Cohesion: 0.07
-Nodes (17): 5.6 Audio: mixer, speed, Clap Sync and polish, AudioDecoder, AudioDecoderError, .errorDescription, noAudioTrack, readerFailed, CapCutExportReport, .summary (+9 more)
+Cohesion: 0.19
+Nodes (3): CapCutExportReport, .summary, DirectorExport
 
 ### Community 14 - "PhotoStudioModel"
 Cohesion: 0.09
 Nodes (11): CopiedPhotoLook, PhotoStudioModel, .filteredItems, .picks, .selectedIssues, .selectedItem, .actionBar, .body (+3 more)
 
 ### Community 15 - "MetalFrameRenderer"
-Cohesion: 0.09
-Nodes (16): CompositorTexturePool, fourCCString(), MetalFrameError, .errorDescription, noCommandQueue, noDevice, pipelineFailed, renderFailed (+8 more)
-
-### Community 16 - ".body"
-Cohesion: 0.06
-Nodes (4): .rightIconRail, .workspaceHeaderBar, .body, 2026-12-27 — Stabilization persistence, timeline Stab menu and live re-check (`18ca192`)
+Cohesion: 0.07
+Nodes (24): CompositorLayerUniforms, CompositorTexturePool, fourCCString(), FrameFormat, FrameGeometry, GradeUniforms, MetalFrameError, .errorDescription (+16 more)
 
 ### Community 17 - "KiooLanServer"
 Cohesion: 0.07
-Nodes (10): KiooLanServer, .bonjourActive, .isRunning, .lastError, .port, RequestBuffer, .token, AuditRegressionTests (+2 more)
+Nodes (11): KiooLanServer, .bonjourActive, .isRunning, .lastError, .port, RequestBuffer, .token, KiooLanAndWipeTests (+3 more)
 
 ### Community 18 - "PhotoRecipe"
-Cohesion: 0.08
-Nodes (18): .hasLUTLabel, ExifAudit, ExifAuditIssue, .id, ExifMetadata, .apertureText, .aspectLabel, .focalText (+10 more)
+Cohesion: 0.06
+Nodes (26): .body, ExifAudit, ExifAuditIssue, .id, ExifMetadata, .apertureText, .aspectLabel, .focalText (+18 more)
 
-### Community 19 - "TrackRef"
-Cohesion: 0.05
-Nodes (26): first_video(), follow_canvas(), CaptionStyle, clip_compatible_with_track(), Bookmark, Clip, ClipKind, EffectLayer (+18 more)
+### Community 19 - "Project"
+Cohesion: 0.06
+Nodes (25): add_bookmark(), clip_compatible_with_track(), close_gaps_on_track(), detach_audio(), ensure_track_visible(), insert_freeze_frame(), move_bookmark(), relocate_clip() (+17 more)
 
 ### Community 20 - ".mono"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (29): .cropInspectorContent, .desqueezeInspectorContent, .detailsBar, .effectsInspectorContent, .exportDropdownMenu, .exportInspectorContent, .floatingFramingPill, .leftIconRail (+21 more)
 
 ### Community 21 - "media.rs"
-Cohesion: 0.06
-Nodes (54): Direction, SquashHeight, StretchWidth, preset_factors(), clap_sync_8k(), clap_sync_sample_rate(), ClapSyncInfo, clean_speech_wav() (+46 more)
+Cohesion: 0.07
+Nodes (46): Coverage, FullFrame, Super35, Direction, SquashHeight, StretchWidth, preset_factors(), clap_sync_8k() (+38 more)
 
 ### Community 22 - "types.rs"
-Cohesion: 0.06
-Nodes (35): chroma_key_reference(), AiMaskInfo, AspectPresetInfo, AudioLayerInfo, ChromaKeyInfo, ClipSpec, frame_plan_info(), FrameRenderPlanInfo (+27 more)
+Cohesion: 0.10
+Nodes (25): chroma_key_reference(), AiMaskInfo, AspectPresetInfo, AudioLayerInfo, BookmarkInfo, ChromaKeyInfo, frame_plan_info(), FrameRenderPlanInfo (+17 more)
 
 ### Community 23 - "VoiceRecorder"
-Cohesion: 0.07
-Nodes (17): .body, .activeVOMarker, .voMarkers, AudioOutputProbe, VoiceoverMarker, VoiceRecorder, .isCountingDown, .isRecording (+9 more)
+Cohesion: 0.14
+Nodes (5): VoiceRecorder, .isCountingDown, .isRecording, .monitorOnSpeakers, 2026-12-29 — Creator OS Roadmap Alignment (Nuru `12.4` + Phase 13 ↔ Kioo Phase 11)
 
 ### Community 24 - "SuperResolutionUpscaler"
 Cohesion: 0.09
@@ -377,47 +371,47 @@ Nodes (47): KeyAction, addBookmark, addMarker, captureFrame, .category, closeGap
 
 ### Community 27 - "mod.rs"
 Cohesion: 0.09
-Nodes (35): create_project(), ESSENTIAL_LIMIT_MESSAGE, load_pfilm(), add_trim_undo_redo(), clip_info_exposes_reversed_flag(), exact_media_drop_preserves_other_clips_and_rejects_overlap(), move_copy_paste_clips(), range_ops_speed_volume_and_autosave_recovery() (+27 more)
+Nodes (36): parse_kioo_session(), create_project(), ESSENTIAL_LIMIT_MESSAGE, load_pfilm(), add_trim_undo_redo(), clip_info_exposes_reversed_flag(), exact_media_drop_preserves_other_clips_and_rejects_overlap(), move_copy_paste_clips() (+28 more)
 
 ### Community 28 - "AudioMixClip"
-Cohesion: 0.08
-Nodes (20): .body, AudioEngineMixer, .activeRates, .activeVoiceCount, EnvelopeFeeder, Voice, AudioMixClip, .effectiveAudioURL (+12 more)
+Cohesion: 0.15
+Nodes (8): .body, AudioEngineMixer, .activeRates, .activeVoiceCount, EnvelopeFeeder, ExportAudioMix, Voice, .isMuted
 
 ### Community 29 - "Sendable"
-Cohesion: 0.08
-Nodes (31): LocalAssetSource, bundled, dropIn, lutLibrary, KiooChapterWindow, CodingKeys, categoryLabel, endMs (+23 more)
+Cohesion: 0.09
+Nodes (22): LocalAssetSource, bundled, dropIn, lutLibrary, KiooChapterWindow, KiooMediaCategoryTag, .colorTag, .groupTitle (+14 more)
 
 ### Community 30 - "Equatable"
-Cohesion: 0.13
-Nodes (14): 5.7 Titles, PiP overlays, aspect presets and GPU effects, Offline Local Asset Library & Creative Overlays (Slice 12.3b), HandwritingOverlaySpec, .cacheFingerprint, HandwritingPoint, HandwritingRenderer, HandwritingStroke, KineticCaptionRenderer (+6 more)
+Cohesion: 0.11
+Nodes (23): HandwritingOverlaySpec, .cacheFingerprint, HandwritingPoint, HandwritingStroke, KineticCaptionSpec, KineticCaptionStyle, .cacheKey, KineticHighlightStyle (+15 more)
 
 ### Community 31 - "KiooSessionLoadResult"
 Cohesion: 0.08
-Nodes (14): KiooGalleryIngester, KiooHandoffError, .errorDescription, sessionNotFound, unreadableProject, KiooProxyRelinker, KiooRelinkReport, .summary (+6 more)
+Nodes (13): KiooGalleryIngester, KiooHandoffError, .errorDescription, sessionNotFound, unreadableProject, KiooProxyRelinker, KiooRelinkReport, .summary (+5 more)
 
-### Community 32 - "VideoPlaybackEngine"
-Cohesion: 0.11
-Nodes (10): FrameFormat, runTimelineBenchmark(), VideoPlaybackEngine, .hasMedia, .isAtEnd, .isReadyForPlayback, .livePlaybackTime, .pictureAspect (+2 more)
+### Community 32 - "NuruPalette"
+Cohesion: 0.07
+Nodes (25): NuruPalette, .accentAmber, .accentAmberSoft, .accentCyan, .accentOk, .accentOnAmber, .accentRed, .borderActive (+17 more)
 
 ### Community 33 - "CompositorLayerFrame"
-Cohesion: 0.12
-Nodes (17): AiMaskSettings, .ffiInfo, .isEnabled, ChromaKeySettings, CompositorLayerFrame, CompositorRegionEffect, CompositorTransitionFrame, DesqueezeParameters (+9 more)
+Cohesion: 0.06
+Nodes (41): AiMaskSettings, .ffiInfo, .isEnabled, ChromaKeySettings, CompositorLayerFrame, CompositorRegionEffect, CompositorTransitionFrame, CropParameters (+33 more)
 
 ### Community 34 - "MediaItem"
-Cohesion: 0.10
-Nodes (13): MediaOrganizerModel, .dimension, .groups, .smartBins, .sortOrder, OrganizerBrowser, .body, OrganizerGalleryTile (+5 more)
+Cohesion: 0.14
+Nodes (6): MediaOrganizerModel, .dimension, .smartBins, .sortOrder, OrganizerBrowser, .body
 
 ### Community 35 - "KeyframeEditorView"
-Cohesion: 0.09
-Nodes (17): .viewerStage, Color, HandwritingCanvasSheet, KeyframeEditorView, .body, .existing, LayerTransform, LocalAssetBrowserView (+9 more)
+Cohesion: 0.07
+Nodes (15): Color, HandwritingCanvasSheet, KeyframeEditorView, .body, .existing, LayerTransform, LocalAssetBrowserView, .body (+7 more)
 
-### Community 36 - "NuruCompositorContext"
-Cohesion: 0.09
-Nodes (8): Phase 12 Stability, 4:2:2 vs 4:2:0 Decode & V2+ Auto-Proxy (Slice 12.7), NuruCompositorContext, NuruMetalVideoCompositor, .requiredPixelBufferAttributesForRenderContext, .sourcePixelBufferAttributes, Phase12StabilityTests, Phase 12 — KineMaster-Inspired Multi-Layer, Keyframe, Audio & On-Device AI Suite, 2026-12-29 — Slice 12.7 & Phase 12 Gate: Stability Stress Suite, Living Manual v2.2 & Gate Sign-Off
+### Community 36 - "V2AutoProxyManager"
+Cohesion: 0.08
+Nodes (14): Phase 12 Stability, 4:2:2 vs 4:2:0 Decode & V2+ Auto-Proxy (Slice 12.7), V2AutoProxyManager, V2AutoProxyPolicy, V2AutoProxyResolution, Phase12StabilityTests, Follow-up slice (2026-12-28), Future plan — Adobe interchange through Kioo, Nuru — Master Roadmap (`PLAN.md`) (+6 more)
 
-### Community 37 - "TimelineClip"
-Cohesion: 0.10
-Nodes (7): PlaybackStats, .averageRenderMs, TimelineClip, .end, .needsCompositor, .needsMetalCompositor, CompositionPlan
+### Community 37 - "VideoPlaybackEngine"
+Cohesion: 0.06
+Nodes (23): PlayerSurface, timelineClipsFromProject(), PlaybackStats, .averageRenderMs, PreviewQuality, .displayName, full, half (+15 more)
 
 ### Community 38 - "TitleSpec"
 Cohesion: 0.07
@@ -429,39 +423,39 @@ Nodes (6): LocalAssetItem, LocalAssetLibrary, BuiltInSFXDef, ProceduralStickerSp
 
 ### Community 40 - "PhotoStore"
 Cohesion: 0.15
-Nodes (9): KiooGalleryIngestReport, .summary, PhotoLookPreset, .id, PhotoStore, .lookPresets, Payload, PhotoStudio (+1 more)
+Nodes (12): .hasLUTLabel, KiooGalleryIngestReport, .summary, PhotoLookPreset, .id, PhotoRecipe, .isNeutral, PhotoStore (+4 more)
 
 ### Community 41 - "View"
 Cohesion: 0.10
-Nodes (13): NuruOnboardingView, .body, PhotoStudioSheet, .bottomStrip, .doubleExposureSection, .exifSection, .footer, .framingSection (+5 more)
+Nodes (15): NuruOnboardingView, .body, PhotoStudioSheet, .bottomStrip, .doubleExposureSection, .exifSection, .footer, .framingSection (+7 more)
 
 ### Community 42 - "Film Emulation (37 entries)"
 Cohesion: 0.05
 Nodes (38): 113. CameraRig Kodak Real-Time LUTs, 115. CameraRig Kodak 65-point LUTs, 11. Portra 400, 124. 1992, 125. Firebird, 126. Daisy, 128. Earth, 129. Hibiscus (+30 more)
 
 ### Community 43 - "autosave.rs"
-Cohesion: 0.08
-Nodes (20): alive(), Copy_, find(), only_films_from_dead_sessions_come_back(), Recovered, Session, GIF_FPS, GIF_MAX_SECONDS (+12 more)
+Cohesion: 0.15
+Nodes (7): alive(), Copy_, find(), only_films_from_dead_sessions_come_back(), Recovered, Session, recover_autosave()
 
 ### Community 44 - "desqueeze.rs"
-Cohesion: 0.10
-Nodes (26): Coverage, FullFrame, Super35, DELIVERY_ASPECTS, Desqueeze, even(), fit_within(), fit_within_limits() (+18 more)
+Cohesion: 0.11
+Nodes (24): first_video(), follow_canvas(), DELIVERY_ASPECTS, even(), fit_within(), fit_within_limits(), Geometry, known_lenses() (+16 more)
 
 ### Community 45 - "Cinematic & Moody (35 entries)"
 Cohesion: 0.06
 Nodes (36): 108. CameraRig Night Real-Time LUTs, 138. IWLTBAP 6500, 139. IWLTBAP 6800, 140. IWLTBAP 8120, 141. IWLTBAP 8370, 142. IWLTBAP 8700, 143. IWLTBAP 8700-V2, 144. IWLTBAP 9110 (+28 more)
 
-### Community 46 - "NuruTimeOfDayBucket"
+### Community 46 - "MediaItem"
 Cohesion: 0.07
-Nodes (22): MediaSortOrder, .id, .label, name, newest, .next, oldest, size (+14 more)
+Nodes (22): .groups, MediaGroup, MediaItem, .baseName, .id, .name, MediaPoolOrganizer, RenamePlan (+14 more)
 
 ### Community 47 - ".audioSidebarContent"
-Cohesion: 0.09
+Cohesion: 0.13
 Nodes (3): .audioSidebarContent, VoiceStudioInspectorSection, .activePreset
 
 ### Community 48 - "grade.rs"
-Cohesion: 0.10
-Nodes (23): apply(), apply_rgba(), bake(), baked_table_matches_direct_math(), ChromaKey, GAMMA, GradeParams, green_screen_cuts_the_screen_and_keeps_people() (+15 more)
+Cohesion: 0.15
+Nodes (17): export_photo_cube(), apply(), apply_rgba(), bake(), baked_table_matches_direct_math(), ChromaKey, clamp_ranges(), GAMMA (+9 more)
 
 ### Community 49 - "lut.rs"
 Cohesion: 0.13
@@ -472,52 +466,52 @@ Cohesion: 0.09
 Nodes (14): AudioDucking, ClipToolError, .errorDescription, ffmpegFailed, message, noFFmpeg, noFrame, unreadable (+6 more)
 
 ### Community 51 - "TransitionEffectKind"
-Cohesion: 0.06
-Nodes (29): AiMaskModeKind, .displayName, magicMask, magicRemover, off, .shaderValue, RegionEffectKind, chromaticAberration (+21 more)
+Cohesion: 0.04
+Nodes (41): AiMaskModeKind, .displayName, magicMask, magicRemover, off, .shaderValue, RegionEffectKind, chromaticAberration (+33 more)
 
-### Community 52 - "LutEntry"
-Cohesion: 0.17
-Nodes (10): Build & Test, Clean-Room Boundary, Living Handoff File, Multi-Agent Safe-Change & Handoff Standards, Nuru — Agent Guide (`AGENTS.md`), Reorient Before Editing, LutEntry, LutGroup (+2 more)
+### Community 52 - "SessionStore"
+Cohesion: 0.06
+Nodes (26): Build & Test, Clean-Room Boundary, Lightweight Workflow Rules, Living Handoff File, Multi-Agent Safe-Change & Handoff Standards, Nuru — Agent Guide (`AGENTS.md`), Reorient Before Editing, Token Efficiency, Tracking & Single-Base Rules (+18 more)
 
 ### Community 53 - "ExportRequest"
-Cohesion: 0.22
+Cohesion: 0.29
 Nodes (7): ExportRenderSettings, .hasDefaultWatermark, ExportRequest, runExport(), ExportTests, 2026-12-25 — Per-clip LUT export, saved mute/solo, letterbox test, live UI fixes (0.5.1), 2026-12-27 — Stabilization live check and export fix for long clips
 
 ### Community 54 - "Nuru — Status Log"
-Cohesion: 0.06
-Nodes (31): 2026-12-24 — Export carries the live multi-track audio mix, 2026-12-24 — Housekeeping: bundle ID and engines path, 2026-12-24 — Live test fixes: file open/drop, single window, timeline thumbnails, 2026-12-24 — Phase 0: Audit & architecture, 2026-12-24 — Slice 1.1: Pure Rust core (`core-rs`), 2026-12-24 — Slice 1.2: Undo/redo + UniFFI Swift bridge, 2026-12-24 — Slice 2.1: Zero-copy 10-bit playback + macOS app shell, 2026-12-24 — Slice 2.3: Real-time anamorphic desqueeze (+23 more)
+Cohesion: 0.07
+Nodes (30): 2026-12-24 — Export carries the live multi-track audio mix, 2026-12-24 — Housekeeping: bundle ID and engines path, 2026-12-24 — Live test fixes: file open/drop, single window, timeline thumbnails, 2026-12-24 — Phase 0: Audit & architecture, 2026-12-24 — Slice 1.1: Pure Rust core (`core-rs`), 2026-12-24 — Slice 1.2: Undo/redo + UniFFI Swift bridge, 2026-12-24 — Slice 2.1: Zero-copy 10-bit playback + macOS app shell, 2026-12-24 — Slice 2.3: Real-time anamorphic desqueeze (+22 more)
 
 ### Community 55 - "AVFoundation"
 Cohesion: 0.16
-Nodes (9): AVFoundation, Combine, CoreMedia, CoreML, CoreVideo, Metal, MetalFX, QuartzCore (+1 more)
+Nodes (11): AVFoundation, CoreImage, CoreMedia, CoreML, CoreVideo, Darwin, Metal, MetalFX (+3 more)
 
 ### Community 56 - "NuruLanguageSettings"
-Cohesion: 0.13
-Nodes (13): .body, NuruL10n, .bundle, NuruLanguageOption, .displayName, .id, NuruLanguageSettings, .effectiveLanguageCode (+5 more)
+Cohesion: 0.12
+Nodes (13): NuruL10n, .bundle, NuruLanguageOption, .displayName, .id, NuruLanguageSettings, .effectiveLanguageCode, .effectiveLocale (+5 more)
 
 ### Community 57 - "runNativeWrite"
-Cohesion: 0.12
-Nodes (17): 5.9 Export, .exportPlan, averageBitRate(), ExportError, .errorDescription, noClips, noVideo, read (+9 more)
+Cohesion: 0.16
+Nodes (11): 5.9 Export, .exportOutputSize, .exportPlan, averageBitRate(), ExportGeometry, ExportPlanner, ExportResult, FFmpeg (+3 more)
 
 ### Community 58 - "capture_screenshots.py"
 Cohesion: 0.19
 Nodes (15): apply_steps(), capture(), compile_winlist(), default_photo_name(), die(), export_prefs(), find_photo_folder(), find_video() (+7 more)
 
 ### Community 59 - "PlayerRenderView"
-Cohesion: 0.12
-Nodes (5): PlayerSurface, PlayerRenderView, .previewScale, 2026-12-24 — Live desktop check: Metal viewer refresh, window layout, drop/open, 10-minute stress, 2026-12-27 — Phase 11 gate passed: Essential 4K playback CPU, 4K export and manual rebuild (`a08879d`)
+Cohesion: 0.08
+Nodes (7): CleanFeedController, .externalDisplays, DisplayInfo, DisplayPolicy, PlayerRenderView, .previewScale, 2026-12-27 — Phase 11 gate passed: Essential 4K playback CPU, 4K export and manual rebuild (`a08879d`)
 
 ### Community 60 - "NuruPlayer"
-Cohesion: 0.17
-Nodes (6): AppKit, Notification.Name, NuruCore.KiooSessionInfo, NuruPlayer, SwiftUI, UniformTypeIdentifiers
+Cohesion: 0.14
+Nodes (9): AppKit, CoreText, ImageIO, Notification.Name, makeExtendedGrade(), NuruCore.KiooSessionInfo, NuruPlayer, SwiftUI (+1 more)
 
 ### Community 61 - "VoiceStudioProcessor"
-Cohesion: 0.13
-Nodes (8): SpeechCleanupResult, VoiceStudioDspRecipe, .isActive, .dspRecipe, VoiceStudioProcessor, .deepFilterNetEnginesDirectory, .defaultCacheDirectory, .vocalSeparatorEnginesDirectory
+Cohesion: 0.22
+Nodes (5): SpeechCleanupResult, VoiceStudioProcessor, .deepFilterNetEnginesDirectory, .defaultCacheDirectory, .vocalSeparatorEnginesDirectory
 
 ### Community 62 - "String"
-Cohesion: 0.18
-Nodes (6): CaptionItem, .id, CaptionWord, HeardSegment, SpeechCaptioner, SubtitleSRT
+Cohesion: 0.19
+Nodes (8): CaptionItem, .id, CaptionText, CaptionWord, HeardSegment, SpeechCaptioner, ProcessResult, SubtitleSRT
 
 ### Community 63 - "BlendMode"
 Cohesion: 0.07
@@ -527,21 +521,21 @@ Nodes (26): BlendMode, Add, .ALL, Color, ColorBurn, ColorDodge, Darken, Differen
 Cohesion: 0.07
 Nodes (26): BlendModeKind, add, color, colorBurn, colorDodge, darken, difference, divide (+18 more)
 
-### Community 65 - "StabilizationSettings"
-Cohesion: 0.13
-Nodes (15): FXSettings, .isNeutral, ModeEffectsKeeper, .hasSavedEffects, ReferenceWipeMode, diff, .displayName, off (+7 more)
+### Community 65 - "Easing"
+Cohesion: 0.11
+Nodes (15): cubic_bezier(), ease_out_bounce(), Easing, Bounce, CubicBezier, EaseIn, EaseInOut, EaseOut (+7 more)
 
-### Community 66 - "ReversePlaybackCache"
-Cohesion: 0.22
-Nodes (5): ReversePlaybackCache, .cachedByteCount, CachedChunk, .cachedChunkCount, ChunkKey
+### Community 66 - ".timelineToolbar"
+Cohesion: 0.12
+Nodes (5): .colorInspectorContent, .viewerStage, GuideOverlay, .body, .timelineToolbar
 
 ### Community 67 - "PhotoStudioTests"
 Cohesion: 0.14
 Nodes (4): GrayWorld, LinearDoubleExposure, PhotoStudioTests, Shoot
 
 ### Community 68 - "NuruCore"
-Cohesion: 0.11
-Nodes (6): AudioToolbox, CoreAudio, Darwin, Network, NuruCore, XCTest
+Cohesion: 0.09
+Nodes (8): AudioToolbox, Combine, CoreAudio, CoreGraphics, Foundation, Network, NuruCore, XCTest
 
 ### Community 69 - "Skin Tone & Melanin (24 entries)"
 Cohesion: 0.08
@@ -551,49 +545,45 @@ Nodes (25): 101. CameraRig SkinTone Checker, WB & False-Color LUTs, 102. CameraR
 Cohesion: 0.08
 Nodes (23): 0.2.x: real machines, other distributions, 0.3: trust the picture, 0.4: your channel, 0.5: Phosphor in the loop, Done, Later, Roadmap, Will not do (+15 more)
 
-### Community 71 - ".sync"
-Cohesion: 0.12
-Nodes (13): NuruCloudSyncExporter, NuruCloudSyncFolderLayout, dateSubcategory, .id, .label, shootSubcategory, NuruCloudSyncRule, allPhotos (+5 more)
-
-### Community 72 - "OverlayItem"
-Cohesion: 0.13
-Nodes (10): OverlayContent, handwriting, image, kineticCaption, sticker, title, OverlayItem, .end (+2 more)
+### Community 71 - "OverlayCompositor"
+Cohesion: 0.24
+Nodes (5): Offline Local Asset Library & Creative Overlays (Slice 12.3b), HandwritingRenderer, KineticCaptionRenderer, OverlayCompositor, textureFromCGImage()
 
 ### Community 74 - "prepare-test-media.sh"
 Cohesion: 0.22
 Nodes (24): adb_pull(), audio_summary(), count_files(), die(), dir_has(), first_real_4k10(), gen_clap_wav(), gen_synthetic_vlog_lut() (+16 more)
 
 ### Community 75 - "2026-12-25 — Slices 8.5 & 8.6: Universal macOS Command Shortcuts & Editroom-Inspired Multi-Track V/A Stacking Timeline"
-Cohesion: 0.09
-Nodes (14): NuruApp, .body, NuruCommands, AboutView, .body, QuickGuideView, .body, LocalizationTests (+6 more)
+Cohesion: 0.13
+Nodes (13): NuruApp, .body, NuruCommands, .body, AboutView, .body, QuickGuideView, .body (+5 more)
 
 ### Community 76 - "build_lut_collection.py"
 Cohesion: 0.15
 Nodes (17): card_md(), creator_groups(), creator_link_md(), creators_doc(), _dart(), dart_data(), default_exposure(), default_mode() (+9 more)
 
 ### Community 77 - "LocalCommandServer"
-Cohesion: 0.16
-Nodes (6): AssistantMessage, CommandReplyBox, LocalCommandClient, LocalCommandServer, .isRunning, ProcessResult
+Cohesion: 0.18
+Nodes (5): AssistantMessage, CommandReplyBox, LocalCommandClient, LocalCommandServer, .isRunning
 
-### Community 78 - "History"
+### Community 78 - "PlaybackGate"
 Cohesion: 0.14
-Nodes (6): a_new_edit_clears_redo(), DEFAULT_LIMIT, History, named(), old_steps_fall_off_at_the_limit(), undo_and_redo_round_trip()
+Nodes (9): PlaybackGate, .isPlaying, .pendingCount, WorkKind, ai, analysis, scrub, thumbnail (+1 more)
 
-### Community 79 - "WorkspaceSupport.swift"
-Cohesion: 0.16
-Nodes (8): CoreImage, FrameAnalysis, FrameAnalysisWorker, PausedKey, SendablePixelBuffer, VisionReframer, 2026-12-25 — Slice 7.0 (`Nuru`): idle polling removed, off-`MainActor` analysis worker & `PlayerScreen.swift` split, Vision
+### Community 79 - "ThumbnailCache"
+Cohesion: 0.24
+Nodes (5): ThumbnailCache, .byteBudget, .count, Key, .totalBytes
 
-### Community 80 - ".compositeFrame"
-Cohesion: 0.17
-Nodes (9): CompositorLayerUniforms, FrameGeometry, GradeUniforms, OverlayUniforms, ReferenceUniforms, RegionFXUniforms, TransitionUniforms, VertexUniforms (+1 more)
+### Community 80 - "kioo.rs"
+Cohesion: 0.15
+Nodes (10): parse_kioo_session_file(), parse_kioo_session_str(), adversarial_kioo_json_and_native_parity(), director_cut_assembles_in_scene_order_with_keep_fallback_and_vo_markers(), legacy_missing_timezone_still_parses(), parses_gallery_items_and_preserves_backward_compatibility(), parses_kioo_native_photo_culls_labels_tz_and_location(), parses_legacy_kioo_takes_json() (+2 more)
 
 ### Community 81 - "ExportCodec"
 Cohesion: 0.09
 Nodes (19): ExportCodec, avi, .codec, .displayName, .fileExtension, .fileType, flac, gif (+11 more)
 
 ### Community 82 - "fx.rs"
-Cohesion: 0.16
-Nodes (13): envelope(), envelopes_multiply(), fade_ramps(), Layout, layout(), MAX_SPEED, MIN_SPEED, plain_clip_fills_the_canvas() (+5 more)
+Cohesion: 0.10
+Nodes (21): Desqueeze, Background, Behind, Itself, Picture, Video, ClipFx, envelope() (+13 more)
 
 ### Community 83 - "Travel, Street & Everyday (21 entries)"
 Cohesion: 0.09
@@ -604,68 +594,64 @@ Cohesion: 0.09
 Nodes (21): jobs, scan, name, on, push, schedule, workflow_dispatch, permissions (+13 more)
 
 ### Community 85 - "LocalAISheet"
-Cohesion: 0.14
-Nodes (10): KineticCaptionStyleControls, .body, LocalAISheet, .assistantSection, .body, .busSection, .captionsSection, LocalAssistantController (+2 more)
+Cohesion: 0.13
+Nodes (11): KineticCaptionStyleControls, .body, LocalAISheet, .assistantSection, .body, .busSection, .captionsSection, LocalAssistantController (+3 more)
 
 ### Community 86 - "runPhase12Livecheck"
-Cohesion: 0.23
-Nodes (13): benchCPUSeconds(), benchmarkSequentialDecode(), benchPeakRAMMB(), DecodeBenchmarkRow, decodeSingleFrame(), loadLutUpload(), makeExtendedGrade(), pumpLivePlayback() (+5 more)
+Cohesion: 0.22
+Nodes (11): benchCPUSeconds(), benchmarkSequentialDecode(), benchPeakRAMMB(), DecodeBenchmarkRow, decodeSingleFrame(), pumpLivePlayback(), residentRAMMB(), resolveDefault422URL() (+3 more)
 
-### Community 87 - "CleanFeedController"
-Cohesion: 0.20
-Nodes (4): CleanFeedController, .externalDisplays, DisplayInfo, DisplayPolicy
+### Community 87 - "project.rs"
+Cohesion: 0.11
+Nodes (10): GIF_FPS, GIF_MAX_SECONDS, GIF_MAX_WIDTH, Bookmark, DEFAULT_VISIBLE_TRACKS, FILE_VERSION, MAX_AUDIO_TRACKS, MAX_OVERLAYS (+2 more)
 
-### Community 88 - "Foundation"
-Cohesion: 0.18
-Nodes (4): CoreGraphics, CoreText, Foundation, ImageIO
+### Community 88 - "parse_take"
+Cohesion: 0.27
+Nodes (16): color_tag_value(), f64_field(), i64_field(), infer_media_type(), KiooGalleryItem, KiooLens, KiooLocation, KiooLut (+8 more)
 
 ### Community 89 - "In-Camera S5II Recipes (20 entries)"
 Cohesion: 0.10
 Nodes (21): 100. Romantic Memory, 81. Nairobi Chrome, 82. Kibera Classic Neg, 83. Watamu Portra, 84. Maasai Gold, 85. Kilifi Faded, 86. Lamu Eterna, 87. Karura Forest (+13 more)
 
 ### Community 90 - "UtilityWindowController"
-Cohesion: 0.12
-Nodes (8): ScopeWindowModel, DetachedMediaPoolView, .body, DetachedScopesView, .body, UtilityWindowController, .isMediaPoolOpen, .isScopesOpen
+Cohesion: 0.11
+Nodes (9): Notification.Name, ScopeWindowModel, DetachedMediaPoolView, .body, DetachedScopesView, .body, UtilityWindowController, .isMediaPoolOpen (+1 more)
 
 ### Community 91 - "2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish"
-Cohesion: 0.16
-Nodes (9): .body, .photoGrid, PhotoThumbCell, .body, copy, GalleryGridDensity, PhotoThumbnailCache, Box (+1 more)
+Cohesion: 0.17
+Nodes (7): .photoGrid, copy, GalleryGridDensity, PhotoABCompareState, ShellToolbarTests, 2026-12-29 — Phase 13 Gate: Creator OS End-to-End Sign-Off & Manual Rebuild, 2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish
 
-### Community 92 - "String"
-Cohesion: 0.20
-Nodes (4): DiagnosticsLog, .fileURL, ExportPreflight, MediaRelink
+### Community 92 - "ClipLook"
+Cohesion: 0.06
+Nodes (25): TimelineError, empty, .errorDescription, noVideoClips, noVideoTrack, ClipLook, .isGraded, DiagnosticsLog (+17 more)
 
 ### Community 93 - ".renderMixToFile"
-Cohesion: 0.21
-Nodes (4): ExportAudioMix, PitchCheck, AudioLoudness, Biquad
+Cohesion: 0.26
+Nodes (3): PitchCheck, AudioLoudness, Biquad
 
-### Community 95 - "ShapeMaskKind"
-Cohesion: 0.10
-Nodes (18): ShapeMaskKind, circle, ellipse, gradientLinear, gradientRadial, heart, rect, roundedRect (+10 more)
+### Community 95 - "NuruTimeOfDayBucket"
+Cohesion: 0.13
+Nodes (11): NuruTimeOfDayBucket, afternoon, dawn, evening, goldenHour, .hourRange, .label, midday (+3 more)
 
 ### Community 96 - "build_manual.py"
 Cohesion: 0.23
 Nodes (9): build_html(), find_chrome(), git(), image_tag(), inline(), main(), render_markdown(), flush_para() (+1 more)
 
 ### Community 97 - "audiosync.rs"
-Cohesion: 0.19
-Nodes (16): ANALYSIS_RATE, ANALYSIS_SECONDS, CONFIDENT, find_offset(), finds_clap_offset(), finds_positive_offset(), HOP, loudest_onset() (+8 more)
+Cohesion: 0.06
+Nodes (44): ANALYSIS_RATE, ANALYSIS_SECONDS, CONFIDENT, find_offset(), finds_clap_offset(), finds_positive_offset(), HOP, loudest_onset() (+36 more)
 
 ### Community 98 - "NuruApp.swift"
-Cohesion: 0.18
-Nodes (4): EditCommandObserverView, Coordinator, EditCommandReceivers, Notification.Name
+Cohesion: 0.17
+Nodes (3): EditCommandObserverView, Coordinator, EditCommandReceivers
 
 ### Community 99 - "LocalAssistant"
 Cohesion: 0.17
 Nodes (7): LocalAssistant, AssistantError, badModel, .errorDescription, failed, noEngine, .isLoaded
 
-### Community 100 - "V2AutoProxyManager"
-Cohesion: 0.23
-Nodes (3): V2AutoProxyManager, V2AutoProxyPolicy, V2AutoProxyResolution
-
 ### Community 101 - "VoiceStudioPreset"
-Cohesion: 0.11
-Nodes (17): VoiceStudioPreset, chipmunk, cinematicReverb, cleanVoiceover, concert, deep, deepPodcast, echo (+9 more)
+Cohesion: 0.09
+Nodes (20): VoiceStudioDspRecipe, .isActive, VoiceStudioPreset, chipmunk, cinematicReverb, cleanVoiceover, concert, deep (+12 more)
 
 ### Community 102 - "VoicePreset"
 Cohesion: 0.11
@@ -675,33 +661,41 @@ Nodes (17): VoicePreset, .ALL, Chipmunk, CinematicReverb, CleanVoiceover, Concer
 Cohesion: 0.11
 Nodes (16): jobs, macos, runs-on, steps, name, on, pull_request, push (+8 more)
 
-### Community 104 - "steps"
-Cohesion: 0.11
-Nodes (17): runs-on, steps, GH_TOKEN, REPO_NAME, TAG, jobs, draft, name (+9 more)
+### Community 104 - "KeyframeChannel"
+Cohesion: 0.13
+Nodes (14): KeyframeChannel, .ALL, MaskFeather, MaskScale, MaskX, MaskY, Opacity, Pan (+6 more)
 
 ### Community 105 - "LocalAI.swift"
-Cohesion: 0.25
-Nodes (5): AssistantAnswer, AssistantClip, AssistantContext, AssistantEditProposal, AssistantPrompt
+Cohesion: 0.21
+Nodes (4): AssistantAnswer, AssistantClip, AssistantContext, AssistantPrompt
 
-### Community 106 - "SpeechCancel"
-Cohesion: 0.14
-Nodes (10): CaptionAudio, AudioError, converterUnavailable, engineFailed, .errorDescription, noAudio, SpeechCancel, .isCancelled (+2 more)
+### Community 106 - "AudioError"
+Cohesion: 0.15
+Nodes (12): CaptionAudio, AudioError, converterUnavailable, engineFailed, .errorDescription, noAudio, 10. Phase 6 — Local AI (implemented 2026-12-25), Slice 6.1 — Captions (`whisper.cpp` / faster-whisper) (+4 more)
 
 ### Community 107 - "FxOverlayTests"
 Cohesion: 0.23
 Nodes (6): BundleImage, FxOverlayTests, .logoURL, .officialLut, .realClip, RGB
+
+### Community 108 - "RenderParameters"
+Cohesion: 0.09
+Nodes (10): describeGeometry(), describeGrade(), peakRAMMB(), PlaybackBenchmarkResult, processCPUSeconds(), runPlaybackBenchmark(), RenderParameters, runTimelineBenchmark() (+2 more)
 
 ### Community 109 - "build_log_converters.py"
 Cohesion: 0.25
 Nodes (14): _apply(), conversion_matrix(), _inverse3(), logc3_encode(), main(), make_converter(), _matmul3(), rgb_to_xyz_matrix() (+6 more)
 
 ### Community 110 - "captions.rs"
-Cohesion: 0.22
-Nodes (16): Caption, captions_follow_cuts(), delete_range(), from_srt(), messy_srt(), parse_stamp(), shift(), srt_round_trip() (+8 more)
+Cohesion: 0.19
+Nodes (17): Caption, captions_follow_cuts(), CaptionStyle, delete_range(), from_srt(), messy_srt(), parse_stamp(), shift() (+9 more)
 
-### Community 111 - "SessionStore"
-Cohesion: 0.18
-Nodes (11): .socketURL, .enginesDirectory, .assetPacksDirectory, .directory, .defaultURL, SessionStore, .recoveryDirectory, .recoveryProjectURL (+3 more)
+### Community 111 - "Clip"
+Cohesion: 0.15
+Nodes (8): Clip, ClipKind, EffectLayer, Handwriting, Image, Media, Sticker, Title
+
+### Community 112 - "VoiceoverMarker"
+Cohesion: 0.22
+Nodes (4): .activeVOMarker, VoiceoverMarker, DirectorModeTests, 2026-12-29 — Slice 13.1: Director Mode (`scene_plan_v1`) Auto-Assembly, VO-Marker Narration & Universal NLE Export
 
 ### Community 113 - "make-demo-footage.py"
 Cohesion: 0.17
@@ -711,73 +705,73 @@ Nodes (4): done(), glow(), new(), ridge()
 Cohesion: 0.12
 Nodes (16): 109. CameraRig DJI D-Log M → V-Log (Osmo Nano), 10. Like709 (Photo Style), 110. CameraRig DJI D-Log / D-Log2 / D-Log 3x → V-Log, 160. Dunna Did It Lumix V-LOG Expose To The Right LUTs, 164. Gerald Undone Panasonic V-Log LUT Pack, 165. Leeming LUT Pro 4 for Panasonic S, 1. Panasonic VLog to V709, 2. Panasonic VLog RAW → V-Log (+8 more)
 
-### Community 115 - "ReferenceWipeOverlay"
-Cohesion: 0.14
-Nodes (9): DiagnosticsSheet, .body, ReferenceWipeOverlay, .body, RelinkSheet, .body, SnapshotsSheet, .body (+1 more)
+### Community 115 - "ScopesPanel"
+Cohesion: 0.07
+Nodes (21): 5. Cross-App Speed, CPU/GPU & Battery Efficiency Blueprint, Kioo (Flutter / Android — S22+ + S5II), Kioo Studio v2 Token Handoff (v2.5.0, 2026-12-31), Nuru (SwiftUI / Metal / Rust — Apple Silicon macOS), Real Media Benchmark Corpus, DiagnosticsSheet, .body, ReferenceWipeOverlay (+13 more)
 
-### Community 116 - "NuruDesignTokensError"
-Cohesion: 0.16
-Nodes (8): NuruDesignTokens, NuruDesignTokensError, backdropBlurEnabled, .errorDescription, invalidJSON, missingField, missingTheme, Phase8WorkspaceTests
+### Community 116 - "NuruCornerStyle"
+Cohesion: 0.05
+Nodes (37): EnvironmentValues, .nuruCornerStyle, NuruCornerRadii, NuruCornerStyle, boxy, .id, .label, .radii (+29 more)
 
 ### Community 117 - "ShapeMaskKind"
-Cohesion: 0.13
-Nodes (12): ShapeMask, ShapeMaskKind, .ALL, Circle, Ellipse, GradientLinear, GradientRadial, Heart (+4 more)
+Cohesion: 0.17
+Nodes (11): ShapeMaskKind, .ALL, Circle, Ellipse, GradientLinear, GradientRadial, Heart, Rect (+3 more)
 
 ### Community 118 - "TransitionKind"
-Cohesion: 0.13
-Nodes (13): TransitionKind, .ALL, CircleIris, Crossfade, DipBlack, GlitchCut, LightLeak, Push (+5 more)
+Cohesion: 0.07
+Nodes (20): transition_name(), AiMaskMode, CoreMlMatting, MagicMask, MagicRemover, ObjectTrack, PersonCutout, TransitionKind (+12 more)
 
 ### Community 119 - "5 · Feature Reference"
-Cohesion: 0.13
-Nodes (15): 5.10 Local AI: captions, assistant and command bus, 5.11 Kioo → Nuru shoot-to-edit workflow, 5.12 Themes, modular shell and workspaces, 5.14 Editing core, `.pfilm` and Swift bridge, 5.15 Workspace tools, scopes, wipe and relink, 5.16 Multi-display and utility windows, 5.17 Help and About, 5.18 Limits in this build (+7 more)
+Cohesion: 0.12
+Nodes (17): 5.10 Local AI: captions, assistant and command bus, 5.11 Kioo → Nuru shoot-to-edit workflow, 5.12 Themes, modular shell and workspaces, 5.14 Editing core, `.pfilm` and Swift bridge, 5.15 Workspace tools, scopes, wipe and relink, 5.16 Multi-display and utility windows, 5.17 Help and About, 5.18 Limits in this build (+9 more)
 
-### Community 120 - "ScopesPanel"
-Cohesion: 0.23
-Nodes (4): ScopesPanel, .body, ScopeData, 2026-12-26 — Phase 10: Lightweight Photo Studio, Kioo Pro monitoring pack and 249-photo gate
+### Community 120 - "Style"
+Cohesion: 0.15
+Nodes (11): ExtendedGradeSettings, grade_reference_extended(), parse_grade_style(), Style, .ALL, BlackWhite, Cinema, Cold (+3 more)
 
 ### Community 121 - "KiooSheet"
 Cohesion: 0.17
 Nodes (4): KiooSheet, .body, .ingestTab, .lanPlaceholderTab
 
-### Community 124 - "NuruVideoCompositionInstruction"
-Cohesion: 0.27
-Nodes (3): NuruInstructionLayer, NuruInstructionTransition, NuruVideoCompositionInstruction
+### Community 124 - "NuruCompositorContext"
+Cohesion: 0.12
+Nodes (7): NuruCompositorContext, NuruInstructionLayer, NuruInstructionTransition, NuruMetalVideoCompositor, .requiredPixelBufferAttributesForRenderContext, .sourcePixelBufferAttributes, NuruVideoCompositionInstruction
 
-### Community 125 - ".as_str"
-Cohesion: 0.14
+### Community 125 - "UpscaleMode"
+Cohesion: 0.29
 Nodes (5): UpscaleMode, .ALL, CoreMlEsrgan2x, MetalFx2x, None
 
 ### Community 126 - "7 · Shortcuts & Cheat Sheets"
 Cohesion: 0.14
 Nodes (14): 5 selectable keyboard shortcut presets (Slice 8.4), 7 · Shortcuts & Cheat Sheets, Additional mouse and menu actions, Audio and storage notes, Command bus quick sheet, Help → Keyboard Shortcuts (`?`) & Nuru Quick Guide, Licence and credits, Modes and shortcuts (+6 more)
 
-### Community 127 - "KeymapManager"
-Cohesion: 0.29
-Nodes (4): KeymapManager, .activePreset, .basePreset, .customOverrides
+### Community 127 - "Slice Status Checklist"
+Cohesion: 0.14
+Nodes (11): KeyBinding, .displaySummary, KeyChord, .displayString, KeymapManager, .activePreset, .basePreset, .customOverrides (+3 more)
 
 ### Community 128 - "URL"
-Cohesion: 0.25
-Nodes (9): LocalEngines, .upstreamDirectory, SpeechEngine, fasterWhisper, .label, .modelName, whisperCpp, .upscaleModelsDirectory (+1 more)
+Cohesion: 0.23
+Nodes (10): .engineAvailable, LocalEngines, .upstreamDirectory, SpeechEngine, fasterWhisper, .label, .modelName, whisperCpp (+2 more)
 
 ### Community 129 - "MediaGroupDimension"
 Cohesion: 0.14
 Nodes (14): MediaGroupDimension, calendarDate, colorTag, genre, hourOfDay, .id, kiooRating, lensAspect (+6 more)
 
 ### Community 130 - "ExportController"
-Cohesion: 0.19
-Nodes (5): ExportCancelFlag, .isCancelled, ExportController, 8. Added features — Slices 3.2 + 5.1 (2026-12-24), Slice 5.1 — Hardware export (AVAssetWriter + VideoToolbox)
+Cohesion: 0.16
+Nodes (6): ExportCancelFlag, .isCancelled, ExportController, AuditRegressionTests, 8. Added features — Slices 3.2 + 5.1 (2026-12-24), Slice 5.1 — Hardware export (AVAssetWriter + VideoToolbox)
 
 ### Community 131 - "ExportAudioMixTests"
 Cohesion: 0.33
 Nodes (4): ExportAudioMixTests, .clap, .realBackup, .video
 
-### Community 132 - "Slice Status Checklist"
-Cohesion: 0.14
-Nodes (11): TimelineStackingAndShortcutsTests, Already Shipped vs. Delta Audit (Do Not Rebuild), Follow-up slice (2026-12-28), Future plan — Adobe interchange through Kioo, Nuru — Master Roadmap (`PLAN.md`), Operating Rules, Phase 10 — Lightweight Photo Studio (Field-to-Delivery) & Full Kioo Parity, Phase 11 — Kioo-Matched Living User Manual (`v2.0`), Screenshot Automation & Final Stress Gate (+3 more)
+### Community 132 - "audit_regressions.rs"
+Cohesion: 0.23
+Nodes (5): ClipSpec, delete_audio_clip_does_not_cut_video(), locked_tracks_block_ripple_and_ffi_mutators(), media_spec(), trim_clip_rejects_overlap()
 
-### Community 133 - "speech_cleanup.rs"
-Cohesion: 0.27
-Nodes (11): clean_speech_improves_snr_and_preserves_wav_roundtrip(), clean_speech_samples(), clean_speech_wav(), estimate_snr_gain_db(), FFT_SIZE, HOP_SIZE, read_wav(), resample_linear() (+3 more)
+### Community 133 - "QuickExportPreset"
+Cohesion: 0.15
+Nodes (13): QuickExportPreset, .codec, gif, .id, .label, .localizedLabel, master10Bit, p1080 (+5 more)
 
 ### Community 134 - "Command bus (local tools and assistant proposals)"
 Cohesion: 0.15
@@ -791,37 +785,33 @@ Nodes (13): 127. Ash, 135. Winter, 71. Mono Contrast (Street B&W), 72. Mono Noir
 Cohesion: 0.15
 Nodes (13): ARRI & Alexa Looks, Black & White, Cinematic & Moody, Creator index, Creator recommendations at a glance (exposure / profile), Detailed cards by category, Film Emulation, Log & Colour Conversions (+5 more)
 
-### Community 137 - "runPlaybackBenchmark"
-Cohesion: 0.29
-Nodes (6): describeGeometry(), describeGrade(), peakRAMMB(), PlaybackBenchmarkResult, processCPUSeconds(), runPlaybackBenchmark()
+### Community 137 - "SpeedPackTests"
+Cohesion: 0.20
+Nodes (3): SpeedPackTests, Counter, .count
 
-### Community 138 - "KeyChord"
-Cohesion: 0.26
-Nodes (5): KeyBinding, .displaySummary, KeyChord, .displayString, KeyModifiers
+### Community 138 - ".decodeMono"
+Cohesion: 0.17
+Nodes (6): 5.6 Audio: mixer, speed, Clap Sync and polish, AudioDecoder, AudioDecoderError, .errorDescription, noAudioTrack, readerFailed
 
 ### Community 139 - "NuruShootGenre"
-Cohesion: 0.15
-Nodes (12): NuruShootGenre, actionMotion, architecture, bts, candid, detailsMacro, group, .id (+4 more)
+Cohesion: 0.12
+Nodes (13): OrganizerGalleryTile, NuruShootGenre, actionMotion, architecture, bts, candid, detailsMacro, group (+5 more)
 
 ### Community 140 - "AudioReverbPreset"
 Cohesion: 0.17
 Nodes (10): AudioReverbPreset, .avPreset, cathedral, .defaultWetDryMix, hall, .label, none, plate (+2 more)
 
-### Community 141 - "ClipFx"
-Cohesion: 0.18
-Nodes (7): Background, Behind, Itself, Picture, Video, ClipFx, PanZoom
-
 ### Community 142 - "Lightroom Presets & Grades (11 entries)"
 Cohesion: 0.17
 Nodes (12): 181. ALLRAD FILM_Pacific (Free LUT + Lightroom Preset), 182. ALLRAD 27 LUMIX Lightroom Presets, 183. PhotoEtMac Lumix S5 II / S5 II X Profiles, 184. Fede Ranghino Kroma Pro DC-S5 II DNG Profiles, 185. Visual Park LUMIX Color Palette, 186. Monsieur Camera Lumix S5 II / X Photo Presets, 187. Juan Melara FilmUnlimited PowerGrades, 188. Tom Bolles CinePrint35 PowerGrades (+4 more)
 
-### Community 144 - "CropParameters"
-Cohesion: 0.23
-Nodes (5): .exportOutputSize, CropParameters, .isActive, ExportGeometry, LutUpload
+### Community 143 - "ExportError"
+Cohesion: 0.22
+Nodes (8): ExportError, .errorDescription, noClips, noVideo, read, setup, write, ExportErrorBox
 
 ### Community 145 - "Size"
-Cohesion: 0.20
-Nodes (8): Size, .ALL, K4, K6, P1080, P1440, P480, P720
+Cohesion: 0.11
+Nodes (16): part_path(), Size, .ALL, size_and_part_path_work(), K4, K6, P1080, P1440 (+8 more)
 
 ### Community 146 - "Building, packaging, releasing"
 Cohesion: 0.18
@@ -835,41 +825,41 @@ Nodes (10): Encoders, in order of preference, Fitting a disc, From the terminal,
 Cohesion: 0.18
 Nodes (11): 2 · Essential Tier, Audio playback, Cut, trim, move and copy, Essential fast path check, Everyday edits, Grade, LUT and crop, Open, play and scrub, Save, recover and export (+3 more)
 
-### Community 150 - "GuideMode"
-Cohesion: 0.20
-Nodes (8): GuideMode, .label, .next, off, social, thirds, GuideOverlay, .body
+### Community 150 - ".handleBusCommand"
+Cohesion: 0.08
+Nodes (12): .rightIconRail, CropPreset, .id, GuideMode, .label, .next, off, social (+4 more)
 
 ### Community 151 - "KeymapPreset"
 Cohesion: 0.18
 Nodes (9): KeymapPreset, capCut, custom, davinciResolve, finalCutPro, .id, .label, premierePro (+1 more)
 
 ### Community 153 - "CodingKeys"
-Cohesion: 0.18
-Nodes (11): CodingKeys, categoryLabel, colorLabel, customLabel, fileName, genre, manualOverride, parentEventName (+3 more)
+Cohesion: 0.06
+Nodes (30): CodingKeys, categoryLabel, endMs, parentEventName, shootId, shootName, startMs, subcategory (+22 more)
 
-### Community 154 - "CodingKeys"
-Cohesion: 0.18
-Nodes (11): CodingKeys, active, activeSubcategory, categoryLabel, createdAtMs, dayLabel, id, name (+3 more)
+### Community 154 - "AudioSyncTests"
+Cohesion: 0.27
+Nodes (4): AudioSyncTests, .clipURL, .realBackup, .syntheticClap
 
-### Community 156 - "LayerEffectKind"
-Cohesion: 0.20
-Nodes (9): LayerEffectKind, .ALL, ChromaticAberration, GaussianBlur, Glitch, Glow, Mosaic, Sharpen (+1 more)
+### Community 156 - "render_plan.rs"
+Cohesion: 0.11
+Nodes (30): AiMaskSpec, LayerEffectKind, .ALL, ChromaticAberration, GaussianBlur, Glitch, Glow, Mosaic (+22 more)
 
 ### Community 157 - "Motion"
 Cohesion: 0.20
 Nodes (8): Motion, .ALL, None, Pulse, Shake, SlowZoomIn, SlowZoomOut, motions_stay_inside_the_clip()
 
-### Community 158 - "WipeOverlay"
-Cohesion: 0.20
-Nodes (8): 5. Cross-App Speed, CPU/GPU & Battery Efficiency Blueprint, Kioo (Flutter / Android — S22+ + S5II), Kioo Studio v2 Token Handoff (v2.5.0, 2026-12-31), Nuru (SwiftUI / Metal / Rust — Apple Silicon macOS), Real Media Benchmark Corpus, WipeOverlay, .body, Phase 7 — Kioo Shoot-to-Edit Handoff & Performance Foundation
+### Community 158 - "stills.rs"
+Cohesion: 0.36
+Nodes (8): broken_files_are_refused_not_read_past_the_end(), cache_dir(), embedded_jpeg(), fake(), jpeg_at(), picks_the_big_picture_not_thumbnails_or_raw_data(), picture_of(), RAW_EXTS
 
 ### Community 159 - "ARRI & Alexa Looks (9 entries)"
 Cohesion: 0.20
 Nodes (10): 112. CameraRig ARRI Like Real-Time LUT, 114. CameraRig ARRI Like 65-point LUT, 173. ARRI Look Library LogC3 (to Rec.709), 174. ARRI Look Library LogC3 (log-to-log), 175. ARRI Look Library LogC4 (log-to-log), 176. V-Log Alchemy ARRI Classic 709 (V-Log), 177. Phantom LUTs ARRI Look 5 Pack for Panasonic, 178. Filmkit Panasonic Lumix V-Log LUTs (+2 more)
 
-### Community 161 - "ObservableObject"
-Cohesion: 0.22
-Nodes (4): .palette, NuruThemeStore, .palette, .themeID
+### Community 161 - "NuruThemeID"
+Cohesion: 0.10
+Nodes (18): NuruThemeID, alabaster, carbon, darkroomFilm, graphite, .id, .isLight, .label (+10 more)
 
 ### Community 162 - "LocalAssetCategory"
 Cohesion: 0.20
@@ -887,10 +877,6 @@ Nodes (10): 0. Machine and toolchain audit, 2. Reuse check against upstream docs
 Cohesion: 0.20
 Nodes (8): Build and test, Concept UI, Credits & License, Features, Kioo integration (Phase 7), Repository layout, Requirements, Roadmap
 
-### Community 167 - "AiMaskMode"
-Cohesion: 0.22
-Nodes (7): AiMaskMode, CoreMlMatting, MagicMask, MagicRemover, ObjectTrack, PersonCutout, AiMaskSpec
-
 ### Community 168 - "ReverbPreset"
 Cohesion: 0.22
 Nodes (8): ReverbPreset, .ALL, Cathedral, Hall, None, Plate, Room, Studio
@@ -899,21 +885,21 @@ Nodes (8): ReverbPreset, .ALL, Cathedral, Hall, None, Plate, Room, Studio
 Cohesion: 0.22
 Nodes (9): 6 · Scenario Recipes, Recipe 1 — Fast cut, grade and export in Essential, Recipe 2 — Multi-clip social edit with effects in Creator, Recipe 3 — Anamorphic finish and review in Cinema Pro, Recipe 4 — Kioo shoot-to-edit handoff, Recipe 5 — 249-photo cull, grade and carousel delivery, Recipe 6 — Vertical Reels / Shorts / TikTok cut, Recipe 7 — Audio cleanup, voiceover and loudness (+1 more)
 
-### Community 171 - "LocalizedError"
-Cohesion: 0.22
-Nodes (8): TimelineError, empty, .errorDescription, noVideoClips, noVideoTrack, RelinkError, .errorDescription, unreadable
+### Community 171 - "KiooSession"
+Cohesion: 0.32
+Nodes (8): KiooLookRecipe, KiooPhotoCull, KiooScenePlan, KiooSession, parse_scene_plan_file(), parse_scene_plan_str(), write_photo_sync_file(), parses_standalone_scene_plan_v1_with_polymorphic_scene_id()
 
-### Community 173 - "PhotoExportFormat"
-Cohesion: 0.22
-Nodes (8): PhotoExportFormat, .fileExtension, heif, .id, jpeg, png, .title, .utType
+### Community 173 - "KiooRating"
+Cohesion: 0.25
+Nodes (7): KiooRating, Circle, Keep, Ng, None, Outtake, offset_minutes()
 
-### Community 174 - "ClipLook"
-Cohesion: 0.33
-Nodes (4): ClipLook, .isGraded, WorkspaceSupportTests, 2026-12-25 — Slice 7.1 (`Nuru`): Kioo session parser & undoable rough-cut mapper in Rust core + UniFFI
+### Community 174 - "SpeechCancel"
+Cohesion: 0.29
+Nodes (3): SpeechCancel, .isCancelled, LocalAITests
 
-### Community 175 - "AudioSpatial3D"
-Cohesion: 0.36
-Nodes (3): AudioEnvelopePoint, AudioSpatial3D, .point3D
+### Community 175 - "AudioMixClip"
+Cohesion: 0.10
+Nodes (16): AudioMixClip, .effectiveAudioURL, .end, .meterKey, Role, audio, camera, narration (+8 more)
 
 ### Community 176 - "Log & Colour Conversions (7 entries)"
 Cohesion: 0.25
@@ -967,17 +953,13 @@ Nodes (5): Codecs, the S5II/S5IIX, and the legal side, Install commands Film sho
 Cohesion: 0.33
 Nodes (5): Anamorphic desqueeze, My lenses, Seamless workflow (0.1.1), The maths (`desqueeze.rs`), The settings
 
-### Community 189 - "Slice 6.1 — Captions (`whisper.cpp` / faster-whisper)"
+### Community 190 - "set_keyframe"
 Cohesion: 0.33
-Nodes (6): CaptionText, 10. Phase 6 — Local AI (implemented 2026-12-25), Slice 6.1 — Captions (`whisper.cpp` / faster-whisper), Slice 6.2 — GGUF assistant (`llama.cpp`), Slice 6.3 — Command bus, Verified / gaps
+Nodes (3): set_keyframe(), set_pan_zoom(), PanZoomInfo
 
-### Community 190 - "KineticHighlightStyle"
+### Community 192 - "State"
 Cohesion: 0.33
-Nodes (6): KineticHighlightStyle, colorOnly, .displayName, .id, pill, underline
-
-### Community 192 - "PreviewQuality"
-Cohesion: 0.33
-Nodes (6): PreviewQuality, .displayName, full, half, quarter, .scale
+Nodes (6): State, countdown, failed, finished, idle, recording
 
 ### Community 194 - "Decisions"
 Cohesion: 0.40
@@ -1024,24 +1006,24 @@ Cohesion: 0.67
 Nodes (3): 4. Kioo ↔ Nuru interoperability, Current Kioo export format vs the planned `kioo_session_v1.json`, What Kioo already writes (verified in source)
 
 ## Knowledge Gaps
-- **845 isolated node(s):** `nuru-core`, `FullFrame`, `Super35`, `StretchWidth`, `SquashHeight` (+840 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1859 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **34 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **885 isolated node(s):** `.body`, `.id`, `start`, `end`, `select` (+880 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1901 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `PlayerScreen` connect `PlayerScreen` to `StabilizationStrength`, `.scheduleAutosave`, `ScrubCache`, `NuruPalette`, `.analyze`, `CaseIterable`, `NuruExperienceMode`, `PhotoStudioModel`, `.body`, `KiooLanServer`, `.mono`, `VoiceRecorder`, `SuperResolutionUpscaler`, `AudioMixClip`, `Equatable`, `KiooSessionLoadResult`, `MediaItem`, `KeyframeEditorView`, `LocalAssetItem`, `View`, `.audioSidebarContent`, `TransitionEffectKind`, `LutEntry`, `runNativeWrite`, `NuruPlayer`, `String`, `StabilizationSettings`, `NuruCore`, `OverlayItem`, `2026-12-25 — Slices 8.5 & 8.6: Universal macOS Command Shortcuts & Editroom-Inspired Multi-Track V/A Stacking Timeline`, `WorkspaceSupport.swift`, `ExportCodec`, `LocalAISheet`, `UtilityWindowController`, `2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish`, `String`, `LocalAI.swift`, `SpeechCancel`, `ViewerSnapshot`, `ScopesPanel`, `KeymapManager`, `URL`, `ExportController`, `Slice Status Checklist`, `.addAudioFile`, `CropParameters`, `GuideMode`, `ObservableObject`, `LocalAssetCategory`, `ClipLook`, `PreviewQuality`?**
-  _High betweenness centrality (0.122) - this node is a cross-community bridge._
+- **Why does `PlayerScreen` connect `PlayerScreen` to `StabilizationStrength`, `.scheduleAutosave`, `NuruPalette`, `.analyze`, `CaseIterable`, `NuruExperienceMode`, `PhotoStudioModel`, `.body`, `KiooLanServer`, `.mono`, `VoiceRecorder`, `SuperResolutionUpscaler`, `Equatable`, `KiooSessionLoadResult`, `NuruPalette`, `CompositorLayerFrame`, `MediaItem`, `KeyframeEditorView`, `VideoPlaybackEngine`, `LocalAssetItem`, `View`, `.audioSidebarContent`, `TransitionEffectKind`, `SessionStore`, `runNativeWrite`, `NuruPlayer`, `String`, `.timelineToolbar`, `NuruCore`, `2026-12-25 — Slices 8.5 & 8.6: Universal macOS Command Shortcuts & Editroom-Inspired Multi-Track V/A Stacking Timeline`, `ThumbnailCache`, `ExportCodec`, `LocalAISheet`, `UtilityWindowController`, `2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish`, `ClipLook`, `Bool`, `LocalAI.swift`, `VoiceoverMarker`, `ScopesPanel`, `Slice Status Checklist`, `URL`, `ExportController`, `QuickExportPreset`, `.handleBusCommand`, `NuruThemeID`, `LocalAssetCategory`, `SpeechCancel`, `AudioMixClip`, `.voMarkers`?**
+  _High betweenness centrality (0.139) - this node is a cross-community bridge._
 - **Are the 17 inferred relationships involving `PlayerScreen` (e.g. with `.body` and `LocalAssistantController`) actually correct?**
   _`PlayerScreen` has 17 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `nuru-core`, `FullFrame`, `Super35` to the rest of the system?**
-  _845 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `.body`, `.id`, `start` to the rest of the system?**
+  _885 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PlayerScreen` be split into smaller, more focused modules?**
-  _Cohesion score 0.022533022533022532 - nodes in this community are weakly interconnected._
-- **Why does `Slice Status Checklist` connect `Slice Status Checklist` to `PlayerScreen`, `StabilizationStrength`, `ScrubCache`, `.analyze`, `String`, `XCTestCase`, `MetalFrameRenderer`, `.body`, `KiooLanServer`, `PhotoRecipe`, `.mono`, `VoiceRecorder`, `AudioMixClip`, `KiooSessionLoadResult`, `VideoPlaybackEngine`, `KeyframeEditorView`, `NuruCompositorContext`, `TimelineClip`, `PhotoStore`, `.reverse`, `LutEntry`, `NuruLanguageSettings`, `PhotoStudioTests`, `OverlayItem`, `MetalCompositorTests`, `2026-12-25 — Slices 8.5 & 8.6: Universal macOS Command Shortcuts & Editroom-Inspired Multi-Track V/A Stacking Timeline`, `WorkspaceSupport.swift`, `CleanFeedController`, `.renderMixToFile`, `NuruApp.swift`, `V2AutoProxyManager`, `VoiceStudioTests`, `KeymapManager`, `StallGuard`, `NuruTextResponderRouter`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _Cohesion score 0.025509232819341327 - nodes in this community are weakly interconnected._
+- **Why does `Slice Status Checklist` connect `Slice Status Checklist` to `PlayerScreen`, `StabilizationStrength`, `ScrubCache`, `NuruPalette`, `.analyze`, `Codable`, `MetalFrameRenderer`, `.body`, `KiooLanServer`, `PhotoRecipe`, `.mono`, `VoiceRecorder`, `AudioMixClip`, `KiooSessionLoadResult`, `KeyframeEditorView`, `V2AutoProxyManager`, `VideoPlaybackEngine`, `MediaItem`, `.reverse`, `SessionStore`, `NuruLanguageSettings`, `PlayerRenderView`, `PhotoStudioTests`, `CreativeOverlaysTests`, `MetalCompositorTests`, `PlaybackGate`, `2026-12-29 — Slice 13.4: Top-Right Photo/Video + Theme Cluster & Gallery UX Polish`, `ClipLook`, `.renderMixToFile`, `NuruApp.swift`, `RenderParameters`, `NuruCornerStyle`, `VoiceStudioTests`, `NuruCompositorContext`, `SpeedPackTests`, `StallGuard`, `NuruTextResponderRouter`, `XCTestCase`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `NuruError` be split into smaller, more focused modules?**
-  _Cohesion score 0.0642593671131819 - nodes in this community are weakly interconnected._
-- **Why does `KiooLanServer` connect `KiooLanServer` to `PlayerScreen`, `.body`, `Sendable`, `KiooSessionLoadResult`, `LutEntry`, `NuruCore`, `ReferenceWipeOverlay`, `Slice Status Checklist`, `.testZeroWatermarkGuardAcrossPhotoAndVideoExports`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+  _Cohesion score 0.06951754385964912 - nodes in this community are weakly interconnected._
+- **Why does `5 · Feature Reference` connect `5 · Feature Reference` to `V2AutoProxyManager`, `runNativeWrite`, `OverlayCompositor`, `EditStressTests`, `.decodeMono`, `01_quickstart.md`, `5.13 Photo Studio — field-to-delivery`?**
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._

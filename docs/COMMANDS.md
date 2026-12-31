@@ -110,7 +110,8 @@ Example:
 | cmd | fields | does |
 |---|---|---|
 | `ui.state` | | report theme, workspace, mode, keymap, sidebars, clips, preview, playhead |
-| `theme.set` | `id` | set theme: `darkroom_film` or `warm_paper_light` |
+| `theme.set` | `id` | set theme or surface: `darkroom_film`, `warm_paper_light`, `anodized_graphite`, `warm_carbon`, `brushed_slate`, `warm_paper_linen`, `daylight_alabaster`, `studio_stone` |
+| `corner.set` | `id` | set corner style: `rounded`, `boxy` or `auto` (mode default) |
 | `workspace.set` | `id` | set workspace: `youtube_16_9`, `social_vertical`, `open_gate_3_2`, `photo_studio` |
 | `mode.set` | `id` | set experience mode: `essential`, `creator`, `cinema_pro` |
 | `keymap.set` | `id` | set keymap preset: `davinci_resolve`, `final_cut_pro`, `premiere_pro`, `capcut`, `custom` |

@@ -280,6 +280,23 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
     public var lastVideoWorkspace: NuruWorkspacePreset = .youtube16x9
     public var experienceMode: NuruExperienceMode = .creator
     public var themeID: NuruThemeID = .darkroomFilm
+    /// Studio v2 surface preset; `nil` keeps the legacy `themeID` pair.
+    public var surfaceID: NuruSurfaceID? = nil
+    /// Explicit corner style override; `nil` follows the active experience mode default.
+    public var cornerStyle: NuruCornerStyle? = nil
+
+    public var activeCornerStyle: NuruCornerStyle {
+        cornerStyle ?? NuruCornerStyle.defaultForMode(experienceMode)
+    }
+
+    public var activePalette: NuruPalette {
+        let base = surfaceID.map(NuruDesignTokens.surfacePalette(for:)) ?? NuruDesignTokens.palette(for: themeID)
+        return base.withCornerStyle(activeCornerStyle)
+    }
+
+    public var isLightTheme: Bool { surfaceID?.isLight ?? themeID.isLight }
+
+    public var activeThemeLabel: String { surfaceID?.label ?? themeID.label }
 
     public init() {}
 
@@ -298,6 +315,8 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
         lastVideoWorkspace = decodedLastVideo == .photoStudio ? .youtube16x9 : decodedLastVideo
         experienceMode = try c.decodeIfPresent(NuruExperienceMode.self, forKey: .experienceMode) ?? .creator
         themeID = try c.decodeIfPresent(NuruThemeID.self, forKey: .themeID) ?? .darkroomFilm
+        surfaceID = try c.decodeIfPresent(NuruSurfaceID.self, forKey: .surfaceID)
+        cornerStyle = try c.decodeIfPresent(NuruCornerStyle.self, forKey: .cornerStyle)
     }
 
     public var isPhotoMode: Bool { workspace == .photoStudio }
@@ -324,8 +343,21 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
         selectWorkspace(enabled ? .photoStudio : activeVideoWorkspace)
     }
 
+    public mutating func setTheme(_ id: NuruThemeID) {
+        themeID = id
+        surfaceID = nil
+    }
+
+    public mutating func setSurface(_ id: NuruSurfaceID) {
+        surfaceID = id
+    }
+
     public mutating func toggleTheme() {
-        themeID = themeID.toggled
+        if let id = surfaceID {
+            surfaceID = id.toggled
+        } else {
+            themeID = themeID.toggled
+        }
     }
 
     public mutating func clampWidths() {

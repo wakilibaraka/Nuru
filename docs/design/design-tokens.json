@@ -235,7 +235,28 @@
       "lg": 12
     },
     "border_hairline_px": 1,
-    "backdrop_blur_over_video": false
+    "backdrop_blur_over_video": false,
+    "corner_styles": {
+      "rounded": {
+        "label": "Rounded",
+        "radius_stage_px": 24,
+        "radius_card_px": 16,
+        "radius_control_px": 12,
+        "radius_pill_px": 999
+      },
+      "boxy": {
+        "label": "Boxy (BMPCC)",
+        "radius_stage_px": 4,
+        "radius_card_px": 4,
+        "radius_control_px": 3,
+        "radius_pill_px": 4
+      }
+    },
+    "corner_style_defaults": {
+      "essential": "rounded",
+      "creator": "rounded",
+      "cinema_pro": "boxy"
+    }
   },
   "surface_textures": {
     "graphite": {
@@ -361,7 +382,7 @@
     "shutter": {
       "essential": "Motion Blur",
       "creator": "SS",
-      "cinema_pro": "Shutter / 180°"
+      "cinema_pro": "Shutter / 180\u00b0"
     },
     "iso": {
       "essential": "Light Sensitivity",

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dennis Walter Godowsky
-// Slice 8.1: Shared Contact-Sheet Theme Engine (Darkroom Film + Warm Paper Light)
-// mirroring docs/design/design-tokens.json v1.0.0. Zero backdrop blur over video.
+// Slice 8.1 + N1: Shared Contact-Sheet Theme Engine (Darkroom Film + Warm Paper Light)
+// and Studio v2 surface presets (graphite / carbon / slate / paper / alabaster / stone)
+// mirroring docs/design/design-tokens.json v2.5.0. Zero backdrop blur over video.
 
 import AppKit
 import Foundation
@@ -10,6 +11,12 @@ import SwiftUI
 public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
     case darkroomFilm = "darkroom_film"
     case warmPaperLight = "warm_paper_light"
+    case graphite = "graphite"
+    case carbon = "carbon"
+    case slate = "slate"
+    case paper = "paper"
+    case alabaster = "alabaster"
+    case stone = "stone"
 
     public var id: String { rawValue }
 
@@ -17,6 +24,12 @@ public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .darkroomFilm: return "Darkroom Film"
         case .warmPaperLight: return "Warm Paper Light"
+        case .graphite: return "Anodized Graphite"
+        case .carbon: return "Warm Carbon"
+        case .slate: return "Brushed Slate"
+        case .paper: return "Warm Paper / Linen"
+        case .alabaster: return "Daylight Silver / Alabaster"
+        case .stone: return "Studio Stone / Soft Fog"
         }
     }
 
@@ -26,11 +39,153 @@ public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     public var toggled: NuruThemeID {
-        self == .darkroomFilm ? .warmPaperLight : .darkroomFilm
+        switch self {
+        case .darkroomFilm: return .warmPaperLight
+        case .warmPaperLight: return .darkroomFilm
+        case .graphite: return .paper
+        case .paper: return .graphite
+        case .carbon: return .alabaster
+        case .alabaster: return .carbon
+        case .slate: return .stone
+        case .stone: return .slate
+        }
     }
 
     public var isLight: Bool {
-        self == .warmPaperLight
+        switch self {
+        case .darkroomFilm, .graphite, .carbon, .slate: return false
+        case .warmPaperLight, .paper, .alabaster, .stone: return true
+        }
+    }
+
+    /// Studio v2 `surface_textures` key for the six v2 surfaces; nil for legacy themes.
+    public var surfaceTextureKey: String? {
+        switch self {
+        case .graphite, .carbon, .slate, .paper, .alabaster, .stone: return rawValue
+        case .darkroomFilm, .warmPaperLight: return nil
+        }
+    }
+}
+
+public enum NuruCornerStyleID: String, CaseIterable, Codable, Identifiable, Sendable {
+    case rounded
+    case boxy
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .rounded: return "Rounded"
+        case .boxy: return "Boxy (BMPCC)"
+        }
+    }
+
+    @MainActor
+    public var localizedLabel: String {
+        NuruL10n.t(label)
+    }
+}
+
+public struct NuruCornerStyle: Equatable, Sendable {
+    public let id: NuruCornerStyleID
+    public let label: String
+    public let stageRadius: CGFloat
+    public let cardRadius: CGFloat
+    public let controlRadius: CGFloat
+    public let pillRadius: CGFloat
+}
+
+public struct NuruCornerTokens: Equatable, Sendable {
+    public let styles: [NuruCornerStyleID: NuruCornerStyle]
+    public let defaults: [NuruExperienceMode: NuruCornerStyleID]
+}
+
+/// Studio v2 surface textures from `design-tokens.json` v2.5.0 `surface_textures`.
+public enum NuruSurfaceID: String, CaseIterable, Codable, Identifiable, Sendable {
+    case graphite, carbon, slate, paper, alabaster, stone
+
+    public var id: String { rawValue }
+
+    /// Kioo-compatible storage key for `theme.set` and shared handoff docs.
+    public var storageKey: String {
+        switch self {
+        case .graphite: return "anodized_graphite"
+        case .carbon: return "warm_carbon"
+        case .slate: return "brushed_slate"
+        case .paper: return "warm_paper_linen"
+        case .alabaster: return "daylight_alabaster"
+        case .stone: return "studio_stone"
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .graphite: return "Anodized Graphite"
+        case .carbon: return "Warm Carbon"
+        case .slate: return "Brushed Slate"
+        case .paper: return "Warm Paper / Linen"
+        case .alabaster: return "Daylight Alabaster"
+        case .stone: return "Studio Stone"
+        }
+    }
+
+    @MainActor
+    public var localizedLabel: String { NuruL10n.t(label) }
+
+    public var isLight: Bool {
+        switch self {
+        case .graphite, .carbon, .slate: return false
+        case .paper, .alabaster, .stone: return true
+        }
+    }
+
+    public var toggled: NuruSurfaceID {
+        switch self {
+        case .graphite: return .paper
+        case .carbon: return .alabaster
+        case .slate: return .stone
+        case .paper: return .graphite
+        case .alabaster: return .carbon
+        case .stone: return .slate
+        }
+    }
+
+    public init?(storageKey raw: String) {
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let exact = NuruSurfaceID(rawValue: key) { self = exact; return }
+        switch key {
+        case "anodized_graphite", "studio_dark": self = .graphite
+        case "warm_carbon": self = .carbon
+        case "brushed_slate": self = .slate
+        case "warm_paper_linen": self = .paper
+        case "daylight_alabaster": self = .alabaster
+        case "studio_stone": self = .stone
+        default: return nil
+        }
+    }
+}
+
+public struct NuruCornerRadii: Equatable, Sendable {
+    public let stage: CGFloat
+    public let card: CGFloat
+    public let control: CGFloat
+    public let pill: CGFloat
+}
+
+/// Studio v2 corner tokens from `layout.corner_styles`; mode defaults follow `layout.corner_style_defaults`.
+public enum NuruCornerStyle: String, CaseIterable, Codable, Identifiable, Sendable {
+    case rounded, boxy
+
+    public var id: String { rawValue }
+    public var label: String { self == .rounded ? "Rounded" : "Boxy" }
+    public var radii: NuruCornerRadii { NuruDesignTokens.cornerRadii(for: self) }
+    public var radiusStage: CGFloat { radii.stage }
+    public var radiusCard: CGFloat { radii.card }
+    public var radiusControl: CGFloat { radii.control }
+    public var radiusPill: CGFloat { radii.pill }
+
+    public static func defaultForMode(_ mode: NuruExperienceMode) -> NuruCornerStyle {
+        NuruDesignTokens.cornerStyleDefaults[mode] ?? .rounded
     }
 }
 
@@ -51,6 +206,10 @@ public struct NuruPalette: Equatable, Sendable {
     public let accentRedHex: String
     public let accentOkHex: String
     public let accentCyanHex: String
+    /// Studio v2 recessed well color and micro-grain opacity (`surface_textures`).
+    public let surfaceWellHex: String
+    public let grainOpacity: Double
+    public let cornerStyle: NuruCornerStyle
 
     public init(
         canvasBgHex: String,
@@ -68,7 +227,10 @@ public struct NuruPalette: Equatable, Sendable {
         accentOnAmberHex: String,
         accentRedHex: String,
         accentOkHex: String,
-        accentCyanHex: String
+        accentCyanHex: String,
+        surfaceWellHex: String = "#101215",
+        grainOpacity: Double = 0,
+        cornerStyle: NuruCornerStyle = .rounded
     ) {
         self.canvasBgHex = canvasBgHex
         self.stageBgHex = stageBgHex
@@ -86,6 +248,22 @@ public struct NuruPalette: Equatable, Sendable {
         self.accentRedHex = accentRedHex
         self.accentOkHex = accentOkHex
         self.accentCyanHex = accentCyanHex
+        self.surfaceWellHex = surfaceWellHex
+        self.grainOpacity = grainOpacity
+        self.cornerStyle = cornerStyle
+    }
+
+    public func withCornerStyle(_ style: NuruCornerStyle) -> NuruPalette {
+        NuruPalette(
+            canvasBgHex: canvasBgHex, stageBgHex: stageBgHex, surfaceRailHex: surfaceRailHex,
+            surfacePanelHex: surfacePanelHex, surfaceElevatedHex: surfaceElevatedHex,
+            borderHairlineHex: borderHairlineHex, borderActiveHex: borderActiveHex,
+            textPrimaryHex: textPrimaryHex, textSecondaryHex: textSecondaryHex, textMutedHex: textMutedHex,
+            accentAmberHex: accentAmberHex, accentAmberSoftHex: accentAmberSoftHex,
+            accentOnAmberHex: accentOnAmberHex, accentRedHex: accentRedHex,
+            accentOkHex: accentOkHex, accentCyanHex: accentCyanHex,
+            surfaceWellHex: surfaceWellHex, grainOpacity: grainOpacity, cornerStyle: style
+        )
     }
 
     public var canvasBg: Color { Color(nuruHex: canvasBgHex) }
@@ -106,6 +284,12 @@ public struct NuruPalette: Equatable, Sendable {
     public var accentRed: Color { Color(nuruHex: accentRedHex) }
     public var accentOk: Color { Color(nuruHex: accentOkHex) }
     public var accentCyan: Color { Color(nuruHex: accentCyanHex) }
+    public var surfaceWell: Color { Color(nuruHex: surfaceWellHex) }
+    public var surfaceWell: Color { Color(nuruHex: surfaceWellHex) }
+    public var radiusStage: CGFloat { cornerStyle.radiusStage }
+    public var radiusCard: CGFloat { cornerStyle.radiusCard }
+    public var radiusControl: CGFloat { cornerStyle.radiusControl }
+    public var radiusPill: CGFloat { cornerStyle.radiusPill }
 
     /// Film-Black stat band & edge-print amber stay legible in both themes.
     public var statBandBg: Color { Color(nuruHex: "#11100F") }
@@ -165,6 +349,7 @@ public enum NuruClipColorTag: String, CaseIterable, Codable, Identifiable, Senda
 public enum NuruDesignTokensError: Error, LocalizedError {
     case invalidJSON
     case missingTheme(String)
+    case missingSurface(String)
     case missingField(String)
     case backdropBlurEnabled
 
@@ -172,6 +357,7 @@ public enum NuruDesignTokensError: Error, LocalizedError {
         switch self {
         case .invalidJSON: return "design-tokens.json is not a valid object."
         case .missingTheme(let name): return "design-tokens.json missing theme '\(name)'."
+        case .missingSurface(let name): return "design-tokens.json missing surface '\(name)'."
         case .missingField(let field): return "design-tokens.json missing field '\(field)'."
         case .backdropBlurEnabled: return "design-tokens.json violates backdrop_blur_over_video == false."
         }
@@ -180,6 +366,26 @@ public enum NuruDesignTokensError: Error, LocalizedError {
 
 public enum NuruDesignTokens {
     public static let backdropBlurOverVideo = false
+
+    public static let cornerStyles: [NuruCornerStyleID: NuruCornerStyle] = [
+        .rounded: NuruCornerStyle(
+            id: .rounded, label: "Rounded", stageRadius: 24, cardRadius: 16, controlRadius: 12, pillRadius: 999
+        ),
+        .boxy: NuruCornerStyle(
+            id: .boxy, label: "Boxy (BMPCC)", stageRadius: 4, cardRadius: 4, controlRadius: 3, pillRadius: 4
+        ),
+    ]
+
+    public static func cornerStyle(for id: NuruCornerStyleID) -> NuruCornerStyle {
+        cornerStyles[id] ?? cornerStyles[.rounded]!
+    }
+
+    public static func defaultCornerStyle(for mode: NuruExperienceMode) -> NuruCornerStyleID {
+        switch mode {
+        case .essential, .creator: return .rounded
+        case .cinemaPro: return .boxy
+        }
+    }
 
     public static let darkroomFilm = NuruPalette(
         canvasBgHex: "#11100F",
@@ -197,7 +403,9 @@ public enum NuruDesignTokens {
         accentOnAmberHex: "#11100F",
         accentRedHex: "#FF5A4C",
         accentOkHex: "#34D399",
-        accentCyanHex: "#42E3FF"
+        accentCyanHex: "#42E3FF",
+        surfaceWellHex: "#0D0C0B",
+        grainOpacity: 0.032
     )
 
     public static let warmPaperLight = NuruPalette(
@@ -216,13 +424,97 @@ public enum NuruDesignTokens {
         accentOnAmberHex: "#FFFFFF",
         accentRedHex: "#C4261F",
         accentOkHex: "#127038",
-        accentCyanHex: "#0B637D"
+        accentCyanHex: "#0B637D",
+        surfaceWellHex: "#DCD7CB",
+        grainOpacity: 0.042
     )
+
+    // Studio v2 surface presets (design-tokens.json v2.5.0 `surface_textures`).
+    public static let anodizedGraphite = NuruPalette(
+        canvasBgHex: "#131518", stageBgHex: "#0A0B0D", surfaceRailHex: "#181B20",
+        surfacePanelHex: "#1E2228", surfaceElevatedHex: "#262B33",
+        borderHairlineHex: "#2F343D", borderActiveHex: "#E6A740",
+        textPrimaryHex: "#F5F6F8", textSecondaryHex: "#9EA4B0", textMutedHex: "#626875",
+        accentAmberHex: "#E6A740", accentAmberSoftHex: "#FFF3DC", accentOnAmberHex: "#111316",
+        accentRedHex: "#FF453A", accentOkHex: "#2ED47A", accentCyanHex: "#38BDF8",
+        surfaceWellHex: "#101215", grainOpacity: 0.032
+    )
+
+    public static let warmCarbon = NuruPalette(
+        canvasBgHex: "#141211", stageBgHex: "#0A0908", surfaceRailHex: "#1B1816",
+        surfacePanelHex: "#221E1B", surfaceElevatedHex: "#2B2622",
+        borderHairlineHex: "#352E2A", borderActiveHex: "#E6A740",
+        textPrimaryHex: "#F5F6F8", textSecondaryHex: "#9EA4B0", textMutedHex: "#626875",
+        accentAmberHex: "#E6A740", accentAmberSoftHex: "#FFF3DC", accentOnAmberHex: "#111316",
+        accentRedHex: "#FF453A", accentOkHex: "#2ED47A", accentCyanHex: "#38BDF8",
+        surfaceWellHex: "#110F0E", grainOpacity: 0.038
+    )
+
+    public static let brushedSlate = NuruPalette(
+        canvasBgHex: "#11151B", stageBgHex: "#080B0F", surfaceRailHex: "#161B23",
+        surfacePanelHex: "#1C232E", surfaceElevatedHex: "#242D3B",
+        borderHairlineHex: "#2C3646", borderActiveHex: "#E6A740",
+        textPrimaryHex: "#F5F6F8", textSecondaryHex: "#9EA4B0", textMutedHex: "#626875",
+        accentAmberHex: "#E6A740", accentAmberSoftHex: "#FFF3DC", accentOnAmberHex: "#111316",
+        accentRedHex: "#FF453A", accentOkHex: "#2ED47A", accentCyanHex: "#38BDF8",
+        surfaceWellHex: "#0E1218", grainOpacity: 0.030
+    )
+
+    public static let warmPaperLinen = NuruPalette(
+        canvasBgHex: "#EFECE4", stageBgHex: "#0A0B0D", surfaceRailHex: "#E5E1D7",
+        surfacePanelHex: "#F6F3EC", surfaceElevatedHex: "#FCF9F3",
+        borderHairlineHex: "#C8C2B5", borderActiveHex: "#181715",
+        textPrimaryHex: "#181715", textSecondaryHex: "#545047", textMutedHex: "#7A7469",
+        accentAmberHex: "#B47B1B", accentAmberSoftHex: "#E6A740", accentOnAmberHex: "#181715",
+        accentRedHex: "#C4261F", accentOkHex: "#15803D", accentCyanHex: "#0E7490",
+        surfaceWellHex: "#DCD7CB", grainOpacity: 0.042
+    )
+
+    public static let daylightAlabaster = NuruPalette(
+        canvasBgHex: "#EAECEF", stageBgHex: "#0A0B0D", surfaceRailHex: "#E0E3E8",
+        surfacePanelHex: "#F2F4F7", surfaceElevatedHex: "#F8F9FB",
+        borderHairlineHex: "#C2C7D0", borderActiveHex: "#14171C",
+        textPrimaryHex: "#14171C", textSecondaryHex: "#484E5A", textMutedHex: "#6C7382",
+        accentAmberHex: "#9A6712", accentAmberSoftHex: "#E6A740", accentOnAmberHex: "#FFFFFF",
+        accentRedHex: "#B91C1C", accentOkHex: "#15803D", accentCyanHex: "#0C657E",
+        surfaceWellHex: "#D4D8DF", grainOpacity: 0.028
+    )
+
+    public static let studioStone = NuruPalette(
+        canvasBgHex: "#E2E4E6", stageBgHex: "#0A0B0D", surfaceRailHex: "#D7DADF",
+        surfacePanelHex: "#EBEDF0", surfaceElevatedHex: "#F3F5F7",
+        borderHairlineHex: "#B7BDC6", borderActiveHex: "#16191F",
+        textPrimaryHex: "#16191F", textSecondaryHex: "#49505C", textMutedHex: "#6A7280",
+        accentAmberHex: "#9A6712", accentAmberSoftHex: "#E6A740", accentOnAmberHex: "#FFFFFF",
+        accentRedHex: "#B91C1C", accentOkHex: "#15803D", accentCyanHex: "#0C657E",
+        surfaceWellHex: "#CBD0D6", grainOpacity: 0.036
+    )
+
+    public static let roundedRadii = NuruCornerRadii(stage: 24, card: 16, control: 12, pill: 999)
+    public static let boxyRadii = NuruCornerRadii(stage: 4, card: 4, control: 3, pill: 4)
+    public static let cornerStyleDefaults: [NuruExperienceMode: NuruCornerStyle] = [
+        .essential: .rounded, .creator: .rounded, .cinemaPro: .boxy
+    ]
+
+    public static func cornerRadii(for style: NuruCornerStyle) -> NuruCornerRadii {
+        style == .rounded ? roundedRadii : boxyRadii
+    }
 
     public static func palette(for id: NuruThemeID) -> NuruPalette {
         switch id {
         case .darkroomFilm: return darkroomFilm
         case .warmPaperLight: return warmPaperLight
+        }
+    }
+
+    public static func surfacePalette(for id: NuruSurfaceID) -> NuruPalette {
+        switch id {
+        case .graphite: return anodizedGraphite
+        case .carbon: return warmCarbon
+        case .slate: return brushedSlate
+        case .paper: return warmPaperLinen
+        case .alabaster: return daylightAlabaster
+        case .stone: return studioStone
         }
     }
 
@@ -265,8 +557,113 @@ public enum NuruDesignTokens {
                 accentOnAmberHex: try field("accent_on_amber"),
                 accentRedHex: try field("accent_red"),
                 accentOkHex: try field("accent_ok"),
-                accentCyanHex: try field("accent_cyan")
+                accentCyanHex: try field("accent_cyan"),
+                surfaceWellHex: id == .darkroomFilm ? "#0D0C0B" : "#DCD7CB",
+                grainOpacity: id == .darkroomFilm ? 0.032 : 0.042
             )
+        }
+        return result
+    }
+
+    /// Parses v2.5.0 `surface_textures` into palettes. Dark surfaces inherit text/accent
+    /// tokens from `themes.studio_dark`; light surfaces carry their own high-contrast inks.
+    public static func loadSurfaces(from url: URL) throws -> [NuruSurfaceID: NuruPalette] {
+        let data = try Data(contentsOf: url)
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw NuruDesignTokensError.invalidJSON
+        }
+        guard let surfaces = root["surface_textures"] as? [String: Any] else {
+            throw NuruDesignTokensError.missingField("surface_textures")
+        }
+        guard let themes = root["themes"] as? [String: Any],
+              let darkBase = themes["studio_dark"] as? [String: Any] else {
+            throw NuruDesignTokensError.missingTheme("studio_dark")
+        }
+        func field(_ raw: [String: Any], _ key: String, _ path: String) throws -> String {
+            guard let value = raw[key] as? String else {
+                throw NuruDesignTokensError.missingField("\(path).\(key)")
+            }
+            return value.uppercased()
+        }
+        var result: [NuruSurfaceID: NuruPalette] = [:]
+        for id in NuruSurfaceID.allCases {
+            guard let raw = surfaces[id.rawValue] as? [String: Any] else {
+                throw NuruDesignTokensError.missingField("surface_textures.\(id.rawValue)")
+            }
+            let path = "surface_textures.\(id.rawValue)"
+            let isLight = (raw["mode"] as? String) == "light"
+            guard let grain = raw["grain_opacity"] as? Double else {
+                throw NuruDesignTokensError.missingField("\(path).grain_opacity")
+            }
+            let source = isLight ? raw : darkBase
+            let sourcePath = isLight ? path : "themes.studio_dark"
+            let textPrimary = try field(source, "text_primary", sourcePath)
+            let borderActive = isLight ? textPrimary : try field(source, "border_active", sourcePath)
+            let accentAmberSoft = isLight ? "#E6A740" : try field(source, "accent_amber_soft", sourcePath)
+            let accentOnAmber: String
+            if !isLight {
+                accentOnAmber = "#111316"
+            } else {
+                accentOnAmber = id == .paper ? textPrimary : "#FFFFFF"
+            }
+            result[id] = NuruPalette(
+                canvasBgHex: try field(raw, "canvas_bg", path),
+                stageBgHex: try field(raw, "stage_bg", path),
+                surfaceRailHex: try field(raw, "surface_rail", path),
+                surfacePanelHex: try field(raw, "surface_panel", path),
+                surfaceElevatedHex: try field(raw, "surface_elevated", path),
+                borderHairlineHex: try field(raw, "border_hairline", path),
+                borderActiveHex: borderActive,
+                textPrimaryHex: textPrimary,
+                textSecondaryHex: try field(source, "text_secondary", sourcePath),
+                textMutedHex: try field(source, "text_muted", sourcePath),
+                accentAmberHex: try field(source, "accent_amber", sourcePath),
+                accentAmberSoftHex: accentAmberSoft,
+                accentOnAmberHex: accentOnAmber,
+                accentRedHex: try field(source, "accent_red", sourcePath),
+                accentOkHex: try field(source, "accent_ok", sourcePath),
+                accentCyanHex: try field(source, "accent_cyan", sourcePath),
+                surfaceWellHex: try field(raw, "surface_well", path),
+                grainOpacity: grain
+            )
+        }
+        return result
+    }
+
+    public static func loadCornerStyles(from url: URL) throws -> [NuruCornerStyle: NuruCornerRadii] {
+        let data = try Data(contentsOf: url)
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let layout = root["layout"] as? [String: Any],
+              let styles = layout["corner_styles"] as? [String: Any] else {
+            throw NuruDesignTokensError.missingField("layout.corner_styles")
+        }
+        var result: [NuruCornerStyle: NuruCornerRadii] = [:]
+        for style in NuruCornerStyle.allCases {
+            guard let raw = styles[style.rawValue] as? [String: Any],
+                  let stage = raw["radius_stage_px"] as? Double,
+                  let card = raw["radius_card_px"] as? Double,
+                  let control = raw["radius_control_px"] as? Double,
+                  let pill = raw["radius_pill_px"] as? Double else {
+                throw NuruDesignTokensError.missingField("layout.corner_styles.\(style.rawValue)")
+            }
+            result[style] = NuruCornerRadii(stage: stage, card: card, control: control, pill: pill)
+        }
+        return result
+    }
+
+    public static func loadCornerStyleDefaults(from url: URL) throws -> [NuruExperienceMode: NuruCornerStyle] {
+        let data = try Data(contentsOf: url)
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let layout = root["layout"] as? [String: Any],
+              let defaults = layout["corner_style_defaults"] as? [String: String] else {
+            throw NuruDesignTokensError.missingField("layout.corner_style_defaults")
+        }
+        var result: [NuruExperienceMode: NuruCornerStyle] = [:]
+        for mode in NuruExperienceMode.allCases {
+            guard let raw = defaults[mode.rawValue], let style = NuruCornerStyle(rawValue: raw) else {
+                throw NuruDesignTokensError.missingField("layout.corner_style_defaults.\(mode.rawValue)")
+            }
+            result[mode] = style
         }
         return result
     }
@@ -357,6 +754,17 @@ public final class NuruThemeStore: ObservableObject {
 
     public func toggle() {
         themeID = themeID.toggled
+    }
+}
+
+private struct NuruCornerStyleEnvironmentKey: EnvironmentKey {
+    static let defaultValue = NuruDesignTokens.cornerStyle(for: .rounded)
+}
+
+public extension EnvironmentValues {
+    var nuruCornerStyle: NuruCornerStyle {
+        get { self[NuruCornerStyleEnvironmentKey.self] }
+        set { self[NuruCornerStyleEnvironmentKey.self] = newValue }
     }
 }
 

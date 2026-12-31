@@ -8,6 +8,15 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-31 — Slice N1: Nuru Studio v2.5.0 Theme Surfaces & Machined Chrome
+
+- **Files:** `macos-app/Sources/NuruPlayer/NuruTheme.swift`, `WorkspaceConfig.swift`, `macos-app/Sources/NuruApp/{ThemeComponents,ModularShellViews,NuruApp,PlayerScreen}.swift`, `macos-app/Tests/NuruPlayerTests/Phase8WorkspaceTests.swift`, `docs/design/design-tokens.json`, `docs/design/DESIGN_SYSTEM.md`, `docs/COMMANDS.md`, `docs/manual/chapters/{01_quickstart,05_feature_reference}.md`, rebuilt `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `AGENTS.md`.
+- **Implemented:** Synced `layout.corner_styles` and `layout.corner_style_defaults` into Nuru's `design-tokens.json`. Added `NuruSurfaceID` (6 Studio v2 surfaces: Anodized Graphite, Warm Carbon, Brushed Slate, Warm Paper / Linen, Daylight Alabaster, Studio Stone) with `loadSurfaces` token parity, `NuruCornerStyle` Rounded/Boxy tokens with mode defaults, matte `#0A0B0D` media stage (Graphite + all 3 light surfaces; Carbon/Slate use their token near-black stages), recessed `surfaceWell` thumbnail well, and token-driven corner radii on keycap chips, stat bands, and the top-right theme toggle. Surfaces and corner style are selectable from **View → Theme** / **View → Corner Style**, persisted in `ShellLayoutPreferences`, and via `theme.set` / `corner.set` command bus. Legacy `darkroom_film` / `warm_paper_light` themes and parity/contrast tests are unchanged.
+- **Checks:** `swift build --package-path macos-app` OK; `./scripts/verify-handoff.sh` → `HANDOFF CONTRACT OK` (Kioo contract tests, Nuru Rust and Swift suites); manual rebuilt (`5873 KB` HTML / `5320 KB` PDF, 11 embedded images). No screenshots recaptured (visual check of new surfaces pending).
+- **Note:** Studio v2 canonical surface tokens use muted text values below the 4.5:1 WCAG AA threshold (e.g. `text_muted` ~2.8–4.3:1 on panels); Nuru keeps the existing WCAG test scoped to its native themes and exposes the Studio tokens verbatim for parity.
+
+---
+
 ## 2026-12-31 — Kioo Studio v2 Design Token & Graphify Handoff
 
 - **Files:** `docs/design/design-tokens.json`, `docs/design/DESIGN_SYSTEM.md`, `PLAN.md`, `STATUS_LOG.md` (Kioo source: `docs/design/design-tokens.json` v2.5.0).

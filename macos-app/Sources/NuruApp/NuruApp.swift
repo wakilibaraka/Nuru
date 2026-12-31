@@ -36,6 +36,8 @@ extension Notification.Name {
     static let nuruAddAudioTrack = Notification.Name("NuruAddAudioTrack")
     static let nuruShowShortcuts = Notification.Name("NuruShowShortcuts")
     static let nuruSetTheme = Notification.Name("NuruSetTheme")
+    static let nuruSetSurface = Notification.Name("NuruSetSurface")
+    static let nuruSetCornerStyle = Notification.Name("NuruSetCornerStyle")
     static let nuruSetWorkspace = Notification.Name("NuruSetWorkspace")
     static let nuruSetMode = Notification.Name("NuruSetMode")
     static let nuruOpenPhotoStudio = Notification.Name("NuruOpenPhotoStudio")
@@ -95,7 +97,7 @@ struct EditCommandReceivers: ViewModifier {
         .nuruSplit, .nuruDetachAudio, .nuruCopyGrade, .nuruPasteGrade, .nuruCloseGaps,
         .nuruZoomIn, .nuruZoomOut, .nuruZoomToFit,
         .nuruAddVideoTrack, .nuruAddAudioTrack,
-        .nuruShowShortcuts, .nuruSetTheme, .nuruSetWorkspace, .nuruSetMode,
+        .nuruShowShortcuts, .nuruSetTheme, .nuruSetSurface, .nuruSetCornerStyle, .nuruSetWorkspace, .nuruSetMode,
         .nuruOpenPhotoStudio,
     ]
 
@@ -307,6 +309,19 @@ struct NuruCommands: Commands {
                 ForEach(NuruThemeID.allCases) { id in
                     Button(id.localizedLabel) {
                         NotificationCenter.default.post(name: .nuruSetTheme, object: id)
+                    }
+                }
+                Divider()
+                ForEach(NuruSurfaceID.allCases) { id in
+                    Button(id.localizedLabel) {
+                        NotificationCenter.default.post(name: .nuruSetSurface, object: id)
+                    }
+                }
+            }
+            Menu(NuruL10n.t("Corner Style")) {
+                ForEach(NuruCornerStyle.allCases) { style in
+                    Button(style.label) {
+                        NotificationCenter.default.post(name: .nuruSetCornerStyle, object: style)
                     }
                 }
             }
