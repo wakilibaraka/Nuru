@@ -223,6 +223,38 @@ pub struct KiooTake {
     pub voiceover_cue: Option<String>,
     pub slate_markers_ms: Vec<i64>,
     pub setting_marker_count: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub take_markers: Vec<KiooTakeMarker>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setting_markers: Vec<KiooSettingMarker>,
+}
+
+/// One master-roll cue inside a take (`take_markers`, Kioo `AudioCueMarker`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooTakeMarker {
+    #[serde(default, alias = "kind")]
+    pub kind: String,
+    #[serde(default)]
+    pub ms: i64,
+    #[serde(default)]
+    pub slate: String,
+}
+
+/// One mid-take setting change (`setting_markers`, Kioo `ProxySettingMarker`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooSettingMarker {
+    #[serde(default, alias = "offset_ms")]
+    pub offset_ms: i64,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub field: String,
+    #[serde(default, alias = "previous", alias = "previousValue")]
+    pub prev: String,
+    #[serde(default, alias = "next_value")]
+    pub next: String,
+    #[serde(default)]
+    pub baseline: bool,
 }
 
 /// One photo cull row in `kioo_session_v1.json` (`photo_culls`).
@@ -247,6 +279,126 @@ pub struct KiooLookRecipe {
     /// Nuru grade controls for a portable recipe. Kioo ignores unknown keys.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grade: Option<Value>,
+}
+
+/// Slice 6.6 Lab tone/HSL/WB/fade/grain parameters (`MediaEditMeta.adjust_params`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooLabEditParams {
+    #[serde(default)]
+    pub contrast: f64,
+    #[serde(default)]
+    pub brightness: f64,
+    #[serde(default)]
+    pub saturation: f64,
+    #[serde(default)]
+    pub hue: f64,
+    #[serde(default)]
+    pub temperature: f64,
+    #[serde(default)]
+    pub tint: f64,
+    #[serde(default)]
+    pub fade: f64,
+    #[serde(default)]
+    pub grain: f64,
+}
+
+/// Slice 11.10 film FX, radial scope mask, and double-exposure blend.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KiooFilmEditEffects {
+    #[serde(default)]
+    pub grain: f64,
+    #[serde(default)]
+    pub halation: f64,
+    #[serde(default)]
+    pub glow: f64,
+    #[serde(default)]
+    pub relight: f64,
+    #[serde(default = "default_blur_kind", alias = "blurKind")]
+    pub blur_kind: String,
+    #[serde(default, alias = "blurAmount")]
+    pub blur_amount: f64,
+    #[serde(default = "default_mask_scope", alias = "maskScope")]
+    pub mask_scope: String,
+    #[serde(default = "default_mask_cx", alias = "maskCx")]
+    pub mask_cx: f64,
+    #[serde(default = "default_mask_cy", alias = "maskCy")]
+    pub mask_cy: f64,
+    #[serde(default = "default_dx_blend", alias = "dxBlend")]
+    pub dx_blend: String,
+    #[serde(default, alias = "dxOpacity")]
+    pub dx_opacity: f64,
+    #[serde(default, alias = "dxFile")]
+    pub dx_file: Option<String>,
+}
+
+fn default_blur_kind() -> String {
+    "none".into()
+}
+fn default_mask_scope() -> String {
+    "both".into()
+}
+fn default_mask_cx() -> f64 {
+    0.5
+}
+fn default_mask_cy() -> f64 {
+    0.45
+}
+fn default_dx_blend() -> String {
+    "screen".into()
+}
+
+impl Default for KiooFilmEditEffects {
+    fn default() -> Self {
+        Self {
+            grain: 0.0,
+            halation: 0.0,
+            glow: 0.0,
+            relight: 0.0,
+            blur_kind: default_blur_kind(),
+            blur_amount: 0.0,
+            mask_scope: default_mask_scope(),
+            mask_cx: default_mask_cx(),
+            mask_cy: default_mask_cy(),
+            dx_blend: default_dx_blend(),
+            dx_opacity: 0.0,
+            dx_file: None,
+        }
+    }
+}
+
+/// Non-destructive Kioo photo/video recipe (`MediaEditMeta`).
+/// `raw_json` keeps every Kioo-only key so round-trips never drop data.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooMediaEditMeta {
+    #[serde(default, alias = "trimInSec")]
+    pub trim_in_sec: Option<f64>,
+    #[serde(default, alias = "trimOutSec")]
+    pub trim_out_sec: Option<f64>,
+    #[serde(default, alias = "lookId")]
+    pub look_id: Option<String>,
+    #[serde(default = "default_look_strength", alias = "lookStrength")]
+    pub look_strength: f64,
+    #[serde(default, alias = "adjustParams")]
+    pub adjust_params: Option<KiooLabEditParams>,
+    #[serde(default, alias = "filmEffects")]
+    pub film_effects: Option<KiooFilmEditEffects>,
+    #[serde(default, alias = "coverFrameUri")]
+    pub cover_frame_uri: Option<String>,
+    #[serde(default, alias = "updatedAtMs")]
+    pub updated_at_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_json: Option<String>,
+}
+
+fn default_look_strength() -> f64 {
+    1.0
+}
+
+/// One `media_edits` entry keyed by media file name.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KiooMediaEditEntry {
+    pub file_name: String,
+    pub meta: KiooMediaEditMeta,
 }
 
 /// Optional GPS / place metadata on a Kioo session or gallery item.
@@ -291,6 +443,14 @@ pub struct KiooGalleryItem {
     pub voice_note_file: Option<String>,
     #[serde(default, alias = "voiceStudioPreset")]
     pub voice_studio_preset: Option<String>,
+    #[serde(default, alias = "lookId")]
+    pub look_id: Option<String>,
+    #[serde(default, alias = "trimInSec")]
+    pub trim_in_sec: Option<f64>,
+    #[serde(default, alias = "trimOutSec")]
+    pub trim_out_sec: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_edit_meta: Option<KiooMediaEditMeta>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -324,6 +484,8 @@ pub struct KiooSession {
     pub voice_studio_preset: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "scenePlanV1")]
     pub scene_plan_v1: Option<KiooScenePlan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "mediaEdits")]
+    pub media_edits: Vec<KiooMediaEditEntry>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -529,6 +691,151 @@ fn parse_lens_obj(v: Option<&Value>, fallback_name: Option<String>, fallback_ap:
     lens
 }
 
+fn parse_lab_params(v: &Value) -> Option<KiooLabEditParams> {
+    let obj = v.as_object()?;
+    const KEYS: [&str; 8] = [
+        "contrast", "brightness", "saturation", "hue", "temperature", "tint", "fade", "grain",
+    ];
+    if !KEYS.iter().any(|k| obj.contains_key(*k)) {
+        return None;
+    }
+    let unit = |keys: &[&str], lo: f64, hi: f64| -> f64 {
+        f64_field(v, keys).unwrap_or(0.0).clamp(lo, hi)
+    };
+    Some(KiooLabEditParams {
+        contrast: unit(&["contrast"], -100.0, 100.0),
+        brightness: unit(&["brightness"], -100.0, 100.0),
+        saturation: unit(&["saturation"], -100.0, 100.0),
+        hue: unit(&["hue"], -180.0, 180.0),
+        temperature: unit(&["temperature"], -100.0, 100.0),
+        tint: unit(&["tint"], -100.0, 100.0),
+        fade: unit(&["fade"], 0.0, 100.0),
+        grain: unit(&["grain"], 0.0, 100.0),
+    })
+}
+
+fn parse_film_effects(v: &Value) -> Option<KiooFilmEditEffects> {
+    let obj = v.as_object()?;
+    const KEYS: [&str; 17] = [
+        "grain", "halation", "glow", "relight", "blur_kind", "blurKind", "blur_amount",
+        "blurAmount", "mask_scope", "maskScope", "mask_cx", "maskCx", "mask_cy", "maskCy",
+        "dx_blend", "dx_opacity", "dx_file",
+    ];
+    if !KEYS.iter().any(|k| obj.contains_key(*k)) {
+        return None;
+    }
+    let unit = |keys: &[&str], lo: f64, hi: f64| -> f64 {
+        f64_field(v, keys).unwrap_or(0.0).clamp(lo, hi)
+    };
+    Some(KiooFilmEditEffects {
+        grain: unit(&["grain"], 0.0, 100.0),
+        halation: unit(&["halation"], 0.0, 100.0),
+        glow: unit(&["glow"], 0.0, 100.0),
+        relight: unit(&["relight"], -50.0, 100.0),
+        blur_kind: str_field(v, &["blur_kind", "blurKind"])
+            .unwrap_or_else(default_blur_kind)
+            .to_ascii_lowercase(),
+        blur_amount: unit(&["blur_amount", "blurAmount"], 0.0, 100.0),
+        mask_scope: str_field(v, &["mask_scope", "maskScope"])
+            .unwrap_or_else(default_mask_scope)
+            .to_ascii_lowercase(),
+        mask_cx: f64_field(v, &["mask_cx", "maskCx"])
+            .unwrap_or_else(default_mask_cx)
+            .clamp(0.05, 0.95),
+        mask_cy: f64_field(v, &["mask_cy", "maskCy"])
+            .unwrap_or_else(default_mask_cy)
+            .clamp(0.05, 0.95),
+        dx_blend: str_field(v, &["dx_blend", "dxBlend"])
+            .unwrap_or_else(default_dx_blend)
+            .to_ascii_lowercase(),
+        dx_opacity: unit(&["dx_opacity", "dxOpacity"], 0.0, 100.0),
+        dx_file: str_field(v, &["dx_file", "dxFile"]),
+    })
+}
+
+fn parse_media_edit_meta_obj(v: &Value) -> Option<KiooMediaEditMeta> {
+    let obj = v.as_object()?;
+    const KEYS: [&str; 8] = [
+        "trim_in_sec", "trimInSec", "trim_out_sec", "trimOutSec", "look_id", "lookId",
+        "look_strength", "lookStrength",
+    ];
+    const MORE: [&str; 8] = [
+        "adjust_params", "adjustParams", "film_effects", "filmEffects", "cover_frame_uri",
+        "coverFrameUri", "updated_at_ms", "updatedAtMs",
+    ];
+    if !KEYS.iter().chain(MORE.iter()).any(|k| obj.contains_key(*k)) {
+        return None;
+    }
+    Some(KiooMediaEditMeta {
+        trim_in_sec: f64_field(v, &["trim_in_sec", "trimInSec"]),
+        trim_out_sec: f64_field(v, &["trim_out_sec", "trimOutSec"]),
+        look_id: str_field(v, &["look_id", "lookId"]),
+        look_strength: f64_field(v, &["look_strength", "lookStrength"])
+            .unwrap_or(1.0)
+            .clamp(0.0, 1.0),
+        adjust_params: v
+            .get("adjust_params")
+            .or_else(|| v.get("adjustParams"))
+            .and_then(parse_lab_params),
+        film_effects: v
+            .get("film_effects")
+            .or_else(|| v.get("filmEffects"))
+            .and_then(parse_film_effects),
+        cover_frame_uri: str_field(v, &["cover_frame_uri", "coverFrameUri"]),
+        updated_at_ms: i64_field(v, &["updated_at_ms", "updatedAtMs"]).unwrap_or(0),
+        raw_json: Some(v.to_string()),
+    })
+}
+
+/// Accepts a `MediaEditMeta` object, or a JSON string that holds one.
+/// Plain recipe names (legacy `"GOLD200"`) return `None` for compatibility.
+fn parse_media_edit_meta_value(v: Option<&Value>) -> Option<KiooMediaEditMeta> {
+    let val = v?;
+    match val {
+        Value::Object(_) => parse_media_edit_meta_obj(val),
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.starts_with('{') {
+                serde_json::from_str::<Value>(trimmed)
+                    .ok()
+                    .as_ref()
+                    .and_then(parse_media_edit_meta_obj)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn merge_media_edits_map(v: Option<&Value>, out: &mut Vec<KiooMediaEditEntry>) {
+    let Some(obj) = v.and_then(Value::as_object) else {
+        return;
+    };
+    for (file, raw) in obj {
+        let meta = match raw {
+            Value::Object(_) => parse_media_edit_meta_obj(raw),
+            Value::String(_) => parse_media_edit_meta_value(Some(raw)),
+            _ => None,
+        };
+        let Some(meta) = meta else { continue };
+        if let Some(existing) = out
+            .iter_mut()
+            .find(|e| e.file_name.eq_ignore_ascii_case(file))
+        {
+            *existing = KiooMediaEditEntry {
+                file_name: file.clone(),
+                meta,
+            };
+        } else {
+            out.push(KiooMediaEditEntry {
+                file_name: file.clone(),
+                meta,
+            });
+        }
+    }
+}
+
 fn parse_lut_obj(v: Option<&Value>) -> KiooLut {
     let mut lut = KiooLut {
         lut_opacity: 100.0,
@@ -595,12 +902,54 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
         .map(|arr| arr.iter().filter_map(Value::as_i64).collect())
         .unwrap_or_default();
 
-    let setting_marker_count = v
+    let take_markers: Vec<KiooTakeMarker> = v
+        .get("take_markers")
+        .or_else(|| v.get("takeMarkers"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|m| {
+                    if !m.is_object() {
+                        return None;
+                    }
+                    Some(KiooTakeMarker {
+                        kind: str_field(m, &["type", "kind"]).unwrap_or_else(|| "slate".into()),
+                        ms: i64_field(m, &["ms", "offset_ms", "offsetMs"])
+                            .unwrap_or(0)
+                            .max(0),
+                        slate: str_field(m, &["slate"]).unwrap_or_default(),
+                    })
+                })                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
+    let setting_markers: Vec<KiooSettingMarker> = v
         .get("setting_markers")
         .or_else(|| v.get("settingMarkers"))
         .and_then(Value::as_array)
-        .map(|a| a.len() as u32)
-        .unwrap_or(0);
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|m| {
+                    if !m.is_object() {
+                        return None;
+                    }
+                    Some(KiooSettingMarker {
+                        offset_ms: i64_field(m, &["offsetMs", "offset_ms"])
+                            .unwrap_or(0)
+                            .max(0),
+                        category: str_field(m, &["category"]).unwrap_or_default(),
+                        field: str_field(m, &["field"]).unwrap_or_else(|| "Setting".into()),
+                        prev: str_field(m, &["prev", "previous", "previousValue"])
+                            .unwrap_or_else(|| "--".into()),
+                        next: str_field(m, &["next", "nextValue"])
+                            .unwrap_or_else(|| "--".into()),
+                        baseline: m.get("baseline").and_then(Value::as_bool).unwrap_or(false),
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let setting_marker_count = setting_markers.len() as u32;
 
     KiooTake {
         id: str_field(v, &["id"]).unwrap_or_else(|| slate.clone()),
@@ -637,6 +986,8 @@ fn parse_take(v: &Value, default_lens: &KiooLens, default_lut: &KiooLut, default
         voiceover_cue: str_field(v, &["voiceover_cue", "voiceoverCue"]),
         slate_markers_ms,
         setting_marker_count,
+        take_markers,
+        setting_markers,
     }
 }
 
@@ -690,6 +1041,7 @@ fn parse_gallery_item(
     item: &Value,
     default_tz: Option<&str>,
     default_location: Option<&KiooLocation>,
+    media_edits: &[KiooMediaEditEntry],
 ) -> Option<KiooGalleryItem> {
     if !item.is_object() {
         return None;
@@ -710,12 +1062,41 @@ fn parse_gallery_item(
         proxy_path.as_deref(),
     );
     let rating_raw = str_field(item, &["rating"]).or_else(|| str_field(item, &["cull"]));
+    let recipe_val = item
+        .get("look_recipe")
+        .or_else(|| item.get("lookRecipe"));
     let look_recipe = str_field(item, &["look_recipe", "lookRecipe"]).or_else(|| {
-        item.get("look_recipe")
-            .or_else(|| item.get("lookRecipe"))
-            .filter(|v| v.is_object())
+        recipe_val
+            .filter(|v| v.is_object() || v.is_array())
             .and_then(|v| serde_json::to_string(v).ok())
     });
+    // Kioo sends the rich MediaEditMeta JSON inside gallery_items[].look_recipe.
+    // Fall back to shoot_catalog.media_edits / top-level media_edits by file name.
+    let mut media_edit_meta = parse_media_edit_meta_value(recipe_val);
+    if media_edit_meta.is_none() {
+        let base = Path::new(&file_name)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&file_name);
+        media_edit_meta = media_edits
+            .iter()
+            .find(|e| e.file_name.eq_ignore_ascii_case(base))
+            .or_else(|| {
+                relative_path.as_deref().and_then(|p| {
+                    let rel_base = Path::new(p).file_name().and_then(|s| s.to_str())?;
+                    media_edits
+                        .iter()
+                        .find(|e| e.file_name.eq_ignore_ascii_case(rel_base))
+                })
+            })
+            .map(|e| e.meta.clone());
+    }
+    let look_id = str_field(item, &["look_id", "lookId"])
+        .or_else(|| media_edit_meta.as_ref().and_then(|m| m.look_id.clone()));
+    let trim_in_sec = f64_field(item, &["trim_in_sec", "trimInSec"])
+        .or_else(|| media_edit_meta.as_ref().and_then(|m| m.trim_in_sec));
+    let trim_out_sec = f64_field(item, &["trim_out_sec", "trimOutSec"])
+        .or_else(|| media_edit_meta.as_ref().and_then(|m| m.trim_out_sec));
     let location = parse_location_obj(item.get("location")).or_else(|| default_location.cloned());
     let captured_tz_offset =
         str_field(item, &["captured_tz_offset", "capturedTzOffset"]).or_else(|| default_tz.map(str::to_string));
@@ -734,6 +1115,10 @@ fn parse_gallery_item(
         look_recipe,
         voice_note_file: str_field(item, &["voice_note_file", "voiceNoteFile"]),
         voice_studio_preset: str_field(item, &["voice_studio_preset", "voiceStudioPreset"]),
+        look_id,
+        trim_in_sec,
+        trim_out_sec,
+        media_edit_meta,
     })
 }
 
@@ -845,6 +1230,26 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
     let location_val = root.get("location").filter(|v| !v.is_null()).cloned();
     let default_location = parse_location_obj(location_val.as_ref());
 
+    // MediaEditMeta recipes: shoot_catalog.media_edits first, then top-level
+    // media_edits (top-level wins on duplicates).
+    let mut media_edits: Vec<KiooMediaEditEntry> = Vec::new();
+    if let Some(catalog) = root
+        .get("shoot_catalog")
+        .or_else(|| root.get("shootCatalog"))
+        .and_then(Value::as_object)
+    {
+        merge_media_edits_map(
+            catalog
+                .get("media_edits")
+                .or_else(|| catalog.get("mediaEdits")),
+            &mut media_edits,
+        );
+    }
+    merge_media_edits_map(
+        root.get("media_edits").or_else(|| root.get("mediaEdits")),
+        &mut media_edits,
+    );
+
     let gallery_items: Vec<KiooGalleryItem> = root
         .get("gallery_items")
         .or_else(|| root.get("galleryItems"))
@@ -852,7 +1257,12 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         .map(|arr| {
             arr.iter()
                 .filter_map(|item| {
-                    parse_gallery_item(item, captured_tz_offset.as_deref(), default_location.as_ref())
+                    parse_gallery_item(
+                        item,
+                        captured_tz_offset.as_deref(),
+                        default_location.as_ref(),
+                        &media_edits,
+                    )
                 })
                 .collect()
         })
@@ -889,6 +1299,7 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         location: location_val,
         voice_studio_preset: str_field(&root, &["voice_studio_preset", "voiceStudioPreset"]),
         scene_plan_v1,
+        media_edits,
     })
 }
 

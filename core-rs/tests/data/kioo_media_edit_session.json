@@ -1,0 +1,71 @@
+{
+  "schema": "kioo_session_v1",
+  "app": "Kioo",
+  "exported_at": "2026-12-31T09:00:00Z",
+  "session_name": "Kioo Share · S5II_0001.JPG",
+  "camera_model": "DC-S5M2",
+  "camera_firmware": "3.74",
+  "delivery_aspect": "3:2",
+  "active_lut": { "lut_name": "WARM400", "cube_file": "Kioo_WARM400.cube", "lut_opacity": 100.0 },
+  "takes": [
+    {
+      "id": "t1",
+      "scene": 1,
+      "shot": "A",
+      "take": 2,
+      "slate": "S01A-T02",
+      "take_label": "Scene 1 - T2",
+      "started_at": "2026-12-31T08:00:00Z",
+      "ended_at": "2026-12-31T08:00:08Z",
+      "duration_seconds": 8.0,
+      "rating": "circle",
+      "notes": "Hero opening",
+      "shoot_context": "Gimbal",
+      "camera_file": "S5II_0001.JPG",
+      "proxy_file": "KIOO_S5II_0001_PXY.jpg",
+      "slate_markers_ms": [420],
+      "take_markers": [
+        { "type": "recStart", "ms": 0, "slate": "" },
+        { "type": "slate", "ms": 420, "slate": "S01A-T02" },
+        { "type": "recStop", "ms": 8000, "slate": "" }
+      ],
+      "setting_markers": [
+        { "offsetMs": 1500, "category": "exposure", "field": "iso", "prev": "400", "next": "640" },
+        { "offsetMs": 0, "category": "exposure", "field": "aperture", "prev": "--", "next": "f/2.8", "baseline": true }
+      ],
+      "voiceover_cue": "VO_LATER: Mention the 35mm lens",
+      "voice_studio_preset": "warm_documentary"
+    }
+  ],
+  "gallery_items": [
+    {
+      "file_name": "S5II_0001.JPG",
+      "relative_path": "Photos/S5II_0001.JPG",
+      "proxy_path": "Proxies/KIOO_S5II_0001_PXY.jpg",
+      "media_type": "photo",
+      "captured_at": "2026-12-31T08:00:00Z",
+      "rating": "circle",
+      "look_id": "warm400",
+      "trim_in_sec": 1.5,
+      "trim_out_sec": 4.0,
+      "look_recipe": "{\"trim_in_sec\":1.5,\"trim_out_sec\":4.0,\"look_id\":\"warm400\",\"look_strength\":0.75,\"adjust_params\":{\"contrast\":12.0,\"brightness\":-8.0,\"saturation\":-4.0,\"hue\":8.0,\"temperature\":6.0,\"tint\":2.0,\"fade\":5.0,\"grain\":18.0},\"film_effects\":{\"grain\":22.0,\"halation\":15.0,\"glow\":9.0,\"relight\":20.0,\"blur_kind\":\"zoom\",\"blur_amount\":20.0,\"mask_scope\":\"subject\",\"mask_cx\":0.4,\"mask_cy\":0.6,\"dx_blend\":\"screen\",\"dx_opacity\":35.0,\"dx_file\":\"S5II_0002.JPG\"},\"cover_frame_uri\":\"content://media/external/images/media/42\",\"updated_at_ms\":1700000000000,\"kioo_only\":{\"future\":true}}"
+    }
+  ],
+  "photo_culls": [
+    { "file": "S5II_0001.JPG", "rating": "circle" }
+  ],
+  "look_recipes": [
+    { "name": "warm400", "cube_file": "Kioo_WARM400.cube" }
+  ],
+  "shoot_catalog": {
+    "schema": "kioo_shoot_catalog_v1",
+    "media_edits": {
+      "S5II_0003.JPG": {
+        "look_id": "gold200",
+        "look_strength": 0.5,
+        "trim_in_sec": 0.5,
+        "updated_at_ms": 1700000001000
+      }
+    }
+  }
+}

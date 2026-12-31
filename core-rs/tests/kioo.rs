@@ -431,3 +431,92 @@ fn parses_take_location_field() {
     assert_eq!(loc.place_label.as_deref(), Some("Kilifi"));
     assert_eq!(loc.accuracy_m, Some(12.5));
 }
+
+#[test]
+fn parses_kioo_media_edit_meta_and_take_record_cues() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/data/kioo_media_edit_session.json");
+    let session = parse_kioo_session_file(&fixture).expect("parse MediaEditMeta fixture");
+
+    // NuruTakeRecord rating, notes, markers and cues.
+    let take = &session.takes[0];
+    assert_eq!(take.rating, KiooRating::Circle);
+    assert_eq!(take.notes, "Hero opening");
+    assert_eq!(take.ended_at.as_deref(), Some("2026-12-31T08:00:08Z"));
+    assert_eq!(take.slate_markers_ms, vec![420]);
+    assert_eq!(take.take_markers.len(), 3);
+    assert_eq!(take.take_markers[0].kind, "recStart");
+    assert_eq!(take.take_markers[1].ms, 420);
+    assert_eq!(take.take_markers[1].slate, "S01A-T02");
+    assert_eq!(take.setting_markers.len(), 2);
+    assert_eq!(take.setting_markers[0].offset_ms, 1500);
+    assert_eq!(take.setting_markers[0].field, "iso");
+    assert_eq!(take.setting_markers[0].prev, "400");
+    assert_eq!(take.setting_markers[0].next, "640");
+    assert!(take.setting_markers[1].baseline);
+    assert_eq!(take.voiceover_cue.as_deref(), Some("VO_LATER: Mention the 35mm lens"));
+
+    // MediaEditMeta arrives as JSON inside gallery_items[].look_recipe.
+    let item = &session.gallery_items[0];
+    assert_eq!(item.look_id.as_deref(), Some("warm400"));
+    assert_eq!(item.trim_in_sec, Some(1.5));
+    assert_eq!(item.trim_out_sec, Some(4.0));
+    let meta = item.media_edit_meta.as_ref().expect("MediaEditMeta parsed");
+    assert_eq!(meta.look_id.as_deref(), Some("warm400"));
+    assert!((meta.look_strength - 0.75).abs() < 1e-9);
+    assert_eq!(meta.trim_in_sec, Some(1.5));
+    assert_eq!(meta.trim_out_sec, Some(4.0));
+    assert_eq!(meta.cover_frame_uri.as_deref(), Some("content://media/external/images/media/42"));
+    assert_eq!(meta.updated_at_ms, 1_700_000_000_000);
+    let adjust = meta.adjust_params.as_ref().expect("adjust_params");
+    assert_eq!(adjust.contrast, 12.0);
+    assert_eq!(adjust.brightness, -8.0);
+    assert_eq!(adjust.saturation, -4.0);
+    assert_eq!(adjust.hue, 8.0);
+    assert_eq!(adjust.temperature, 6.0);
+    assert_eq!(adjust.tint, 2.0);
+    assert_eq!(adjust.fade, 5.0);
+    assert_eq!(adjust.grain, 18.0);
+    let fx = meta.film_effects.as_ref().expect("film_effects");
+    assert_eq!(fx.grain, 22.0);
+    assert_eq!(fx.halation, 15.0);
+    assert_eq!(fx.glow, 9.0);
+    assert_eq!(fx.relight, 20.0);
+    assert_eq!(fx.blur_kind, "zoom");
+    assert_eq!(fx.blur_amount, 20.0);
+    assert_eq!(fx.mask_scope, "subject");
+    assert!((fx.mask_cx - 0.4).abs() < 1e-9);
+    assert!((fx.mask_cy - 0.6).abs() < 1e-9);
+    assert_eq!(fx.dx_blend, "screen");
+    assert_eq!(fx.dx_opacity, 35.0);
+    assert_eq!(fx.dx_file.as_deref(), Some("S5II_0002.JPG"));
+    // Kioo-only fields are preserved verbatim for round-trips.
+    let raw = meta.raw_json.as_deref().expect("raw MediaEditMeta JSON");
+    assert!(raw.contains("\"kioo_only\":{\"future\":true}"));
+    assert!(raw.contains("\"cover_frame_uri\""));
+
+    // shoot_catalog.media_edits also feeds session.media_edits.
+    assert_eq!(session.media_edits.len(), 1);
+    assert_eq!(session.media_edits[0].file_name, "S5II_0003.JPG");
+    assert_eq!(session.media_edits[0].meta.look_id.as_deref(), Some("gold200"));
+    assert!((session.media_edits[0].meta.look_strength - 0.5).abs() < 1e-9);
+    assert_eq!(session.media_edits[0].meta.trim_in_sec, Some(0.5));
+}
+
+#[test]
+fn legacy_plain_look_recipe_stays_a_string_without_media_edit_meta() {
+    let raw = r#"{
+      "schema": "kioo_session_v1",
+      "session_name": "Legacy recipe",
+      "takes": [],
+      "gallery_items": [{
+        "file_name": "A.JPG", "media_type": "photo", "look_recipe": "GOLD200"
+      }]
+    }"#;
+    let session = parse_kioo_session_str(raw).expect("parse legacy recipe");
+    let item = &session.gallery_items[0];
+    assert_eq!(item.look_recipe.as_deref(), Some("GOLD200"));
+    assert!(item.media_edit_meta.is_none());
+    assert_eq!(item.look_id, None);
+    assert!(session.media_edits.is_empty());
+}

@@ -667,6 +667,15 @@ recipes. Nuru also reads legacy `KIOO_takes_*.json`.
    of the current frame). Bus commands `kioo.lan.start`, `kioo.lan.status` and
    `kioo.lan.stop` control it.
 
+**Rich recipes and take cues (Slice N2):** `gallery_items[].look_recipe` can
+carry Kioo's `MediaEditMeta` JSON (`look_id`, `look_strength`, `adjust_params`,
+`film_effects`, trims). Nuru parses it, maps tone/white-balance/HSL controls,
+look strength, trims and double exposure into **Photo Studio** without dropping
+Kioo-only fields, and shows a short recipe summary plus take cue/note counts in
+the Kioo sheet and Received Sessions list. `NuruTakeRecord` ratings, notes,
+take markers, slate claps and mid-take setting changes become markers in
+**FCPXML 1.10** and cue lines in the CapCut `.srt`.
+
 **Photo sync:** the same session file carries `photo_culls` (file + rating) and
 `look_recipes`; see [Photo Studio](05_feature_reference.md#photo-studio). **Kioo
 Export** merges them without losing existing `takes` or `luts`.

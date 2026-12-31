@@ -614,10 +614,103 @@ pub struct KiooLookRecipeInfo {
     pub grade_json: Option<String>,
 }
 
+#[derive(Clone, Debug, Default, uniffi::Record)]
+pub struct KiooLabEditParamsInfo {
+    pub contrast: f64,
+    pub brightness: f64,
+    pub saturation: f64,
+    pub hue: f64,
+    pub temperature: f64,
+    pub tint: f64,
+    pub fade: f64,
+    pub grain: f64,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooFilmEditEffectsInfo {
+    pub grain: f64,
+    pub halation: f64,
+    pub glow: f64,
+    pub relight: f64,
+    pub blur_kind: String,
+    pub blur_amount: f64,
+    pub mask_scope: String,
+    pub mask_cx: f64,
+    pub mask_cy: f64,
+    pub dx_blend: String,
+    pub dx_opacity: f64,
+    pub dx_file: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, uniffi::Record)]
+pub struct KiooMediaEditMetaInfo {
+    pub trim_in_sec: Option<f64>,
+    pub trim_out_sec: Option<f64>,
+    pub look_id: Option<String>,
+    pub look_strength: f64,
+    pub adjust_params: Option<KiooLabEditParamsInfo>,
+    pub film_effects: Option<KiooFilmEditEffectsInfo>,
+    pub cover_frame_uri: Option<String>,
+    pub updated_at_ms: i64,
+    pub raw_json: Option<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooMediaEditEntryInfo {
+    pub file_name: String,
+    pub meta: KiooMediaEditMetaInfo,
+}
+
+fn media_edit_meta_info(meta: crate::kioo_import::KiooMediaEditMeta) -> KiooMediaEditMetaInfo {
+    KiooMediaEditMetaInfo {
+        trim_in_sec: meta.trim_in_sec,
+        trim_out_sec: meta.trim_out_sec,
+        look_id: meta.look_id,
+        look_strength: meta.look_strength,
+        adjust_params: meta.adjust_params.map(|a| KiooLabEditParamsInfo {
+            contrast: a.contrast,
+            brightness: a.brightness,
+            saturation: a.saturation,
+            hue: a.hue,
+            temperature: a.temperature,
+            tint: a.tint,
+            fade: a.fade,
+            grain: a.grain,
+        }),
+        film_effects: meta.film_effects.map(|f| KiooFilmEditEffectsInfo {
+            grain: f.grain,
+            halation: f.halation,
+            glow: f.glow,
+            relight: f.relight,
+            blur_kind: f.blur_kind,
+            blur_amount: f.blur_amount,
+            mask_scope: f.mask_scope,
+            mask_cx: f.mask_cx,
+            mask_cy: f.mask_cy,
+            dx_blend: f.dx_blend,
+            dx_opacity: f.dx_opacity,
+            dx_file: f.dx_file,
+        }),
+        cover_frame_uri: meta.cover_frame_uri,
+        updated_at_ms: meta.updated_at_ms,
+        raw_json: meta.raw_json,
+    }
+}
+
+fn media_edit_entry_info(
+    entry: crate::kioo_import::KiooMediaEditEntry,
+) -> KiooMediaEditEntryInfo {
+    KiooMediaEditEntryInfo {
+        file_name: entry.file_name,
+        meta: media_edit_meta_info(entry.meta),
+    }
+}
+
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct KiooPhotoSyncInfo {
     pub culls: Vec<KiooPhotoCullInfo>,
     pub recipes: Vec<KiooLookRecipeInfo>,
+    pub media_edits: Vec<KiooMediaEditEntryInfo>,
 }
 
 /// Read `photo_culls` and `look_recipes` from a Kioo session file.
@@ -645,6 +738,7 @@ pub fn parse_kioo_photo_sync(path: String) -> Result<KiooPhotoSyncInfo, NuruErro
                 grade_json: r.grade.and_then(|g| serde_json::to_string(&g).ok()),
             })
             .collect(),
+        media_edits: session.media_edits.into_iter().map(media_edit_entry_info).collect(),
     })
 }
 
@@ -726,6 +820,23 @@ fn scene_plan_info(plan: crate::kioo_import::KiooScenePlan) -> KiooScenePlanInfo
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooTakeMarkerInfo {
+    pub kind: String,
+    pub ms: i64,
+    pub slate: String,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooSettingMarkerInfo {
+    pub offset_ms: i64,
+    pub category: String,
+    pub field: String,
+    pub prev: String,
+    pub next: String,
+    pub baseline: bool,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
 pub struct KiooTakeInfo {
     pub id: String,
     pub scene: u32,
@@ -735,6 +846,7 @@ pub struct KiooTakeInfo {
     pub slate: String,
     pub take_label: Option<String>,
     pub started_at: String,
+    pub ended_at: Option<String>,
     pub duration_seconds: f64,
     pub rating: String,
     pub shoot_context: String,
@@ -750,6 +862,9 @@ pub struct KiooTakeInfo {
     pub voiceover_cue: Option<String>,
     pub location: Option<KiooLocationInfo>,
     pub notes: String,
+    pub slate_markers_ms: Vec<i64>,
+    pub take_markers: Vec<KiooTakeMarkerInfo>,
+    pub setting_markers: Vec<KiooSettingMarkerInfo>,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -775,6 +890,10 @@ pub struct KiooGalleryItemInfo {
     pub look_recipe: Option<String>,
     pub voice_note_file: Option<String>,
     pub voice_studio_preset: Option<String>,
+    pub look_id: Option<String>,
+    pub trim_in_sec: Option<f64>,
+    pub trim_out_sec: Option<f64>,
+    pub media_edit_meta: Option<KiooMediaEditMetaInfo>,
 }
 
 fn location_info(loc: crate::kioo_import::KiooLocation) -> KiooLocationInfo {
@@ -804,6 +923,7 @@ pub struct KiooSessionInfo {
     pub reference_stills: Vec<String>,
     pub photo_cull_count: u32,
     pub look_recipe_count: u32,
+    pub media_edits: Vec<KiooMediaEditEntryInfo>,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -851,6 +971,7 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 slate: t.slate,
                 take_label: t.take_label,
                 started_at: t.started_at,
+                ended_at: t.ended_at,
                 duration_seconds: t.duration_seconds,
                 rating: t.rating.as_str().to_string(),
                 shoot_context: t.shoot_context,
@@ -866,6 +987,28 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 voiceover_cue: t.voiceover_cue,
                 location: t.location.map(location_info),
                 notes: t.notes,
+                slate_markers_ms: t.slate_markers_ms,
+                take_markers: t
+                    .take_markers
+                    .into_iter()
+                    .map(|m| KiooTakeMarkerInfo {
+                        kind: m.kind,
+                        ms: m.ms,
+                        slate: m.slate,
+                    })
+                    .collect(),
+                setting_markers: t
+                    .setting_markers
+                    .into_iter()
+                    .map(|m| KiooSettingMarkerInfo {
+                        offset_ms: m.offset_ms,
+                        category: m.category,
+                        field: m.field,
+                        prev: m.prev,
+                        next: m.next,
+                        baseline: m.baseline,
+                    })
+                    .collect(),
             })
             .collect(),
         gallery_items: session
@@ -885,6 +1028,10 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
                 look_recipe: g.look_recipe,
                 voice_note_file: g.voice_note_file,
                 voice_studio_preset: g.voice_studio_preset,
+                look_id: g.look_id,
+                trim_in_sec: g.trim_in_sec,
+                trim_out_sec: g.trim_out_sec,
+                media_edit_meta: g.media_edit_meta.map(media_edit_meta_info),
             })
             .collect(),
         look_recipes: session
@@ -900,6 +1047,7 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
         reference_stills: session.reference_stills,
         photo_cull_count: session.photo_cull_count,
         look_recipe_count: session.look_recipe_count,
+        media_edits: session.media_edits.into_iter().map(media_edit_entry_info).collect(),
     })
 }
 

@@ -57,6 +57,8 @@ public struct KiooItemMetadata: Codable, Equatable, Sendable {
     public var voiceStudioPreset: String?
     public var proxyPath: String?
     public var relativePath: String?
+    /// Raw Kioo `MediaEditMeta` JSON; preserved verbatim for round-trips.
+    public var mediaEditMetaJSON: String?
 
     public init(
         capturedAt: Date? = nil,
@@ -69,7 +71,8 @@ public struct KiooItemMetadata: Codable, Equatable, Sendable {
         voiceNoteFile: String? = nil,
         voiceStudioPreset: String? = nil,
         proxyPath: String? = nil,
-        relativePath: String? = nil
+        relativePath: String? = nil,
+        mediaEditMetaJSON: String? = nil
     ) {
         self.capturedAt = capturedAt
         self.capturedTzOffset = capturedTzOffset
@@ -82,6 +85,7 @@ public struct KiooItemMetadata: Codable, Equatable, Sendable {
         self.voiceStudioPreset = voiceStudioPreset
         self.proxyPath = proxyPath
         self.relativePath = relativePath
+        self.mediaEditMetaJSON = mediaEditMetaJSON
     }
 }
 

@@ -225,6 +225,15 @@ public enum DirectorExport {
                 xml += "              <marker start=\"\(startStr)\" duration=\"\(frameDur)\" value=\"\(xmlEscape(normalized))\"/>\n"
             }
 
+            // Slice N2: Kioo NuruTakeRecord cues (rating, notes, take markers,
+            // slate claps, mid-take setting changes) become FCPXML markers.
+            let frameSec = Double(fpsDen) / Double(max(1, fpsNum))
+            for cue in takeCues(for: matchedTake) {
+                let rel = min(max(cue.offsetSec, 0), max(0, clip.duration - frameSec))
+                let mStart = rationalTime(seconds: clip.inpoint + rel, fpsNum: fpsNum, fpsDen: fpsDen)
+                xml += "              <marker start=\"\(mStart)\" duration=\"\(frameDur)\" value=\"\(xmlEscape(cue.label))\"/>\n"
+            }
+
             xml += "            </asset-clip>\n"
             cursor = clip.start + clip.duration
         }
@@ -334,6 +343,10 @@ public enum DirectorExport {
             if !bodyLines.contains(where: { $0.localizedCaseInsensitiveContains("VO_LATER") }),
                let cue = voiceoverCue(for: take, scene: scene) {
                 bodyLines.append(normalizeVoLabel(cue))
+            }
+            // Slice N2: include take rating, notes, markers and setting changes.
+            for cue in takeCues(for: take) {
+                bodyLines.append(String(format: "[%05.1fs] %@", cue.offsetSec, cue.label))
             }
 
             lines.append("\(cueIndex)")
@@ -497,6 +510,49 @@ public enum DirectorExport {
             return "Scene \(sceneNum) · \(shotType)"
         }
         return clip.name
+    }
+
+    /// Project Kioo `NuruTakeRecord` cues into timeline-relative marker rows.
+    private static func takeCues(for take: KiooTakeInfo?) -> [(offsetSec: Double, label: String)] {
+        guard let take else { return [] }
+        var cues: [(offsetSec: Double, label: String)] = []
+        let label = (take.takeLabel ?? take.slate).trimmingCharacters(in: .whitespacesAndNewlines)
+        let rating = take.rating.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if !label.isEmpty, !rating.isEmpty, rating != "NONE" {
+            cues.append((offsetSec: 0, label: "\(label) · \(rating)"))
+        }
+        let notes = take.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !notes.isEmpty {
+            cues.append((offsetSec: 0, label: "Note: \(notes)"))
+        }
+        var seenSlateMs = Set<Int64>()
+        for marker in take.takeMarkers {
+            let kind = marker.kind.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text: String
+            switch kind.lowercased() {
+            case "recstart": text = "REC Start"
+            case "recstop": text = "REC Stop"
+            case "slate":
+                let s = marker.slate.trimmingCharacters(in: .whitespacesAndNewlines)
+                text = s.isEmpty ? "Slate" : "Slate: \(s)"
+                seenSlateMs.insert(marker.ms)
+            default: text = kind.isEmpty ? "Cue" : kind
+            }
+            cues.append((offsetSec: Double(max(0, marker.ms)) / 1000.0, label: text))
+        }
+        for ms in take.slateMarkersMs where !seenSlateMs.contains(ms) {
+            cues.append((offsetSec: Double(max(0, ms)) / 1000.0, label: "Slate clap"))
+        }
+        for marker in take.settingMarkers {
+            let text = marker.baseline
+                ? "\(marker.field): \(marker.next)"
+                : "\(marker.field) \(marker.prev) → \(marker.next)"
+            cues.append((offsetSec: Double(max(0, marker.offsetMs)) / 1000.0, label: text))
+        }
+        return cues.sorted { a, b in
+            if a.offsetSec != b.offsetSec { return a.offsetSec < b.offsetSec }
+            return a.label < b.label
+        }
     }
 
     private static func voiceoverCue(for take: KiooTakeInfo?, scene: KiooScenePlanItemInfo?) -> String? {

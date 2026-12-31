@@ -39,6 +39,48 @@ use crate::lut;
         assert!(raw_picture_path(dir.path().join("missing.jpg").display().to_string()).is_err());
     }
 
+    #[test]
+    fn parse_kioo_photo_sync_and_session_include_media_edits_and_take_cues() {
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/data/kioo_media_edit_session.json");
+        let sync = parse_kioo_photo_sync(fixture.display().to_string()).unwrap();
+        assert_eq!(sync.culls.len(), 1);
+        assert_eq!(sync.recipes.len(), 1);
+        assert_eq!(sync.media_edits.len(), 1);
+        assert_eq!(sync.media_edits[0].file_name, "S5II_0003.JPG");
+        assert_eq!(sync.media_edits[0].meta.look_id.as_deref(), Some("gold200"));
+        assert!((sync.media_edits[0].meta.look_strength - 0.5).abs() < 1e-9);
+
+        let session = parse_kioo_session(fixture.display().to_string()).unwrap();
+        assert_eq!(session.media_edits.len(), 1);
+        let item = &session.gallery_items[0];
+        assert_eq!(item.look_id.as_deref(), Some("warm400"));
+        assert_eq!(item.trim_in_sec, Some(1.5));
+        assert_eq!(item.trim_out_sec, Some(4.0));
+        let meta = item.media_edit_meta.as_ref().expect("typed MediaEditMeta");
+        assert_eq!(meta.adjust_params.as_ref().unwrap().contrast, 12.0);
+        let fx = meta.film_effects.as_ref().expect("film effects");
+        assert_eq!(fx.halation, 15.0);
+        assert_eq!(fx.blur_kind, "zoom");
+        assert_eq!(fx.dx_file.as_deref(), Some("S5II_0002.JPG"));
+        assert!(meta.raw_json.as_deref().unwrap().contains("kioo_only"));
+
+        let take = &session.takes[0];
+        assert_eq!(take.rating, "circle");
+        assert_eq!(take.notes, "Hero opening");
+        assert_eq!(take.ended_at.as_deref(), Some("2026-12-31T08:00:08Z"));
+        assert_eq!(take.slate_markers_ms, vec![420]);
+        assert_eq!(take.take_markers.len(), 3);
+        assert_eq!(take.take_markers[0].kind, "recStart");
+        assert_eq!(take.take_markers[1].slate, "S01A-T02");
+        assert_eq!(take.setting_markers.len(), 2);
+        assert_eq!(take.setting_markers[0].field, "iso");
+        assert_eq!(take.setting_markers[0].prev, "400");
+        assert_eq!(take.setting_markers[0].next, "640");
+        assert!(take.setting_markers[1].baseline);
+        assert_eq!(take.voiceover_cue.as_deref(), Some("VO_LATER: Mention the 35mm lens"));
+    }
+
     fn spec() -> ClipSpec {
         ClipSpec {
             path: "/media/S01A-T01.mov".into(),

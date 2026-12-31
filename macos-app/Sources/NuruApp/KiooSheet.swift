@@ -138,6 +138,13 @@ struct KiooSheet: View {
                     if s.lookRecipeCount > 0 {
                         summaryBadge("Looks", "\(s.lookRecipeCount)")
                     }
+                    let editCount = s.galleryItems.filter { $0.mediaEditMeta != nil }.count
+                    if editCount > 0 {
+                        summaryBadge("Recipes", "\(editCount)", tint: .purple)
+                    }
+                    if !s.mediaEdits.isEmpty {
+                        summaryBadge("Media Edits", "\(s.mediaEdits.count)", tint: .purple)
+                    }
                 }
 
                 HStack(spacing: 10) {
@@ -200,11 +207,23 @@ struct KiooSheet: View {
                                                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                                                     .foregroundStyle(.cyan)
                                             }
+                                            let cueCount = take.slateMarkersMs.count + take.takeMarkers.count + take.settingMarkers.count
+                                            if cueCount > 0 {
+                                                Text("\(cueCount) cue\(cueCount == 1 ? "" : "s")")
+                                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                                    .foregroundStyle(.orange)
+                                            }
                                         }
                                         Text([take.cameraFile, take.proxyFile].compactMap { $0 }.joined(separator: " ← "))
                                             .font(.system(size: 10, design: .monospaced))
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
+                                        if !take.notes.isEmpty {
+                                            Text(take.notes)
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                        }
                                     }
                                     Spacer()
                                     if take.audioOffsetMs != 0 {
@@ -229,10 +248,21 @@ struct KiooSheet: View {
                                             Text(g.mediaType.uppercased())
                                                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                                                 .foregroundStyle(.secondary)
-                                            if let look = g.lookRecipe, !look.isEmpty {
+                                            if let summary = KiooMediaEditSummary.short(for: g.mediaEditMeta) {
+                                                Text(summary)
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.cyan)
+                                                    .lineLimit(1)
+                                            } else if let look = g.lookRecipe, !look.isEmpty {
                                                 Text(look)
                                                     .font(.caption2)
                                                     .foregroundStyle(.cyan)
+                                                    .lineLimit(1)
+                                            }
+                                            if g.mediaEditMeta != nil {
+                                                Text("RECIPE")
+                                                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                                    .foregroundStyle(.purple)
                                             }
                                             if let vo = g.voiceNoteFile, !vo.isEmpty {
                                                 Text("VO")
@@ -377,11 +407,24 @@ struct KiooSheet: View {
                 Spacer()
             } else {
                 List(receivedSessions, id: \.sessionURL) { item in
+                    let takes = item.session.takes
+                    let circle = takes.filter { $0.rating == "circle" }.count
+                    let keep = takes.filter { $0.rating == "keep" }.count
+                    let ng = takes.filter { $0.rating == "ng" }.count
+                    let cues = takes.reduce(0) { sum, t in
+                        sum + t.slateMarkersMs.count + t.takeMarkers.count + t.settingMarkers.count
+                            + ((t.voiceoverCue?.isEmpty == false) ? 1 : 0)
+                    }
+                    let recipes = item.session.galleryItems.filter { $0.mediaEditMeta != nil }.count
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.session.sessionName).font(.caption.bold())
-                            Text("\(item.session.takes.count) take(s) · \(item.sessionURL.lastPathComponent)")
+                            Text("\(takes.count) take(s) · C\(circle) K\(keep) NG\(ng) · \(cues) cue(s)"
+                                 + (recipes > 0 ? " · \(recipes) recipe(s)" : ""))
                                 .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                            Text(item.sessionURL.lastPathComponent)
+                                .font(.system(size: 9, design: .monospaced))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()

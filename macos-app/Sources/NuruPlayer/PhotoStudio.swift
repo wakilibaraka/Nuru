@@ -29,6 +29,7 @@ public struct PhotoItem: Identifiable, Equatable, Sendable {
     public var capturedTzOffset: String?
     public var location: MediaLocation?
     public var proxyURL: URL?
+    public var mediaEditMetaJSON: String?
 
     public init(
         url: URL,
@@ -45,7 +46,8 @@ public struct PhotoItem: Identifiable, Equatable, Sendable {
         capturedAt: Date? = nil,
         capturedTzOffset: String? = nil,
         location: MediaLocation? = nil,
-        proxyURL: URL? = nil
+        proxyURL: URL? = nil,
+        mediaEditMetaJSON: String? = nil
     ) {
         self.url = url
         self.name = name
@@ -62,6 +64,7 @@ public struct PhotoItem: Identifiable, Equatable, Sendable {
         self.capturedTzOffset = capturedTzOffset
         self.location = location
         self.proxyURL = proxyURL
+        self.mediaEditMetaJSON = mediaEditMetaJSON
     }
 }
 
@@ -74,6 +77,11 @@ public struct PhotoRecipe: Codable, Equatable, Sendable {
     public var doubleExposurePath: String?
     public var doubleExposureOpacity: Double = 0.5
     public var borderFrame: Bool = false
+    /// Non-destructive import of Kioo `MediaEditMeta`: video trim in/out,
+    /// and the full raw Kioo recipe so Kioo-only fields never drop on round-trip.
+    public var trimInSec: Double?
+    public var trimOutSec: Double?
+    public var kiooMediaEditJSON: String?
 
     public init() {}
 
@@ -81,6 +89,7 @@ public struct PhotoRecipe: Codable, Equatable, Sendable {
         grade.isNeutral && lutPath == nil && cropAspect == nil
             && rotationQuarterTurns % 4 == 0 && abs(straightenDegrees) < 0.01
             && doubleExposurePath == nil && !borderFrame
+            && trimInSec == nil && trimOutSec == nil && kiooMediaEditJSON == nil
     }
 }
 

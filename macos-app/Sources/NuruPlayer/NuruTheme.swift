@@ -11,12 +11,6 @@ import SwiftUI
 public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
     case darkroomFilm = "darkroom_film"
     case warmPaperLight = "warm_paper_light"
-    case graphite = "graphite"
-    case carbon = "carbon"
-    case slate = "slate"
-    case paper = "paper"
-    case alabaster = "alabaster"
-    case stone = "stone"
 
     public var id: String { rawValue }
 
@@ -24,12 +18,6 @@ public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .darkroomFilm: return "Darkroom Film"
         case .warmPaperLight: return "Warm Paper Light"
-        case .graphite: return "Anodized Graphite"
-        case .carbon: return "Warm Carbon"
-        case .slate: return "Brushed Slate"
-        case .paper: return "Warm Paper / Linen"
-        case .alabaster: return "Daylight Silver / Alabaster"
-        case .stone: return "Studio Stone / Soft Fog"
         }
     }
 
@@ -39,32 +27,15 @@ public enum NuruThemeID: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     public var toggled: NuruThemeID {
-        switch self {
-        case .darkroomFilm: return .warmPaperLight
-        case .warmPaperLight: return .darkroomFilm
-        case .graphite: return .paper
-        case .paper: return .graphite
-        case .carbon: return .alabaster
-        case .alabaster: return .carbon
-        case .slate: return .stone
-        case .stone: return .slate
-        }
+        self == .darkroomFilm ? .warmPaperLight : .darkroomFilm
     }
 
     public var isLight: Bool {
-        switch self {
-        case .darkroomFilm, .graphite, .carbon, .slate: return false
-        case .warmPaperLight, .paper, .alabaster, .stone: return true
-        }
+        self == .warmPaperLight
     }
 
-    /// Studio v2 `surface_textures` key for the six v2 surfaces; nil for legacy themes.
-    public var surfaceTextureKey: String? {
-        switch self {
-        case .graphite, .carbon, .slate, .paper, .alabaster, .stone: return rawValue
-        case .darkroomFilm, .warmPaperLight: return nil
-        }
-    }
+    /// Studio v2 surfaces use `NuruSurfaceID`; legacy themes have no texture key.
+    public var surfaceTextureKey: String? { nil }
 }
 
 public enum NuruCornerStyleID: String, CaseIterable, Codable, Identifiable, Sendable {
@@ -86,7 +57,7 @@ public enum NuruCornerStyleID: String, CaseIterable, Codable, Identifiable, Send
     }
 }
 
-public struct NuruCornerStyle: Equatable, Sendable {
+public struct NuruCornerStyleTokens: Equatable, Sendable {
     public let id: NuruCornerStyleID
     public let label: String
     public let stageRadius: CGFloat
@@ -96,7 +67,7 @@ public struct NuruCornerStyle: Equatable, Sendable {
 }
 
 public struct NuruCornerTokens: Equatable, Sendable {
-    public let styles: [NuruCornerStyleID: NuruCornerStyle]
+    public let styles: [NuruCornerStyleID: NuruCornerStyleTokens]
     public let defaults: [NuruExperienceMode: NuruCornerStyleID]
 }
 
@@ -285,7 +256,6 @@ public struct NuruPalette: Equatable, Sendable {
     public var accentOk: Color { Color(nuruHex: accentOkHex) }
     public var accentCyan: Color { Color(nuruHex: accentCyanHex) }
     public var surfaceWell: Color { Color(nuruHex: surfaceWellHex) }
-    public var surfaceWell: Color { Color(nuruHex: surfaceWellHex) }
     public var radiusStage: CGFloat { cornerStyle.radiusStage }
     public var radiusCard: CGFloat { cornerStyle.radiusCard }
     public var radiusControl: CGFloat { cornerStyle.radiusControl }
@@ -367,16 +337,16 @@ public enum NuruDesignTokensError: Error, LocalizedError {
 public enum NuruDesignTokens {
     public static let backdropBlurOverVideo = false
 
-    public static let cornerStyles: [NuruCornerStyleID: NuruCornerStyle] = [
-        .rounded: NuruCornerStyle(
+    public static let cornerStyles: [NuruCornerStyleID: NuruCornerStyleTokens] = [
+        .rounded: NuruCornerStyleTokens(
             id: .rounded, label: "Rounded", stageRadius: 24, cardRadius: 16, controlRadius: 12, pillRadius: 999
         ),
-        .boxy: NuruCornerStyle(
+        .boxy: NuruCornerStyleTokens(
             id: .boxy, label: "Boxy (BMPCC)", stageRadius: 4, cardRadius: 4, controlRadius: 3, pillRadius: 4
         ),
     ]
 
-    public static func cornerStyle(for id: NuruCornerStyleID) -> NuruCornerStyle {
+    public static func cornerStyle(for id: NuruCornerStyleID) -> NuruCornerStyleTokens {
         cornerStyles[id] ?? cornerStyles[.rounded]!
     }
 
@@ -531,7 +501,9 @@ public enum NuruDesignTokens {
             throw NuruDesignTokensError.missingField("themes")
         }
         var result: [NuruThemeID: NuruPalette] = [:]
-        for id in NuruThemeID.allCases {
+        // Legacy themes load from `themes`; Studio v2 surface presets load from
+        // `surface_textures` via `loadSurfaces(from:)`.
+        for id in [NuruThemeID.darkroomFilm, .warmPaperLight] {
             guard let raw = themes[id.rawValue] as? [String: Any] else {
                 throw NuruDesignTokensError.missingTheme(id.rawValue)
             }
@@ -758,7 +730,7 @@ public final class NuruThemeStore: ObservableObject {
 }
 
 private struct NuruCornerStyleEnvironmentKey: EnvironmentKey {
-    static let defaultValue = NuruDesignTokens.cornerStyle(for: .rounded)
+    static let defaultValue: NuruCornerStyle = .rounded
 }
 
 public extension EnvironmentValues {

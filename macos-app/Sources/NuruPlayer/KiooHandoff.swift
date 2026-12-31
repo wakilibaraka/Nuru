@@ -495,6 +495,8 @@ public struct KiooGalleryIngestReport: Equatable, Sendable {
     public var withLocation: Int = 0
     public var withVoiceNote: Int = 0
     public var withLookRecipe: Int = 0
+    public var withMediaEditMeta: Int = 0
+    public var withFilmEffects: Int = 0
     public var mediaItems: [MediaItem] = []
     public var photoItems: [PhotoItem] = []
 
@@ -512,6 +514,8 @@ public struct KiooGalleryIngestReport: Equatable, Sendable {
         if withLocation > 0 { parts.append("\(withLocation) GPS") }
         if withVoiceNote > 0 { parts.append("\(withVoiceNote) VO") }
         if withLookRecipe > 0 { parts.append("\(withLookRecipe) look(s)") }
+        if withMediaEditMeta > 0 { parts.append("\(withMediaEditMeta) recipe(s)") }
+        if withFilmEffects > 0 { parts.append("\(withFilmEffects) film FX") }
         return parts.joined(separator: " · ")
     }
 }
@@ -621,6 +625,10 @@ public enum KiooGalleryIngester {
             let mappedRating = rating(from: entry.rating)
             let colorTag = NuruClipColorTag.fromKioo(entry.colorTag)
             let voicePreset = entry.voiceStudioPreset ?? session.voiceStudioPreset
+            let mediaEdit = entry.mediaEditMeta ?? session.mediaEdits.first(where: {
+                $0.fileName.caseInsensitiveCompare(entry.fileName) == .orderedSame
+            })?.meta
+            let mediaEditJSON = mediaEdit?.rawJson ?? entry.lookRecipe
 
             let meta = KiooItemMetadata(
                 capturedAt: captureDate,
@@ -633,7 +641,8 @@ public enum KiooGalleryIngester {
                 voiceNoteFile: entry.voiceNoteFile,
                 voiceStudioPreset: voicePreset,
                 proxyPath: proxyURL?.path,
-                relativePath: entry.relativePath
+                relativePath: entry.relativePath,
+                mediaEditMetaJSON: mediaEditJSON
             )
             tagStore?.setKiooMetadata(meta, for: resolvedURL)
             if let proxyURL, proxyURL != resolvedURL {
@@ -688,27 +697,36 @@ public enum KiooGalleryIngester {
                 photoStore?.setMetadata(meta, for: resolvedURL)
                 photoStore?.setRating(mappedRating, for: resolvedURL)
 
-                if let recipeKey = entry.lookRecipe?.trimmingCharacters(in: .whitespacesAndNewlines),
+                if let mediaEdit {
+                    let lookKey = (mediaEdit.lookId ?? entry.lookId ?? entry.lookRecipe)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    var photoRecipe = photoStore?.recipe(for: resolvedURL) ?? PhotoRecipe()
+                    if let lookKey, !lookKey.isEmpty, lookKey.lowercased() != "none" {
+                        applyLookRecipe(
+                            lookKey: lookKey,
+                            to: &photoRecipe,
+                            recipesByKey: recipesByKey,
+                            lutEntries: lutEntries
+                        )
+                    }
+                    KiooMediaEditMapper.apply(
+                        mediaEdit,
+                        to: &photoRecipe,
+                        lookId: lookKey,
+                        mediaDir: result.mediaDir,
+                        lutEntries: lutEntries,
+                        lookPresets: photoStore?.lookPresets ?? []
+                    )
+                    photoStore?.setRecipe(photoRecipe, for: resolvedURL)
+                } else if let recipeKey = entry.lookRecipe?.trimmingCharacters(in: .whitespacesAndNewlines),
                    !recipeKey.isEmpty {
                     var photoRecipe = photoStore?.recipe(for: resolvedURL) ?? PhotoRecipe()
-                    if let matchedRecipe = recipesByKey[recipeKey.lowercased()] {
-                        if let gradeJSON = matchedRecipe.gradeJson,
-                           let grade = try? JSONDecoder().decode(GradeSettings.self, from: Data(gradeJSON.utf8)) {
-                            photoRecipe.grade = grade
-                        }
-                        if let cubeFile = matchedRecipe.cubeFile,
-                           let hit = lutEntries.first(where: {
-                               $0.url.lastPathComponent.caseInsensitiveCompare(cubeFile) == .orderedSame
-                           }) {
-                            photoRecipe.lutPath = hit.url.path
-                        }
-                    } else if let hit = lutEntries.first(where: {
-                        $0.name.caseInsensitiveCompare(recipeKey) == .orderedSame
-                            || $0.url.lastPathComponent.caseInsensitiveCompare(recipeKey) == .orderedSame
-                            || $0.url.deletingPathExtension().lastPathComponent.caseInsensitiveCompare(recipeKey) == .orderedSame
-                    }) {
-                        photoRecipe.lutPath = hit.url.path
-                    }
+                    applyLookRecipe(
+                        lookKey: recipeKey,
+                        to: &photoRecipe,
+                        recipesByKey: recipesByKey,
+                        lutEntries: lutEntries
+                    )
                     photoStore?.setRecipe(photoRecipe, for: resolvedURL)
                 }
 
@@ -731,7 +749,8 @@ public enum KiooGalleryIngester {
                     capturedAt: captureDate,
                     capturedTzOffset: tzOffset,
                     location: location,
-                    proxyURL: proxyURL
+                    proxyURL: proxyURL,
+                    mediaEditMetaJSON: mediaEditJSON
                 ))
             }
 
@@ -746,8 +765,37 @@ public enum KiooGalleryIngester {
             if location != nil { report.withLocation += 1 }
             if let vn = entry.voiceNoteFile, !vn.isEmpty { report.withVoiceNote += 1 }
             if let lr = entry.lookRecipe, !lr.isEmpty { report.withLookRecipe += 1 }
+            if mediaEdit != nil { report.withMediaEditMeta += 1 }
+            if mediaEdit?.filmEffects != nil { report.withFilmEffects += 1 }
         }
 
         return report
+    }
+
+    /// Resolve a look id/name against Kioo `look_recipes` or local `.cube` LUTs.
+    private static func applyLookRecipe(
+        lookKey: String,
+        to photoRecipe: inout PhotoRecipe,
+        recipesByKey: [String: KiooLookRecipeInfo],
+        lutEntries: [LutEntry]
+    ) {
+        if let matchedRecipe = recipesByKey[lookKey.lowercased()] {
+            if let gradeJSON = matchedRecipe.gradeJson,
+               let grade = try? JSONDecoder().decode(GradeSettings.self, from: Data(gradeJSON.utf8)) {
+                photoRecipe.grade = grade
+            }
+            if let cubeFile = matchedRecipe.cubeFile,
+               let hit = lutEntries.first(where: {
+                   $0.url.lastPathComponent.caseInsensitiveCompare(cubeFile) == .orderedSame
+               }) {
+                photoRecipe.lutPath = hit.url.path
+            }
+        } else if let hit = lutEntries.first(where: {
+            $0.name.caseInsensitiveCompare(lookKey) == .orderedSame
+                || $0.url.lastPathComponent.caseInsensitiveCompare(lookKey) == .orderedSame
+                || $0.url.deletingPathExtension().lastPathComponent.caseInsensitiveCompare(lookKey) == .orderedSame
+        }) {
+            photoRecipe.lutPath = hit.url.path
+        }
     }
 }
