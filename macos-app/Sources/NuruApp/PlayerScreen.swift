@@ -2991,12 +2991,11 @@ struct PlayerScreen: View {
                     return event
                 }
             }
-            // Photo Studio handles its own culling and browsing keys in the shared window.
-            if isPhotoModeActive { return event }
             // Slice 9.0: ⇧S toggles audible drag scrubbing in every keymap preset.
             if event.modifierFlags.contains(.shift), !event.modifierFlags.contains(.command),
                !event.modifierFlags.contains(.option), !event.modifierFlags.contains(.control),
                event.charactersIgnoringModifiers?.lowercased() == "s" {
+                if isPhotoModeActive { return event }
                 guard shellLayout.experienceMode != .essential else { return nil }
                 audioScrubEnabled.toggle()
                 statusMessage = audioScrubEnabled ? "Audio scrubbing on (⇧S)" : "Audio scrubbing off"
@@ -3008,7 +3007,8 @@ struct PlayerScreen: View {
                 modifierFlags: event.modifierFlags
             ) else {
                 // Handle Escape cleanly to clear selection / exit blade tool.
-                if event.keyCode == 53 {
+                // Photo Studio handles Escape itself (closes photo mode).
+                if event.keyCode == 53 && !isPhotoModeActive {
                     deselectAllClips()
                     return nil
                 }
@@ -3030,6 +3030,15 @@ struct PlayerScreen: View {
             if keymap.activePreset != .custom && menuOwned.contains(chord) {
                 return event
             }
+            // Photo Studio handles its own culling and browsing keys in the shared
+            // window; only app-global actions stay on the shell key monitor.
+            if isPhotoModeActive {
+                guard let action = keymap.resolvePhotoModeGlobalAction(chord: chord) else {
+                    return event
+                }
+                dispatchKeyAction(action)
+                return nil
+            }
             // Only intercept Cmd+M when Premiere preset explicitly maps Export to Cmd+M.
             if chord == KeyChord("m", .command) && keymap.activePreset != .premierePro {
                 return event
@@ -3047,6 +3056,22 @@ struct PlayerScreen: View {
             NSEvent.removeMonitor(monitor)
             keyEventMonitor = nil
         }
+    }
+
+    /// Global Export shortcut (⌘E / ⇧⌘E / preset binding). Photo mode exports
+    /// photo picks; video mode opens the video export sheet.
+    func triggerExportShortcut() {
+        if isPhotoModeActive {
+            guard !photoStudio.picks.isEmpty || photoStudio.selectedItem != nil else {
+                statusMessage = "Pick a photo (P or K) to export"
+                return
+            }
+            photoStudio.exportBatchAsync(formatName: "jpeg")
+            return
+        }
+        guard !videoClips.isEmpty else { return }
+        exporter.clear()
+        showExportSheet = true
     }
 
     func dispatchKeyAction(_ action: KeyAction) {
@@ -3102,9 +3127,7 @@ struct PlayerScreen: View {
         case .cycleGuides:
             guideMode = guideMode.next
         case .export:
-            guard !videoClips.isEmpty else { return }
-            exporter.clear()
-            showExportSheet = true
+            triggerExportShortcut()
         case .showShortcuts:
             showShortcutsSheet = true
         }
@@ -3261,9 +3284,7 @@ struct PlayerScreen: View {
         case .nuruOpenFile: if let url = note.object as? URL { openURLs([url]) }
         case .nuruImportMedia: chooseFile()
         case .nuruExport:
-            guard !videoClips.isEmpty else { return }
-            exporter.clear()
-            showExportSheet = true
+            triggerExportShortcut()
         case .nuruUndo: undoEdit()
         case .nuruRedo: redoEdit()
         case .nuruCut: cutSelection()

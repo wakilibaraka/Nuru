@@ -53,6 +53,47 @@ final class TimelineStackingAndShortcutsTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testPhotoModeKeyMonitorOnlyDispatchesGlobalActions() {
+        let suite = "baraka.nuru.tests.photoKeys.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let manager = KeymapManager(defaults: defaults)
+        for preset in KeymapPreset.allCases {
+            manager.activePreset = preset
+            // Export and keyboard shortcuts stay live in photo mode.
+            let exportBinding = manager.binding(for: .export)
+            XCTAssertEqual(
+                manager.resolvePhotoModeGlobalAction(chord: exportBinding.primary), .export,
+                "\(preset)"
+            )
+            XCTAssertEqual(
+                manager.resolvePhotoModeGlobalAction(chord: KeyChord("?")), .showShortcuts,
+                "\(preset)"
+            )
+            // Photo Studio local keys and menu/window controls are never intercepted.
+            for chord in [
+                KeyChord("p"), KeyChord("k"), KeyChord("x"), KeyChord("u"),
+                KeyChord("b"), KeyChord("c"), KeyChord("v"),
+                KeyChord("c", .command), KeyChord("v", .command),
+                KeyChord("z", .command), KeyChord("w", .command),
+                KeyChord("h", .command), KeyChord("f", [.command, .control]),
+            ] {
+                XCTAssertNil(
+                    manager.resolvePhotoModeGlobalAction(chord: chord),
+                    "\(preset) \(chord.displayString)"
+                )
+            }
+            // ⌘M is Export only in Premiere; otherwise it stays Minimize.
+            XCTAssertEqual(
+                manager.resolvePhotoModeGlobalAction(chord: KeyChord("m", .command)) == .export,
+                preset == .premierePro,
+                "\(preset)"
+            )
+        }
+    }
+
     func testAudioMixClipFadeEnvelope() {
         let clip = AudioMixClip(
             id: 1, role: .audio, trackIndex: 0,

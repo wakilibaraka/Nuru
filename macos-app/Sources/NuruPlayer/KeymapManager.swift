@@ -425,6 +425,16 @@ public final class KeymapManager: ObservableObject {
         return nil
     }
 
+    /// Photo Studio owns plain single-key culling/browsing keys in the shared
+    /// window, so the shell key monitor only dispatches app-global actions.
+    public func resolvePhotoModeGlobalAction(chord: KeyChord) -> KeyAction? {
+        guard let action = resolve(chord: chord) else { return nil }
+        switch action {
+        case .export, .showShortcuts: return action
+        default: return nil
+        }
+    }
+
     public func isOverridden(_ action: KeyAction) -> Bool {
         activePreset == .custom && customOverrides[action] != nil
     }

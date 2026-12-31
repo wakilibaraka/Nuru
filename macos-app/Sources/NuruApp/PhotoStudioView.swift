@@ -1037,6 +1037,12 @@ struct PhotoStudioWorkspace: View {
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        // Leave Command/Option/Control shortcuts to AppKit menus and the shell
+        // monitor so global shortcuts (copy, paste, export, window controls) work.
+        if press.modifiers.contains(.command) || press.modifiers.contains(.option)
+            || press.modifiers.contains(.control) {
+            return .ignored
+        }
         let ch = press.characters.lowercased()
         switch ch {
         case "p": model.cullSelected(.circle); return .handled
