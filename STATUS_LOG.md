@@ -8,6 +8,15 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-31 — Kioo Studio v2 Design Token & Graphify Handoff
+
+- **Files:** `docs/design/design-tokens.json`, `docs/design/DESIGN_SYSTEM.md`, `PLAN.md`, `STATUS_LOG.md` (Kioo source: `docs/design/design-tokens.json` v2.5.0).
+- **Implemented:** Synced the Kioo Studio v2 token handoff into Nuru: added `surface_textures` (6 Kioo v2 surfaces), `availability_states`, `essential_naming_map`, Studio v2 reference themes (`studio_dark`, `daylight_paper`), `handedness_default: right`, and the 10-scenario `director_plan` (Wedding default). Nuru's `darkroom_film` / `warm_paper_light` / `refined_classic` theme keys and `clip_color_tags` stay unchanged for Swift parity tests. Documented the handoff in `DESIGN_SYSTEM.md`.
+- **Graphify:** built/updated the Nuru knowledge graph (`graphify-out/GRAPH_REPORT.md`).
+- **Verified:** `./scripts/verify-handoff.sh` → `HANDOFF CONTRACT OK` (Kioo contract tests, Nuru Rust and Swift suites). Repointed the script's Kioo test list to current files after 3 legacy test paths (`slice611`, `slice115`, `slice116`) were removed.
+
+---
+
 ## 2026-12-29 — KiooSheet Port Formatting Polish (`String(lanPort)`)
 
 - **Files:** `macos-app/Sources/NuruApp/KiooSheet.swift`, `STATUS_LOG.md`.

@@ -1,6 +1,6 @@
 # Kioo & Nuru — Shared Design System, Parity & Efficiency Spec
 
-> **Canonical Token Source:** [`design-tokens.json`](./design-tokens.json) (`v1.0.0`)
+> **Canonical Token Source:** [`design-tokens.json`](./design-tokens.json) (`v2.5.0`, synced with Kioo Studio v2)
 > **License Boundary:** Pure design/data specification authored clean-room for **Kioo** (clean-room companion, zero GPL-3.0 code) and **Nuru** (`GPL-3.0-or-later`). Apps communicate exclusively via data contracts (`design-tokens.json`, `kioo_session_v1.json`, `.cube` LUTs, `.kioo_photo.json` recipes).
 
 ---
@@ -106,6 +106,12 @@ Default out of the box: **DaVinci Resolve**. All presets support **Custom** per-
 - **Fast 24 MP Photo & RAW browsing:** Use `LazyVGrid` + `CGImageSourceCreateThumbnailAtIndex` (bounded pixel size, LRU cache) for 6000×4000 JPGs and `.RW2` embedded previews (`core-rs/src/stills.rs`).
 - **Zero duplicate GPU pipeline:** Photo Studio reuses `MetalFrameRenderer` (`LutLibrary`, `grade.rs`, crop/rotate uniforms) directly.
 - **Zero-copy APFS album exports:** Use `FileManager.copyItem` / `clonefile` when exporting sorted folders on APFS volumes so dual views (By Time + By Person/Tag) consume zero extra disk space.
+
+### Kioo Studio v2 Token Handoff (v2.5.0, 2026-12-31)
+- **Studio surfaces:** Kioo's 6 surface textures (`Anodized Graphite`, `Warm Carbon`, `Brushed Slate`, `Warm Paper / Linen`, `Daylight Alabaster`, `Studio Stone / Fog`) are in `surface_textures`; the Nuru-native `darkroom_film` / `warm_paper_light` themes stay unchanged for parity tests. `studio_dark` and `daylight_paper` are also included for Kioo v2 reference.
+- **Availability & plain-language naming:** `availability_states` (`active`, `standby`, `unavailable`) and `essential_naming_map` (e.g. Brightness → EV) document Kioo's Essential mode vocabulary.
+- **Ergonomics defaults:** `layout.handedness_default` is **`right`** so Kioo rails and REC buttons sit away from the notch / Dynamic Island; `left` remains a saved preference.
+- **Director plans:** `layout.director_plan` lists the 10 scenario plans from Kioo `kBuiltInShootPresets`, with **`wedding`** as the default 12-step Wedding Day flow.
 
 ### Real Media Benchmark Corpus
 `/Users/baraka/Pictures/Lumix S5II/2026-12-19` — real Lumix S5II shoot archive (`249` `6000×4000` JPGs across 9 time sessions, Individuals/Groups/Scenes, 14 Outtakes, 4 `Instagram_Ready` carousels, and `27` `3840×2560` 10-bit HEVC Open-Gate `.MP4`/`.MOV` clips).

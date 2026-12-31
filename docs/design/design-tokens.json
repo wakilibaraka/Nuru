@@ -1,13 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "Kioo & Nuru Shared Contact-Sheet Design Tokens",
-  "version": "1.0.0",
+  "name": "Kioo & Nuru Shared Hardware-Precision Design Tokens",
+  "version": "2.5.0",
   "license_note": "Clean-room pure data spec authored for both Kioo (clean-room) and Nuru (GPL-3.0-or-later). Zero upstream GPL code.",
   "themes": {
     "darkroom_film": {
       "label": "Darkroom Film",
       "role": "default",
-      "applies_to": ["kioo", "nuru"],
+      "applies_to": [
+        "kioo",
+        "nuru"
+      ],
       "canvas_bg": "#11100F",
       "stage_bg": "#080707",
       "surface_rail": "#171614",
@@ -29,7 +32,10 @@
     "warm_paper_light": {
       "label": "Warm Paper Light",
       "role": "optional_toggle",
-      "applies_to": ["kioo", "nuru"],
+      "applies_to": [
+        "kioo",
+        "nuru"
+      ],
       "canvas_bg": "#F2F2EE",
       "stage_bg": "#11100F",
       "surface_rail": "#E8E7E1",
@@ -51,7 +57,9 @@
     "refined_classic": {
       "label": "Refined Classic",
       "role": "preserved_fallback",
-      "applies_to": ["kioo"],
+      "applies_to": [
+        "kioo"
+      ],
       "canvas_bg": "#050709",
       "stage_bg": "#050709",
       "surface_rail": "#0C0F14",
@@ -68,43 +76,158 @@
       "accent_ok": "#34D399",
       "accent_cyan": "#42E3FF",
       "note": "Preserved 1-tap selectable fallback from Kioo Phase 6 (lib/ui/drawers/drawer_widgets.dart). Never delete its tokens or rail chrome."
+    },
+    "studio_dark": {
+      "label": "Matte Hardware Dark",
+      "role": "default",
+      "aliases": [
+        "darkroom_film"
+      ],
+      "applies_to": [
+        "kioo",
+        "nuru"
+      ],
+      "canvas_bg": "#0B0C0E",
+      "stage_bg": "#070809",
+      "surface_rail": "#111316",
+      "surface_panel": "#16181C",
+      "surface_elevated": "#1E2127",
+      "border_hairline": "#272B33",
+      "border_active": "#E6A740",
+      "text_primary": "#F5F6F8",
+      "text_secondary": "#9EA4B0",
+      "text_muted": "#626875",
+      "accent_amber": "#E6A740",
+      "accent_amber_soft": "#FFF3DC",
+      "accent_red": "#FF453A",
+      "accent_ok": "#2ED47A",
+      "accent_cyan": "#38BDF8",
+      "telemetry": {
+        "focus": "#2ED47A",
+        "exposure": "#E6A740",
+        "record": "#FF453A",
+        "tech": "#38BDF8",
+        "muted_state_opacity": 0.38
+      },
+      "note": "Default Studio v2 dark surface: matte anodized obsidian with semantic color-coded telemetry (Green=focus/active, Amber=exposure/BKT/manual/FX, Red=REC/clip/needle, Cyan=sync/LUT/cine)."
+    },
+    "daylight_paper": {
+      "label": "Daylight Paper Light",
+      "role": "optional_toggle",
+      "aliases": [
+        "warm_paper_light"
+      ],
+      "applies_to": [
+        "kioo",
+        "nuru"
+      ],
+      "canvas_bg": "#F2F2EE",
+      "stage_bg": "#0B0C0E",
+      "surface_rail": "#E8E7E1",
+      "surface_panel": "#ECECE6",
+      "surface_elevated": "#F9F9F6",
+      "border_hairline": "#CFCEC7",
+      "border_active": "#131312",
+      "text_primary": "#131312",
+      "text_secondary": "#54524C",
+      "text_muted": "#7A776F",
+      "accent_amber": "#B47B1B",
+      "accent_amber_soft": "#E6A740",
+      "accent_red": "#C4261F",
+      "accent_ok": "#15803D",
+      "accent_cyan": "#0E7490",
+      "telemetry": {
+        "focus": "#15803D",
+        "exposure": "#B47B1B",
+        "record": "#C4261F",
+        "tech": "#0E7490",
+        "muted_state_opacity": 0.42
+      },
+      "note": "Daylight chrome with high-contrast semantic inks. Viewfinder stage stays obsidian (#0B0C0E) so exposure and color judgment are never skewed."
     }
   },
   "clip_color_tags": {
-    "amber": { "hex": "#E6A740", "label": "Circle / Hero" },
-    "teal": { "hex": "#2DD4BF", "label": "A-Cam" },
-    "violet": { "hex": "#A78BFA", "label": "B-Cam" },
-    "rose": { "hex": "#FB7185", "label": "Interview / Portrait" },
-    "emerald": { "hex": "#34D399", "label": "B-Roll / Scene" },
-    "sky": { "hex": "#38BDF8", "label": "Audio / Voiceover" },
-    "orange": { "hex": "#FB923C", "label": "Title / Graphic" },
-    "slate": { "hex": "#94A3B8", "label": "Outtake / NG" }
+    "amber": {
+      "hex": "#E6A740",
+      "label": "Circle / Hero"
+    },
+    "teal": {
+      "hex": "#2DD4BF",
+      "label": "A-Cam"
+    },
+    "violet": {
+      "hex": "#A78BFA",
+      "label": "B-Cam"
+    },
+    "rose": {
+      "hex": "#FB7185",
+      "label": "Interview / Portrait"
+    },
+    "emerald": {
+      "hex": "#34D399",
+      "label": "B-Roll / Scene"
+    },
+    "sky": {
+      "hex": "#38BDF8",
+      "label": "Audio / Voiceover"
+    },
+    "orange": {
+      "hex": "#FB923C",
+      "label": "Title / Graphic"
+    },
+    "slate": {
+      "hex": "#94A3B8",
+      "label": "Outtake / NG"
+    }
   },
   "typography": {
     "display_ui": {
       "family": "Archivo",
-      "fallback": ["SF Pro Text", "SF Pro Display", "Roboto", "sans-serif"],
+      "fallback": [
+        "SF Pro Text",
+        "SF Pro Display",
+        "Roboto",
+        "sans-serif"
+      ],
       "variable_widths": {
         "condensed_rail_pill": 62,
         "ui_default": 100,
         "display_heading": 125
       },
-      "numeric_features": ["tnum"]
+      "numeric_features": [
+        "tnum"
+      ]
     },
     "callout_pencil": {
       "family": "Permanent Marker",
-      "fallback": ["Marker Felt", "cursive"],
+      "fallback": [
+        "Marker Felt",
+        "cursive"
+      ],
       "usage": "Optional print/callout voice strictly under The Pencil Points Rule."
     },
     "mono": {
       "family": "JetBrains Mono",
-      "fallback": ["SF Mono", "Menlo", "monospace"],
-      "numeric_features": ["tnum"]
+      "fallback": [
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ],
+      "numeric_features": [
+        "tnum"
+      ]
     }
   },
   "layout": {
     "spacing_unit_px": 4,
-    "spacing_scale_px": [4, 8, 12, 16, 24, 32],
+    "spacing_scale_px": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
     "radii_px": {
       "xs": 4,
       "sm": 6,
@@ -113,5 +236,172 @@
     },
     "border_hairline_px": 1,
     "backdrop_blur_over_video": false
+  },
+  "surface_textures": {
+    "graphite": {
+      "label": "Anodized Graphite",
+      "mode": "dark",
+      "role": "default",
+      "canvas_bg": "#131518",
+      "stage_bg": "#0A0B0D",
+      "surface_rail": "#181B20",
+      "surface_panel": "#1E2228",
+      "surface_elevated": "#262B33",
+      "surface_well": "#101215",
+      "border_hairline": "#2F343D",
+      "grain_opacity": 0.032
+    },
+    "carbon": {
+      "label": "Warm Carbon",
+      "mode": "dark",
+      "role": "preset",
+      "canvas_bg": "#141211",
+      "stage_bg": "#0A0908",
+      "surface_rail": "#1B1816",
+      "surface_panel": "#221E1B",
+      "surface_elevated": "#2B2622",
+      "surface_well": "#110F0E",
+      "border_hairline": "#352E2A",
+      "grain_opacity": 0.038
+    },
+    "slate": {
+      "label": "Brushed Slate",
+      "mode": "dark",
+      "role": "preset",
+      "canvas_bg": "#11151B",
+      "stage_bg": "#080B0F",
+      "surface_rail": "#161B23",
+      "surface_panel": "#1C232E",
+      "surface_elevated": "#242D3B",
+      "surface_well": "#0E1218",
+      "border_hairline": "#2C3646",
+      "grain_opacity": 0.03
+    },
+    "paper": {
+      "label": "Warm Paper / Linen",
+      "mode": "light",
+      "role": "light_default",
+      "canvas_bg": "#EFECE4",
+      "stage_bg": "#0A0B0D",
+      "surface_rail": "#E5E1D7",
+      "surface_panel": "#F6F3EC",
+      "surface_elevated": "#FCF9F3",
+      "surface_well": "#DCD7CB",
+      "border_hairline": "#C8C2B5",
+      "text_primary": "#181715",
+      "text_secondary": "#545047",
+      "text_muted": "#7A7469",
+      "accent_amber": "#B47B1B",
+      "accent_ok": "#15803D",
+      "accent_red": "#C4261F",
+      "accent_cyan": "#0E7490",
+      "grain_opacity": 0.042
+    },
+    "alabaster": {
+      "label": "Daylight Silver / Alabaster",
+      "mode": "light",
+      "role": "preset",
+      "canvas_bg": "#EAECEF",
+      "stage_bg": "#0A0B0D",
+      "surface_rail": "#E0E3E8",
+      "surface_panel": "#F2F4F7",
+      "surface_elevated": "#F8F9FB",
+      "surface_well": "#D4D8DF",
+      "border_hairline": "#C2C7D0",
+      "text_primary": "#14171C",
+      "text_secondary": "#484E5A",
+      "text_muted": "#6C7382",
+      "accent_amber": "#9A6712",
+      "accent_ok": "#15803D",
+      "accent_red": "#B91C1C",
+      "accent_cyan": "#0C657E",
+      "grain_opacity": 0.028
+    },
+    "stone": {
+      "label": "Studio Stone / Soft Fog",
+      "mode": "light",
+      "role": "preset",
+      "canvas_bg": "#E2E4E6",
+      "stage_bg": "#0A0B0D",
+      "surface_rail": "#D7DADF",
+      "surface_panel": "#EBEDF0",
+      "surface_elevated": "#F3F5F7",
+      "surface_well": "#CBD0D6",
+      "border_hairline": "#B7BDC6",
+      "text_primary": "#16191F",
+      "text_secondary": "#49505C",
+      "text_muted": "#6A7280",
+      "accent_amber": "#9A6712",
+      "accent_ok": "#15803D",
+      "accent_red": "#B91C1C",
+      "accent_cyan": "#0C657E",
+      "grain_opacity": 0.036
+    }
+  },
+  "availability_states": {
+    "active": {
+      "opacity": 1.0,
+      "label": "Available & On"
+    },
+    "standby": {
+      "opacity": 0.85,
+      "label": "Available & Off / Standby"
+    },
+    "unavailable": {
+      "opacity": 0.38,
+      "label": "Hardware Required / Upcoming"
+    }
+  },
+  "essential_naming_map": {
+    "ev": {
+      "essential": "Brightness",
+      "creator": "EV",
+      "cinema_pro": "EV / Comp"
+    },
+    "shutter": {
+      "essential": "Motion Blur",
+      "creator": "SS",
+      "cinema_pro": "Shutter / 180°"
+    },
+    "iso": {
+      "essential": "Light Sensitivity",
+      "creator": "ISO",
+      "cinema_pro": "Dual Native ISO"
+    },
+    "aperture": {
+      "essential": "Background Blur",
+      "creator": "F",
+      "cinema_pro": "Iris (f/T)"
+    },
+    "wb": {
+      "essential": "Color Warmth",
+      "creator": "WB",
+      "cinema_pro": "WB (K / Tint)"
+    },
+    "exposure_check": {
+      "essential": "Exposure Check",
+      "creator": "Zebra / FC",
+      "cinema_pro": "EL Zone / Dual Z / V-Log IRE"
+    },
+    "peaking": {
+      "essential": "Focus Glow",
+      "creator": "Peaking",
+      "cinema_pro": "Peak / Sharp Map"
+    },
+    "lut": {
+      "essential": "Film Look",
+      "creator": "LUT",
+      "cinema_pro": "RT-LUT / 3D .cube"
+    },
+    "link": {
+      "essential": "Camera Link",
+      "creator": "Wi-Fi / USB",
+      "cinema_pro": "IP / Port / UPnP / LV FPS"
+    },
+    "audio": {
+      "essential": "Sound Level",
+      "creator": "Audio",
+      "cinema_pro": "dBFS / LUFS / 24-Band RTA"
+    }
   }
 }

@@ -4,7 +4,7 @@
 
 - **License & Clean-Room Boundary:** Nuru is `GPL-3.0-or-later` (fork of `The-Cate-Tech/phosphor-film`, commit `d110846`, copyright Dennis Walter Godowsky). Kioo is clean-room (**zero GPL-3.0 code**). Interop is **data-only** (`docs/design/design-tokens.json`, `kioo_session_v1.json`, `.cube` LUTs, `.kioo_photo.json` recipes).
 - **Historical Archive:** Phases `0–6` architecture, dependency audit, and detailed porting notes live in [`PORTING_PLAN.md`](./PORTING_PLAN.md). This file is the **ordered master roadmap from Phase 7 onward**.
-- **Shared Design & Parity Spec:** [`docs/design/DESIGN_SYSTEM.md`](./docs/design/DESIGN_SYSTEM.md) · [`docs/design/design-tokens.json`](./docs/design/design-tokens.json).
+- **Shared Design & Parity Spec:** [`docs/design/DESIGN_SYSTEM.md`](./docs/design/DESIGN_SYSTEM.md) · [`docs/design/design-tokens.json`](./docs/design/design-tokens.json) — synced with Kioo Studio v2 token handoff `v2.5.0` on 2026-12-31 (`surface_textures`, `availability_states`, `essential_naming_map`, right-handed default, Director scenario plans; Nuru theme keys unchanged).
 - **Real Test Media Corpus:** `/Users/baraka/Pictures/Lumix S5II/2026-12-19` (`249` S5II `6000×4000` JPGs + `27` `3840×2560` 10-bit HEVC Open-Gate `.MP4`/`.MOV` clips across 9 time sessions, Individuals/Groups/Scenes, 14 Outtakes, and 4 `Instagram_Ready` carousels).
 
 ## Operating Rules

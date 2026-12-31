@@ -19,3 +19,11 @@
 /macos-app/Sources/NuruCore/Generated/
 /macos-app/.build/
 /exports/
+
+# graphify knowledge graph
+graphify-out/graph.json
+graphify-out/graph.html
+graphify-out/cache/
+graphify-out/manifest.json
+graphify-out/cost.json
+graphify-out/.graphify_*
