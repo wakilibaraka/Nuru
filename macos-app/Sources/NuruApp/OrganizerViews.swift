@@ -127,7 +127,7 @@ struct OrganizerBrowser: View {
                 HStack(spacing: 5) {
                     Image(systemName: "icloud.and.arrow.up")
                         .font(.system(size: 9))
-                        .foregroundStyle(palette.accentAmber)
+                        .foregroundStyle(palette.accentText)
                     Text(folder.lastPathComponent)
                         .font(NuruTypography.mono(size: 8.5))
                         .foregroundStyle(palette.textSecondary)
@@ -248,7 +248,7 @@ struct OrganizerBrowser: View {
                         .lineLimit(1)
                     Text("\(group.items.count)")
                         .font(NuruTypography.mono(size: 8.5, weight: .semibold))
-                        .foregroundStyle(palette.accentAmber)
+                        .foregroundStyle(palette.accentText)
                     Spacer(minLength: 0)
                 }
                 .buttonStyle(.plain)
@@ -362,7 +362,7 @@ struct OrganizerBrowser: View {
                     if let label = item.customLabel, !label.isEmpty {
                         Text(label)
                             .font(NuruTypography.mono(size: 8))
-                            .foregroundStyle(palette.accentAmber)
+                            .foregroundStyle(palette.accentText)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)

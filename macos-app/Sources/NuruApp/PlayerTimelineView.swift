@@ -67,7 +67,7 @@ extension PlayerScreen {
                 HStack(spacing: 8) {
                     Text(String(format: "Range %.2fs – %.2fs (%.2fs)", range.lowerBound, range.upperBound, range.upperBound - range.lowerBound))
                         .font(NuruTypography.mono(size: 10, weight: .semibold))
-                        .foregroundStyle(palette.accentAmber)
+                        .foregroundStyle(palette.accentText)
                     Button("Copy Range", action: applyRangeCopy)
                     Button("Cut Range", action: applyRangeCut)
                     Button("Delete Range", action: applyRangeDelete)
@@ -276,12 +276,22 @@ private struct TimelinePlayheadCap: View {
         let x = CGFloat(min(max(t / max(total, 0.01), 0), 1)) * contentW - scrollX
         Group {
             if (0...viewW).contains(x) {
-                RoundedRectangle(cornerRadius: 2)
+                ZStack(alignment: .top) {
+                    Rectangle()
+                        .fill(palette.accentRed)
+                        .frame(width: 1.5, height: rulerH)
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 0))
+                        path.addLine(to: CGPoint(x: 9, y: 0))
+                        path.addLine(to: CGPoint(x: 4.5, y: 5))
+                        path.closeSubpath()
+                    }
                     .fill(palette.accentRed)
-                    .frame(width: 9, height: 11)
-                    .frame(width: 20, height: rulerH)
-                    .contentShape(Rectangle())
-                    .offset(x: x - 10)
+                    .frame(width: 9, height: 5)
+                }
+                .frame(width: 20, height: rulerH, alignment: .top)
+                .contentShape(Rectangle())
+                .offset(x: x - 10)
             } else {
                 Color.clear.frame(width: 0, height: 0)
             }
@@ -331,7 +341,7 @@ private struct TimelinePlayheadStem: View {
                         .font(.system(size: 10, weight: .semibold))
                         .frame(width: 22, height: 20)
                         .background(timelineTool == .select ? palette.accentAmber.opacity(0.25) : Color.clear)
-                        .foregroundStyle(timelineTool == .select ? palette.accentAmber : palette.textSecondary)
+                        .foregroundStyle(timelineTool == .select ? palette.accentText : palette.textSecondary)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
                 .buttonStyle(.plain)
@@ -342,7 +352,7 @@ private struct TimelinePlayheadStem: View {
                         .font(.system(size: 10, weight: .semibold))
                         .frame(width: 22, height: 20)
                         .background(timelineTool == .blade ? palette.accentAmber.opacity(0.25) : Color.clear)
-                        .foregroundStyle(timelineTool == .blade ? palette.accentAmber : palette.textSecondary)
+                        .foregroundStyle(timelineTool == .blade ? palette.accentText : palette.textSecondary)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
                 .buttonStyle(.plain)
@@ -386,7 +396,7 @@ private struct TimelinePlayheadStem: View {
             }
             if shellLayout.experienceMode.showsProTools {
                 Button(NuruL10n.t("Clean Feed")) { toggleCleanFeed() }
-                    .foregroundStyle(CleanFeedController.shared.isShowing ? palette.accentAmber : palette.textPrimary)
+                    .foregroundStyle(CleanFeedController.shared.isShowing ? palette.accentText : palette.textPrimary)
                     .help("Send Clean Feed to Display 2")
                 Menu("Tools") {
                     Button("Freeze Frame at Playhead") { freezeFrameAtPlayhead() }
@@ -438,7 +448,7 @@ private struct TimelinePlayheadStem: View {
             if selectedClipIDs.count > 1 {
                 Text("\(selectedClipIDs.count) sel")
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
-                    .foregroundStyle(palette.accentAmber)
+                    .foregroundStyle(palette.accentText)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(palette.accentAmber.opacity(0.14))
@@ -476,7 +486,7 @@ private struct TimelinePlayheadStem: View {
             if !markers.isEmpty {
                 Text("\(markers.count) M")
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
-                    .foregroundStyle(palette.accentAmber)
+                    .foregroundStyle(palette.accentText)
             }
             Button("Export…") {
                 exporter.clear()
@@ -504,9 +514,19 @@ private struct TimelinePlayheadStem: View {
                 var t = 0.0
                 while t <= total {
                     let x = CGFloat(t / max(total, 0.01)) * size.width
-                    ctx.fill(Path(CGRect(x: x, y: size.height - 5, width: 1, height: 5)), with: .color(palette.textMuted.opacity(0.6)))
+                    ctx.fill(Path(CGRect(x: x, y: size.height - 5, width: 1, height: 5)), with: .color(palette.textMuted.opacity(0.75)))
                     let label = String(format: "%d:%02d", Int(t) / 60, Int(t) % 60)
-                    ctx.draw(Text(label).font(.system(size: 8, design: .monospaced)).foregroundColor(palette.textMuted), at: CGPoint(x: x + 14, y: 6))
+                    let resolved = ctx.resolve(
+                        Text(label).font(.system(size: 8, design: .monospaced)).foregroundColor(palette.textMuted)
+                    )
+                    let labelSize = resolved.measure(in: CGSize(width: 200, height: 20))
+                    var labelX = x + 14
+                    if labelX + labelSize.width > size.width - 4 {
+                        labelX = size.width - 4 - labelSize.width
+                    }
+                    if labelX >= 4 {
+                        ctx.draw(resolved, at: CGPoint(x: labelX, y: 6), anchor: .topLeading)
+                    }
                     t += step
                 }
             }
@@ -711,7 +731,7 @@ private struct TimelinePlayheadStem: View {
 
             Text(String(format: "%.1f", db))
                 .font(NuruTypography.mono(size: 8.5, weight: .semibold))
-                .foregroundStyle(abs(db) < 0.05 ? palette.textMuted : palette.accentAmber)
+                .foregroundStyle(abs(db) < 0.05 ? palette.textMuted : palette.accentText)
                 .frame(width: 34, height: 18)
                 .background(palette.surfaceElevated)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -849,7 +869,7 @@ private struct TrackMeterBar: View {
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 8.5, weight: .bold))
-                            .foregroundStyle(palette.accentRed)
+                            .foregroundStyle(palette.accentRedText)
                             .frame(width: buttonW, height: min(height - 10, 18))
                             .background(palette.surfacePanel.opacity(0.95))
                             .clipShape(RoundedRectangle(cornerRadius: 4))

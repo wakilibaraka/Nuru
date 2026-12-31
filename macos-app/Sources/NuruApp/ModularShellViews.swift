@@ -57,7 +57,7 @@ extension PlayerScreen {
             HStack(spacing: 7) {
                 Image(systemName: "sun.max.fill")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(palette.accentAmber)
+                    .foregroundStyle(palette.accentText)
                 Text("NURU")
                     .font(NuruTypography.heading(size: 12, weight: .heavy))
                     .tracking(1.1)
@@ -284,7 +284,7 @@ extension PlayerScreen {
                             Spacer()
                             Image(systemName: "arrow.up.circle")
                                 .font(.system(size: 12))
-                                .foregroundStyle(palette.accentAmber)
+                                .foregroundStyle(palette.accentText)
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
@@ -357,7 +357,7 @@ extension PlayerScreen {
                             .lineLimit(1)
                     }
                     .frame(width: 44, height: 46)
-                    .foregroundStyle(active ? palette.accentAmber : palette.textSecondary)
+                    .foregroundStyle(active ? palette.accentText : palette.textSecondary)
                     .background(active ? palette.surfaceElevated : Color.clear)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay(
@@ -468,11 +468,11 @@ extension PlayerScreen {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(palette.accentRed)
+                        .foregroundStyle(palette.accentRedText)
                         .font(.system(size: 10))
                     Text("\(missingMedia.count) Offline Media")
                         .font(NuruTypography.ui(size: 10, weight: .bold))
-                        .foregroundStyle(palette.accentRed)
+                        .foregroundStyle(palette.accentRedText)
                 }
                 HStack(spacing: 6) {
                     Button("Relink…") { refreshMissingMedia(); showRelink = true }
@@ -552,7 +552,7 @@ extension PlayerScreen {
                                     if clip.muted {
                                         Text("M")
                                             .font(NuruTypography.mono(size: 8, weight: .bold))
-                                            .foregroundStyle(palette.accentRed)
+                                            .foregroundStyle(palette.accentRedText)
                                     }
                                 }
                             }
@@ -617,14 +617,14 @@ extension PlayerScreen {
                         if voiceRecorder.clipped {
                             Text("CLIP")
                                 .font(NuruTypography.mono(size: 8, weight: .bold))
-                                .foregroundStyle(palette.accentRed)
+                                .foregroundStyle(palette.accentRedText)
                         }
                     }
                 } else if case .countdown(let n) = voiceRecorder.state {
                     HStack(spacing: 6) {
                         Text("Recording in \(n)…")
                             .font(NuruTypography.mono(size: 10, weight: .bold))
-                            .foregroundStyle(palette.accentAmber)
+                            .foregroundStyle(palette.accentText)
                         Button(NuruL10n.t("Cancel")) { voiceRecorder.cancel() }
                             .controlSize(.mini)
                     }
@@ -649,12 +649,12 @@ extension PlayerScreen {
                             Spacer()
                             Text("\(voMarkers.count) VO")
                                 .font(NuruTypography.mono(size: 9, weight: .semibold))
-                                .foregroundStyle(.cyan)
+                                .foregroundStyle(palette.accentCyanText)
                         }
                         if let active = activeVOMarker {
                             Text(active.label)
                                 .font(NuruTypography.ui(size: 9.5))
-                                .foregroundStyle(.cyan)
+                                .foregroundStyle(palette.accentCyanText)
                                 .lineLimit(2)
                         }
                     }
@@ -713,7 +713,7 @@ extension PlayerScreen {
             VStack(alignment: .leading, spacing: 6) {
                 Text("SELECTED: \(clip.name)")
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
-                    .foregroundStyle(palette.accentAmber)
+                    .foregroundStyle(palette.accentText)
                     .lineLimit(1)
                 HStack {
                     Text("Volume")
@@ -899,7 +899,7 @@ extension PlayerScreen {
                             Spacer()
                             Image(systemName: "plus.circle")
                                 .font(.system(size: 10))
-                                .foregroundStyle(palette.accentAmber)
+                                .foregroundStyle(palette.accentText)
                         }
                         .padding(7)
                         .background(palette.surfaceElevated)
@@ -1275,7 +1275,7 @@ extension PlayerScreen {
                             .lineLimit(1)
                     }
                     .frame(width: 44, height: 44)
-                    .foregroundStyle(active ? palette.accentAmber : palette.textSecondary)
+                    .foregroundStyle(active ? palette.accentText : palette.textSecondary)
                     .background(active ? palette.surfaceElevated : Color.clear)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay(
@@ -1294,7 +1294,7 @@ extension PlayerScreen {
                     Image(systemName: "iphone.radiowaves.left.and.right")
                         .font(.system(size: 12))
                         .frame(width: 34, height: 28)
-                        .foregroundStyle(kiooLanRunning ? palette.accentOk : palette.textSecondary)
+                        .foregroundStyle(kiooLanRunning ? palette.accentOkText : palette.textSecondary)
                 }
                 .buttonStyle(.plain)
                 .help("Kioo Session & LAN Handoff")
@@ -1486,11 +1486,11 @@ extension PlayerScreen {
                             if isPinnedGroup {
                                 Image(systemName: "pin.fill")
                                     .font(.system(size: 8, weight: .bold))
-                                    .foregroundStyle(palette.accentAmber)
+                                    .foregroundStyle(palette.accentText)
                             }
                             Text(group.category.uppercased())
                                 .font(NuruTypography.mono(size: 9, weight: .bold))
-                                .foregroundStyle(isPinnedGroup ? palette.accentAmber : palette.textMuted)
+                                .foregroundStyle(isPinnedGroup ? palette.accentText : palette.textMuted)
                         }
                         ForEach(group.entries) { entry in
                             let active = loadedLutPath == entry.url
@@ -1502,13 +1502,13 @@ extension PlayerScreen {
                                     HStack {
                                         Text(entry.name)
                                             .font(NuruTypography.ui(size: 11, weight: (active || isPinnedGroup) ? .bold : .regular))
-                                            .foregroundStyle(active ? palette.accentAmber : palette.textPrimary)
+                                            .foregroundStyle(active ? palette.accentText : palette.textPrimary)
                                             .lineLimit(1)
                                         Spacer()
                                         if active {
                                             Image(systemName: "checkmark")
                                                 .font(.system(size: 9, weight: .bold))
-                                                .foregroundStyle(palette.accentAmber)
+                                                .foregroundStyle(palette.accentText)
                                         }
                                     }
                                     .padding(.horizontal, 6)
@@ -1522,7 +1522,7 @@ extension PlayerScreen {
                                 } label: {
                                     Image(systemName: pinned ? "star.fill" : "star")
                                         .font(.system(size: 9))
-                                        .foregroundStyle(pinned ? palette.accentAmber : palette.textMuted.opacity(0.6))
+                                        .foregroundStyle(pinned ? palette.accentText : palette.textMuted)
                                 }
                                 .buttonStyle(.plain)
                                 .help(pinned ? "Unpin \(entry.name)" : "Pin \(entry.name) to top")
@@ -1578,7 +1578,7 @@ extension PlayerScreen {
                         Spacer()
                         Text(String(format: "%.2f×", lens.factor))
                             .font(NuruTypography.mono(size: 10, weight: .semibold))
-                            .foregroundStyle(palette.accentAmber)
+                            .foregroundStyle(palette.accentText)
                     }
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
@@ -1801,7 +1801,7 @@ extension PlayerScreen {
                 Spacer()
                 Text(String(format: "%+.1f dB", value))
                     .font(NuruTypography.mono(size: 9.5, weight: .semibold))
-                    .foregroundStyle(abs(value) < 0.05 ? palette.textMuted : palette.accentAmber)
+                    .foregroundStyle(abs(value) < 0.05 ? palette.textMuted : palette.accentText)
             }
             Slider(value: Binding(get: { value }, set: onChange), in: -12...12, step: 0.5)
                 .controlSize(.mini)
@@ -1830,7 +1830,7 @@ extension PlayerScreen {
                         Spacer()
                         Image(systemName: "arrow.up.circle")
                             .font(.system(size: 12))
-                            .foregroundStyle(palette.accentAmber)
+                            .foregroundStyle(palette.accentText)
                     }
                     .padding(7)
                     .background(palette.surfaceElevated)
@@ -1933,14 +1933,14 @@ extension PlayerScreen {
                     Circle().fill(palette.accentOk).frame(width: 6, height: 6)
                     Text("LAN :\(kiooLanPort)")
                         .font(NuruTypography.mono(size: 9, weight: .semibold))
-                        .foregroundStyle(palette.accentOk)
+                        .foregroundStyle(palette.accentOkText)
                 }
             }
             Spacer(minLength: 8)
             if let message = engine.errorMessage {
                 Text(message)
                     .font(NuruTypography.ui(size: 10, weight: .semibold))
-                    .foregroundStyle(palette.accentRed)
+                    .foregroundStyle(palette.accentRedText)
                     .lineLimit(1)
             } else if let statusMessage {
                 Text(statusMessage)

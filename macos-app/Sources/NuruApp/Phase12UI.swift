@@ -139,7 +139,7 @@ struct RulerBookmarks: View {
             let isVO = VoiceRecorder.isVoiceoverBookmarkLabel(b.label)
             Image(systemName: isVO ? "mic.fill" : "bookmark.fill")
                 .font(.system(size: 8))
-                .foregroundStyle(isVO ? .cyan : palette.accentAmber)
+                .foregroundStyle(isVO ? palette.accentCyanText : palette.accentText)
                 .offset(x: x - 4, y: 1)
                 .help(b.label)
                 .onTapGesture { onSeek(secs) }
@@ -461,7 +461,7 @@ struct LocalAssetBrowserView: View {
                             HStack(spacing: 6) {
                                 Image(systemName: item.systemSymbol ?? selectedCategory.systemImage)
                                     .font(.system(size: 11))
-                                    .foregroundStyle(palette.accentAmber)
+                                    .foregroundStyle(palette.accentText)
                                     .frame(width: 16)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(item.name)
@@ -937,7 +937,7 @@ extension PlayerScreen {
                 if let cached {
                     Text(String(format: "Zoom %.2f× · %.1f%%", cached.requiredZoom, cached.cropPercent))
                         .font(NuruTypography.mono(size: 9, weight: .semibold))
-                        .foregroundStyle(palette.accentAmber)
+                        .foregroundStyle(palette.accentText)
                 } else {
                     Text("Cache: \(cacheCount)")
                         .font(NuruTypography.mono(size: 9))
@@ -1031,7 +1031,7 @@ extension PlayerScreen {
                 HStack(spacing: 6) {
                     Text(coreMLUpscaleStatus.summary)
                         .font(NuruTypography.mono(size: 8.5))
-                        .foregroundStyle(coreMLUpscaleStatus.isReady ? palette.accentOk : palette.textMuted)
+                        .foregroundStyle(coreMLUpscaleStatus.isReady ? palette.accentOkText : palette.textMuted)
                         .lineLimit(2)
                     Spacer(minLength: 4)
                     Button("Import .mlpackage…") {
@@ -1258,7 +1258,7 @@ extension PlayerScreen {
                 Spacer()
                 Text(hasCache ? "Cached" : "Cache: \(cacheCount)")
                     .font(NuruTypography.mono(size: 9, weight: hasCache ? .semibold : .regular))
-                    .foregroundStyle(hasCache ? palette.accentAmber : palette.textMuted)
+                    .foregroundStyle(hasCache ? palette.accentText : palette.textMuted)
             }
 
             Picker("Mask Mode", selection: Binding(
@@ -1406,7 +1406,7 @@ extension PlayerScreen {
             HStack(spacing: 6) {
                 Text(coreMLMagicMaskStatus.summary)
                     .font(NuruTypography.mono(size: 8.5))
-                    .foregroundStyle(coreMLMagicMaskStatus.isReady ? palette.accentOk : palette.textMuted)
+                    .foregroundStyle(coreMLMagicMaskStatus.isReady ? palette.accentOkText : palette.textMuted)
                     .lineLimit(2)
                 Spacer(minLength: 4)
                 Button("Import .mlpackage…") {

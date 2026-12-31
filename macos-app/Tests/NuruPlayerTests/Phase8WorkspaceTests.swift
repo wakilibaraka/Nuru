@@ -184,6 +184,31 @@ final class Phase8WorkspaceTests: XCTestCase {
         XCTAssertNil(legacy.markers)
     }
 
+    func testStudioV2DerivedForegroundsMeetContrastOnAllSurfaces() throws {
+        let palettes = NuruSurfaceID.allCases.map(NuruDesignTokens.surfacePalette(for:))
+        for palette in palettes {
+            let backgrounds = [
+                palette.surfacePanelHex, palette.surfaceRailHex, palette.surfaceElevatedHex,
+                palette.canvasBgHex, palette.surfaceWellHex
+            ]
+            let foregrounds = [
+                ("muted", palette.textMutedHex), ("accent", palette.accentAmberHex),
+                ("ok", palette.accentOkHex), ("cyan", palette.accentCyanHex),
+                ("red", palette.accentRedHex)
+            ]
+            for (name, hex) in foregrounds {
+                let resolved = NuruDesignTokens.accessibleForegroundHex(hex, backgrounds: backgrounds)
+                for bg in backgrounds {
+                    let ratio = NuruDesignTokens.contrastRatio(resolved, bg)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, 4.5,
+                        "\(name) \(resolved) on \(bg) should reach 4.5:1 (got \(ratio))"
+                    )
+                }
+            }
+        }
+    }
+
     func testStudioV2SurfacesMatchDesignTokensJSON() throws {
         let url = designTokensURL()
         let loaded = try NuruDesignTokens.loadSurfaces(from: url)

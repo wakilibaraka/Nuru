@@ -49,7 +49,7 @@ struct KeymapSheet: View {
                     Circle().fill(palette.accentRed).frame(width: 7, height: 7)
                     Text("Press a key combination for “\(recording.title)” (Esc to cancel)")
                         .font(NuruTypography.ui(size: 11, weight: .semibold))
-                        .foregroundStyle(palette.accentRed)
+                        .foregroundStyle(palette.accentRedText)
                     Spacer()
                     Button(NuruL10n.t("Cancel")) { stopRecording() }
                         .controlSize(.mini)
@@ -80,7 +80,7 @@ struct KeymapSheet: View {
                                         if overridden {
                                             Text("CUSTOM")
                                                 .font(NuruTypography.mono(size: 8, weight: .bold))
-                                                .foregroundStyle(palette.accentAmber)
+                                                .foregroundStyle(palette.accentText)
                                         }
                                         Spacer()
                                         if overridden {

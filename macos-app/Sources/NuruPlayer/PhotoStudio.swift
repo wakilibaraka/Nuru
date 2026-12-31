@@ -76,20 +76,52 @@ public struct PhotoRecipe: Codable, Equatable, Sendable {
     public var straightenDegrees: Double = 0
     public var doubleExposurePath: String?
     public var doubleExposureOpacity: Double = 0.5
+    public var doubleExposureBlend: KiooDoubleExposureBlend?
     public var borderFrame: Bool = false
     /// Non-destructive import of Kioo `MediaEditMeta`: video trim in/out,
     /// and the full raw Kioo recipe so Kioo-only fields never drop on round-trip.
     public var trimInSec: Double?
     public var trimOutSec: Double?
     public var kiooMediaEditJSON: String?
+    /// Slice N3: Kioo Lab adjustment curve, FilmEditEffects and preserved look
+    /// identity. Optional so older Photo Studio stores keep decoding.
+    public var kiooAdjust: KiooLabEditParams?
+    public var useKiooBrightnessCurve: Bool?
+    public var kiooFilmEffects: KiooFilmEditEffects?
+    public var kiooLookId: String?
+    public var kiooLookStrength: Double?
 
     public init() {}
+
+    public var effectiveDoubleExposureBlend: KiooDoubleExposureBlend {
+        doubleExposureBlend ?? kiooFilmEffects?.doubleExposureBlend ?? .screen
+    }
+
+    public var effectiveFilmEffects: KiooFilmEditEffects {
+        var fx = kiooFilmEffects ?? KiooFilmEditEffects()
+        fx.doubleExposureBlend = effectiveDoubleExposureBlend
+        if let path = doubleExposurePath, !path.isEmpty {
+            fx.doubleExposureFileName = URL(fileURLWithPath: path).lastPathComponent
+            fx.doubleExposureOpacity = min(max(doubleExposureOpacity * 100.0, 0), 100)
+        } else if let preserved = kiooFilmEffects {
+            fx.doubleExposureFileName = preserved.doubleExposureFileName
+            fx.doubleExposureOpacity = preserved.doubleExposureOpacity
+        } else {
+            fx.doubleExposureFileName = nil
+            fx.doubleExposureOpacity = 0
+        }
+        return fx
+    }
 
     public var isNeutral: Bool {
         grade.isNeutral && lutPath == nil && cropAspect == nil
             && rotationQuarterTurns % 4 == 0 && abs(straightenDegrees) < 0.01
             && doubleExposurePath == nil && !borderFrame
             && trimInSec == nil && trimOutSec == nil && kiooMediaEditJSON == nil
+            && (kiooAdjust?.isNeutral ?? true)
+            && (kiooFilmEffects?.isNeutral ?? true)
+            && useKiooBrightnessCurve != true
+            && kiooLookId == nil && kiooLookStrength == nil
     }
 }
 
@@ -524,20 +556,62 @@ public enum GrayWorld {
 public enum LinearDoubleExposure {
     /// Screen blend in linear light: 1 - (1 - base) * (1 - overlay * opacity).
     public static func screen(base: Float, overlay: Float, opacity: Float) -> Float {
-        let b = min(1, max(0, base))
-        let o = min(1, max(0, overlay)) * min(1, max(0, opacity))
-        return 1.0 - (1.0 - b) * (1.0 - o)
+        blend(base: base, overlay: overlay, opacity: opacity, mode: .screen)
     }
 
-    private static let toLinear: [Float] = (0..<256).map { pow(Float($0) / 255.0, 2.2) }
+    /// Exact Kioo double-exposure formulas in linear light:
+    /// balance = A*(1-w)+B*w, additive = A+B*opacity,
+    /// screen = A+B-A*B, lighten = max(A,B), with source opacity.
+    public static func blend(
+        base: Float, overlay: Float, opacity: Float, mode: KiooDoubleExposureBlend
+    ) -> Float {
+        let b = min(1, max(0, base))
+        let o = min(1, max(0, overlay))
+        let a = min(1, max(0, opacity))
+        switch mode {
+        case .balance:
+            return b * (1.0 - a) + o * a
+        case .additive:
+            return min(1.0, b + o * a)
+        case .screen:
+            return 1.0 - (1.0 - b) * (1.0 - o * a)
+        case .lighten:
+            return b * (1.0 - a) + max(b, o) * a
+        }
+    }
+
+    private static func decode(_ c: Float) -> Float {
+        let x = min(1, max(0, c))
+        return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+    }
+
+    private static func encode(_ l: Float) -> Float {
+        let x = min(1, max(0, l))
+        return x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1.0 / 2.4) - 0.055
+    }
+
+    /// Blend normalized display sRGB values (0...1) through Kioo's linear
+    /// light formula and return display sRGB.
+    public static func sRGBEncodedBlend(
+        base: Float, overlay: Float, opacity: Float, mode: KiooDoubleExposureBlend
+    ) -> Float {
+        encode(blend(
+            base: decode(base), overlay: decode(overlay), opacity: opacity, mode: mode
+        ))
+    }
+
+    private static let toLinear: [Float] = (0..<256).map { decode(Float($0) / 255.0) }
     private static let toDisplay: [UInt8] = (0..<4096).map { i in
-        let v = pow(Float(i) / 4095.0, 1.0 / 2.2)
+        let v = encode(Float(i) / 4095.0)
         return UInt8(min(255, max(0, Int((v * 255.0).rounded()))))
     }
 
     /// Combine two CGImages in linear light (base size, aspect-fill overlay).
     /// shortcut: CPU blend caps at 3000 px on the long edge, move to Metal when double-exposure exports must stay 24 MP.
-    public static func combine(base: CGImage, overlay: CGImage, opacity: Double) -> CGImage? {
+    public static func combine(
+        base: CGImage, overlay: CGImage, opacity: Double,
+        blend mode: KiooDoubleExposureBlend = .screen
+    ) -> CGImage? {
         let width = base.width, height = base.height
         guard width > 0, height > 0 else { return nil }
         let count = width * height * 4
@@ -566,7 +640,7 @@ public enum LinearDoubleExposure {
             for c in 0..<3 {
                 let b = toLinear[Int(basePixels[i + c])]
                 let o = toLinear[Int(overPixels[i + c])]
-                let result = screen(base: b, overlay: o, opacity: op)
+                let result = blend(base: b, overlay: o, opacity: op, mode: mode)
                 let idx = min(4095, max(0, Int(result * 4095.0)))
                 out[i + c] = toDisplay[idx]
             }
@@ -703,36 +777,75 @@ public final class PhotoStudioRenderer: @unchecked Sendable {
         url: URL, recipe: PhotoRecipe, maxDimension: Int? = nil, wipeFraction: Double? = nil
     ) -> CGImage? {
         guard let renderer else { return nil }
-        let hasDouble = recipe.doubleExposurePath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+        let overlayPath = recipe.doubleExposurePath.flatMap { path in
+            FileManager.default.fileExists(atPath: path) ? path : nil
+        }
+        let hasDouble = overlayPath != nil
         let loadMax = hasDouble ? min(maxDimension ?? 3000, 3000) : maxDimension
         guard let raw = PhotoImageLoader.loadCGImage(
             url: url, maxDimension: loadMax,
             rotationQuarterTurns: recipe.rotationQuarterTurns,
             straightenDegrees: recipe.straightenDegrees
         ) else { return nil }
-        var gradedInput = raw
-        if let depath = recipe.doubleExposurePath, hasDouble,
-           let overlay = PhotoImageLoader.loadCGImage(url: URL(fileURLWithPath: depath), maxDimension: nil),
-           let combined = LinearDoubleExposure.combine(base: raw, overlay: overlay, opacity: recipe.doubleExposureOpacity) {
-            gradedInput = combined
-        }
+
+        let fullAdjust = recipe.useKiooBrightnessCurve == true
+            && recipe.kiooAdjust != nil && !recipe.grade.bypass
         var params = RenderParameters()
-        params.grade = recipe.grade
+        if fullAdjust {
+            // The Metal pass only handles LUT/crop; the Kioo Lab curve runs
+            // below so brightness/fade/contrast match Kioo exactly.
+            let lutStrength = recipe.grade.lutStrength
+            let bypass = recipe.grade.bypass
+            params.grade = GradeSettings()
+            params.grade.lutStrength = lutStrength
+            params.grade.bypass = bypass
+        } else {
+            params.grade = recipe.grade
+        }
         params.crop = CropParameters(aspect: recipe.cropAspect)
         if let lutPath = recipe.lutPath { params.lut = lutTexture(path: lutPath) }
-        let edited: CGImage
+        let editedBase: CGImage
         do {
-            edited = try renderer.renderCGImage(gradedInput, parameters: params, maxDimension: loadMax)
+            editedBase = try renderer.renderCGImage(raw, parameters: params, maxDimension: loadMax)
         } catch {
             DiagnosticsLog.log("Photo render failed \(url.lastPathComponent): \(error.localizedDescription)")
             return nil
         }
+
+        let effects = recipe.effectiveFilmEffects
+        let needsOriginal = effects.maskScope != .both || wipeFraction != nil
+        var rawCropped: CGImage?
+        if needsOriginal {
+            var rawParams = RenderParameters()
+            rawParams.grade.bypass = true
+            rawParams.crop = CropParameters(aspect: recipe.cropAspect)
+            rawCropped = (try? renderer.renderCGImage(raw, parameters: rawParams, maxDimension: loadMax)) ?? raw
+        }
+        let overlay: CGImage? = overlayPath.flatMap {
+            PhotoImageLoader.loadCGImage(url: URL(fileURLWithPath: $0), maxDimension: nil)
+        }
+        let fadeOnly = !fullAdjust && (recipe.kiooAdjust?.fade ?? 0) > 0.01 && !recipe.grade.bypass
+        let hasEffects = !effects.isNeutral || (recipe.kiooAdjust?.grain ?? 0) > 0.5
+        var edited = editedBase
+        if fullAdjust || fadeOnly || hasEffects || effects.maskScope != .both || overlay != nil {
+            let maxDots = (maxDimension != nil && (maxDimension ?? 0) <= 1600) ? 1600 : 4500
+            if let out = KiooFilmEffectsRenderer.render(
+                base: editedBase,
+                original: rawCropped,
+                adjust: recipe.grade.bypass ? nil : recipe.kiooAdjust,
+                applyFullAdjust: fullAdjust,
+                effects: effects,
+                doubleExposureOverlay: overlay,
+                doubleExposureOpacity: recipe.doubleExposureOpacity,
+                doubleExposureBlend: recipe.effectiveDoubleExposureBlend,
+                maxDots: maxDots
+            ) {
+                edited = out
+            }
+        }
         guard let wipeFraction else { return edited }
-        var rawParams = RenderParameters()
-        rawParams.grade.bypass = true
-        rawParams.crop = CropParameters(aspect: recipe.cropAspect)
-        let rawCropped = (try? renderer.renderCGImage(raw, parameters: rawParams, maxDimension: loadMax)) ?? raw
-        return Self.split(raw: rawCropped, edited: edited, fraction: wipeFraction)
+        let rawForSplit = rawCropped ?? raw
+        return Self.split(raw: rawForSplit, edited: edited, fraction: wipeFraction)
     }
 
     /// Raw ungraded frame with the same crop/rotation, for Pre-LUT scopes.
@@ -1086,7 +1199,114 @@ public enum PhotoStudioKiooSync {
             cullsJson: String(decoding: cullsData, as: UTF8.self),
             recipesJson: String(decoding: recipesData, as: UTF8.self)
         )
+
+        // Slice N3: write Nuru edits back to Kioo MediaEditMeta JSON while
+        // preserving Kioo-only/unknown keys in the raw recipe and session.
+        var mediaEdits: [(fileName: String, meta: [String: Any])] = []
+        for item in items {
+            let recipe = store.recipe(for: item.url)
+            let preserved = recipe.kiooMediaEditJSON ?? item.mediaEditMetaJSON
+            guard !recipe.isNeutral || preserved != nil else { continue }
+            guard let json = KiooMediaEditRoundTrip.mergedJSON(
+                preservedJSON: preserved, recipe: recipe
+            ), let data = json.data(using: .utf8),
+               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               !object.isEmpty else { continue }
+            mediaEdits.append((item.name, object))
+        }
+        if !mediaEdits.isEmpty {
+            try mergeMediaEdits(into: url, entries: mediaEdits)
+        }
         return (culls.count, recipes.count)
+    }
+
+    private static func mergedDictionary(
+        existing: [String: Any], update: [String: Any]
+    ) -> [String: Any] {
+        var out = existing
+        for (key, value) in update {
+            if let newDict = value as? [String: Any],
+               let oldDict = out[key] as? [String: Any] {
+                out[key] = mergedDictionary(existing: oldDict, update: newDict)
+            } else {
+                out[key] = value
+            }
+        }
+        return out
+    }
+
+    private static func compactJSON(_ object: [String: Any]) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private static func mergeMediaEdits(
+        into url: URL, entries: [(fileName: String, meta: [String: Any])]
+    ) throws {
+        let data = try Data(contentsOf: url)
+        guard var root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw NSError(domain: "PhotoStudioKiooSync", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Kioo session root must be a JSON object",
+            ])
+        }
+        var catalog = root["shoot_catalog"] as? [String: Any] ?? [:]
+        if catalog["schema"] == nil {
+            catalog["schema"] = "kioo_shoot_catalog_v1"
+        }
+        var map = catalog["media_edits"] as? [String: Any] ?? [:]
+        for entry in entries {
+            let key = map.keys.first { $0.caseInsensitiveCompare(entry.fileName) == .orderedSame }
+                ?? entry.fileName
+            let existing = map[key] as? [String: Any] ?? [:]
+            map[key] = mergedDictionary(existing: existing, update: entry.meta)
+        }
+        catalog["media_edits"] = map
+        root["shoot_catalog"] = catalog
+
+        if var topMedia = root["media_edits"] as? [String: Any] {
+            for entry in entries {
+                let key = topMedia.keys.first { $0.caseInsensitiveCompare(entry.fileName) == .orderedSame }
+                    ?? entry.fileName
+                let existing = topMedia[key] as? [String: Any] ?? [:]
+                topMedia[key] = mergedDictionary(existing: existing, update: entry.meta)
+            }
+            root["media_edits"] = topMedia
+        }
+
+        if var gallery = root["gallery_items"] as? [[String: Any]] {
+            for index in gallery.indices {
+                guard let fileName = gallery[index]["file_name"] as? String,
+                      let entry = entries.first(where: {
+                          $0.fileName.caseInsensitiveCompare(fileName) == .orderedSame
+                      }) else { continue }
+                var existingRecipe: [String: Any] = [:]
+                if let raw = gallery[index]["look_recipe"] as? String,
+                   let rawData = raw.data(using: .utf8),
+                   let old = try? JSONSerialization.jsonObject(with: rawData) as? [String: Any] {
+                    existingRecipe = old
+                } else if let old = gallery[index]["look_recipe"] as? [String: Any] {
+                    existingRecipe = old
+                }
+                let merged = mergedDictionary(existing: existingRecipe, update: entry.meta)
+                if let text = compactJSON(merged) {
+                    gallery[index]["look_recipe"] = text
+                }
+                for key in ["look_id", "trim_in_sec", "trim_out_sec"] {
+                    if let value = merged[key] {
+                        gallery[index][key] = value
+                    }
+                }
+            }
+            root["gallery_items"] = gallery
+        }
+
+        var out = try JSONSerialization.data(
+            withJSONObject: root, options: [.prettyPrinted, .sortedKeys]
+        )
+        out.append(0x0A)
+        try out.write(to: url, options: .atomic)
     }
 
     public static func importSync(

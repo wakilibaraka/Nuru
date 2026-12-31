@@ -251,7 +251,7 @@ struct VoiceStudioInspectorSection: View {
             HStack {
                 Text("\(NuruL10n.t("Voice Studio").uppercased()) · OFFLINE DSP")
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
-                    .foregroundStyle(palette.accentAmber)
+                    .foregroundStyle(palette.accentText)
                 Spacer()
                 if pdcLatencySeconds > 0.0005 {
                     Text(String(format: "PDC %.1f ms", pdcLatencySeconds * 1000))
@@ -305,7 +305,7 @@ struct VoiceStudioInspectorSection: View {
             if hasCleanedCache {
                 Text("Using cached cleaned WAV (original untouched)")
                     .font(NuruTypography.ui(size: 9))
-                    .foregroundStyle(palette.accentAmber)
+                    .foregroundStyle(palette.accentText)
             }
 
             if #available(macOS 13.0, *) {

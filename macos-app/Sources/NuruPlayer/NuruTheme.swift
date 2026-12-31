@@ -181,6 +181,13 @@ public struct NuruPalette: Equatable, Sendable {
     public let surfaceWellHex: String
     public let grainOpacity: Double
     public let cornerStyle: NuruCornerStyle
+    // Derived AA-safe foregrounds for text/icons. Canonical hex tokens above stay
+    // unchanged for design-token parity; these resolve against all Nuru surfaces.
+    private let accessibleMutedHex: String
+    private let accessibleAccentTextHex: String
+    private let accessibleAccentOkHex: String
+    private let accessibleAccentCyanHex: String
+    private let accessibleAccentRedHex: String
 
     public init(
         canvasBgHex: String,
@@ -222,6 +229,12 @@ public struct NuruPalette: Equatable, Sendable {
         self.surfaceWellHex = surfaceWellHex
         self.grainOpacity = grainOpacity
         self.cornerStyle = cornerStyle
+        let textBackgrounds = [surfacePanelHex, surfaceRailHex, surfaceElevatedHex, canvasBgHex, surfaceWellHex]
+        self.accessibleMutedHex = NuruDesignTokens.accessibleForegroundHex(textMutedHex, backgrounds: textBackgrounds)
+        self.accessibleAccentTextHex = NuruDesignTokens.accessibleForegroundHex(accentAmberHex, backgrounds: textBackgrounds)
+        self.accessibleAccentOkHex = NuruDesignTokens.accessibleForegroundHex(accentOkHex, backgrounds: textBackgrounds)
+        self.accessibleAccentCyanHex = NuruDesignTokens.accessibleForegroundHex(accentCyanHex, backgrounds: textBackgrounds)
+        self.accessibleAccentRedHex = NuruDesignTokens.accessibleForegroundHex(accentRedHex, backgrounds: textBackgrounds)
     }
 
     public func withCornerStyle(_ style: NuruCornerStyle) -> NuruPalette {
@@ -246,7 +259,13 @@ public struct NuruPalette: Equatable, Sendable {
     public var borderActive: Color { Color(nuruHex: borderActiveHex) }
     public var textPrimary: Color { Color(nuruHex: textPrimaryHex) }
     public var textSecondary: Color { Color(nuruHex: textSecondaryHex) }
-    public var textMuted: Color { Color(nuruHex: textMutedHex) }
+    /// AA-safe muted text/icon color derived from `textMutedHex`.
+    public var textMuted: Color { Color(nuruHex: accessibleMutedHex) }
+    /// Amber foreground for text/icons on Nuru surfaces (AA-safe; fills use `accentAmber`).
+    public var accentText: Color { Color(nuruHex: accessibleAccentTextHex) }
+    public var accentOkText: Color { Color(nuruHex: accessibleAccentOkHex) }
+    public var accentCyanText: Color { Color(nuruHex: accessibleAccentCyanHex) }
+    public var accentRedText: Color { Color(nuruHex: accessibleAccentRedHex) }
     public var accentAmber: Color { Color(nuruHex: accentAmberHex) }
     public var accentAmberSoft: Color { Color(nuruHex: accentAmberSoftHex) }
     /// Text/icon color that sits on top of `accentAmber` fills.
@@ -336,6 +355,69 @@ public enum NuruDesignTokensError: Error, LocalizedError {
 
 public enum NuruDesignTokens {
     public static let backdropBlurOverVideo = false
+
+    public static func contrastRatio(_ a: String, _ b: String) -> Double {
+        let la = relativeLuminance(a)
+        let lb = relativeLuminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    public static func relativeLuminance(_ hex: String) -> Double {
+        guard let rgb = hexRGB(hex) else { return 0 }
+        return relativeLuminance(rgb: rgb)
+    }
+
+    /// Blends `preferred` toward white on dark surfaces or black on light surfaces
+    /// until it reaches `targetRatio` against every supplied background.
+    public static func accessibleForegroundHex(
+        _ preferred: String,
+        backgrounds: [String],
+        targetRatio: Double = 4.6
+    ) -> String {
+        let base = preferred.uppercased()
+        guard let fg = hexRGB(base), !backgrounds.isEmpty else { return base }
+        let bgLums = backgrounds.map(relativeLuminance)
+        let avg = bgLums.reduce(0, +) / Double(bgLums.count)
+        func ratio(_ lum: Double, _ bg: Double) -> Double {
+            (max(lum, bg) + 0.05) / (min(lum, bg) + 0.05)
+        }
+        func passes(_ rgb: (Double, Double, Double)) -> Bool {
+            let lum = relativeLuminance(rgb: rgb)
+            return bgLums.allSatisfy { ratio(lum, $0) >= targetRatio }
+        }
+        if passes(fg) { return base }
+        let target: Double = avg < 0.5 ? 255 : 0
+        for step in 1...1000 {
+            let t = Double(step) / 1000
+            let candidate = (
+                (fg.0 + (target - fg.0) * t).rounded(),
+                (fg.1 + (target - fg.1) * t).rounded(),
+                (fg.2 + (target - fg.2) * t).rounded()
+            )
+            if passes(candidate) {
+                return String(format: "#%02X%02X%02X", Int(candidate.0), Int(candidate.1), Int(candidate.2))
+            }
+        }
+        return avg < 0.5 ? "#FFFFFF" : "#000000"
+    }
+
+    private static func hexRGB(_ hex: String) -> (Double, Double, Double)? {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+        guard cleaned.count == 6, let value = UInt32(cleaned, radix: 16) else { return nil }
+        return (
+            Double((value >> 16) & 0xFF),
+            Double((value >> 8) & 0xFF),
+            Double(value & 0xFF)
+        )
+    }
+
+    private static func relativeLuminance(rgb: (Double, Double, Double)) -> Double {
+        func channel(_ value: Double) -> Double {
+            let s = value / 255
+            return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(rgb.0) + 0.7152 * channel(rgb.1) + 0.0722 * channel(rgb.2)
+    }
 
     public static let cornerStyles: [NuruCornerStyleID: NuruCornerStyleTokens] = [
         .rounded: NuruCornerStyleTokens(

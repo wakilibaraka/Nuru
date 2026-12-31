@@ -293,8 +293,21 @@ final class PhotoStudioModel: ObservableObject {
         refreshPreview(debounce: debounce)
     }
 
+    private func syncKiooAdjustFromGrade() {
+        guard recipe.useKiooBrightnessCurve == true else { return }
+        var adjust = recipe.kiooAdjust ?? KiooLabEditParams()
+        adjust.contrast = Double(recipe.grade.contrast)
+        adjust.brightness = min(max(Double(recipe.grade.exposure / 3.0 * 100.0), -100), 100)
+        adjust.saturation = Double(recipe.grade.saturation)
+        adjust.hue = Double(recipe.grade.hue)
+        adjust.temperature = Double(recipe.grade.temperature)
+        adjust.tint = Double(recipe.grade.tint)
+        recipe.kiooAdjust = adjust
+    }
+
     func setGrade(_ keyPath: WritableKeyPath<GradeSettings, Float>, _ value: Float) {
         recipe.grade[keyPath: keyPath] = value
+        syncKiooAdjustFromGrade()
         commitRecipe()
     }
 
@@ -310,8 +323,40 @@ final class PhotoStudioModel: ObservableObject {
         case "saturation": recipe.grade.saturation = value
         default: return false
         }
+        syncKiooAdjustFromGrade()
         commitRecipe()
         return true
+    }
+
+    func resetGrade() {
+        recipe.grade = GradeSettings()
+        recipe.lutPath = nil
+        recipe.kiooAdjust = nil
+        recipe.useKiooBrightnessCurve = nil
+        commitRecipe(debounce: false)
+    }
+
+    func setKiooFilmEffects(_ mutate: (inout KiooFilmEditEffects) -> Void) {
+        var fx = recipe.kiooFilmEffects ?? KiooFilmEditEffects()
+        mutate(&fx)
+        recipe.kiooFilmEffects = fx
+        commitRecipe()
+    }
+
+    func setKiooAdjust(_ mutate: (inout KiooLabEditParams) -> Void) {
+        var adjust = recipe.kiooAdjust ?? KiooLabEditParams()
+        mutate(&adjust)
+        recipe.kiooAdjust = adjust
+        commitRecipe()
+    }
+
+    func setDoubleExposureBlend(_ blend: KiooDoubleExposureBlend) {
+        recipe.doubleExposureBlend = blend
+        if var fx = recipe.kiooFilmEffects {
+            fx.doubleExposureBlend = blend
+            recipe.kiooFilmEffects = fx
+        }
+        commitRecipe(debounce: false)
     }
 
     func setLUT(_ path: String?) {
@@ -342,6 +387,18 @@ final class PhotoStudioModel: ObservableObject {
     func setDoubleExposure(path: String?, opacity: Double? = nil) {
         recipe.doubleExposurePath = (path?.isEmpty ?? true) ? nil : path
         if let opacity { recipe.doubleExposureOpacity = min(1, max(0, opacity)) }
+        if recipe.doubleExposurePath == nil {
+            if var fx = recipe.kiooFilmEffects {
+                fx.doubleExposureFileName = nil
+                fx.doubleExposureOpacity = 0
+                recipe.kiooFilmEffects = fx
+            }
+        } else if let path = recipe.doubleExposurePath {
+            var fx = recipe.kiooFilmEffects ?? KiooFilmEditEffects()
+            fx.doubleExposureFileName = URL(fileURLWithPath: path).lastPathComponent
+            fx.doubleExposureOpacity = recipe.doubleExposureOpacity * 100.0
+            recipe.kiooFilmEffects = fx
+        }
         commitRecipe(debounce: false)
     }
 
@@ -1365,6 +1422,7 @@ struct PhotoStudioSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 exifSection
                 gradeSection
+                filmEffectsSection
                 framingSection
                 doubleExposureSection
                 scopesSection
@@ -1464,9 +1522,7 @@ struct PhotoStudioSheet: View {
             gradeSlider("Contrast", keyPath: \.contrast, range: -100...100, format: "%+.0f")
             gradeSlider("Saturation", keyPath: \.saturation, range: -100...100, format: "%+.0f")
             Button("Reset grade") {
-                model.recipe.grade = GradeSettings()
-                model.recipe.lutPath = nil
-                model.commitRecipe(debounce: false)
+                model.resetGrade()
             }
             .buttonStyle(.plain)
             .font(.system(size: 10, weight: .semibold))
@@ -1493,6 +1549,95 @@ struct PhotoStudioSheet: View {
             .controlSize(.mini)
             .tint(amber)
             Text(String(format: format, model.recipe.grade[keyPath: keyPath]))
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(muted)
+                .frame(width: 38, alignment: .trailing)
+        }
+    }
+
+    private var filmEffectsSection: some View {
+        let fx = model.recipe.kiooFilmEffects ?? KiooFilmEditEffects()
+        return VStack(alignment: .leading, spacing: 6) {
+            sectionTitle("Film Effects", trailing: fx.blurKind == .none ? "Kioo FX" : fx.blurKind.label)
+            filmSlider("Grain", value: Double(fx.grain), range: 0...100, format: "%.0f") { value in
+                model.setKiooFilmEffects { $0.grain = value }
+            }
+            filmSlider("Fade", value: Double(model.recipe.kiooAdjust?.fade ?? 0), range: 0...100, format: "%.0f") { value in
+                model.setKiooAdjust { $0.fade = value }
+            }
+            filmSlider("Adj grain", value: Double(model.recipe.kiooAdjust?.grain ?? 0), range: 0...100, format: "%.0f") { value in
+                model.setKiooAdjust { $0.grain = value }
+            }
+            filmSlider("Halation", value: Double(fx.halation), range: 0...100, format: "%.0f") { value in
+                model.setKiooFilmEffects { $0.halation = value }
+            }
+            filmSlider("Glow", value: Double(fx.glow), range: 0...100, format: "%.0f") { value in
+                model.setKiooFilmEffects { $0.glow = value }
+            }
+            filmSlider("Relight", value: Double(fx.relight), range: -50...100, format: "%+.0f") { value in
+                model.setKiooFilmEffects { $0.relight = value }
+            }
+            HStack(spacing: 6) {
+                Text("Blur")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(muted)
+                    .frame(width: 68, alignment: .leading)
+                Picker("Blur", selection: Binding(
+                    get: { fx.blurKind },
+                    set: { kind in model.setKiooFilmEffects { $0.blurKind = kind } }
+                )) {
+                    ForEach(KiooFilmBlurKind.allCases, id: \.self) { kind in
+                        Text(kind.label).tag(kind)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+                .frame(maxWidth: .infinity)
+            }
+            filmSlider("Blur amount", value: Double(fx.blurAmount), range: 0...100, format: "%.0f") { value in
+                model.setKiooFilmEffects { $0.blurAmount = value }
+            }
+            HStack(spacing: 6) {
+                Text("Mask")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(muted)
+                    .frame(width: 68, alignment: .leading)
+                Picker("Mask", selection: Binding(
+                    get: { fx.maskScope },
+                    set: { scope in model.setKiooFilmEffects { $0.maskScope = scope } }
+                )) {
+                    ForEach(KiooEditMaskScope.allCases, id: \.self) { scope in
+                        Text(scope.label).tag(scope)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+                .frame(maxWidth: .infinity)
+            }
+            if fx.maskScope != .both {
+                filmSlider("Mask X", value: fx.maskCenterX, range: 0.05...0.95, format: "%.2f") { value in
+                    model.setKiooFilmEffects { $0.maskCenterX = value }
+                }
+                filmSlider("Mask Y", value: fx.maskCenterY, range: 0.05...0.95, format: "%.2f") { value in
+                    model.setKiooFilmEffects { $0.maskCenterY = value }
+                }
+            }
+        }
+    }
+
+    private func filmSlider(
+        _ title: String, value: Double, range: ClosedRange<Double>, format: String,
+        onChange: @escaping (Double) -> Void
+    ) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(muted)
+                .frame(width: 68, alignment: .leading)
+            Slider(value: Binding(get: { value }, set: { onChange($0) }), in: range)
+                .controlSize(.mini)
+                .tint(amber)
+            Text(String(format: format, value))
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(muted)
                 .frame(width: 38, alignment: .trailing)
@@ -1551,7 +1696,7 @@ struct PhotoStudioSheet: View {
 
     private var doubleExposureSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionTitle("Double Exposure", trailing: model.recipe.doubleExposurePath == nil ? "Off" : "Linear screen")
+            sectionTitle("Double Exposure", trailing: model.recipe.doubleExposurePath == nil ? "Off" : "Linear \(model.recipe.effectiveDoubleExposureBlend.label)")
             HStack(spacing: 6) {
                 Text(model.recipe.doubleExposurePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "No overlay")
                     .font(.system(size: 10, design: .monospaced))
@@ -1564,6 +1709,20 @@ struct PhotoStudioSheet: View {
                     Button("Clear") { model.setDoubleExposure(path: nil) }
                         .controlSize(.mini)
                 }
+            }
+            HStack(spacing: 6) {
+                Text("Blend").font(.system(size: 10, weight: .medium)).foregroundStyle(muted).frame(width: 68, alignment: .leading)
+                Picker("Blend", selection: Binding(
+                    get: { model.recipe.effectiveDoubleExposureBlend },
+                    set: { model.setDoubleExposureBlend($0) }
+                )) {
+                    ForEach(KiooDoubleExposureBlend.allCases, id: \.self) { blend in
+                        Text(blend.label).tag(blend)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+                .frame(maxWidth: .infinity)
             }
             HStack(spacing: 6) {
                 Text("Opacity").font(.system(size: 10, weight: .medium)).foregroundStyle(muted).frame(width: 68, alignment: .leading)
