@@ -667,12 +667,16 @@ recipes. Nuru also reads legacy `KIOO_takes_*.json`.
    of the current frame). Bus commands `kioo.lan.start`, `kioo.lan.status` and
    `kioo.lan.stop` control it.
 
-**Rich recipes and take cues (Slice N2):** `gallery_items[].look_recipe` can
-carry Kioo's `MediaEditMeta` JSON (`look_id`, `look_strength`, `adjust_params`,
-`film_effects`, trims). Nuru parses it, maps tone/white-balance/HSL controls,
-look strength, trims and double exposure into **Photo Studio** without dropping
-Kioo-only fields, and shows a short recipe summary plus take cue/note counts in
-the Kioo sheet and Received Sessions list. `NuruTakeRecord` ratings, notes,
+**Rich recipes and take cues (Slices N2 and N3):** `gallery_items[].look_recipe`
+can carry Kioo's `MediaEditMeta` JSON (`look_id`, `look_strength`,
+`adjust_params`, `film_effects`, trims). Nuru parses it, maps tone, white
+balance, HSL controls, look strength, trims, double exposure and all Kioo film
+effects (grain, fade, halation, glow, relight, blur kind/amount, radial mask
+scope and double-exposure blend mode) into **Photo Studio** preview and export
+without dropping Kioo-only fields. A Photo Studio edit writes the same fields
+back to `kiooMediaEditJSON`, so Kioo can read the recipe again (round trip).
+Nuru also shows a short recipe summary plus take cue/note counts in the Kioo
+sheet and Received Sessions list. `NuruTakeRecord` ratings, notes,
 take markers, slate claps and mid-take setting changes become markers in
 **FCPXML 1.10** and cue lines in the CapCut `.srt`.
 
@@ -737,11 +741,15 @@ contract:
 
 ## 5.13 Photo Studio — field-to-delivery
 
-**Available** (Slices 10.1, 10.2 and the 249-photo gate). Open it from the
-**Photo Studio** workspace preset, **Workspace → Photo Studio…**, or the bus
-command `photo.open`. The sheet reuses the same `MetalFrameRenderer`, LUT
-library, grade math and `stills.rs` embedded-JPEG preview as the video editor,
-so photos and video share one colour pipeline.
+**Available** (Slices 10.1, 10.2, the 249-photo gate, and the Slice N3 / shell
+update). Open it from the **Photo Studio** workspace preset, **Workspace → Photo
+Studio…**, the top-right **Photo** switch, or the bus command `photo.open`. Photo
+Studio now runs **inside the shared Nuru window shell** (same top bar, left rail,
+sidebars and transport) instead of a separate sheet. Its panes adapt to the window
+size: on narrow windows the side panels stack and the grid density changes. It
+reuses the same `MetalFrameRenderer`, LUT library, grade math and `stills.rs`
+embedded-JPEG preview as the video editor, so photos and video share one colour
+pipeline.
 
 ![Photo Studio on the real 249-photo S5II folder: 249/249 grid, wipe split with RAW and GRADE labels, 4:5 crop, Dual Zebras with legend, EXIF card and delivery buttons](../images/05-photo-studio.jpg)
 
@@ -796,9 +804,17 @@ Select a photo and use the right inspector:
   border stay per-photo.
 - **Auto WB:** one click solves Gray-World channel means through the grade's WB
   gains and writes Temperature/Tint.
-- **Double Exposure:** choose an overlay photo and set Opacity. The blend runs in
+- **Double Exposure:** choose an overlay photo and set Opacity and Blend mode
+  (`Balance`, `Additive`, `Screen`, `Lighten`). The default Screen blend runs in
   linear light (`1 − (1 − base) × (1 − overlay × opacity)`). Live preview shows
   the result; clear it with **Clear**.
+- **Film Effects (Kioo parity, Slice N3):** a **Film Effects** section in the
+  inspector matches Kioo's `FilmEditEffects`. It has **Grain**, **Fade** (from
+  Kioo `LabEditParams`), **Adj grain**, **Halation**, **Glow**, **Relight**, and
+  **Blur** (`Off`, `Zoom Blur`, `Motion Blur`) with **Blur amount** and a
+  **Mask** scope (`Both`, `Subject`, `Background`) with **Mask X** / **Mask Y**
+  when a side is selected. These render in both preview and full-resolution
+  export through the shared Metal/CPU effect pipeline.
 
 Rotate and straighten run before the Metal crop, so the preview may be slightly
 smaller than the 1200 px long edge when straighten is non-zero. Paper border is
@@ -884,9 +900,11 @@ rendered with it (`094405.cube`, strength 0.80).
 
 ### Photo Studio limits
 
-- The sheet is mouse/keyboard driven; the same actions are available on the local
-  command bus as `photo.*` (see `docs/COMMANDS.md`). `--cmd` checks were run
-  against the built app in an isolated home.
+- Photo Studio is mouse/keyboard driven; the same actions are available on the
+  local command bus as `photo.*` (see `docs/COMMANDS.md`). `--cmd` checks were
+  run against the built app in an isolated home. In Photo mode the global
+  shortcuts stay active: `⌘E` exports the current photo picks, `?` opens the
+  shortcut sheet, and menu commands work; text fields still take normal typing.
 - Double-exposure blend is CPU-based and caps the working image at 3000 px on the
   long edge; move it to Metal if 24 MP double-exposure exports are needed.
 - Compare uses the next photo in the active filter and renders raw previews; it is
@@ -964,6 +982,10 @@ imported from `.srt`.
   Timeline In / Out / 100%, Recovery Snapshots…, Relink Missing Media…, Save Copy
   with Media…, Diagnostics…, Freeze Frame, Reverse Clip, Speed Ramp, Auto-Duck,
   Detach Scopes / Media Pool and Local AI.
+- **Diagnostics and crash log:** **Diagnostics…** shows recent app events and
+  system details (**Copy diagnostics**), plus a **Crash log** row. Use **Export
+  crash log…** to save `~/Library/Logs/Nuru/crash.log` to a file, or **Clear crash
+  log** to remove it. Both buttons show their state in the sheet.
 - **Scopes:** see [Cinema Pro](04_cinema_pro.md) and
   [Photo Studio scopes](05_feature_reference.md#photo-studio). Video scopes use
   the last decoded frame when playback is paused, so toggling or seeking while

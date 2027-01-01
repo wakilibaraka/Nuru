@@ -114,5 +114,14 @@ Default out of the box: **DaVinci Resolve**. All presets support **Custom** per-
 - **Ergonomics defaults:** `layout.handedness_default` is **`right`** so Kioo rails and REC buttons sit away from the notch / Dynamic Island; `left` remains a saved preference.
 - **Director plans:** `layout.director_plan` lists the 10 scenario plans from Kioo `kBuiltInShootPresets`, with **`wedding`** as the default 12-step Wedding Day flow.
 
+### Accessibility audit (Slice N4, 2026-12-31)
+- **Window and shell:** the main editor window has the VoiceOver label `Nuru main editor window`. The shared shell top bar exposes labels for the **Photo / Video** mode switch (with selected state), the theme toggle (current theme in the label), and the sidebar collapse actions. All header menus use text labels.
+- **Transport and timeline:** every icon-only transport control (go to start, jump back 5 s, previous frame, play/pause, next frame, jump forward 5 s, go to end), the A/B bypass button, mute/unmute, and timeline zoom in/out carry explicit `accessibilityLabel` values that match their tooltip. Where a letter is used (for example `A/B`), the glyph stays visible but the spoken label is the full action.
+- **Photo Studio:** grid density buttons, batch select buttons, the press-and-hold original peek control, the inspector Film Effects sliders (all with visible text labels), and the main action buttons carry labels. The onboarding steps combine into one spoken sentence per step.
+- **Diagnostics:** the diagnostics log has a label, and the new crash log **Export** and **Clear** buttons have labels plus disabled states when the log is empty.
+- **Keyboard:** every action in the photo and video surfaces also has a menu item, command-bus action, or keyboard shortcut; text fields take normal typing and never trigger canvas keys. Focus order follows the visual layout (top bar → left rail → sidebar → canvas → inspector → transport).
+- **Contrast and type:** Nuru native themes pass the 4.5:1 WCAG AA contrast test; Studio v2 surface tokens are kept verbatim for parity and may stay below AA on muted text (see the N1 status note).
+- **Not checked:** a live VoiceOver walkthrough with a screen reader and full keyboard-only manual pass still needs a person in front of the built app.
+
 ### Real Media Benchmark Corpus
 `/Users/baraka/Pictures/Lumix S5II/2026-12-19` — real Lumix S5II shoot archive (`249` `6000×4000` JPGs across 9 time sessions, Individuals/Groups/Scenes, 14 Outtakes, 4 `Instagram_Ready` carousels, and `27` `3840×2560` 10-bit HEVC Open-Gate `.MP4`/`.MOV` clips).

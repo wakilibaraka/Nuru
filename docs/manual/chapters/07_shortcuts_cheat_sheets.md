@@ -10,11 +10,17 @@ GitHub** opens this manual, and **Nuru → About Nuru** shows the GPL credits.
 
 ## Photo Studio keys (Phase 10)
 
-When the Photo Studio sheet is open: `P` Pick/Circle, `K` Keep, `X` Reject/NG,
-`U` Unrated, `←` / `→` previous/next photo, `B` before/after wipe, `C` copy look,
-`V` paste look, `Esc` close. The sheet buttons cover **Compare**, **Apply to
-Picks**, **Auto WB**, **Audit EXIF** and all exports. The sheet is first-responder
-safe, so typing in a search field does not trigger culling.
+In **Photo** mode (Photo Studio in the shared window shell): `P` Pick/Circle,
+`K` Keep, `X` Reject/NG, `U` Unrated, `←` / `→` previous/next photo, `B`
+before/after wipe, `C` copy look, `V` paste look, `Esc` close. The buttons cover
+**Compare**, **Apply to Picks**, **Auto WB**, **Audit EXIF** and all exports.
+The photo canvas is first-responder safe, so typing in a search field does not
+trigger culling.
+
+Photo mode still passes the global shortcuts to the window: `⌘E` exports the
+current photo picks, `?` opens the keyboard shortcut sheet, and standard menu
+commands work. `⌘`, `⌥` and `⌃` combinations are kept for the menus, and the
+photo canvas handles only its own letter keys.
 
 ## 5 selectable keyboard shortcut presets (Slice 8.4)
 

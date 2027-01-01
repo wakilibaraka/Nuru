@@ -3,6 +3,7 @@
 // Workspace panels shown over the viewer and as sheets: scopes, before/after
 // wipe, relink/collect, recovery snapshots and diagnostics.
 
+import AppKit
 import NuruPlayer
 import SwiftUI
 
@@ -388,6 +389,8 @@ struct DiagnosticsSheet: View {
     let text: String
     var onCopy: () -> Void
     var onClose: () -> Void
+    @State private var crashLog = NuruCrashReporter.export()
+    @State private var crashStatus = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -404,6 +407,27 @@ struct DiagnosticsSheet: View {
             .frame(height: 300)
             .background(Color.black.opacity(0.25))
             .clipShape(RoundedRectangle(cornerRadius: 6))
+            .accessibilityLabel("Diagnostics log")
+            Divider()
+            HStack(spacing: 8) {
+                Text("Crash log").font(.subheadline.weight(.semibold))
+                Text(crashLog.isEmpty ? "No crashes recorded." : "\(crashLog.count) bytes recorded in ~/Library/Logs/Nuru/crash.log")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Export crash log…") { exportCrashLog() }
+                    .disabled(crashLog.isEmpty)
+                    .accessibilityLabel("Export crash log")
+                Button("Clear crash log") {
+                    NuruCrashReporter.clear()
+                    crashLog = NuruCrashReporter.export()
+                    crashStatus = "Crash log cleared"
+                }
+                .disabled(crashLog.isEmpty)
+                .accessibilityLabel("Clear crash log")
+            }
+            if !crashStatus.isEmpty {
+                Text(crashStatus).font(.caption).foregroundStyle(.secondary)
+            }
             HStack {
                 Spacer()
                 Button("Close", action: onClose).keyboardShortcut(.cancelAction)
@@ -412,6 +436,21 @@ struct DiagnosticsSheet: View {
         }
         .padding(18)
         .frame(width: 620)
+        .onAppear { crashLog = NuruCrashReporter.export() }
+    }
+
+    private func exportCrashLog() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Nuru-crash.log"
+        panel.prompt = "Export"
+        panel.message = "Save a copy of the Nuru crash log"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try NuruCrashReporter.export().write(to: url, atomically: true, encoding: .utf8)
+            crashStatus = "Exported to \(url.lastPathComponent)"
+        } catch {
+            crashStatus = "Export failed: \(error.localizedDescription)"
+        }
     }
 }
 

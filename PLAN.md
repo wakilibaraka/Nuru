@@ -74,6 +74,8 @@
 | **13** | 13.4 | **Top-Right Toolbar & Gallery UX Polish** *(Priority 6 — Last; paired with Kioo `11.6`)* | `[x]` | Slice 13.4 — top-right **Video / Photo** + **Film / Paper** cluster (`ModularShellViews`, `WorkspaceConfig`, `PlayerScreen`), Photo Studio & Media Pool gallery `2..6` density slider + `MagnificationGesture` pinch-to-zoom, non-destructive `PhotoABCompareState` A/B toggle & hold, `ShellToolbarTests` (`3/3`), Rust `129/129`, Swift `150/151` (`1` pre-existing skip), live 4K smoke (`0.0%` idle CPU, `220.9 MB` RSS) |
 | **13** | **Gate** | **Phase 13 Creator OS End-to-End Live Gate** *(Kioo `11` ↔ Nuru `12.4`/`13`, Director Mode → VO → Voice Studio → NLE/4K export, `<2%` idle / `<10%` playback CPU, Manual `v2.2`)* | `[x]` | Closed 2026-12-29: Rust `129/129`, Swift `150/151` (`1` pre-existing skip), `verify-handoff.sh` OK (`Kioo 18/18` + Nuru); `Nuru.app` real S5II 4K livecheck: idle `0.0%` CPU, Essential playback `6.5%` median / `7.15%` mean (`0` dropped), peak RSS `180.2 MB` (`< 300 MB`), 4K H.264 export `2.21×` realtime (`266.2 MB`, `1,488` frames), Video/Photo + Film/Paper toggles, `235`-photo scan, `POST /kioo/session` `11.2`/`11.3`/`11.4` ingest (`received_count=1`), `ar` RTL (`is_rtl=true`), `0` crashes; 7 manual screenshots recaptured & `Nuru-User-Manual-v2.{html,pdf}` (53 pp.) rebuilt |
 | **N** | N1 | **Studio v2.5.0 Theme Surfaces & Machined Chrome**: consume `surface_textures` (3 Dark + 3 Light), `Rounded`/`Boxy` corner tokens, and matte `#0A0B0D` media stage in Nuru's macOS theme layer | `[x]` | Slice N1 — `NuruTheme.swift`, `WorkspaceConfig.swift`, `ThemeComponents.swift`, `Phase8WorkspaceTests`, `HANDOFF CONTRACT OK` |
+| **N** | N4 | **Close-Out: Crash Log UI, Accessibility Audit, Embedded Photo Studio Docs & Manual Rebuild**: add crash log export/clear in Diagnostics, label icon-only controls, document Photo Studio shell + Film Effects + Photo-mode shortcuts, rebuild manual | `[x]` | Slice N4 — `WorkspaceViews.swift`, `ModularShellViews.swift`, `PhotoStudioView.swift`, `NuruOnboardingView.swift`, `DESIGN_SYSTEM.md`, manual chapters 05/07, rebuilt manual; `swift build` + `swift test` |
+| **N** | N3 | **Photo Studio Kioo FilmEditEffects Rendering Parity & MediaEditMeta Round-Trip**: render grain/fade/halation/glow/relight/blur/mask and double-exposure blend modes; write recipe fields back to `kiooMediaEditJSON`; embed Photo Studio in the shared window shell; keep global shortcuts active in Photo mode | `[x]` | Slice N3 — `KiooFilmEffectsRenderer.swift`, `KiooMediaEdit.swift`, `PhotoStudio.swift`, `PhotoStudioView.swift`, `ModularShellViews.swift`, `PlayerScreen.swift`, `KeymapManager.swift`, `KiooMediaEditHandoffTests`, `ShellToolbarTests`, `TimelineStackingAndShortcutsTests` |
 | **N** | N2 | **Bridge Kioo `MediaEditMeta` & `NuruTakeRecord` into LAN / Session Ingest**: parse rich recipes (`look_id`, strength, `LabEditParams`, `FilmEditEffects`) and take cues/ratings, map into Photo Studio non-destructively, surface in `KiooSheet`, and emit FCPXML/SRT markers | `[x]` | Slice N2 — `kioo_import.rs`, `ffi/media.rs`, `NuruCore` bindings rebuilt, `KiooMediaEdit.swift`, `KiooHandoff.swift`, `KiooSheet.swift`, `DirectorExport.swift`, `KiooMediaEditHandoffTests`, `HANDOFF CONTRACT OK` |
 
 ---
@@ -241,8 +243,8 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
 - [x] Accessibility label on main window
 - [x] Perf smoke in CI
 - [x] Cross-repo verify-handoff.sh
-- [ ] Full accessibility audit
-- [ ] Crash reporter UI (export/clear button)
+- [x] Full accessibility audit (Slice N4: labels on main shell, transport, Photo Studio, onboarding steps, Diagnostics; written audit in `docs/design/DESIGN_SYSTEM.md`; live VoiceOver walkthrough still needs a person)
+- [x] Crash reporter UI (export/clear button) (Slice N4: Diagnostics sheet **Crash log** row with **Export crash log…** / **Clear crash log**, status text, disabled states)
 - [x] S5 II LUT & recipe collection v1 (2026-12-28): shared 100-entry catalog
   (`scripts/build_lut_collection.py` → `data/lut_collection_v1.json`,
   `docs/lut-collection.md`); `fetch-luts.sh` extended to 199 LUTs (VARICAM 35,
@@ -260,7 +262,8 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   a source-specific profile/exposure/settings recommendation (`recommendation`
   in JSON/Dart, shown in Kioo's LUT notice). All 165 entries kept.
 - [ ] Live S5 II check of the 20 recipes, 4 Hybrid My Photo Style flows and
-  the 65-point → 33-point conversion guidance.
+  the 65-point → 33-point conversion guidance. *(Needs an S5 II body; cannot be
+done in this workspace.)*
 
 - [x] LUT wave v3 (2026-12-28): **191-entry** catalog (Log & Colour Conversions 7,
   ARRI & Alexa Looks 9 incl. 2 CameraRig moves, Lightroom Presets & Grades 11;
@@ -275,7 +278,8 @@ Analyzed [`robbietilton/Editroom`](https://github.com/robbietilton/Editroom) (`1
   updated and manual rebuilt. 53 entries carry creator recommendations (46
   creators/sources, 22 with YouTube).
 - [ ] Live S5 II check of the new original V-Log → S-Log3 / V-Log → LogC3
-  converters and the ARRI LogC3 pipeline (not tested on a camera body).
+  converters and the ARRI LogC3 pipeline (not tested on a camera body). *(Needs an
+S5 II body; cannot be done in this workspace.)*
 
 ---
 

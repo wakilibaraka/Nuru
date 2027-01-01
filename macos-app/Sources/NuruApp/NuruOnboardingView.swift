@@ -38,9 +38,11 @@ struct NuruOnboardingView: View {
 
     private func step(_ n: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Text(n).font(.headline).frame(width: 20)
+            Text(n).font(.headline).frame(width: 20).accessibilityHidden(true)
             Text(text)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Step \(n): \(text)")
     }
 }
 

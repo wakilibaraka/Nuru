@@ -8,6 +8,30 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2026-12-31 — Slice N4: Redesign Close-Out (Crash Log UI, Accessibility Audit, Manual)
+
+- **Files:** `macos-app/Sources/NuruApp/{WorkspaceViews,ModularShellViews,PhotoStudioView,NuruOnboardingView}.swift`, `docs/design/DESIGN_SYSTEM.md`, `docs/manual/chapters/{05_feature_reference,07_shortcuts_cheat_sheets}.md`, rebuilt `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`, `graphify-out/GRAPH_REPORT.md`.
+- **Implemented:**
+  - **Crash log UI:** `DiagnosticsSheet` now has a **Crash log** row with **Export crash log…** (`NSSavePanel`, writes `~/Library/Logs/Nuru/crash.log`) and **Clear crash log** buttons, a status line, and disabled states when the log is empty.
+  - **Accessibility audit:** added `accessibilityLabel` (and selected state) to the main shell Photo/Video switch, theme toggle and sidebar collapse buttons; labels on all icon-only transport controls, A/B bypass, mute/unmute and timeline zoom buttons; labels on Photo Studio grid density, batch selection, hold-to-peek Original; onboarding steps combine into one spoken sentence per step; Diagnostics log labelled. Written audit added to `DESIGN_SYSTEM.md`.
+  - **Living manual:** updated Photo Studio chapter (runs in the shared window shell, Film Effects section, double-exposure blend modes, Kioo recipe round trip), Kioo workflow (Slices N2/N3 parity), Diagnostics/crash log, Photo-mode global shortcuts, and rebuilt HTML + PDF.
+- **Checks:** `swift build --package-path macos-app` OK; `swift test --package-path macos-app` passed (see test summary); manual rebuilt (`5876 KB` HTML / `5360 KB` PDF, 11 embedded images); `graphify update .` refreshed.
+- **Note:** Live VoiceOver walkthrough and keyboard-only manual pass were not run; they need a person at the built app.
+
+---
+
+## 2026-12-31 — Slices N3 / Embed / Shortcuts: Photo Studio FilmEditEffects Parity, Embedded Shell & Photo-Mode Shortcuts
+
+- **Commits:** `649aa68` (FilmEditEffects parity + MediaEditMeta round trip), `d913d52` (Photo Studio embedded in shared window shell, pane resizing), `01fabf0` (global shortcuts in Photo mode).
+- **Implemented:**
+  - **Rendering parity (`KiooFilmEffectsRenderer.swift`, `KiooMediaEdit.swift`, `PhotoStudio.swift`, `PhotoStudioView.swift`):** grain, fade, halation, glow, relight, blur kind/amount (Off, Zoom, Motion) and mask scope (Both, Subject, Background) with Mask X/Y, plus double-exposure blend modes (Balance, Additive, Screen, Lighten); Photo Studio writes the same fields back to `kiooMediaEditJSON` for the Kioo round trip.
+  - **Embedded Photo Studio (`ModularShellViews.swift`, `PhotoStudioView.swift`, `PlayerScreen.swift`, `WorkspaceConfig.swift`):** Photo Studio now runs inside the shared shell (top bar, left rail, sidebars, transport); side panes adapt to window width.
+  - **Photo-mode shortcuts (`KeymapManager.swift`, `PlayerScreen.swift`):** the shell key monitor dispatches only menu/global actions in Photo mode (Export exports current photo picks, Show Shortcuts opens the sheet); the photo canvas handles its own letter keys and ignores Cmd/Option/Ctrl combos.
+- **Tests:** `KiooMediaEditHandoffTests`, `ShellToolbarTests`, `TimelineStackingAndShortcutsTests` (including `testPhotoModeKeyMonitorOnlyDispatchesGlobalActions`) passed in their slices; full `swift test --package-path macos-app` passed again in N4.
+- **Note:** No live screenshot recapture for the embedded Photo Studio layout; SwiftUI tests cover structure and key routing only.
+
+---
+
 ## 2026-12-31 — Slice N2: Kioo MediaEditMeta Recipe & NuruTakeRecord Cue Bridge
 
 - **Files:** `core-rs/src/kioo_import.rs`, `core-rs/src/ffi/media.rs`, `core-rs/src/ffi/tests.rs`, `core-rs/tests/kioo.rs`, `core-rs/tests/data/kioo_media_edit_session.json`, regenerated `macos-app/Sources/NuruCore/Generated` & `macos-app/Frameworks/NuruCoreFFI.xcframework`, `macos-app/Sources/NuruPlayer/{KiooMediaEdit,KiooHandoff,KiooLanServer,PhotoStudio,MediaPoolOrganizer,DirectorExport,NuruTheme}.swift`, `macos-app/Sources/NuruApp/KiooSheet.swift`, `macos-app/Tests/NuruPlayerTests/KiooMediaEditHandoffTests.swift`, `PLAN.md`, `STATUS_LOG.md`.

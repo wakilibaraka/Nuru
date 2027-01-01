@@ -1116,6 +1116,7 @@ struct PhotoStudioWorkspace: View {
                 .foregroundStyle(muted)
                 .disabled(model.gridColumns >= GalleryGridDensity.maxColumns)
                 .help("More columns (smaller tiles)")
+                .accessibilityLabel("More columns")
 
                 Slider(
                     value: Binding(
@@ -1138,6 +1139,7 @@ struct PhotoStudioWorkspace: View {
                 .foregroundStyle(muted)
                 .disabled(model.gridColumns <= GalleryGridDensity.minColumns)
                 .help("Fewer columns (larger tiles)")
+                .accessibilityLabel("Fewer columns")
 
                 Text("\(model.gridColumns)×")
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
@@ -1388,6 +1390,8 @@ struct PhotoStudioWorkspace: View {
             .foregroundStyle(holdingAB ? onAmber : text)
             .clipShape(RoundedRectangle(cornerRadius: 5))
             .help("Press and hold to peek Original")
+            .accessibilityLabel("Peek original, press and hold")
+            .accessibilityAddTraits(.isButton)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
@@ -1985,6 +1989,7 @@ private struct PhotoThumbCell: View {
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(batch ? "Remove from batch" : "Add to batch")
         }
         .overlay(alignment: .topLeading) {
             if item.rating != .unrated {

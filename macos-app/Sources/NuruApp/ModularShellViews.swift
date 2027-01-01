@@ -180,6 +180,8 @@ extension PlayerScreen {
                         .help(isPhoto
                               ? "Switch to Photo Studio"
                               : "Switch to Video Editor (\(shellLayout.activeVideoWorkspace.label))")
+                        .accessibilityLabel(isPhoto ? "Photo Studio mode" : "Video Editor mode")
+                        .accessibilityAddTraits(active ? .isSelected : [])
                     }
                 }
                 .padding(2)
@@ -205,6 +207,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.plain)
                 .help("Toggle theme: \(shellLayout.activeThemeLabel) ↔ \(shellLayout.surfaceID?.toggled.label ?? shellLayout.themeID.toggled.label)")
+                .accessibilityLabel("Toggle theme, current \(shellLayout.activeThemeLabel)")
 
                 Button {
                     showShortcutsSheet = true
@@ -413,6 +416,7 @@ extension PlayerScreen {
             }
             .buttonStyle(.plain)
             .help(shellLayout.sidebar1Collapsed ? "Show Media Pool sidebar" : "Collapse sidebar")
+            .accessibilityLabel(shellLayout.sidebar1Collapsed ? "Show Media Pool sidebar" : "Collapse sidebar")
         }
         .padding(.vertical, 6)
         .frame(width: 52)
@@ -437,6 +441,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.plain)
                 .help("Collapse \(shellLayout.sidebar1Tab.label)")
+                .accessibilityLabel("Collapse \(shellLayout.sidebar1Tab.label)")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -1176,6 +1181,7 @@ extension PlayerScreen {
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
                 .help("Go to start")
+                .accessibilityLabel("Go to start")
 
                 Button { jumpSeconds(-5.0) } label: {
                     Text("-5s").font(NuruTypography.mono(size: 9, weight: .bold))
@@ -1183,6 +1189,7 @@ extension PlayerScreen {
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
                 .help("Jump back 5 seconds")
+                .accessibilityLabel("Jump back 5 seconds")
 
                 if shellLayout.experienceMode.showsFrameStepButtons {
                     Button { stepFrames(-1) } label: {
@@ -1191,6 +1198,7 @@ extension PlayerScreen {
                     .buttonStyle(.bordered).controlSize(.mini)
                     .disabled(!engine.hasMedia)
                     .help("Previous frame")
+                    .accessibilityLabel("Previous frame")
                 }
 
                 Button {
@@ -1207,6 +1215,7 @@ extension PlayerScreen {
                 .buttonStyle(.plain)
                 .disabled(!engine.hasMedia)
                 .help("Play / Pause (\(keymap.binding(for: .playPause).primary.displayString))")
+                .accessibilityLabel(engine.isPlaying ? "Pause" : "Play")
 
                 if shellLayout.experienceMode.showsFrameStepButtons {
                     Button { stepFrames(1) } label: {
@@ -1215,6 +1224,7 @@ extension PlayerScreen {
                     .buttonStyle(.bordered).controlSize(.mini)
                     .disabled(!engine.hasMedia)
                     .help("Next frame")
+                    .accessibilityLabel("Next frame")
                 }
 
                 Button { jumpSeconds(5.0) } label: {
@@ -1223,6 +1233,7 @@ extension PlayerScreen {
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
                 .help("Jump forward 5 seconds")
+                .accessibilityLabel("Jump forward 5 seconds")
 
                 Button { engine.pause(); engine.seek(to: engine.duration) } label: {
                     Image(systemName: "forward.end.fill").font(.system(size: 10))
@@ -1230,6 +1241,7 @@ extension PlayerScreen {
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
                 .help("Go to end")
+                .accessibilityLabel("Go to end")
             }
 
             TransportClockView(engine: engine, palette: palette, fps: timelineFPS, milliseconds: timecodeMilliseconds)
@@ -1247,6 +1259,7 @@ extension PlayerScreen {
             .tint(engine.renderParameters.grade.bypass ? palette.accentAmber : nil)
             .controlSize(.mini)
             .help("A/B Color Bypass (\(keymap.binding(for: .toggleBypass).primary.displayString))")
+            .accessibilityLabel("A/B color bypass")
 
             Button {
                 engine.isMuted.toggle()
@@ -1259,6 +1272,7 @@ extension PlayerScreen {
             .tint(engine.isMuted ? palette.accentRed : nil)
             .controlSize(.mini)
             .help("Mute / unmute (\(keymap.binding(for: .muteToggle).primary.displayString))")
+            .accessibilityLabel(engine.isMuted ? "Unmute" : "Mute")
 
             HStack(spacing: 4) {
                 Button { setTimelineZoom(timelineZoom / 1.5) } label: {
@@ -1266,6 +1280,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.textSecondary)
+                .accessibilityLabel("Zoom timeline out")
                 Button("Fit") { zoomTimelineToFit() }
                     .buttonStyle(.plain)
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
@@ -1275,6 +1290,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.textSecondary)
+                .accessibilityLabel("Zoom timeline in")
             }
             .padding(.trailing, 4)
             .fixedSize()
