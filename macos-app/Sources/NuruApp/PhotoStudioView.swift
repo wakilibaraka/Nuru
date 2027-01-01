@@ -1017,6 +1017,7 @@ struct PhotoStudioWorkspace: View {
         }
         .background(palette.canvasBg)
         .foregroundStyle(text)
+        .tint(palette.accentAmber)
         .focusable()
         .focusEffectDisabled()
         .focused($keyFocus)

@@ -9,9 +9,9 @@ import SwiftUI
 struct QuickGuideView: View {
     private let chapters: [(String, String)] = [
         ("1 · Quick-Start", "What Nuru is, tiers, build and test, first steps."),
-        ("2 · Essential Tier", "Lightest mode: 2 picture + 2 audio clips, no desqueeze, basics stay on."),
-        ("3 · Creator Tier", "Multi-track V1–V6 + A1–A8, titles, effects, groups, Media Pool organizer, audio polish."),
-        ("4 · Cinema Pro Tier", "Desqueeze, scopes, reference wipe, Clean Feed, Kioo, Local AI, voiceover."),
+        ("2 · Unified Shell", "One Video | Photo shell with every tool on demand: filmstrips, scopes, desqueeze, audio, markers, stabilization."),
+        ("3 · Timeline & Tracks", "Compact icon bar, collapsing empty tracks and V1–V6 + A1–A8, titles, effects, groups and Media Pool organizer."),
+        ("4 · Themes & Surfaces", "Six Studio v2 surfaces (Graphite, Carbon, Slate, Paper, Alabaster, Stone) with Rounded or Boxy corners."),
         ("5 · Feature Reference", "Player, grade/LUT, export, Kioo workflow, Local AI, Photo Studio, editing core."),
         ("6 · Scenario Recipes", "Eight step-by-step lessons from fast cuts to 249-photo delivery."),
         ("7 · Shortcuts & Cheat Sheets", "Five keyboard presets, universal commands, S5II body sheet, command bus."),
@@ -23,7 +23,7 @@ struct QuickGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(NuruL10n.t("Nuru Quick Guide"))
                     .font(.title2.bold())
-                Text("Nuru is a native macOS video and photo editor for Lumix S5II / S5IIX footage and stills. Manual v2.2 covers Phases 1–13: 10-bit Metal player, multi-layer Metal compositor, keyframes, LUT Library and grade, Voice Studio + DeepFilterNet, Vision 2-Pass Stab / MetalFX 2× / Magic Mask, Director Mode, 26-language l10n, Essential / Creator / Cinema Pro tiers, Kioo handoff, Local AI, Photo Studio and the 0600 command bus.")
+                Text("Nuru is a native macOS video and photo editor for Lumix S5II / S5IIX footage and stills. Manual v2.2 covers Phases 1–13: 10-bit Metal player, multi-layer Metal compositor, keyframes, LUT Library and grade, Voice Studio + DeepFilterNet, Vision 2-Pass Stab / MetalFX 2× / Magic Mask, Director Mode, 26-language l10n, one unified Video | Photo shell, 6 Studio v2 themes, Kioo handoff, Local AI, Photo Studio and the 0600 command bus.")
                     .foregroundStyle(.secondary)
 
                 Divider()
@@ -35,25 +35,24 @@ struct QuickGuideView: View {
                     Text("3. Cut: Split (S / ⌘B), Trim In (Q), Trim Out (W), Delete (⌫). Drag clip edges to trim; drag a clip bar to move it (it snaps to edges, never overlaps). Copy / Paste with ⌘C / ⌘V; Undo / Redo with ⌘Z / ⇧⌘Z.")
                     Text("4. Grade in Color (WB, exposure, shadows, highlights, contrast, saturation), pick a look in LUTs (run scripts/fetch-luts.sh for 133 LUTs), press B for A/B bypass, G for guides, and pick crop chips or a workspace.")
                     Text("5. Export with the amber Export ▾ button or ⌘E. Export bakes grade, LUT, desqueeze, crop, effects, titles, PiP and captions through the same Metal graph as the viewer.")
-                    Text("6. For stills, click Photo in the workspace switcher (or Workspace → Photo Studio…), choose a shoot folder, and cull, grade and deliver there.")
+                    Text("6. For stills, click Photo in the top toolbar Video | Photo switch (or Workspace → Photo Studio…), choose a shoot folder, and cull, grade and deliver there.")
                 }
 
                 Divider()
 
                 Group {
-                    Text("Three experience tiers").font(.headline)
-                    Text("Essential — lightest path, 1/4 preview, max 2 picture clips + 2 separate audio clips. Tools: Color, LUTs, Crop, Export. No desqueeze, effects, scopes, wipe, Clean Feed, organizer or audio polish.")
-                    Text("Creator — balanced, 1/2 preview. Adds more clips, V2–V6 and A1–A8 tracks, titles, PiP, effects, Group, Media Pool organizer, Auto-Duck, clip EQ / Voice Isolation, −14 LUFS and all Export ▾ targets.")
-                    Text("Cinema Pro — full preview. Every tool: Anam. desqueeze, Scopes, Reference Wipe, Clean Feed on Display 2, detached Scopes / Media Pool, Kioo Session & LAN, Local AI, voiceover recorder and Tools.")
-                    Text("Switching modes never deletes clips. Essential refuses the switch and stays in the current mode when the project has more than 2 picture or 2 separate audio clips. Hover a mode button to read its performance warning.")
+                    Text("One unified shell").font(.headline)
+                    Text("Nuru uses one fast shell for both Video and Photo. Switch with the Video | Photo control in the centre of the unified top toolbar: project title left, Video | Photo centre, theme picker and one Export button right.")
+                    Text("Every pro tool is available on demand: filmstrips, scopes, anamorphic desqueeze, audio polish, markers, stabilization, titles, PiP, effects, groups, Media Pool organizer, Clean Feed on Display 2, Kioo Session & LAN, Local AI and voiceover.")
+                    Text("Aspect ratios (16:9, 9:16, 3:2 OG) live in the viewer corner badge menu. Legacy projects and preferences that saved Essential, Creator or Cinema Pro open cleanly in the unified shell with no clip loss.")
                 }
 
                 Divider()
 
                 Group {
                     Text("Themes, workspaces and shell").font(.headline)
-                    Text("Themes: Darkroom Film (Film) and Warm Paper Light (Paper) toggle in the top header or View → Theme. The viewer stage stays Film Black in both themes and no blur is drawn over video.")
-                    Text("Workspaces: YouTube 16:9, Social 9:16·4:5, Open Gate 3:2 and Photo Studio set canvas, crop, guide and sidebar tabs in one click.")
+                    Text("Themes: pick one of six Studio v2 surfaces (Graphite, Carbon, Slate, Paper, Alabaster, Stone) and Rounded or Boxy corners from the theme picker in the top toolbar or View → Theme. The viewer stage stays Film Black in every theme and no blur is drawn over video.")
+                    Text("Aspects: 16:9 YouTube, 9:16 Social and 3:2 Open Gate live in the viewer corner badge menu and set canvas, crop and guides in one click.")
                     Text("Two vertical rails frame collapsible, resizable sidebars (left: Media Pool, Audio, Titles; right: LUTs, Anam., Color, Effects, Crop, Export). Preview: Full / 1/2 / 1/4 scales the viewer only — export always renders full quality.")
                 }
 

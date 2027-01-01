@@ -135,6 +135,7 @@ struct PlayerScreen: View {
     @State var wipeFraction: Double = 0.5
     @State var wipeImage: CGImage?
     @State var showDiagnostics = false
+    @State var showDetailsPopover = false
     @State var diagnosticsText = ""
     @State var showSnapshots = false
     @State var showRelink = false
@@ -182,6 +183,7 @@ struct PlayerScreen: View {
     @State var markers: [TimelineMarker] = []
     @State var timecodeMilliseconds = false
     @State var timelineExpanded = false
+    @State var showUnusedTracks = false
     @State var shuttleSpeed: Float = 0
     @State var keyEventMonitor: Any?
     @StateObject var mediaOrganizer = MediaOrganizerModel()
@@ -286,6 +288,7 @@ struct PlayerScreen: View {
             }
         }
         .background(palette.canvasBg)
+        .tint(palette.accentAmber)
         .preferredColorScheme(shellLayout.isLightTheme ? .light : .dark)
         .environment(\.locale, languageSettings.effectiveLocale)
         .environment(\.layoutDirection, languageSettings.layoutDirection)
@@ -544,33 +547,33 @@ struct PlayerScreen: View {
         VStack(spacing: 14) {
             Image(systemName: shellLayout.workspace == .photoStudio ? "camera.aperture" : "sun.max.fill")
                 .font(.system(size: 46, weight: .semibold))
-                .foregroundStyle(Color(nuruHex: "#E6A740"))
+                .foregroundStyle(palette.accentText)
             Text(shellLayout.workspace == .photoStudio ? "Nuru Photo Studio" : "Nuru")
                 .font(NuruTypography.heading(size: 26, weight: .bold))
-                .foregroundStyle(Color(nuruHex: "#F4F1EA"))
+                .foregroundStyle(palette.textPrimary)
             Text(shellLayout.workspace == .photoStudio
                  ? "3:2 Open-Gate framing ready · Drop Lumix S5II clips or Kioo session JSON"
                  : "Add or drop Lumix S5II clips (.MOV / .MP4) or a Kioo session")
                 .font(NuruTypography.ui(size: 13))
-                .foregroundStyle(Color(nuruHex: "#A8A298"))
+                .foregroundStyle(palette.textSecondary)
             if let rendererError = engine.rendererError {
                 Text(rendererError)
                     .font(NuruTypography.mono(size: 11))
-                    .foregroundStyle(Color(nuruHex: "#FF5A4C"))
+                    .foregroundStyle(palette.accentRedText)
             }
             if let errorMessage = engine.errorMessage {
                 Text(errorMessage)
                     .font(NuruTypography.mono(size: 11))
-                    .foregroundStyle(Color(nuruHex: "#FF5A4C"))
+                    .foregroundStyle(palette.accentRedText)
             }
             HStack(spacing: 10) {
                 Button(NuruL10n.t("Add Clip…"), action: chooseFile)
                     .buttonStyle(.borderedProminent)
-                    .tint(Color(nuruHex: "#E6A740"))
-                    .foregroundStyle(Color(nuruHex: "#11100F"))
+                    .tint(palette.accentAmber)
+                    .foregroundStyle(palette.accentOnAmber)
                 Button("\(NuruL10n.t("Kioo Handoff"))…") { showKiooSheet = true }
                     .buttonStyle(.bordered)
-                    .foregroundStyle(Color(nuruHex: "#F4F1EA"))
+                    .foregroundStyle(palette.textPrimary)
             }
         }
         .padding(40)
@@ -1061,7 +1064,6 @@ struct PlayerScreen: View {
     }
 
     func requestThumbnails(for clips: [ClipInfo]) {
-        guard shellLayout.experienceMode != .essential else { return }
         let videoClipsAll = clips.filter(isVideoLaneClip)
         let videoIDs = Set(videoClipsAll.map(\.id))
         thumbnails = thumbnails.filter { videoIDs.contains($0.key) }
@@ -1923,6 +1925,7 @@ struct PlayerScreen: View {
     func addVideoTrack() {
         let project = ensureProject()
         do {
+            showUnusedTracks = true
             let count = try project.addVideoTrack()
             reloadTimeline(seekTo: engine.currentTime)
             statusMessage = "Added video track V\(count)"
@@ -1935,6 +1938,7 @@ struct PlayerScreen: View {
     func addAudioTrack() {
         let project = ensureProject()
         do {
+            showUnusedTracks = true
             let count = try project.addAudioTrack()
             reloadTimeline(seekTo: engine.currentTime)
             statusMessage = "Added audio track A\(count)"
@@ -2890,33 +2894,32 @@ struct PlayerScreen: View {
 
     @discardableResult
     func applyExperienceMode(_ mode: NuruExperienceMode) -> Bool {
-        guard applyProjectModeLimits(mode) else { return false }
-        shellLayout.experienceMode = mode
-        previewQuality = mode.defaultPreviewQuality
+        // Slice D1: legacy mode choices map to the unified shell with all tools.
+        _ = mode
+        shellLayout.experienceMode = ShellLayoutPreferences.unifiedExperienceMode
+        previewQuality = .full
+        engine.previewQuality = .full
         ensureVisibleTabsForMode()
         configureModePlayback()
         if let clips = timeline?.clips,
            clips.contains(where: { $0.stabilizationCacheKey != nil || $0.upscaleMode != "none" || $0.aiMask != nil }) {
             reloadTimeline(seekTo: engine.livePlaybackTime)
         }
-        if mode != .essential, let clips = timeline?.clips {
+        if let clips = timeline?.clips {
             requestThumbnails(for: clips)
             requestWaveforms(for: clips)
         }
         persistShellLayout()
-        statusMessage = mode == .essential && effectsKeeper.hasSavedEffects
-            ? "Mode: Essential · effects hidden until Creator or Cinema Pro"
-            : "Mode: \(mode.label)"
+        statusMessage = "Unified shell · all tools available"
         return true
     }
 
     func ensureVisibleTabsForMode() {
-        let leftTabs = shellLayout.experienceMode.visibleLeftTabs
-        if !leftTabs.contains(shellLayout.sidebar1Tab), let first = leftTabs.first {
+        // Unified shell exposes every rail tab regardless of legacy mode.
+        if !LeftRailTab.allCases.contains(shellLayout.sidebar1Tab), let first = LeftRailTab.allCases.first {
             shellLayout.sidebar1Tab = first
         }
-        let rightTabs = shellLayout.experienceMode.visibleRightTabs
-        if !rightTabs.contains(shellLayout.sidebar2Tab), let first = rightTabs.first {
+        if !RightRailTab.allCases.contains(shellLayout.sidebar2Tab), let first = RightRailTab.allCases.first {
             shellLayout.sidebar2Tab = first
         }
     }

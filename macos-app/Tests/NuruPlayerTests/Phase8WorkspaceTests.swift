@@ -98,6 +98,23 @@ final class Phase8WorkspaceTests: XCTestCase {
         XCTAssertEqual(restored.themeID, .warmPaperLight)
     }
 
+    func testLegacyExperienceModesDecodeIntoUnifiedShell() throws {
+        for legacy in ["essential", "creator", "cinema_pro", "unknown_legacy_value"] {
+            let json = "{\"experienceMode\":\"\(legacy)\"}".data(using: .utf8)!
+            let decoded = try JSONDecoder().decode(ShellLayoutPreferences.self, from: json)
+            XCTAssertEqual(decoded.experienceMode, ShellLayoutPreferences.unifiedExperienceMode, "legacy mode \(legacy)")
+            XCTAssertEqual(decoded.experienceMode, .cinemaPro, "legacy mode \(legacy) maps to unified shell")
+            XCTAssertEqual(decoded.activeCornerStyle, .rounded)
+        }
+        let suite = "baraka.nuru.tests.unified.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("{\"experienceMode\":\"essential\"}".data(using: .utf8)!, forKey: ShellLayoutPreferences.defaultsKey)
+        let loaded = ShellLayoutPreferences.load(from: defaults)
+        XCTAssertEqual(loaded.experienceMode, .cinemaPro)
+        XCTAssertEqual(loaded.activeCornerStyle, .rounded)
+    }
+
     func testQuickExportPresetsPlanValidTargets() throws {
         XCTAssertEqual(QuickExportPreset.allCases.count, 6)
         for preset in QuickExportPreset.allCases {

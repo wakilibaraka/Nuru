@@ -285,8 +285,12 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
     /// Explicit corner style override; `nil` follows the active experience mode default.
     public var cornerStyle: NuruCornerStyle? = nil
 
+    /// Slice D1: one unified shell — legacy mode values are accepted on load and
+    /// map to the full toolset; rounded corners are the unified default.
+    public static let unifiedExperienceMode: NuruExperienceMode = .cinemaPro
+
     public var activeCornerStyle: NuruCornerStyle {
-        cornerStyle ?? NuruCornerStyle.defaultForMode(experienceMode)
+        cornerStyle ?? .rounded
     }
 
     public var activePalette: NuruPalette {
@@ -313,7 +317,10 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
         let fallbackVideo: NuruWorkspacePreset = decodedWorkspace == .photoStudio ? .youtube16x9 : decodedWorkspace
         let decodedLastVideo = try c.decodeIfPresent(NuruWorkspacePreset.self, forKey: .lastVideoWorkspace) ?? fallbackVideo
         lastVideoWorkspace = decodedLastVideo == .photoStudio ? .youtube16x9 : decodedLastVideo
-        experienceMode = try c.decodeIfPresent(NuruExperienceMode.self, forKey: .experienceMode) ?? .creator
+        let legacyModeRaw = try c.decodeIfPresent(String.self, forKey: .experienceMode) ?? ""
+        _ = NuruExperienceMode(rawValue: legacyModeRaw)
+        // Map legacy essential/creator/cinema_pro to the unified shell.
+        experienceMode = Self.unifiedExperienceMode
         themeID = try c.decodeIfPresent(NuruThemeID.self, forKey: .themeID) ?? .darkroomFilm
         surfaceID = try c.decodeIfPresent(NuruSurfaceID.self, forKey: .surfaceID)
         cornerStyle = try c.decodeIfPresent(NuruCornerStyle.self, forKey: .cornerStyle)
@@ -371,8 +378,11 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
     public static func load(from defaults: UserDefaults = .standard) -> ShellLayoutPreferences {
         guard let data = defaults.data(forKey: defaultsKey),
               var decoded = try? JSONDecoder().decode(ShellLayoutPreferences.self, from: data) else {
-            return ShellLayoutPreferences()
+            var fresh = ShellLayoutPreferences()
+            fresh.experienceMode = unifiedExperienceMode
+            return fresh
         }
+        decoded.experienceMode = unifiedExperienceMode
         decoded.clampWidths()
         return decoded
     }

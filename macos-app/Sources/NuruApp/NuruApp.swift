@@ -158,6 +158,7 @@ struct NuruApp: App {
                 .environment(\.locale, languageSettings.effectiveLocale)
                 .environment(\.layoutDirection, languageSettings.layoutDirection)
         }
+        .windowStyle(.hiddenTitleBar)
         .commands {
             NuruCommands(languageSettings: languageSettings)
         }
@@ -334,13 +335,6 @@ struct NuruCommands: Commands {
                 Divider()
                 Button("\(NuruL10n.t("Photo Studio"))…") {
                     NotificationCenter.default.post(name: .nuruOpenPhotoStudio, object: nil)
-                }
-            }
-            Menu(NuruL10n.t("Experience Mode")) {
-                ForEach(NuruExperienceMode.allCases) { mode in
-                    Button(mode.localizedLabel) {
-                        NotificationCenter.default.post(name: .nuruSetMode, object: mode)
-                    }
                 }
             }
             Menu(NuruL10n.t("Language")) {

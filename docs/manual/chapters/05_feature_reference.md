@@ -725,26 +725,46 @@ contract:
   use a matte near-black media stage (`#0A0B0D` on Graphite and all light
   surfaces), and the Viewer stage stays dark in every theme so exposure and
   colour judgement are never skewed. `backdrop_blur_over_video` is locked to
-  `false`; no blur is drawn over video. The header toggle shows **Film / Paper**,
-  and **View → Theme** toggles too.
-- **Corner style:** **View → Corner Style** selects **Rounded** or **Boxy**
-  (BMPCC) corner tokens from the shared spec, or **Follow Mode** (Essential
-  and Creator default to Rounded; Cinema Pro defaults to Boxy).
+  `false`; no blur is drawn over video. The unified top toolbar has one
+  **theme picker** listing all 6 surfaces, **Rounded / Boxy** corners and the
+  legacy Film / Paper themes; **View → Theme** and **View → Corner Style** also
+  work.
+- **Corner style:** **Rounded** is the unified default; **Boxy** (BMPCC) is
+  available from the same theme picker or **View → Corner Style**.
 - **Pencil Points Rule:** Grease-Pencil Red is reserved for errors, alerts, REC
   and the active pointer.
 - **Typography:** Archivo (with tabular numerals) when installed; JetBrains Mono
   for code and timecode; Permanent Marker (or Marker Felt) for callouts; system
   font fallback otherwise.
+- **Unified shell (Slice D1):** one window chrome serves **Video** and
+  **Photo**. The native titlebar is hidden and merged into one 38 px top
+  toolbar: project title menu left, **Video | Photo** switch centre, theme
+  picker + shortcut chip + single primary **Export** button right. There is no
+  Essential / Creator / Cinema Pro switcher; every pro tool (filmstrips,
+  scopes, anamorphic desqueeze, audio polish, markers, stabilization, titles,
+  PiP, effects, Clean Feed, Kioo, Local AI) is available on demand. Legacy
+  projects and preferences that saved a mode value decode cleanly into the
+  unified shell. In Photo mode the same Export button exports picks or the
+  selected photo as JPEG.
 - **Modular shell:** dual vertical icon rails frame collapsible, resizable
   **Sidebar 1** (Media Pool, Audio, Templates) and **Sidebar 2** (LUTs, Anam.,
   Color, Effects, Crop, Export). Sidebar widths and collapsed states persist
-  across launches. A floating opaque Framing/Open-Gate pill sits in the top-right
-  corner of the Viewer; the compact `|< -5s ▶ +5s >|` transport bar and slim
-  bottom **Details** bar frame the timeline.
-- **Workspaces:** one-click workspace switcher (`YouTube 16:9`, `Social 9:16·4:5`,
-  `Open Gate 3:2`, `Photo Studio`) sets canvas, crop, guide and sidebar tabs.
-- **Modes:** Essential / Creator / Cinema Pro; see chapters
-  [2](02_essential.md), [3](03_creator.md), [4](04_cinema_pro.md).
+  across launches. A floating Framing/Open-Gate pill sits in the top-right
+  corner of the Viewer; its menu holds the **16:9 / 9:16 / 3:2 OG** aspect
+  switches plus framing and guides. The compact `|< -5s ▶ +5s >|` transport bar
+  and a slim **22 px status strip** frame the timeline; click the strip to open
+  full render and drop-frame details and **Diagnostics…**.
+- **Timeline (Slice D1):** compact icon-first toolbar with hover tooltips and
+  shortcuts (Select, Blade, Add Clip, Split, Delete, Close Gaps, Marker, Pin,
+  Undo/Redo, Tools, Stabilization, Clean Feed, Filmstrip, Snap, Zoom, height).
+  Empty tracks collapse until needed; use the footer track buttons or the
+  expand-empty-tracks toggle to reveal them. Video clips always show picture
+  content (multi-frame filmstrip when **Filmstrip** is on, otherwise one cached
+  thumbnail, or a soft placeholder).
+- **Themes:** every control uses Studio v2 surface and accent tokens for all
+  6 themes (Graphite, Carbon, Slate, Paper, Alabaster, Stone) instead of stock
+  macOS blue or fixed black pills.
+- **Shortcuts:** see [Shortcuts & Cheat Sheets](07_shortcuts_cheat_sheets.md).
 - **Shortcut presets:** DaVinci Resolve (default), Final Cut Pro, Premiere Pro,
   CapCut and Custom; see [Shortcuts & Cheat Sheets](07_shortcuts_cheat_sheets.md).
 - **Languages & RTL (Slice 13.3):** Nuru ships an Apple String Catalog
@@ -760,8 +780,8 @@ contract:
 ## 5.13 Photo Studio — field-to-delivery
 
 **Available** (Slices 10.1, 10.2, the 249-photo gate, and the Slice N3 / shell
-update). Open it from the **Photo Studio** workspace preset, **Workspace → Photo
-Studio…**, the top-right **Photo** switch, or the bus command `photo.open`. Photo
+update). Open it from the **Photo** side of the top-toolbar **Video | Photo** switch,
+**Workspace → Photo Studio…**, or the bus command `photo.open`. Photo
 Studio now runs **inside the shared Nuru window shell** (same top bar, left rail,
 sidebars and transport) instead of a separate sheet. Its panes adapt to the window
 size: on narrow windows the side panels stack and the grid density changes. It

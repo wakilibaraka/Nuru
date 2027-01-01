@@ -8,6 +8,22 @@ override without mutating the built-in presets. **Help → Nuru Quick Guide** op
 the quick-start window (matched to manual v2.2), **Help → Nuru User Manual on
 GitHub** opens this manual, and **Nuru → About Nuru** shows the GPL credits.
 
+## Unified Video | Photo shell (Slice D1)
+
+One window serves both modes. The unified top toolbar holds the project title
+menu (left), the **Video | Photo** switch (centre), and the theme picker +
+single primary **Export** button (right). Aspect switching (**16:9**, **9:16**,
+**3:2 OG**) is inside the viewer's top-right Framing pill menu, together with
+the guide cycles.
+
+The timeline toolbar is icon-first with hover tooltips and shortcuts: Select,
+Blade, Add Clip (`⌘I`), Split, Delete (`⌫`), Close Gaps (`⇧⌫`), Marker, Pin,
+Undo/Redo, Tools, Stabilization, Clean Feed, Filmstrip, Snap, Zoom (`⌘+` /
+`⌘-` / `⌘0`) and timeline height. Empty tracks stay collapsed until you add
+clips or press the add-track / show-empty-tracks buttons. The bottom 22 px
+status strip shows resolution, bit depth and render time; click it for full
+render, drop-frame and diagnostics details.
+
 ## Photo Studio keys (Phase 10)
 
 In **Photo** mode (Photo Studio in the shared window shell): `P` Pick/Circle,

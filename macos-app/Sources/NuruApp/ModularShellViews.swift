@@ -51,341 +51,266 @@ struct SidebarResizeHandle: View {
 extension PlayerScreen {
     // MARK: - Top Workspace Header
 
+    /// Slice D1: unified top toolbar (project title left · Video | Photo centre ·
+    /// theme/surface picker + single primary Export button right). The native
+    /// window titlebar is hidden so this bar is the window chrome.
     var workspaceHeaderBar: some View {
-        HStack(spacing: 10) {
-            // Left: brand mark + project title + File menu
-            HStack(spacing: 7) {
-                Image(systemName: "sun.max.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(palette.accentText)
-                Text("NURU")
-                    .font(NuruTypography.heading(size: 12, weight: .heavy))
-                    .tracking(1.1)
-                    .foregroundStyle(palette.textPrimary)
-                NuruHairline(palette: palette, vertical: true)
-                    .frame(height: 16)
-                Menu {
-                    Button(NuruL10n.t("New Project")) { newProject() }
-                    Button(NuruL10n.t("Open Project…")) { openProject() }
-                    Divider()
-                    Button(NuruL10n.t("Save")) { saveProject() }
-                    Button(NuruL10n.t("Save As…")) { saveProjectAs() }
-                    Divider()
-                    Button(NuruL10n.t("Import Media…")) { chooseFile() }
-                    Button(NuruL10n.t("Kioo Session & LAN…")) { showKiooSheet = true }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(projectTitle)
-                            .font(NuruTypography.ui(size: 12, weight: .semibold))
-                            .foregroundStyle(palette.textPrimary)
-                            .lineLimit(1)
-                        if hasUnsavedChanges {
-                            Circle()
-                                .fill(palette.accentAmber)
-                                .frame(width: 6, height: 6)
-                        }
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-            }
-
-            Spacer(minLength: 8)
-
-            // Center: 1-click Video Workspace Preset Picker + 3 Experience Modes
+        ZStack {
             HStack(spacing: 8) {
-                HStack(spacing: 2) {
-                    ForEach(NuruWorkspacePreset.videoPresets) { preset in
-                        let active = !isPhotoModeActive && shellLayout.workspace == preset
-                        Button {
-                            applyWorkspace(preset)
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: preset.systemImage)
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(preset.shortLabel)
-                                    .font(NuruTypography.ui(size: 11, weight: active ? .bold : .medium))
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .foregroundStyle(active ? palette.accentOnAmber : palette.textSecondary)
-                            .background(active ? palette.accentAmber : Color.clear)
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
-                        }
-                        .buttonStyle(.plain)
-                        .help("Workspace: \(preset.label)")
-                    }
-                }
-                .padding(2)
-                .background(palette.surfacePanel)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.borderHairline, lineWidth: 1))
-
-                HStack(spacing: 2) {
-                    ForEach(NuruExperienceMode.allCases) { mode in
-                        let active = shellLayout.experienceMode == mode
-                        Button {
-                            applyExperienceMode(mode)
-                        } label: {
-                            Text(mode.localizedLabel)
-                                .font(NuruTypography.ui(size: 10, weight: active ? .bold : .medium))
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 4)
-                                .foregroundStyle(active ? palette.textPrimary : palette.textSecondary)
-                                .background(active ? palette.surfaceElevated : Color.clear)
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .strokeBorder(active ? palette.borderActive.opacity(0.65) : Color.clear, lineWidth: 1)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .help(mode.performanceNote)
-                        .accessibilityHint(mode.performanceNote)
-                        .accessibilityAddTraits(active ? .isSelected : [])
-                    }
-                }
-                .padding(2)
-                .background(palette.surfacePanel)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.borderHairline, lineWidth: 1))
+                projectTitleMenu
+                Spacer(minLength: 12)
+                rightToolbarControls
             }
-
-            Spacer(minLength: 8)
-
-            // Right: Photo/Video mode toggle + Theme toggle + Keymap cheat sheet + Export dropdown
-            HStack(spacing: 7) {
-                HStack(spacing: 2) {
-                    ForEach([false, true], id: \.self) { isPhoto in
-                        let active = isPhotoModeActive == isPhoto
-                        Button {
-                            setPhotoMode(isPhoto)
-                        } label: {
-                            HStack(spacing: 3) {
-                                Image(systemName: isPhoto ? "camera" : "film")
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(NuruL10n.t(isPhoto ? "Photo" : "Video"))
-                                    .font(NuruTypography.ui(size: 10, weight: active ? .bold : .medium))
-                            }
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 4)
-                            .foregroundStyle(active ? palette.accentOnAmber : palette.textSecondary)
-                            .background(active ? palette.accentAmber : Color.clear)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                        }
-                        .buttonStyle(.plain)
-                        .help(isPhoto
-                              ? "Switch to Photo Studio"
-                              : "Switch to Video Editor (\(shellLayout.activeVideoWorkspace.label))")
-                        .accessibilityLabel(isPhoto ? "Photo Studio mode" : "Video Editor mode")
-                        .accessibilityAddTraits(active ? .isSelected : [])
-                    }
-                }
-                .padding(2)
-                .background(palette.surfacePanel)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(palette.borderHairline, lineWidth: 1))
-
-                Button {
-                    toggleTheme()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: shellLayout.isLightTheme ? "sun.max.fill" : "moon.fill")
-                            .font(.system(size: 10))
-                        Text(NuruL10n.t(shellLayout.isLightTheme ? "Paper" : "Film"))
-                            .font(NuruTypography.ui(size: 10, weight: .semibold))
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .foregroundStyle(palette.textPrimary)
-                    .background(palette.surfacePanel)
-                    .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
-                    .overlay(RoundedRectangle(cornerRadius: palette.radiusControl).strokeBorder(palette.borderHairline, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .help("Toggle theme: \(shellLayout.activeThemeLabel) ↔ \(shellLayout.surfaceID?.toggled.label ?? shellLayout.themeID.toggled.label)")
-                .accessibilityLabel("Toggle theme, current \(shellLayout.activeThemeLabel)")
-
-                Button {
-                    showShortcutsSheet = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(keymap.activePreset.shortLabel)
-                            .font(NuruTypography.ui(size: 10, weight: .medium))
-                            .foregroundStyle(palette.textSecondary)
-                        KeycapChip(text: "?", palette: palette)
-                    }
-                    .padding(.leading, 6)
-                    .padding(.trailing, 3)
-                    .padding(.vertical, 2)
-                    .background(palette.surfacePanel)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(palette.borderHairline, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .help("Keyboard shortcuts & preset switcher (?)")
-
-                if isPhotoModeActive {
-                    photoExportButton
-                } else {
-                    exportDropdownMenu
-                }
-            }
+            videoPhotoSwitch
         }
-        .padding(.horizontal, 12)
-        .frame(height: 42)
+        .padding(.leading, 78) // room for the macOS traffic lights under hiddenTitleBar
+        .padding(.trailing, 10)
+        .frame(height: 38)
         .background(palette.surfaceRail)
+        .tint(palette.accentAmber)
     }
 
-    var photoExportButton: some View {
-        let hasTarget = !photoStudio.picks.isEmpty || photoStudio.selectedItem != nil
-        return Button {
-            photoStudio.exportBatchAsync(formatName: "jpeg")
+    var projectTitleMenu: some View {
+        Menu {
+            Button(NuruL10n.t("New Project")) { newProject() }
+            Button(NuruL10n.t("Open Project…")) { openProject() }
+            Divider()
+            Button(NuruL10n.t("Save")) { saveProject() }
+            Button(NuruL10n.t("Save As…")) { saveProjectAs() }
+            Divider()
+            Button(NuruL10n.t("Import Media…")) { chooseFile() }
+            Button(NuruL10n.t("Kioo Session & LAN…")) { showKiooSheet = true }
         } label: {
-            HStack(spacing: 5) {
-                if photoStudio.isBusy {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(palette.accentOnAmber)
-                } else {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 10, weight: .bold))
-                    Text(NuruL10n.t("Export"))
-                        .font(NuruTypography.ui(size: 11, weight: .bold))
-                        .lineLimit(1)
+            HStack(spacing: 4) {
+                Image(systemName: "sun.max.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(palette.accentText)
+                Text(projectTitle)
+                    .font(NuruTypography.ui(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                if hasUnsavedChanges {
+                    Circle().fill(palette.accentAmber).frame(width: 6, height: 6)
                 }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(palette.textSecondary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .foregroundStyle(palette.accentOnAmber)
-            .background(hasTarget ? palette.accentAmber : palette.textMuted.opacity(0.45))
-            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
         }
-        .buttonStyle(.plain)
-        .disabled(!hasTarget || photoStudio.isBusy)
-        .help(hasTarget ? "Export picks or selected photo as JPEG" : "Pick a photo (P or K) to export")
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help(projectTitle)
     }
 
-    var exportDropdownMenu: some View {
-        Button {
-            showExportPopover.toggle()
-        } label: {
-            HStack(spacing: 5) {
-                if exporter.isExporting {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(palette.accentOnAmber)
-                    Text("\(Int(exporter.progress * 100))%")
-                        .font(NuruTypography.mono(size: 11, weight: .bold))
-                } else {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 10, weight: .bold))
-                    Text(NuruL10n.t("Export"))
-                        .font(NuruTypography.ui(size: 11, weight: .bold))
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .foregroundStyle(palette.accentOnAmber)
-            .background(videoClips.isEmpty ? palette.textMuted.opacity(0.45) : palette.accentAmber)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-        }
-        .buttonStyle(.plain)
-        .disabled(videoClips.isEmpty)
-        .help("Export video (480p, 720p, 1080p, 4K UHD, GIF, 10-bit Master)")
-        .popover(isPresented: $showExportPopover, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(NuruL10n.t("Quick Export").uppercased())
-                    .font(NuruTypography.mono(size: 9, weight: .bold))
-                    .foregroundStyle(palette.textMuted)
-                ForEach(quickExportPresets) { preset in
-                    Button {
-                        showExportPopover = false
-                        beginQuickExport(preset)
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(preset.localizedLabel)
-                                    .font(NuruTypography.ui(size: 11, weight: .bold))
-                                    .foregroundStyle(palette.textPrimary)
-                                Text(preset.subtitle)
-                                    .font(NuruTypography.mono(size: 9))
-                                    .foregroundStyle(palette.textSecondary)
-                            }
-                            Spacer()
-                            Image(systemName: "arrow.up.circle")
-                                .font(.system(size: 12))
-                                .foregroundStyle(palette.accentText)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(palette.surfaceElevated)
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
+    var videoPhotoSwitch: some View {
+        HStack(spacing: 2) {
+            ForEach([false, true], id: \.self) { isPhoto in
+                let active = isPhotoModeActive == isPhoto
+                Button {
+                    setPhotoMode(isPhoto)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: isPhoto ? "camera" : "film")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(NuruL10n.t(isPhoto ? "Photo" : "Video"))
+                            .font(NuruTypography.ui(size: 11, weight: active ? .bold : .medium))
                     }
-                    .buttonStyle(.plain)
-                    .disabled(videoClips.isEmpty || exporter.isExporting)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .foregroundStyle(active ? palette.accentOnAmber : palette.textSecondary)
+                    .background(active ? palette.accentAmber : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: max(palette.radiusControl - 2, 3)))
+                }
+                .buttonStyle(.plain)
+                .help(isPhoto
+                      ? "Switch to Photo Studio"
+                      : "Switch to Video Editor (\(shellLayout.activeVideoWorkspace.label))")
+                .accessibilityLabel(isPhoto ? "Photo Studio mode" : "Video Editor mode")
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(palette.surfacePanel)
+        .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+        .overlay(
+            RoundedRectangle(cornerRadius: palette.radiusControl)
+                .strokeBorder(palette.borderHairline, lineWidth: 1)
+        )
+    }
+
+    var rightToolbarControls: some View {
+        HStack(spacing: 7) {
+            themePickerMenu
+            Button {
+                showShortcutsSheet = true
+            } label: {
+                HStack(spacing: 4) {
+                    Text(keymap.activePreset.shortLabel)
+                        .font(NuruTypography.ui(size: 10, weight: .medium))
+                        .foregroundStyle(palette.textSecondary)
+                    KeycapChip(text: "?", palette: palette)
+                }
+                .padding(.leading, 6)
+                .padding(.trailing, 3)
+                .padding(.vertical, 2)
+                .background(palette.surfacePanel)
+                .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                .overlay(
+                    RoundedRectangle(cornerRadius: palette.radiusControl)
+                        .strokeBorder(palette.borderHairline, lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
+            .help("Keyboard shortcuts & preset switcher (?)")
+            .accessibilityLabel("Keyboard shortcuts")
+            primaryExportMenu
+        }
+    }
+
+    var activeThemeShortLabel: String {
+        if let id = shellLayout.surfaceID {
+            switch id {
+            case .graphite: return "Graphite"
+            case .carbon: return "Carbon"
+            case .slate: return "Slate"
+            case .paper: return "Paper"
+            case .alabaster: return "Alabaster"
+            case .stone: return "Stone"
+            }
+        }
+        return shellLayout.themeID == .darkroomFilm ? "Film" : "Paper"
+    }
+
+    var themePickerMenu: some View {
+        Menu {
+            Section("Studio v2 · Surfaces") {
+                ForEach(NuruSurfaceID.allCases) { id in
+                    Button {
+                        setSurface(id)
+                    } label: {
+                        Label(
+                            id.label + (id.isLight ? " · Light" : " · Dark"),
+                            systemImage: shellLayout.surfaceID == id ? "checkmark" : (id.isLight ? "sun.max" : "moon")
+                        )
+                    }
+                }
+            }
+            Section("Corners") {
+                ForEach(NuruCornerStyle.allCases) { style in
+                    Button {
+                        setCornerStyle(style)
+                    } label: {
+                        Label(style.label, systemImage: shellLayout.activeCornerStyle == style ? "checkmark" : "square")
+                    }
+                }
+            }
+            Section("Legacy Themes") {
+                ForEach(NuruThemeID.allCases) { id in
+                    Button {
+                        setTheme(id)
+                    } label: {
+                        Label(
+                            id.label,
+                            systemImage: shellLayout.surfaceID == nil && shellLayout.themeID == id ? "checkmark" : "circle"
+                        )
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: shellLayout.isLightTheme ? "sun.max.fill" : "moon.fill")
+                    .font(.system(size: 10))
+                Text(activeThemeShortLabel)
+                    .font(NuruTypography.ui(size: 10, weight: .semibold))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7, weight: .bold))
+                    .foregroundStyle(palette.textSecondary)
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .foregroundStyle(palette.textPrimary)
+            .background(palette.surfacePanel)
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+            .overlay(
+                RoundedRectangle(cornerRadius: palette.radiusControl)
+                    .strokeBorder(palette.borderHairline, lineWidth: 1)
+            )
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Theme & surface picker · \(shellLayout.activeThemeLabel) · \(shellLayout.activeCornerStyle.label) corners")
+        .accessibilityLabel("Theme and surface picker, current \(shellLayout.activeThemeLabel)")
+    }
+
+    /// Single primary Export control for both modes.
+    var primaryExportMenu: some View {
+        let photoMode = isPhotoModeActive
+        let photoReady = !photoStudio.picks.isEmpty || photoStudio.selectedItem != nil
+        let disabled = photoMode ? (!photoReady || photoStudio.isBusy) : (videoClips.isEmpty || exporter.isExporting)
+        return Menu {
+            if photoMode {
+                Button("Export Picks / Selected as JPEG") {
+                    photoStudio.exportBatchAsync(formatName: "jpeg")
+                }
+                .disabled(!photoReady)
+            } else {
+                ForEach(quickExportPresets) { preset in
+                    Button("\(preset.localizedLabel) — \(preset.subtitle)") {
+                        beginQuickExport(preset)
+                    }
+                    .disabled(exporter.isExporting || videoClips.isEmpty)
                 }
                 Divider()
-                if shellLayout.experienceMode != .essential {
-                    Button {
-                        showExportPopover = false
-                        exportDirectorFcpxml()
-                    } label: {
-                        Label("Export FCPXML (1.10)…", systemImage: "film.stack")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .controlSize(.small)
-                    .disabled(videoClips.isEmpty)
-
-                    Button {
-                        showExportPopover = false
-                        exportDirectorCapCut()
-                    } label: {
-                        Label("CapCut Folder + .srt…", systemImage: "folder.badge.plus")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .controlSize(.small)
-                    .disabled(videoClips.isEmpty)
-                    Divider()
-                }
-                Button {
-                    showExportPopover = false
+                Button("Export 16:9 + 9:16 (both)…") {
                     exportAspectMode = .dual
                     exporter.clear()
                     showExportSheet = true
-                } label: {
-                    Label("Export 16:9 + 9:16 (both)…", systemImage: "rectangle.split.2x1")
-                        .frame(maxWidth: .infinity)
                 }
-                .controlSize(.small)
-                .disabled(videoClips.isEmpty)
-                Button {
-                    showExportPopover = false
+                Button("Advanced Export…") {
                     exporter.clear()
                     showExportSheet = true
-                } label: {
-                    Label(NuruL10n.t("Advanced Export…"), systemImage: "slider.horizontal.3")
-                        .frame(maxWidth: .infinity)
                 }
-                .controlSize(.small)
-                .disabled(videoClips.isEmpty)
+                Divider()
+                Button("Export FCPXML (1.10)…") { exportDirectorFcpxml() }
+                Button("CapCut Folder + .srt…") { exportDirectorCapCut() }
             }
-            .padding(10)
-            .frame(width: 240)
-            .background(palette.surfacePanel)
+        } label: {
+            HStack(spacing: 5) {
+                if exporter.isExporting {
+                    ProgressView().controlSize(.mini).tint(palette.accentOnAmber)
+                    Text("\(Int(exporter.progress * 100))%")
+                        .font(NuruTypography.mono(size: 11, weight: .bold))
+                } else if photoMode && photoStudio.isBusy {
+                    ProgressView().controlSize(.mini).tint(palette.accentOnAmber)
+                    Text(NuruL10n.t("Export"))
+                        .font(NuruTypography.ui(size: 11, weight: .bold))
+                } else {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 10, weight: .bold))
+                    Text(NuruL10n.t("Export"))
+                        .font(NuruTypography.ui(size: 11, weight: .bold))
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .foregroundStyle(palette.accentOnAmber)
+            .background(disabled ? palette.textMuted.opacity(0.45) : palette.accentAmber)
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
         }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .disabled(disabled)
+        .help(photoMode
+              ? "Export photo picks or the selected photo"
+              : "Export video · quick presets, dual 16:9 + 9:16 or advanced sheet")
+        .accessibilityLabel("Export")
     }
 
     // MARK: - Left Vertical Icon Rail & Sidebar 1
 
     var leftIconRail: some View {
         VStack(spacing: 4) {
-            ForEach(shellLayout.experienceMode.visibleLeftTabs) { tab in
+            ForEach(LeftRailTab.allCases) { tab in
                 let active = !shellLayout.sidebar1Collapsed && shellLayout.sidebar1Tab == tab
                 Button {
                     if shellLayout.sidebar1Tab == tab && !shellLayout.sidebar1Collapsed {
@@ -786,14 +711,12 @@ extension PlayerScreen {
                         get: { clip.muted },
                         set: { setClipMuted(clip.id, $0) }
                     ))
-                    .toggleStyle(.button)
-                    .controlSize(.small)
+                    .toggleStyle(NuruToggleButtonStyle(palette: palette))
                     Toggle("Solo", isOn: Binding(
                         get: { clip.solo },
                         set: { setClipSolo(clip.id, $0) }
                     ))
-                    .toggleStyle(.button)
-                    .controlSize(.small)
+                    .toggleStyle(NuruToggleButtonStyle(palette: palette))
                 }
                 if shellLayout.experienceMode != .essential {
                     Toggle("Auto-Duck Music Under Narration", isOn: Binding(
@@ -1050,7 +973,7 @@ extension PlayerScreen {
             VStack {
                 HStack {
                     if shellLayout.workspace == .photoStudio {
-                        DarkroomStatBand(text: "PHOTO STUDIO · 3:2", badge: "STILL", cornerRadius: palette.radiusControl)
+                        DarkroomStatBand(text: "PHOTO STUDIO · 3:2", palette: palette, badge: "STILL", cornerRadius: palette.radiusControl)
                     }
                     Spacer()
                     floatingFramingPill
@@ -1094,12 +1017,12 @@ extension PlayerScreen {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .foregroundStyle(Color(nuruHex: "#F4F1EA"))
-            .background(Color(nuruHex: "#11100F"))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .foregroundStyle(palette.textPrimary)
+            .background(palette.surfaceElevated)
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
             .overlay(
-                RoundedRectangle(cornerRadius: 5)
-                    .strokeBorder(Color(nuruHex: "#E6A740").opacity(0.75), lineWidth: 1)
+                RoundedRectangle(cornerRadius: palette.radiusControl)
+                    .strokeBorder(palette.accentAmber.opacity(0.75), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -1109,6 +1032,20 @@ extension PlayerScreen {
                 Text("FRAMING & OPEN GATE")
                     .font(NuruTypography.mono(size: 9, weight: .bold))
                     .foregroundStyle(palette.textMuted)
+                Text("ASPECT")
+                    .font(NuruTypography.mono(size: 8, weight: .bold))
+                    .foregroundStyle(palette.textMuted)
+                HStack(spacing: 4) {
+                    ForEach(NuruWorkspacePreset.videoPresets) { preset in
+                        let active = shellLayout.workspace == preset
+                        Button(preset.shortLabel) { applyWorkspace(preset) }
+                            .buttonStyle(.bordered)
+                            .tint(active ? palette.accentAmber : nil)
+                            .controlSize(.mini)
+                            .help(preset.label + " aspect")
+                    }
+                }
+                Divider()
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 5) {
                     Button("Open Gate") { setCrop(nil) }
                         .buttonStyle(.bordered)
@@ -1340,7 +1277,7 @@ extension PlayerScreen {
 
     var rightIconRail: some View {
         VStack(spacing: 4) {
-            ForEach(shellLayout.experienceMode.visibleRightTabs) { tab in
+            ForEach(RightRailTab.allCases) { tab in
                 let active = !shellLayout.sidebar2Collapsed && shellLayout.sidebar2Tab == tab
                 Button {
                     if shellLayout.sidebar2Tab == tab && !shellLayout.sidebar2Collapsed {
@@ -1520,7 +1457,7 @@ extension PlayerScreen {
                 .controlSize(.small)
                 .disabled(engine.renderParameters.lut == nil)
         }
-        DarkroomStatBand(text: lutDisplayName, badge: "LUT", cornerRadius: palette.radiusControl)
+        DarkroomStatBand(text: lutDisplayName, palette: palette, badge: "LUT", cornerRadius: palette.radiusControl)
 
         inspectorSlider("LUT Mix", \.lutStrength, 0, 1)
 
@@ -1620,7 +1557,7 @@ extension PlayerScreen {
 
     @ViewBuilder
     var desqueezeInspectorContent: some View {
-        DarkroomStatBand(text: String(format: "%.2f×", desqueezeFactor), badge: "ANAM", cornerRadius: palette.radiusControl)
+        DarkroomStatBand(text: String(format: "%.2f×", desqueezeFactor), palette: palette, badge: "ANAM", cornerRadius: palette.radiusControl)
         Slider(
             value: Binding(
                 get: { desqueezeFactor },
@@ -1758,15 +1695,13 @@ extension PlayerScreen {
                 get: { engine.renderParameters.fx.blackAndWhite },
                 set: { engine.renderParameters.fx.blackAndWhite = $0; scheduleAutosave() }
             ))
-            .toggleStyle(.button)
-            .controlSize(.small)
+            .toggleStyle(NuruToggleButtonStyle(palette: palette))
             if shellLayout.experienceMode.showsAdvancedMonitoring {
                 Toggle(NuruL10n.t("Chroma key"), isOn: Binding(
                     get: { engine.renderParameters.fx.chromaKey },
                     set: { engine.renderParameters.fx.chromaKey = $0; scheduleAutosave() }
                 ))
-                .toggleStyle(.button)
-                .controlSize(.small)
+                .toggleStyle(NuruToggleButtonStyle(palette: palette))
             }
         }
         inspectorFXSlider(NuruL10n.t("Grain"), \.grain)
@@ -1820,7 +1755,7 @@ extension PlayerScreen {
     @ViewBuilder
     var cropInspectorContent: some View {
         if engine.hasMedia {
-            DarkroomStatBand(text: cropReadout, badge: "CROP", cornerRadius: palette.radiusControl)
+            DarkroomStatBand(text: cropReadout, palette: palette, badge: "CROP", cornerRadius: palette.radiusControl)
         }
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
             Button("Off — Full") { setCrop(nil) }
@@ -1951,7 +1886,7 @@ extension PlayerScreen {
                 .help("Match the exported audio mix to −14 LUFS integrated loudness")
         }
         if let plan = exportPlan {
-            DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", badge: "PLAN", cornerRadius: palette.radiusControl)
+            DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", palette: palette, badge: "PLAN", cornerRadius: palette.radiusControl)
         }
         Button(NuruL10n.t("Advanced Export…")) {
             exporter.clear()
@@ -2023,42 +1958,118 @@ extension PlayerScreen {
         }
     }
 
-    // MARK: - Slim Bottom Details Bar
+    // MARK: - Slim 22 px Status Strip
+
+    var compactStatsLine: String {
+        let st = engine.stats
+        guard engine.hasMedia else {
+            return isPhotoModeActive ? "Photo Studio ready" : "Ready"
+        }
+        let bit = st.isTenBit ? "10-bit" : "8-bit"
+        var text = "\(st.videoWidth)×\(st.videoHeight) · \(bit) · \(String(format: "%.1f", st.averageRenderMs)) ms/frame"
+        if st.droppedFrames > 0 { text += " · dropped \(st.droppedFrames)" }
+        if engine.previewQuality != .full { text += " · preview \(engine.previewQuality.displayName)" }
+        return text
+    }
+
+    var fullDetailsText: String {
+        let st = engine.stats
+        var lines: [String] = []
+        lines.append("Shell: Unified Video / Photo")
+        lines.append("Workspace: \(shellLayout.workspace.label) · video \(shellLayout.activeVideoWorkspace.label)")
+        lines.append("Theme: \(shellLayout.activeThemeLabel) · \(shellLayout.activeCornerStyle.label) corners")
+        lines.append("Preview: \(engine.previewQuality.displayName) · \(engine.isPlaying ? "playing" : "paused")")
+        lines.append(statsLine)
+        if engine.hasMedia {
+            lines.append("Render: frames \(st.framesRendered) · dropped \(st.droppedFrames) · avg \(String(format: "%.1f", st.averageRenderMs)) ms · max \(String(format: "%.1f", st.maxRenderMs)) ms")
+        }
+        lines.append("Clips: \(videoClips.count) video · \(timeline?.clips.filter { $0.kind == "audio" }.count ?? 0) audio · \(markers.count) markers")
+        if let summary = exporter.summary, !summary.isEmpty {
+            lines.append("")
+            lines.append(summary)
+        }
+        return lines.joined(separator: "\n")
+    }
 
     var detailsBar: some View {
-        HStack(spacing: 10) {
-            DarkroomStatBand(text: statsLine, badge: shellLayout.workspace.shortLabel, cornerRadius: palette.radiusControl)
-            Text(shellLayout.experienceMode.performanceNote)
-                .font(NuruTypography.mono(size: 9, weight: .medium))
-                .foregroundStyle(palette.textSecondary)
-                .lineLimit(1)
-            if kiooLanRunning {
-                HStack(spacing: 4) {
-                    Circle().fill(palette.accentOk).frame(width: 6, height: 6)
-                    Text("LAN :\(kiooLanPort)")
-                        .font(NuruTypography.mono(size: 9, weight: .semibold))
-                        .foregroundStyle(palette.accentOkText)
-                }
-            }
-            Spacer(minLength: 8)
-            if let message = engine.errorMessage {
-                Text(message)
-                    .font(NuruTypography.ui(size: 10, weight: .semibold))
-                    .foregroundStyle(palette.accentRedText)
-                    .lineLimit(1)
-            } else if let statusMessage {
-                Text(statusMessage)
-                    .font(NuruTypography.ui(size: 10))
+        Button {
+            showDetailsPopover.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Text(shellLayout.workspace.shortLabel)
+                    .font(NuruTypography.mono(size: 8, weight: .bold))
+                    .foregroundStyle(palette.accentOnAmber)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 1)
+                    .background(palette.accentAmber)
+                    .clipShape(RoundedRectangle(cornerRadius: max(palette.radiusControl - 2, 2)))
+                Text(compactStatsLine)
+                    .font(NuruTypography.mono(size: 9, weight: .medium))
                     .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
+                if kiooLanRunning {
+                    HStack(spacing: 4) {
+                        Circle().fill(palette.accentOk).frame(width: 5, height: 5)
+                        Text("LAN :\(kiooLanPort)")
+                            .font(NuruTypography.mono(size: 8.5, weight: .semibold))
+                            .foregroundStyle(palette.accentOkText)
+                    }
+                }
+                Spacer(minLength: 6)
+                if let message = engine.errorMessage {
+                    Text(message)
+                        .font(NuruTypography.ui(size: 9.5, weight: .semibold))
+                        .foregroundStyle(palette.accentRedText)
+                        .lineLimit(1)
+                } else if let statusMessage {
+                    Text(statusMessage)
+                        .font(NuruTypography.ui(size: 9.5))
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(palette.textMuted)
             }
-            Text(NuruL10n.t("Details"))
-                .font(NuruTypography.mono(size: 9, weight: .bold))
-                .foregroundStyle(palette.textMuted)
+            .padding(.horizontal, 10)
+            .frame(height: 22)
+            .background(palette.surfaceRail)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 12)
-        .frame(height: 24)
-        .background(palette.surfaceRail)
+        .buttonStyle(.plain)
+        .help("Click for full render and drop-frame details")
+        .accessibilityLabel("Details: \(compactStatsLine)")
+        .popover(isPresented: $showDetailsPopover, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("DETAILS & PERFORMANCE")
+                    .font(NuruTypography.mono(size: 9, weight: .bold))
+                    .foregroundStyle(palette.textMuted)
+                ScrollView {
+                    Text(fullDetailsText)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(palette.textPrimary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 220)
+                Divider()
+                HStack(spacing: 8) {
+                    Button("Diagnostics…") {
+                        showDetailsPopover = false
+                        openDiagnostics()
+                    }
+                    .controlSize(.small)
+                    Spacer()
+                    Text("Unified Video / Photo shell")
+                        .font(NuruTypography.mono(size: 9))
+                        .foregroundStyle(palette.textMuted)
+                }
+            }
+            .padding(14)
+            .frame(width: 470)
+            .background(palette.surfacePanel)
+            .tint(palette.accentAmber)
+        }
     }
 }
 

@@ -25,9 +25,11 @@ struct KeycapChip: View {
     }
 }
 
-/// Film-Black (`#11100F`) edge-print stat band with `#E6A740` amber tabular readout.
+/// Theme-aware stat band (Slice D1): uses the active Studio v2 surface and
+/// accent tokens instead of a fixed black pill, so all 6 themes stay in sync.
 struct DarkroomStatBand: View {
     let text: String
+    let palette: NuruPalette
     var badge: String? = nil
     var cornerRadius: CGFloat = 4
 
@@ -36,25 +38,52 @@ struct DarkroomStatBand: View {
             if let badge, !badge.isEmpty {
                 Text(badge)
                     .font(NuruTypography.mono(size: 9, weight: .bold))
-                    .foregroundStyle(Color(nuruHex: "#11100F"))
+                    .foregroundStyle(palette.accentOnAmber)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 1)
-                    .background(Color(nuruHex: "#E6A740"))
+                    .background(palette.accentAmber)
                     .clipShape(RoundedRectangle(cornerRadius: min(cornerRadius, 4)))
             }
             Text(text)
                 .font(NuruTypography.mono(size: 10, weight: .medium))
-                .foregroundStyle(Color(nuruHex: "#E6A740"))
+                .foregroundStyle(palette.accentText)
                 .lineLimit(1)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(Color(nuruHex: "#11100F"))
+        .background(palette.surfaceElevated)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
-                .strokeBorder(Color(nuruHex: "#2F2C27"), lineWidth: 1)
+                .strokeBorder(palette.borderHairline, lineWidth: 1)
         )
+    }
+}
+
+/// Branded icon/text toggle button: replaces the stock macOS blue `.button`
+/// toggle with the active surface/accent tokens.
+struct NuruToggleButtonStyle: ToggleStyle {
+    let palette: NuruPalette
+    var compact: Bool = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            configuration.label
+                .font(NuruTypography.ui(size: compact ? 10 : 11, weight: .semibold))
+                .padding(.horizontal, compact ? 6 : 8)
+                .padding(.vertical, compact ? 3 : 4)
+                .foregroundStyle(configuration.isOn ? palette.accentOnAmber : palette.textSecondary)
+                .background(configuration.isOn ? palette.accentAmber : palette.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                .overlay(
+                    RoundedRectangle(cornerRadius: palette.radiusControl)
+                        .strokeBorder(configuration.isOn ? palette.accentAmber : palette.borderHairline, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
 

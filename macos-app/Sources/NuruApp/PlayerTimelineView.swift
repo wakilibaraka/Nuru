@@ -16,7 +16,8 @@ import UniformTypeIdentifiers
 extension PlayerScreen {
     // MARK: - Editroom-style Stacked Track List
 
-    /// Visible video tracks top-down (`Vn ... V2, V1`).
+    /// Visible video tracks top-down (`Vn ... V2, V1`). Empty tracks collapse
+    /// until needed; `showUnusedTracks` reveals them when adding a track.
     var visibleVideoTrackSlots: [TrackSlot] {
         let count = max(1, Int(timeline?.visibleVideoTracks ?? 2))
         var slots: [TrackSlot] = []
@@ -26,13 +27,23 @@ extension PlayerScreen {
             }
         }
         slots.append(.video)
-        return slots
+        guard !showUnusedTracks else { return slots }
+        let used = Set((timeline?.clips ?? []).map(\.track))
+        return slots.filter { $0 == .video || used.contains($0) }
     }
 
     /// Visible audio tracks top-down (`A1, A2, ...`, plus `N` when narration has clips).
     var visibleAudioTrackSlots: [TrackSlot] {
         let count = max(1, Int(timeline?.visibleAudioTracks ?? 2))
-        var slots: [TrackSlot] = (0..<count).map { .audio(index: UInt32($0)) }
+        let all = (0..<count).map { TrackSlot.audio(index: UInt32($0)) }
+        var slots: [TrackSlot]
+        if showUnusedTracks {
+            slots = all
+        } else {
+            let used = Set((timeline?.clips ?? []).map(\.track))
+            let usedSlots = all.filter { used.contains($0) }
+            slots = usedSlots.isEmpty ? [.audio(index: 0)] : usedSlots
+        }
         let hasNarration = (timeline?.clips ?? []).contains { $0.track == .narration }
         if hasNarration {
             slots.append(.narration)
@@ -49,13 +60,13 @@ extension PlayerScreen {
     var timelineBar: some View {
         let videoSlots = visibleVideoTrackSlots
         let audioSlots = visibleAudioTrackSlots
-        let videoRowH: CGFloat = timelineExpanded ? 62 : 46
-        let audioRowH: CGFloat = timelineExpanded ? 52 : 40
-        let rulerH: CGFloat = 18
-        let footerH: CGFloat = 22
+        let videoRowH: CGFloat = timelineExpanded ? 54 : 42
+        let audioRowH: CGFloat = timelineExpanded ? 44 : 34
+        let rulerH: CGFloat = 16
+        let footerH: CGFloat = 18
         let dividerH: CGFloat = 1
         let tracksH = CGFloat(videoSlots.count) * videoRowH + dividerH + CGFloat(audioSlots.count) * audioRowH
-        let contentH = min(max(tracksH, 130), timelineExpanded ? 420 : 210)
+        let contentH = min(max(tracksH, 76), timelineExpanded ? 360 : 180)
         let total = max(timeline?.duration ?? 0, 0.01)
         let playheadFrac = timelinePlayheadFraction
 
@@ -114,34 +125,38 @@ extension PlayerScreen {
                     .frame(height: contentH)
 
                     NuruHairline(palette: palette)
-                    HStack(spacing: 6) {
-                        if shellLayout.experienceMode != .essential {
-                            Button { addVideoTrack() } label: {
-                                Label("Video", systemImage: "plus")
-                                    .font(NuruTypography.ui(size: 9, weight: .semibold))
-                            }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(palette.textMuted)
-                            .help("Add video track")
-                            Spacer(minLength: 2)
-                            Button { addAudioTrack() } label: {
-                                Label("Audio", systemImage: "plus")
-                                    .font(NuruTypography.ui(size: 9, weight: .semibold))
-                            }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(palette.textMuted)
-                            .help("Add audio track")
-                        } else {
-                            Text("2 picture · 2 audio max")
-                                .font(NuruTypography.ui(size: 9, weight: .medium))
-                                .foregroundStyle(palette.textMuted)
+                    HStack(spacing: 4) {
+                        Button { showUnusedTracks = true; addVideoTrack() } label: {
+                            Image(systemName: "plus.rectangle.on.rectangle")
+                                .font(.system(size: 9, weight: .semibold))
                         }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.textSecondary)
+                        .help("Add video track")
+                        .accessibilityLabel("Add video track")
+                        Button { showUnusedTracks = true; addAudioTrack() } label: {
+                            Image(systemName: "plus.waveform")
+                                .font(.system(size: 9, weight: .semibold))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.textSecondary)
+                        .help("Add audio track")
+                        .accessibilityLabel("Add audio track")
+                        Spacer(minLength: 2)
+                        Button { showUnusedTracks.toggle() } label: {
+                            Image(systemName: showUnusedTracks ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
+                                .font(.system(size: 9, weight: .semibold))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(showUnusedTracks ? palette.accentText : palette.textMuted)
+                        .help(showUnusedTracks ? "Collapse empty tracks" : "Show empty tracks")
+                        .accessibilityLabel(showUnusedTracks ? "Collapse empty tracks" : "Show empty tracks")
                     }
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 6)
                     .frame(height: footerH)
                     .background(palette.surfacePanel)
                 }
-                .frame(width: 138)
+                .frame(width: 124)
                 .background(palette.surfacePanel)
 
                 NuruHairline(palette: palette, vertical: true)
@@ -333,117 +348,106 @@ private struct TimelinePlayheadStem: View {
 
 // MARK: - Toolbar
 
-    var timelineToolbar: some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 2) {
-                Button { timelineTool = .select } label: {
-                    Image(systemName: "cursorarrow")
-                        .font(.system(size: 10, weight: .semibold))
-                        .frame(width: 22, height: 20)
-                        .background(timelineTool == .select ? palette.accentAmber.opacity(0.25) : Color.clear)
-                        .foregroundStyle(timelineTool == .select ? palette.accentText : palette.textSecondary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .buttonStyle(.plain)
-                .help("Select Tool (Esc)")
+    func timelineIcon(_ systemName: String, help: String, active: Bool = false, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 24, height: 22)
+                .foregroundStyle(disabled ? palette.textMuted.opacity(0.45) : (active ? palette.accentOnAmber : palette.textSecondary))
+                .background(active ? palette.accentAmber : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: max(palette.radiusControl - 2, 3)))
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .help(help)
+        .accessibilityLabel(help)
+    }
 
-                Button { timelineTool = .blade } label: {
-                    Image(systemName: "scissors")
-                        .font(.system(size: 10, weight: .semibold))
-                        .frame(width: 22, height: 20)
-                        .background(timelineTool == .blade ? palette.accentAmber.opacity(0.25) : Color.clear)
-                        .foregroundStyle(timelineTool == .blade ? palette.accentText : palette.textSecondary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .buttonStyle(.plain)
-                .help("Blade / Split Tool")
+    var timelineToolbar: some View {
+        HStack(spacing: 2) {
+            HStack(spacing: 1) {
+                timelineIcon("cursorarrow", help: "Select tool (Esc)", active: timelineTool == .select) { timelineTool = .select }
+                timelineIcon("scissors", help: "Blade / split tool", active: timelineTool == .blade) { timelineTool = .blade }
             }
             .padding(2)
             .background(palette.surfaceElevated)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
 
-            Button(NuruL10n.t("Add Clip…"), action: chooseFile)
-            Button(NuruL10n.t("Split"), action: splitAtPlayhead)
-                .disabled(splitTarget == nil)
-                .help("Split at Playhead (\(keymap.binding(for: .split).primary.displayString))")
-            Button(NuruL10n.t("Detach Audio"), action: detachAudioFromSelected)
-                .disabled(selectedVideoClip == nil)
-                .help("Detach Audio (⇧⌘L)")
-            Button(NuruL10n.t("Delete"), action: { deleteSelection(ripple: false) })
-                .disabled(activeSelectedIDs.isEmpty)
-                .help("Delete Selected (⌫ · Ripple ⇧⌫)")
-            Button(NuruL10n.t("Close Gaps"), action: closeGapsOnSelectedTrack)
-                .disabled(timeline == nil)
-            if shellLayout.experienceMode != .essential {
-            Button(NuruL10n.t("Group"), action: groupClipsSelection)
-                .disabled(selectedClipIDs.count < 2)
-                .help("Group selected clips (compound clip)")
-            Button(NuruL10n.t("Ungroup"), action: ungroupClipsForSelection)
-                .disabled((timeline?.groups ?? []).isEmpty)
-                .help("Ungroup clips")
-            }
-            if shellLayout.experienceMode != .essential {
-                Button("Pin") { addBookmarkAtPlayhead() }
-                    .help("Add Beat Pin / Bookmark (\(keymap.binding(for: .addBookmark).primary.displayString))")
-                Button(timecodeMilliseconds ? "ms" : "TC") { timecodeMilliseconds.toggle() }
-                    .help("Toggle timecode: frames / milliseconds")
-                Button {
-                    timelineExpanded.toggle()
-                } label: {
-                    Image(systemName: timelineExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+            Divider().frame(height: 14)
+
+            timelineIcon("plus.rectangle.on.folder", help: "Add clip (⌘I)") { chooseFile() }
+            timelineIcon("square.split.2x1", help: "Split at playhead (\(keymap.binding(for: .split).primary.displayString))", disabled: splitTarget == nil) { splitAtPlayhead() }
+            timelineIcon("trash", help: "Delete selected (⌫ · ⇧⌫ ripple)", disabled: activeSelectedIDs.isEmpty) { deleteSelection(ripple: false) }
+            timelineIcon("arrow.left.and.right.square", help: "Close gaps / ripple delete (⇧⌫)", disabled: timeline == nil) { closeGapsOnSelectedTrack() }
+            timelineIcon("flag", help: "Add marker (\(keymap.binding(for: .addMarker).primary.displayString))", disabled: !engine.hasMedia) { addMarkerAtPlayhead() }
+            timelineIcon("pin", help: "Add beat pin / bookmark (\(keymap.binding(for: .addBookmark).primary.displayString))") { addBookmarkAtPlayhead() }
+
+            Divider().frame(height: 14)
+
+            timelineIcon("arrow.uturn.backward", help: "Undo (⌘Z)", disabled: !(timeline?.canUndo ?? false)) { undoEdit() }
+            timelineIcon("arrow.uturn.forward", help: "Redo (⇧⌘Z)", disabled: !(timeline?.canRedo ?? false)) { redoEdit() }
+
+            Menu {
+                Button("Detach Audio") { detachAudioFromSelected() }
+                    .disabled(selectedVideoClip == nil)
+                Button("Group Clips") { groupClipsSelection() }
+                    .disabled(selectedClipIDs.count < 2)
+                Button("Ungroup Clips") { ungroupClipsForSelection() }
+                    .disabled((timeline?.groups ?? []).isEmpty)
+                Divider()
+                Button("Freeze Frame at Playhead") { freezeFrameAtPlayhead() }
+                Button("Reverse Selected Clip") { reverseSelectedClip() }
+                Menu("Speed Ramp") {
+                    Button("0.5× → 1× → 2×") { applySpeedRamp([0.5, 1.0, 2.0]) }
+                    Button("2× → 1× → 0.5×") { applySpeedRamp([2.0, 1.0, 0.5]) }
                 }
-                .help(timelineExpanded ? "Compact timeline height" : "Expand timeline height")
-            }
-            if shellLayout.experienceMode.showsProTools {
-                Button(NuruL10n.t("Clean Feed")) { toggleCleanFeed() }
-                    .foregroundStyle(CleanFeedController.shared.isShowing ? palette.accentText : palette.textPrimary)
-                    .help("Send Clean Feed to Display 2")
-                Menu("Tools") {
-                    Button("Freeze Frame at Playhead") { freezeFrameAtPlayhead() }
-                    Button("Reverse Selected Clip") { reverseSelectedClip() }
-                    Menu("Speed Ramp") {
-                        Button("0.5× → 1× → 2×") { applySpeedRamp([0.5, 1.0, 2.0]) }
-                        Button("2× → 1× → 0.5×") { applySpeedRamp([2.0, 1.0, 0.5]) }
-                    }
-                    Toggle("Auto-Duck Music Under Narration", isOn: Binding(
-                        get: { autoDuckEnabled },
-                        set: { _ in toggleAutoDuck() }
-                    ))
-                    Toggle("Normalize Export to −14 LUFS", isOn: $normalizeExportLUFS)
-                    Divider()
-                    Button("Detach Scopes Window") { toggleScopesUtility() }
-                    Button("Detach Media Pool Window") { toggleMediaPoolUtility() }
+                Divider()
+                Toggle("Auto-Duck Music Under Narration", isOn: Binding(
+                    get: { autoDuckEnabled },
+                    set: { _ in toggleAutoDuck() }
+                ))
+                Toggle("Normalize Export to −14 LUFS", isOn: $normalizeExportLUFS)
+                Button(timecodeMilliseconds ? "Timecode: milliseconds" : "Timecode: frames") {
+                    timecodeMilliseconds.toggle()
                 }
-                .help("Clip tools, audio processing and utility windows")
-                .fixedSize()
+                Divider()
+                Button("Detach Scopes Window") { toggleScopesUtility() }
+                Button("Detach Media Pool Window") { toggleMediaPoolUtility() }
+            } label: {
+                Image(systemName: "wrench.and.screwdriver")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 24, height: 22)
+                    .foregroundStyle(palette.textSecondary)
             }
-            if shellLayout.experienceMode != .essential {
-                Menu("Stab") {
-                    ForEach(StabilizationStrength.allCases, id: \.self) { strength in
-                        Button {
-                            setStabilizationStrength(strength)
-                        } label: {
-                            if engine.renderParameters.stabilization.strength == strength {
-                                Label(strength.displayName, systemImage: "checkmark")
-                            } else {
-                                Text(strength.displayName)
-                            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Tools: clip tools, audio processing and utility windows")
+            .accessibilityLabel("Tools")
+
+            Menu {
+                ForEach(StabilizationStrength.allCases, id: \.self) { strength in
+                    Button {
+                        setStabilizationStrength(strength)
+                    } label: {
+                        if engine.renderParameters.stabilization.strength == strength {
+                            Label(strength.displayName, systemImage: "checkmark")
+                        } else {
+                            Text(strength.displayName)
                         }
                     }
                 }
-                .help("Stabilization · crop \(engine.renderParameters.stabilization.strength.cropPercent)% each side")
-                .fixedSize()
+            } label: {
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 24, height: 22)
+                    .foregroundStyle(engine.renderParameters.stabilization.strength == .off ? palette.textSecondary : palette.accentText)
             }
-            Divider().frame(height: 14)
-            Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward") }
-                .disabled(!(timeline?.canUndo ?? false))
-                .help("Undo (⌘Z)")
-            Button(action: redoEdit) { Image(systemName: "arrow.uturn.forward") }
-                .disabled(!(timeline?.canRedo ?? false))
-                .help("Redo (⇧⌘Z)")
-            Button(NuruL10n.t("Marker")) { addMarkerAtPlayhead() }
-                .disabled(!engine.hasMedia)
-                .help("Add Marker (\(keymap.binding(for: .addMarker).primary.displayString))")
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Stabilization · crop \(engine.renderParameters.stabilization.strength.cropPercent)% each side")
+            .accessibilityLabel("Stabilization")
+
+            timelineIcon("tv", help: "Clean Feed to Display 2", active: CleanFeedController.shared.isShowing) { toggleCleanFeed() }
 
             if selectedClipIDs.count > 1 {
                 Text("\(selectedClipIDs.count) sel")
@@ -473,32 +477,38 @@ private struct TimelinePlayheadStem: View {
 
             Spacer(minLength: 4)
 
-            if shellLayout.experienceMode != .essential {
-                Toggle("Strip", isOn: $timelineShowFilmstrip)
-                    .toggleStyle(.button)
-                    .help("Toggle clip filmstrip thumbnails")
-            }
-            Toggle("Snap", isOn: $timelineSnapping)
-                .toggleStyle(.button)
-                .help("Toggle edge snapping while dragging")
-            Button("Fit", action: zoomTimelineToFit)
-                .help("Zoom Timeline to Fit (⌘0)")
             if !markers.isEmpty {
                 Text("\(markers.count) M")
-                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .font(NuruTypography.mono(size: 8.5, weight: .semibold))
                     .foregroundStyle(palette.accentText)
+                    .help("\(markers.count) marker(s) on the timeline")
             }
-            Button("Export…") {
-                exporter.clear()
-                showExportSheet = true
+
+            Toggle(isOn: $timelineShowFilmstrip) {
+                Image(systemName: "film").font(.system(size: 10, weight: .semibold))
             }
-            .disabled(videoClips.isEmpty)
-            .tint(palette.accentAmber)
+            .toggleStyle(NuruToggleButtonStyle(palette: palette))
+            .help("Filmstrip thumbnails: on = multi-frame strip, off = single thumbnail")
+
+            Toggle(isOn: $timelineSnapping) {
+                Image(systemName: "link").font(.system(size: 10, weight: .semibold))
+            }
+            .toggleStyle(NuruToggleButtonStyle(palette: palette))
+            .help("Snap edges while dragging")
+
+            timelineIcon("minus.magnifyingglass", help: "Zoom timeline out (⌘-)") { setTimelineZoom(timelineZoom / 1.4) }
+            timelineIcon("arrow.left.and.right", help: "Zoom timeline to fit (⌘0)") { zoomTimelineToFit() }
+            timelineIcon("plus.magnifyingglass", help: "Zoom timeline in (⌘+)") { setTimelineZoom(timelineZoom * 1.4) }
+            timelineIcon(
+                timelineExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                help: timelineExpanded ? "Compact timeline height" : "Expand timeline height"
+            ) { timelineExpanded.toggle() }
         }
         .controlSize(.small)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .frame(height: 28)
         .background(palette.surfacePanel)
+        .tint(palette.accentAmber)
     }
 
     // MARK: - Ruler
@@ -646,12 +656,12 @@ private struct TimelinePlayheadStem: View {
 
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.surfacePanel)
         .overlay(NuruHairline(palette: palette), alignment: .bottom)
         .contextMenu {
-            Button("Add Video Track") { addVideoTrack() }
+            Button("Add Video Track") { showUnusedTracks = true; addVideoTrack() }
             Button("Close Gaps on \(label)") {
                 guard let project else { return }
                 _ = try? project.closeGaps(track: slot)
@@ -934,18 +944,20 @@ private struct TrackMeterBar: View {
 
         let cardColor: Color
         switch clip.kind {
-        case "title": cardColor = Color.yellow.opacity(0.28)
-        case "sticker": cardColor = Color.orange.opacity(0.30)
-        case "handwriting": cardColor = Color.teal.opacity(0.30)
-        default: cardColor = Color(red: 0.14, green: 0.14, blue: 0.15)
+        case "title": cardColor = palette.accentAmber.opacity(0.28)
+        case "sticker": cardColor = palette.accentCyan.opacity(0.24)
+        case "handwriting": cardColor = palette.accentOk.opacity(0.24)
+        default: cardColor = palette.surfaceWell
         }
 
         return ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: palette.radiusControl)
                 .fill(cardColor)
 
-            if shellLayout.experienceMode != .essential && timelineShowFilmstrip && clip.kind == "media" {
-                if !strip.isEmpty {
+            // Slice D1: always show picture content on video clips (multi-frame
+            // filmstrip, single cached thumbnail, or a soft placeholder).
+            if clip.kind == "media" {
+                if timelineShowFilmstrip, !strip.isEmpty {
                     let count = max(1, min(strip.count, Int((barWidth / 44).rounded(.up))))
                     let tileW = barWidth / CGFloat(count)
                     HStack(spacing: 0) {
@@ -958,16 +970,28 @@ private struct TrackMeterBar: View {
                                 .clipped()
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .opacity(hidden ? 0.35 : 0.92)
-                } else if let thumb = singleThumb {
+                    .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                    .opacity(hidden ? 0.35 : 0.94)
+                } else if let thumb = singleThumb ?? strip.first {
                     Image(decorative: thumb, scale: 1)
                         .resizable()
                         .scaledToFill()
                         .frame(width: barWidth, height: height)
                         .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .opacity(hidden ? 0.35 : 0.9)
+                        .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                        .opacity(hidden ? 0.35 : 0.92)
+                } else {
+                    ZStack {
+                        LinearGradient(
+                            colors: [palette.surfaceElevated, palette.surfaceWell],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                        Image(systemName: "film")
+                            .font(.system(size: 10))
+                            .foregroundStyle(palette.textMuted)
+                    }
+                    .frame(width: barWidth, height: height)
+                    .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
                 }
             }
 
@@ -1024,7 +1048,7 @@ private struct TrackMeterBar: View {
             HStack(spacing: 4) {
                 Text(clip.speed == 1.0 ? clip.name : "\(clip.name) \(String(format: "%g", clip.speed))×")
                     .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(palette.textPrimary)
                     .lineLimit(1)
                 if graded {
                     HStack(spacing: 2) {
@@ -1033,13 +1057,13 @@ private struct TrackMeterBar: View {
                             .frame(width: 7, height: 7)
                         Text("Graded")
                             .font(.system(size: 8.5, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(palette.textPrimary)
                     }
                 }
             }
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
-            .background(Color.black.opacity(0.55))
+            .background(palette.surfacePanel.opacity(0.85))
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .padding(4)
 
@@ -1051,8 +1075,8 @@ private struct TrackMeterBar: View {
                 )
                 .allowsHitTesting(false)
 
-            // Inline diamond keyframe markers (Creator / Cinema Pro)
-            if shellLayout.experienceMode != .essential {
+            // Inline diamond keyframe markers
+            if true {
                 let kfFracs = clipKeyframeFractions(clipId: clip.id, duration: clip.duration)
                 if !kfFracs.isEmpty {
                     ZStack(alignment: .leading) {
