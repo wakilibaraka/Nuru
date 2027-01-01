@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Dennis Walter Godowsky
 // Slice 8.1: Reusable Contact-Sheet UI primitives (KeycapChip, DarkroomStatBand, Hairline).
 
+import AppKit
 import NuruPlayer
 import SwiftUI
 
@@ -95,5 +96,159 @@ struct NuruHairline: View {
         Rectangle()
             .fill(palette.borderHairline)
             .frame(width: vertical ? 1 : nil, height: vertical ? nil : 1)
+    }
+}
+
+/// Slice D2: machined tactile scrubber matching Kioo Studio v2's tick-ruler feel.
+/// Fine recessed track + ticks, centre 0.0 detent, accent fill from zero, thumb,
+/// double-click reset to `defaultValue`, Option-drag for fine precision.
+struct NuruScrubber: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var defaultValue: Double = 0
+    var step: Double? = nil
+    let palette: NuruPalette
+    var height: CGFloat = 18
+
+    @State private var dragStartValue: Double?
+    @State private var hovering = false
+
+    private var span: Double { max(range.upperBound - range.lowerBound, 0.0001) }
+
+    private var clampedValue: Double {
+        min(max(value, range.lowerBound), range.upperBound)
+    }
+
+    private var fraction: Double {
+        (clampedValue - range.lowerBound) / span
+    }
+
+    private var zeroFraction: Double {
+        let zero = min(max(0, range.lowerBound), range.upperBound)
+        return (zero - range.lowerBound) / span
+    }
+
+    private func setValue(_ raw: Double) {
+        var next = min(max(raw, range.lowerBound), range.upperBound)
+        if let step, step > 0 {
+            next = ((next - range.lowerBound) / step).rounded() * step + range.lowerBound
+            next = min(max(next, range.lowerBound), range.upperBound)
+        }
+        if next != value { value = next }
+    }
+
+    private func nudge(by delta: Double) {
+        setValue(clampedValue + delta)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(geo.size.width, 1)
+            let curX = CGFloat(fraction) * w
+            let zeroX = CGFloat(zeroFraction) * w
+            let fillX0 = min(curX, zeroX)
+            let fillW = abs(curX - zeroX)
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(palette.surfaceWell)
+                    .frame(width: w, height: 4)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 2)
+                            .strokeBorder(palette.borderHairline, lineWidth: 0.5)
+                    )
+                Canvas { context, size in
+                    let midY = size.height / 2
+                    let tickColor = palette.textMuted.opacity(0.4)
+                    for i in 0...10 {
+                        let x = CGFloat(i) / 10 * size.width
+                        let h: CGFloat = i % 5 == 0 ? 4.5 : 3
+                        var path = Path()
+                        path.move(to: CGPoint(x: x, y: midY + 5))
+                        path.addLine(to: CGPoint(x: x, y: midY + 5 + h))
+                        context.stroke(path, with: .color(tickColor), lineWidth: 0.6)
+                    }
+                    if range.contains(0) {
+                        var path = Path()
+                        path.move(to: CGPoint(x: zeroX, y: midY - 6))
+                        path.addLine(to: CGPoint(x: zeroX, y: midY + 6))
+                        context.stroke(path, with: .color(palette.textSecondary.opacity(0.8)), lineWidth: 1)
+                    }
+                }
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(palette.accentAmber.opacity(hovering ? 1.0 : 0.92))
+                    .frame(width: fillW, height: 4)
+                    .offset(x: fillX0)
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(palette.textPrimary)
+                    .frame(width: 3, height: 12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .strokeBorder(palette.surfaceRail.opacity(0.85), lineWidth: 0.5)
+                    )
+                    .offset(x: max(0, min(curX - 1.5, w - 3)))
+                    .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
+            }
+            .frame(width: w, height: geo.size.height)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .gesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { gesture in
+                        if dragStartValue == nil { dragStartValue = clampedValue }
+                        let start = dragStartValue ?? clampedValue
+                        let fine = NSEvent.modifierFlags.contains(.option)
+                        let delta = Double(gesture.translation.width) / Double(w) * span * (fine ? 0.2 : 1.0)
+                        setValue(start + delta)
+                    }
+                    .onEnded { _ in dragStartValue = nil }
+            )
+            .onTapGesture(count: 2) { setValue(defaultValue) }
+        }
+        .frame(height: height)
+        .accessibilityAdjustableAction { direction in
+            let increment = step ?? max(span / 100, 0.01)
+            switch direction {
+            case .increment: nudge(by: increment)
+            case .decrement: nudge(by: -increment)
+            @unknown default: break
+            }
+        }
+    }
+}
+
+/// Labeled scrubber row with a tabular monospace readout.
+struct NuruScrubberRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var defaultValue: Double = 0
+    let format: String
+    var step: Double? = nil
+    let palette: NuruPalette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(NuruTypography.ui(size: 10, weight: .medium))
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(String(format: format, value))
+                    .font(NuruTypography.mono(size: 10, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(palette.textPrimary)
+            }
+            NuruScrubber(
+                value: $value,
+                range: range,
+                defaultValue: defaultValue,
+                step: step,
+                palette: palette
+            )
+            .accessibilityLabel(title)
+            .accessibilityValue(String(format: format, value))
+        }
+        .help("Drag to adjust · Option-drag for fine precision · double-click to reset")
     }
 }

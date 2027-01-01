@@ -351,7 +351,7 @@ extension PlayerScreen {
                     .foregroundStyle(palette.textMuted)
             }
             .buttonStyle(.plain)
-            .help(shellLayout.sidebar1Collapsed ? "Show Media Pool sidebar" : "Collapse sidebar")
+            .help(shellLayout.sidebar1Collapsed ? "Show left drawer (⌥⌘[)" : "Collapse left drawer (⌥⌘[)")
             .accessibilityLabel(shellLayout.sidebar1Collapsed ? "Show Media Pool sidebar" : "Collapse sidebar")
         }
         .padding(.vertical, 6)
@@ -397,7 +397,7 @@ extension PlayerScreen {
                 .padding(10)
             }
         }
-        .frame(width: CGFloat(shellLayout.sidebar1Width))
+        .frame(width: CGFloat(drawerMetrics.leftWidth))
         .background(palette.surfacePanel)
     }
 
@@ -698,14 +698,19 @@ extension PlayerScreen {
                         .font(NuruTypography.mono(size: 10, weight: .semibold))
                         .foregroundStyle(palette.textPrimary)
                 }
-                Slider(
+                NuruScrubber(
                     value: Binding(
                         get: { clip.volume },
                         set: { setClipVolume(clip.id, volume: $0) }
                     ),
-                    in: 0...2,
-                    step: 0.05
+                    range: 0...2,
+                    defaultValue: 1.0,
+                    step: 0.05,
+                    palette: palette
                 )
+                .accessibilityLabel("Volume")
+                .accessibilityValue("\(Int(clip.volume * 100))%")
+                .help("Drag to adjust volume · Option-drag for fine precision · double-click for 100%")
                 HStack(spacing: 6) {
                     Toggle("Mute", isOn: Binding(
                         get: { clip.muted },
@@ -1094,8 +1099,8 @@ extension PlayerScreen {
                     HStack(spacing: 6) {
                         Text("Guide strength")
                             .font(NuruTypography.ui(size: 11))
-                        Slider(value: $guideIntensity, in: 0.1...1.0)
-                            .controlSize(.mini)
+                        NuruScrubber(value: $guideIntensity, range: 0.1...1.0, defaultValue: 0.5, palette: palette)
+                            .frame(maxWidth: 110)
                         Text("\(Int(guideIntensity * 100))%")
                             .font(NuruTypography.mono(size: 9))
                             .foregroundStyle(palette.textMuted)
@@ -1417,7 +1422,7 @@ extension PlayerScreen {
                         .foregroundStyle(palette.textMuted)
                 }
                 .buttonStyle(.plain)
-                .help("Collapse \(shellLayout.sidebar2Tab.label)")
+                .help("Collapse right drawer (⌥⌘])")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -1443,7 +1448,7 @@ extension PlayerScreen {
                 .padding(10)
             }
         }
-        .frame(width: CGFloat(shellLayout.sidebar2Width))
+        .frame(width: CGFloat(drawerMetrics.rightWidth))
         .background(palette.surfacePanel)
     }
 
@@ -1459,7 +1464,7 @@ extension PlayerScreen {
         }
         DarkroomStatBand(text: lutDisplayName, palette: palette, badge: "LUT", cornerRadius: palette.radiusControl)
 
-        inspectorSlider("LUT Mix", \.lutStrength, 0, 1)
+        inspectorSlider("LUT Mix", \.lutStrength, 0, 1, defaultValue: 1)
 
         HStack(spacing: 6) {
             Button(engine.renderParameters.grade.bypass ? NuruL10n.t("Bypass ON") : NuruL10n.t("A/B Bypass")) {
@@ -1558,13 +1563,17 @@ extension PlayerScreen {
     @ViewBuilder
     var desqueezeInspectorContent: some View {
         DarkroomStatBand(text: String(format: "%.2f×", desqueezeFactor), palette: palette, badge: "ANAM", cornerRadius: palette.radiusControl)
-        Slider(
+        NuruScrubberRow(
+            title: NuruL10n.t("Desqueeze"),
             value: Binding(
                 get: { desqueezeFactor },
                 set: { setDesqueeze($0) }
             ),
-            in: 1.0...3.0,
-            step: 0.01
+            range: 1.0...3.0,
+            defaultValue: 1.0,
+            format: "%.2f×",
+            step: 0.01,
+            palette: palette
         )
         HStack(spacing: 6) {
             Button("Off (1.00×)") { setDesqueeze(1.0) }.controlSize(.small).frame(maxWidth: .infinity)
@@ -1634,7 +1643,7 @@ extension PlayerScreen {
             inspectorSlider("Highlights", \.highlights, -100, 100)
             inspectorSlider("Contrast", \.contrast, -100, 100)
             inspectorSlider("Saturation", \.saturation, -100, 100)
-            inspectorSlider("LUT Mix", \.lutStrength, 0, 1)
+            inspectorSlider("LUT Mix", \.lutStrength, 0, 1, defaultValue: 1)
         }
         .disabled(engine.renderParameters.grade.bypass)
 
@@ -1799,8 +1808,8 @@ extension PlayerScreen {
                 Text("Strength")
                     .font(NuruTypography.ui(size: 11))
                     .foregroundStyle(palette.textSecondary)
-                Slider(value: $guideIntensity, in: 0.1...1.0)
-                    .controlSize(.small)
+                NuruScrubber(value: $guideIntensity, range: 0.1...1.0, defaultValue: 0.5, palette: palette)
+                    .frame(maxWidth: 120)
                 Text("\(Int(guideIntensity * 100))%")
                     .font(NuruTypography.mono(size: 9))
                     .foregroundStyle(palette.textMuted)
@@ -1832,19 +1841,15 @@ extension PlayerScreen {
     }
 
     func audioEqSlider(_ name: String, value: Double, onChange: @escaping (Double) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(name)
-                    .font(NuruTypography.ui(size: 10))
-                    .foregroundStyle(palette.textSecondary)
-                Spacer()
-                Text(String(format: "%+.1f dB", value))
-                    .font(NuruTypography.mono(size: 9.5, weight: .semibold))
-                    .foregroundStyle(abs(value) < 0.05 ? palette.textMuted : palette.accentText)
-            }
-            Slider(value: Binding(get: { value }, set: onChange), in: -12...12, step: 0.5)
-                .controlSize(.mini)
-        }
+        NuruScrubberRow(
+            title: name,
+            value: Binding(get: { value }, set: onChange),
+            range: -12...12,
+            defaultValue: 0,
+            format: "%+.1f dB",
+            step: 0.5,
+            palette: palette
+        )
     }
 
     @ViewBuilder
@@ -1917,45 +1922,34 @@ extension PlayerScreen {
         _ name: String,
         _ keyPath: WritableKeyPath<NuruPlayer.GradeSettings, Float>,
         _ lower: Double,
-        _ upper: Double
+        _ upper: Double,
+        defaultValue: Double = 0
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(name)
-                    .font(NuruTypography.ui(size: 10, weight: .medium))
-                    .foregroundStyle(palette.textSecondary)
-                Spacer()
-                Text(String(format: "%.2f", engine.renderParameters.grade[keyPath: keyPath]))
-                    .font(NuruTypography.mono(size: 10, weight: .medium))
-                    .foregroundStyle(palette.textPrimary)
-            }
-            Slider(value: gradeBinding(keyPath), in: lower...upper)
-                .controlSize(.small)
-                .tint(palette.accentAmber)
-        }
+        NuruScrubberRow(
+            title: name,
+            value: gradeBinding(keyPath),
+            range: lower...upper,
+            defaultValue: defaultValue,
+            format: "%.2f",
+            palette: palette
+        )
     }
 
     func inspectorFXSlider(
         _ name: String,
         _ keyPath: WritableKeyPath<NuruPlayer.FXSettings, Float>
     ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(name)
-                    .font(NuruTypography.ui(size: 10, weight: .medium))
-                    .foregroundStyle(palette.textSecondary)
-                Spacer()
-                Text(String(format: "%.2f", engine.renderParameters.fx[keyPath: keyPath]))
-                    .font(NuruTypography.mono(size: 10, weight: .medium))
-                    .foregroundStyle(palette.textPrimary)
-            }
-            Slider(value: Binding(
+        NuruScrubberRow(
+            title: name,
+            value: Binding(
                 get: { Double(engine.renderParameters.fx[keyPath: keyPath]) },
                 set: { engine.renderParameters.fx[keyPath: keyPath] = Float($0); scheduleAutosave() }
-            ), in: 0...1)
-            .controlSize(.small)
-            .tint(palette.accentAmber)
-        }
+            ),
+            range: 0...1,
+            defaultValue: 0,
+            format: "%.2f",
+            palette: palette
+        )
     }
 
     // MARK: - Slim 22 px Status Strip

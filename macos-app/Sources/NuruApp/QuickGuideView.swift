@@ -45,6 +45,7 @@ struct QuickGuideView: View {
                     Text("Nuru uses one fast shell for both Video and Photo. Switch with the Video | Photo control in the centre of the unified top toolbar: project title left, Video | Photo centre, theme picker and one Export button right.")
                     Text("Every pro tool is available on demand: filmstrips, scopes, anamorphic desqueeze, audio polish, markers, stabilization, titles, PiP, effects, groups, Media Pool organizer, Clean Feed on Display 2, Kioo Session & LAN, Local AI and voiceover.")
                     Text("Aspect ratios (16:9, 9:16, 3:2 OG) live in the viewer corner badge menu. Legacy projects and preferences that saved Essential, Creator or Cinema Pro open cleanly in the unified shell with no clip loss.")
+                    Text("Tactile scrubbers: drag to adjust, Option-drag for fine precision, double-click to reset. Toggle the left and right drawers with ⌥⌘[ and ⌥⌘]; Photo mode uses the same shortcut to collapse its inspector.")
                 }
 
                 Divider()

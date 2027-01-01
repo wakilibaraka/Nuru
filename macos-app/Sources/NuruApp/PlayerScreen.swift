@@ -136,6 +136,7 @@ struct PlayerScreen: View {
     @State var wipeImage: CGImage?
     @State var showDiagnostics = false
     @State var showDetailsPopover = false
+    @State var windowContentWidth: Double = 1440
     @State var diagnosticsText = ""
     @State var showSnapshots = false
     @State var showRelink = false
@@ -281,6 +282,8 @@ struct PlayerScreen: View {
                     rightIconRail
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.18), value: shellLayout.sidebar1Collapsed)
+                .animation(.easeInOut(duration: 0.18), value: shellLayout.sidebar2Collapsed)
                 NuruHairline(palette: palette)
                 timelineBar
                 NuruHairline(palette: palette)
@@ -293,6 +296,15 @@ struct PlayerScreen: View {
         .environment(\.locale, languageSettings.effectiveLocale)
         .environment(\.layoutDirection, languageSettings.layoutDirection)
         .frame(minWidth: 1200, idealWidth: 1440, minHeight: 760, idealHeight: 900, alignment: .top)
+        .background(
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { windowContentWidth = Double(geo.size.width) }
+                    .onChange(of: geo.size.width) { _, width in
+                        windowContentWidth = Double(width)
+                    }
+            }
+        )
         .navigationTitle(windowTitle)
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty else { return false }
@@ -393,6 +405,14 @@ struct PlayerScreen: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .nuruAddMediaURL)) { note in
             if let url = note.object as? URL { addOrganizerMedia(url) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruToggleLeftDrawer)) { _ in
+            guard !isPhotoModeActive else { return }
+            toggleLeftDrawer()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruToggleRightDrawer)) { _ in
+            guard !isPhotoModeActive else { return }
+            toggleRightDrawer()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             saveRecoveryNow()
@@ -2770,6 +2790,34 @@ struct PlayerScreen: View {
     func persistShellLayout() {
         shellLayout.clampWidths()
         shellLayout.save()
+    }
+
+    var drawerMetrics: DrawerLayoutMetrics {
+        let videoPreset = shellLayout.workspace == .photoStudio
+            ? shellLayout.activeVideoWorkspace
+            : shellLayout.workspace
+        return DrawerLayoutMetrics.effectiveWidths(
+            workspace: videoPreset,
+            availableWidth: windowContentWidth,
+            sidebar1Width: shellLayout.sidebar1Width,
+            sidebar2Width: shellLayout.sidebar2Width
+        )
+    }
+
+    func toggleLeftDrawer() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            shellLayout.sidebar1Collapsed.toggle()
+        }
+        persistShellLayout()
+        statusMessage = shellLayout.sidebar1Collapsed ? "Left drawer collapsed" : "Left drawer: \(shellLayout.sidebar1Tab.localizedLabel)"
+    }
+
+    func toggleRightDrawer() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            shellLayout.sidebar2Collapsed.toggle()
+        }
+        persistShellLayout()
+        statusMessage = shellLayout.sidebar2Collapsed ? "Right drawer collapsed" : "Right drawer: \(shellLayout.sidebar2Tab.localizedLabel)"
     }
 
     func setTheme(_ id: NuruThemeID) {

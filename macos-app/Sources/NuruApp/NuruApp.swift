@@ -41,6 +41,8 @@ extension Notification.Name {
     static let nuruSetWorkspace = Notification.Name("NuruSetWorkspace")
     static let nuruSetMode = Notification.Name("NuruSetMode")
     static let nuruOpenPhotoStudio = Notification.Name("NuruOpenPhotoStudio")
+    static let nuruToggleLeftDrawer = Notification.Name("NuruToggleLeftDrawer")
+    static let nuruToggleRightDrawer = Notification.Name("NuruToggleRightDrawer")
 }
 
 /// Routes universal Edit shortcuts (`⌘C`/`⌘X`/`⌘V`/`⌘A`/`⌘Z`/`⇧⌘Z`) to active
@@ -306,6 +308,15 @@ struct NuruCommands: Commands {
             Divider()
         }
         CommandGroup(after: .sidebar) {
+            Button(NuruL10n.t("Toggle Left Drawer")) {
+                NotificationCenter.default.post(name: .nuruToggleLeftDrawer, object: nil)
+            }
+            .keyboardShortcut("[", modifiers: [.command, .option])
+            Button(NuruL10n.t("Toggle Right Drawer")) {
+                NotificationCenter.default.post(name: .nuruToggleRightDrawer, object: nil)
+            }
+            .keyboardShortcut("]", modifiers: [.command, .option])
+            Divider()
             Menu(NuruL10n.t("Theme")) {
                 ForEach(NuruThemeID.allCases) { id in
                     Button(id.localizedLabel) {

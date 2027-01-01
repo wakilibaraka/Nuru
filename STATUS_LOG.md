@@ -1244,3 +1244,11 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 - **Status strip:** bottom bar replaced with a 22 px clickable strip showing workspace badge, resolution/bit-depth/render ms, LAN state, status/error; click opens popover with full render/drop-frame details, clip/marker counts and Diagnostics…
 - **Verified:** `swift build --package-path macos-app` OK; `swift test --package-path macos-app` **183 passed, 1 pre-existing skipped, 0 failures**; `./scripts/verify-handoff.sh` OK; `graphify update .`; manual rebuilt.
 - **Not checked:** live visual/interactive inspection of the running UI on hardware (no display session used); compile + unit tests only.
+
+## 2027-01-01 — Slice D2: Tactile Scrubbers, Collapsible Drawers & Photo/Video Parity
+
+- **Tactile scrubbers:** added `NuruScrubber` / `NuruScrubberRow` in `ThemeComponents.swift` (recessed tick track, centre `0.0` detent, accent fill from zero, thumb, tabular monospace readout, double-click reset, Option-drag fine precision, accessibility adjustable action). Applied to Video Color (WB Temp, Tint, EV, Shadows, Highlights, Contrast, Saturation, LUT Mix), FX (Grain, Vignette, Blur), guide intensity, anamorphic desqueeze, clip Volume and Low/Mid/High EQ; and Photo Studio grade, LUT strength, film effects, Mask X/Y, straighten, double-exposure opacity, wipe and grid density.
+- **Collapsible drawers:** added `⌥⌘[` Toggle Left Drawer and `⌥⌘]` Toggle Right Drawer menu commands and notifications; rail/drawer toggles and drawer changes animate at 0.18 s. `DrawerLayoutMetrics` caps and proportionally budgets drawer widths per aspect (9:16 tighter than 16:9) from observed window width so the viewer keeps maximum room; unit-tested.
+- **Photo parity:** Photo Studio inbox inspector can collapse from the action bar (`Hide Inspector` / `Show Inspector` button or `⌥⌘]`); its workspace uses palette corner tokens (`palette.radiusControl`) for buttons, badges, crop chips, and scrubbers.
+- **Verified:** `swift build --package-path macos-app` OK; `swift test --package-path macos-app` **184 passed, 1 pre-existing skipped, 0 failures**; `./scripts/verify-handoff.sh` OK; `graphify update .`; manual rebuilt.
+- **Not checked:** live visual/interactive inspection of the running UI (no display session used); compile + unit tests only.

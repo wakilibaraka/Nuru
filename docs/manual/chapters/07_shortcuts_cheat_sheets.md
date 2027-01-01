@@ -24,6 +24,13 @@ clips or press the add-track / show-empty-tracks buttons. The bottom 22 px
 status strip shows resolution, bit depth and render time; click it for full
 render, drop-frame and diagnostics details.
 
+## Drawers and tactile scrubbers (Slice D2)
+
+- `⌥⌘[` toggles the left drawer. `⌥⌘]` toggles the right drawer in Video
+  mode and the inspector in Photo mode.
+- Drag a scrubber to adjust. Hold `Option` while dragging for fine precision.
+  Double-click a scrubber to reset it to its default.
+
 ## Photo Studio keys (Phase 10)
 
 In **Photo** mode (Photo Studio in the shared window shell): `P` Pick/Circle,

@@ -115,6 +115,28 @@ final class Phase8WorkspaceTests: XCTestCase {
         XCTAssertEqual(loaded.activeCornerStyle, .rounded)
     }
 
+    func testDrawerAutoSizingMaximizesVerticalAndWideStages() {
+        let wide = DrawerLayoutMetrics.effectiveWidths(
+            workspace: .youtube16x9, availableWidth: 1500, sidebar1Width: 320, sidebar2Width: 360
+        )
+        let vertical = DrawerLayoutMetrics.effectiveWidths(
+            workspace: .socialVertical, availableWidth: 1500, sidebar1Width: 320, sidebar2Width: 360
+        )
+        XCTAssertLessThan(vertical.leftWidth, wide.leftWidth)
+        XCTAssertLessThan(vertical.rightWidth, wide.rightWidth)
+        XCTAssertLessThanOrEqual(vertical.leftWidth, 196)
+        XCTAssertLessThanOrEqual(vertical.rightWidth, 216)
+        XCTAssertLessThanOrEqual(wide.leftWidth + wide.rightWidth, 492)
+
+        let narrow = DrawerLayoutMetrics.effectiveWidths(
+            workspace: .socialVertical, availableWidth: 900, sidebar1Width: 300, sidebar2Width: 340
+        )
+        let budget = (900.0 - 104.0) * 0.30
+        XCTAssertLessThanOrEqual(narrow.leftWidth + narrow.rightWidth, budget + 2)
+        XCTAssertGreaterThan(narrow.leftWidth, 0)
+        XCTAssertGreaterThan(narrow.rightWidth, 0)
+    }
+
     func testQuickExportPresetsPlanValidTargets() throws {
         XCTAssertEqual(QuickExportPreset.allCases.count, 6)
         for preset in QuickExportPreset.allCases {

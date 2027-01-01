@@ -397,6 +397,54 @@ public struct ShellLayoutPreferences: Codable, Equatable, Sendable {
 }
 
 /// Responsive pane widths for the embedded Photo Studio workspace.
+/// Slice D2: smart drawer sizing so 9:16 / 16:9 stages keep maximum preview room.
+public struct DrawerLayoutMetrics: Equatable, Sendable {
+    public let leftWidth: Double
+    public let rightWidth: Double
+
+    public static func effectiveWidths(
+        workspace: NuruWorkspacePreset,
+        availableWidth: Double,
+        sidebar1Width: Double,
+        sidebar2Width: Double
+    ) -> DrawerLayoutMetrics {
+        let w = max(availableWidth, 760)
+        let rails = 104.0
+        let caps: (left: Double, right: Double)
+        let budgetFraction: Double
+        switch workspace {
+        case .socialVertical:
+            caps = (196, 216)
+            budgetFraction = 0.30
+        case .youtube16x9:
+            caps = (232, 260)
+            budgetFraction = 0.36
+        case .openGate3x2:
+            caps = (220, 248)
+            budgetFraction = 0.34
+        case .photoStudio:
+            caps = (220, 260)
+            budgetFraction = 0.34
+        }
+        let budget = max(240, (w - rails) * budgetFraction)
+        var left = min(
+            max(sidebar1Width, ShellLayoutPreferences.sidebar1Range.lowerBound),
+            caps.left
+        )
+        var right = min(
+            max(sidebar2Width, ShellLayoutPreferences.sidebar2Range.lowerBound),
+            caps.right
+        )
+        let total = left + right
+        if total > budget, total > 0 {
+            let scale = budget / total
+            left *= scale
+            right *= scale
+        }
+        return DrawerLayoutMetrics(leftWidth: left.rounded(), rightWidth: right.rounded())
+    }
+}
+
 public struct PhotoWorkspaceLayout: Equatable, Sendable {
     public let gridWidth: Double
     public let inspectorWidth: Double

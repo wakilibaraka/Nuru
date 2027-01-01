@@ -764,6 +764,20 @@ contract:
 - **Themes:** every control uses Studio v2 surface and accent tokens for all
   6 themes (Graphite, Carbon, Slate, Paper, Alabaster, Stone) instead of stock
   macOS blue or fixed black pills.
+- **Tactile scrubbers (Slice D2):** Video Color (WB Temp, Tint, EV, Shadows,
+  Highlights, Contrast, Saturation, LUT Mix, FX, desqueeze, guides), Audio
+  (clip Volume and Low/Mid/High EQ), and Photo Studio adjustments (grade,
+  film effects, straighten, double-exposure opacity, wipe and grid density)
+  use the machined `NuruScrubber`: fine recessed tick track, centre `0.0`
+  detent, accent fill from zero, tabular monospace readout, **double-click to
+  reset**, and **Option-drag** for fine precision.
+- **Collapsible drawers (Slice D2):** left and right drawers animate open and
+  closed from the rail buttons, the drawer collapse buttons, or
+  **View → Toggle Left Drawer (`⌥⌘[`)** / **Toggle Right Drawer (`⌥⌘]`)**.
+  Drawer widths auto-size per aspect so 9:16 and 16:9 stages keep maximum
+  preview area. Photo mode has the same collapsible inspector (**Hide
+  Inspector** in the action bar or `⌥⌘]`), the same unified toolbar, machined
+  scrubbers, 6-theme surfaces and Rounded/Boxy corner tokens as Video mode.
 - **Shortcuts:** see [Shortcuts & Cheat Sheets](07_shortcuts_cheat_sheets.md).
 - **Shortcut presets:** DaVinci Resolve (default), Final Cut Pro, Premiere Pro,
   CapCut and Custom; see [Shortcuts & Cheat Sheets](07_shortcuts_cheat_sheets.md).

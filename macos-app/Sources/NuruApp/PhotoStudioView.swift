@@ -975,6 +975,7 @@ struct PhotoStudioWorkspace: View {
     @FocusState private var keyFocus: Bool
     @State private var pinchBaseColumns: Int?
     @State private var holdingAB = false
+    @State private var inspectorCollapsed = false
 
     private var amber: Color { palette.accentAmber }
     private var accentText: Color { palette.accentText }
@@ -1005,11 +1006,36 @@ struct PhotoStudioWorkspace: View {
                         bottomStrip
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    paneDivider
-                    inspector
-                        .frame(width: CGFloat(layout.inspectorWidth))
+                    if inspectorCollapsed {
+                        paneDivider
+                        Button {
+                            toggleInspector()
+                        } label: {
+                            VStack(spacing: 6) {
+                                Image(systemName: "sidebar.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                Text("INSPECTOR")
+                                    .font(NuruTypography.mono(size: 8, weight: .bold))
+                                    .rotationEffect(.degrees(90))
+                                    .fixedSize()
+                                    .padding(.top, 12)
+                            }
+                            .frame(width: 28)
+                            .frame(maxHeight: .infinity)
+                            .foregroundStyle(accentText)
+                            .background(rail.opacity(0.85))
+                        }
+                        .buttonStyle(.plain)
+                        .help("Show photo inspector (⌥⌘])")
+                        .accessibilityLabel("Show photo inspector")
+                    } else {
+                        paneDivider
+                        inspector
+                            .frame(width: CGFloat(layout.inspectorWidth))
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.18), value: inspectorCollapsed)
                 NuruHairline(palette: palette)
                 footer(compact: layout.compact)
             }
@@ -1028,6 +1054,16 @@ struct PhotoStudioWorkspace: View {
         .onKeyPress { press in
             handleKey(press)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .nuruToggleRightDrawer)) { _ in
+            toggleInspector()
+        }
+    }
+
+    private func toggleInspector() {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            inspectorCollapsed.toggle()
+        }
+        keyFocus = true
     }
 
     private var paneDivider: some View {
@@ -1119,16 +1155,18 @@ struct PhotoStudioWorkspace: View {
                 .help("More columns (smaller tiles)")
                 .accessibilityLabel("More columns")
 
-                Slider(
+                NuruScrubber(
                     value: Binding(
                         get: { Double(GalleryGridDensity.maxColumns + GalleryGridDensity.minColumns - model.gridColumns) },
                         set: { model.setGridColumns(GalleryGridDensity.maxColumns + GalleryGridDensity.minColumns - Int($0.rounded())) }
                     ),
-                    in: Double(GalleryGridDensity.minColumns)...Double(GalleryGridDensity.maxColumns),
-                    step: 1
+                    range: Double(GalleryGridDensity.minColumns)...Double(GalleryGridDensity.maxColumns),
+                    defaultValue: 4,
+                    step: 1,
+                    palette: palette
                 )
-                .controlSize(.mini)
-                .tint(amber)
+                .frame(width: 96)
+                .accessibilityLabel("Grid density")
 
                 Button {
                     model.setGridColumns(model.gridColumns - 1)
@@ -1284,7 +1322,7 @@ struct PhotoStudioWorkspace: View {
                             .truncationMode(.middle)
                             .padding(.horizontal, 7).padding(.vertical, 3)
                             .background(Color.black.opacity(0.62))
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
                     }
                     Spacer()
                     if model.showWipe {
@@ -1293,7 +1331,7 @@ struct PhotoStudioWorkspace: View {
                             .foregroundStyle(.white.opacity(0.85))
                             .padding(.horizontal, 7).padding(.vertical, 3)
                             .background(Color.black.opacity(0.62))
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
                     }
                 }
                 .padding(10)
@@ -1309,7 +1347,7 @@ struct PhotoStudioWorkspace: View {
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(Color.black.opacity(0.70))
             .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
     }
 
     private func comparePane(_ label: String, name: String, image: CGImage) -> some View {
@@ -1352,6 +1390,10 @@ struct PhotoStudioWorkspace: View {
                 }
                 .help("Toggle Original vs Graded (\\)")
                 holdABButton
+                actionButton(inspectorCollapsed ? "Show Inspector" : "Hide Inspector", active: !inspectorCollapsed) {
+                    toggleInspector()
+                }
+                .help("Toggle photo inspector (⌥⌘])")
             }
             PhotoActionFlowLayout(spacing: 6) {
                 actionButton(model.showWipe ? "Wipe ON" : "Before/After", active: model.showWipe) {
@@ -1370,12 +1412,18 @@ struct PhotoStudioWorkspace: View {
                 actionButton("Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
             }
             if model.showWipe {
-                Slider(value: Binding(
-                    get: { model.wipeFraction },
-                    set: { model.setWipe(fraction: $0) }
-                ), in: 0...1)
-                .controlSize(.mini)
-                .tint(amber)
+                NuruScrubber(
+                    value: Binding(
+                        get: { model.wipeFraction },
+                        set: { model.setWipe(fraction: $0) }
+                    ),
+                    range: 0...1,
+                    defaultValue: 0.5,
+                    palette: palette
+                )
+                .frame(width: 140)
+                .accessibilityLabel("Wipe position")
+                .accessibilityValue("\(Int(model.wipeFraction * 100))%")
             }
         }
         .padding(.horizontal, 10)
@@ -1389,7 +1437,7 @@ struct PhotoStudioWorkspace: View {
             .padding(.horizontal, 6).padding(.vertical, 5)
             .background(holdingAB ? amber : Color.white.opacity(0.08))
             .foregroundStyle(holdingAB ? onAmber : text)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
             .help("Press and hold to peek Original")
             .accessibilityLabel("Peek original, press and hold")
             .accessibilityAddTraits(.isButton)
@@ -1420,7 +1468,7 @@ struct PhotoStudioWorkspace: View {
         .padding(.horizontal, 7).padding(.vertical, 4)
         .background(active ? amber : Color.white.opacity(0.08))
         .foregroundStyle(active ? onAmber : text)
-        .clipShape(RoundedRectangle(cornerRadius: 5))
+        .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
     }
 
     // MARK: Bottom strip
@@ -1549,7 +1597,7 @@ struct PhotoStudioWorkspace: View {
                 .controlSize(.mini)
                 .frame(maxWidth: .infinity)
             }
-            gradeSlider("LUT strength", keyPath: \.lutStrength, range: 0...1, format: "%.2f")
+            gradeSlider("LUT strength", keyPath: \.lutStrength, range: 0...1, format: "%.2f", defaultValue: 1)
             gradeSlider("Temperature", keyPath: \.temperature, range: -100...100, format: "%+.0f")
             gradeSlider("Tint", keyPath: \.tint, range: -100...100, format: "%+.0f")
             gradeSlider("Exposure", keyPath: \.exposure, range: -3...3, format: "%+.2f")
@@ -1568,24 +1616,28 @@ struct PhotoStudioWorkspace: View {
 
     private func gradeSlider(
         _ title: String, keyPath: WritableKeyPath<GradeSettings, Float>,
-        range: ClosedRange<Double>, format: String
+        range: ClosedRange<Double>, format: String, defaultValue: Double = 0
     ) -> some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(muted)
                 .frame(width: 68, alignment: .leading)
-            Slider(
+            NuruScrubber(
                 value: Binding(
                     get: { Double(model.recipe.grade[keyPath: keyPath]) },
                     set: { model.setGrade(keyPath, Float($0)) }
                 ),
-                in: range
+                range: range,
+                defaultValue: defaultValue,
+                palette: palette
             )
-            .controlSize(.mini)
-            .tint(amber)
+            .accessibilityLabel(title)
+            .accessibilityValue(String(format: format, model.recipe.grade[keyPath: keyPath]))
+            .help("Drag to adjust · Option-drag for fine precision · double-click to reset")
             Text(String(format: format, model.recipe.grade[keyPath: keyPath]))
                 .font(.system(size: 9, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(muted)
                 .frame(width: 38, alignment: .trailing)
         }
@@ -1651,10 +1703,10 @@ struct PhotoStudioWorkspace: View {
                 .frame(maxWidth: .infinity)
             }
             if fx.maskScope != .both {
-                filmSlider("Mask X", value: fx.maskCenterX, range: 0.05...0.95, format: "%.2f") { value in
+                filmSlider("Mask X", value: fx.maskCenterX, range: 0.05...0.95, format: "%.2f", defaultValue: 0.5) { value in
                     model.setKiooFilmEffects { $0.maskCenterX = value }
                 }
-                filmSlider("Mask Y", value: fx.maskCenterY, range: 0.05...0.95, format: "%.2f") { value in
+                filmSlider("Mask Y", value: fx.maskCenterY, range: 0.05...0.95, format: "%.2f", defaultValue: 0.5) { value in
                     model.setKiooFilmEffects { $0.maskCenterY = value }
                 }
             }
@@ -1663,6 +1715,7 @@ struct PhotoStudioWorkspace: View {
 
     private func filmSlider(
         _ title: String, value: Double, range: ClosedRange<Double>, format: String,
+        defaultValue: Double = 0,
         onChange: @escaping (Double) -> Void
     ) -> some View {
         HStack(spacing: 6) {
@@ -1670,11 +1723,18 @@ struct PhotoStudioWorkspace: View {
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(muted)
                 .frame(width: 68, alignment: .leading)
-            Slider(value: Binding(get: { value }, set: { onChange($0) }), in: range)
-                .controlSize(.mini)
-                .tint(amber)
+            NuruScrubber(
+                value: Binding(get: { value }, set: { onChange($0) }),
+                range: range,
+                defaultValue: defaultValue,
+                palette: palette
+            )
+            .accessibilityLabel(title)
+            .accessibilityValue(String(format: format, value))
+            .help("Drag to adjust · Option-drag for fine precision · double-click to reset")
             Text(String(format: format, value))
                 .font(.system(size: 9, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(muted)
                 .frame(width: 38, alignment: .trailing)
         }
@@ -1705,12 +1765,18 @@ struct PhotoStudioWorkspace: View {
             }
             HStack(spacing: 6) {
                 Text("Straighten").font(.system(size: 10, weight: .medium)).foregroundStyle(muted).frame(width: 68, alignment: .leading)
-                Slider(value: Binding(
-                    get: { model.recipe.straightenDegrees },
-                    set: { model.setStraighten($0) }
-                ), in: -15...15)
-                .controlSize(.mini)
-                .tint(amber)
+                NuruScrubber(
+                    value: Binding(
+                        get: { model.recipe.straightenDegrees },
+                        set: { model.setStraighten($0) }
+                    ),
+                    range: -15...15,
+                    defaultValue: 0,
+                    palette: palette
+                )
+                .accessibilityLabel("Straighten")
+                .accessibilityValue(String(format: "%+.1f°", model.recipe.straightenDegrees))
+                .help("Drag to straighten · Option-drag for fine precision · double-click to reset")
                 Text(String(format: "%+.1f°", model.recipe.straightenDegrees))
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(muted)
@@ -1727,7 +1793,7 @@ struct PhotoStudioWorkspace: View {
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(active ? amber : Color.white.opacity(0.08))
             .foregroundStyle(active ? onAmber : text)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
     }
 
     private var doubleExposureSection: some View {
@@ -1763,12 +1829,17 @@ struct PhotoStudioWorkspace: View {
             }
             HStack(spacing: 6) {
                 Text("Opacity").font(.system(size: 10, weight: .medium)).foregroundStyle(muted).frame(width: 68, alignment: .leading)
-                Slider(value: Binding(
-                    get: { model.recipe.doubleExposureOpacity },
-                    set: { model.setDoubleExposure(path: model.recipe.doubleExposurePath, opacity: $0) }
-                ), in: 0...1)
-                .controlSize(.mini)
-                .tint(amber)
+                NuruScrubber(
+                    value: Binding(
+                        get: { model.recipe.doubleExposureOpacity },
+                        set: { model.setDoubleExposure(path: model.recipe.doubleExposurePath, opacity: $0) }
+                    ),
+                    range: 0...1,
+                    defaultValue: 0.5,
+                    palette: palette
+                )
+                .accessibilityLabel("Double exposure opacity")
+                .accessibilityValue(String(format: "%.0f%%", model.recipe.doubleExposureOpacity * 100))
                 Text(String(format: "%.0f%%", model.recipe.doubleExposureOpacity * 100))
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(muted)
