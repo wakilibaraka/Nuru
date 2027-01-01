@@ -355,6 +355,17 @@ extension PlayerScreen {
                 }
                 Button {
                     showExportPopover = false
+                    exportAspectMode = .dual
+                    exporter.clear()
+                    showExportSheet = true
+                } label: {
+                    Label("Export 16:9 + 9:16 (both)…", systemImage: "rectangle.split.2x1")
+                        .frame(maxWidth: .infinity)
+                }
+                .controlSize(.small)
+                .disabled(videoClips.isEmpty)
+                Button {
+                    showExportPopover = false
                     exporter.clear()
                     showExportSheet = true
                 } label: {
@@ -1000,7 +1011,12 @@ extension PlayerScreen {
                         WipeOverlay(rawImage: wipeImage, fraction: $wipeFraction)
                     }
                     if guideMode != .off && !showWipe {
-                        GuideOverlay(aspect: pictureAspect, mode: guideMode)
+                        GuideOverlay(
+                            aspect: pictureAspect, mode: guideMode,
+                            intensity: guideIntensity,
+                            portraitCenterX: portraitReframeX,
+                            onPortraitCenterXChange: { portraitReframeX = $0 }
+                        )
                     }
                     if shellLayout.experienceMode != .essential, let layer = selectedOverlayLayer {
                         ViewerLayerStageOverlay(layer: layer, aspect: pictureAspect) { t in commitLayerTransform(layer.clipId, t) }
@@ -1136,6 +1152,25 @@ extension PlayerScreen {
                     .labelsHidden()
                     .controlSize(.mini)
                     .frame(width: 120)
+                }
+                if guideMode != .off {
+                    HStack(spacing: 6) {
+                        Text("Guide strength")
+                            .font(NuruTypography.ui(size: 11))
+                        Slider(value: $guideIntensity, in: 0.1...1.0)
+                            .controlSize(.mini)
+                        Text("\(Int(guideIntensity * 100))%")
+                            .font(NuruTypography.mono(size: 9))
+                            .foregroundStyle(palette.textMuted)
+                            .frame(width: 30, alignment: .trailing)
+                    }
+                    .accessibilityLabel("Guide strength")
+                }
+                if guideMode == .dual {
+                    Text("Drag the 9:16 frame in the viewer to reframe the vertical export.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if shellLayout.experienceMode != .essential {
                 HStack {
@@ -1823,6 +1858,26 @@ extension PlayerScreen {
             .labelsHidden()
             .controlSize(.small)
             .frame(width: 120)
+        }
+        if guideMode != .off {
+            HStack(spacing: 6) {
+                Text("Strength")
+                    .font(NuruTypography.ui(size: 11))
+                    .foregroundStyle(palette.textSecondary)
+                Slider(value: $guideIntensity, in: 0.1...1.0)
+                    .controlSize(.small)
+                Text("\(Int(guideIntensity * 100))%")
+                    .font(NuruTypography.mono(size: 9))
+                    .foregroundStyle(palette.textMuted)
+                    .frame(width: 30, alignment: .trailing)
+            }
+            .accessibilityLabel("Guide strength")
+        }
+        if guideMode == .dual {
+            Text("Drag the 9:16 frame in the viewer to reframe the vertical export.")
+                .font(.caption2)
+                .foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         HStack {
             Text("Canvas")

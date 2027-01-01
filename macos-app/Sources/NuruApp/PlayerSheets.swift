@@ -55,6 +55,27 @@ extension PlayerScreen {
         )
     }
 
+    /// Target pixel sizes for each aspect version of the current picture.
+    var aspectTargetSummary: String {
+        guard let first = videoClips.first else { return "" }
+        let base = engine.renderParameters.crop
+        let targets = exportAspectMode.targets
+        var lines: [String] = []
+        for target in targets {
+            var crop = base
+            if let ratio = target.ratio {
+                crop.aspect = ratio
+                crop.centerX = target.id == "9x16" ? portraitReframeX : base.centerX
+            }
+            let size = ExportGeometry.outputSize(
+                sourceWidth: Int(first.sourceWidth), sourceHeight: Int(first.sourceHeight),
+                desqueeze: engine.renderParameters.desqueeze, crop: crop
+            )
+            lines.append("\(target.label): \(size.width) × \(size.height)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
     var exportSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Export Video")
@@ -86,6 +107,25 @@ extension PlayerScreen {
             }
             .pickerStyle(.radioGroup)
             .disabled(exporter.isExporting)
+            Picker("Aspect", selection: $exportAspectMode) {
+                ForEach(ExportAspectMode.allCases) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(exporter.isExporting)
+            if exportAspectMode != .source {
+                Text(aspectTargetSummary)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if exportAspectMode == .dual {
+                Text("Writes two files next to each other: 16:9 and 9:16. Drag the 9:16 guide in the viewer (Guides → 16:9 + 9:16) to reframe the vertical crop.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let range = rangeSelection {
                 Toggle("Export selected range only (\(String(format: "%.2f", range.lowerBound))s – \(String(format: "%.2f", range.upperBound))s)", isOn: $exportRangeOnly)
                     .font(.caption)

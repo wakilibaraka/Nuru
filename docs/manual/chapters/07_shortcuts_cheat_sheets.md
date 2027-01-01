@@ -94,7 +94,7 @@ Rename, Titles, Search, or Local AI fields:
 | Selected clip → `M` / `S` | Mute or solo the selected clip; saved in `.pfilm` and undoable | **Available** |
 | Clip right-click → Speed | 50 / 100 / 200 / 400 %, pitch preserved by AVAudioUnitTimePitch | **Available** |
 | Clip right-click → Clap Sync with Audio… | 8 kHz decode + Rust cross-correlation, places backup on Audio 1 | **Available** |
-| `G` | Guides: Off → Thirds → Social safe | **Available** |
+| `G` | Guides: Off → Thirds → Social safe → 16:9 + 9:16 (drag the 9:16 frame to reframe the vertical export) | **Available** |
 | `Cmd + Z` | Undo | **Available** |
 | `Shift + Cmd + Z` | Redo | **Available** |
 | `Cmd + E` | Export video (HEVC 10-bit MOV / H.264 MP4) | **Available** |

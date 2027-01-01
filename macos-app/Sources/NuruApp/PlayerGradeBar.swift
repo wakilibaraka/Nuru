@@ -237,7 +237,7 @@ extension PlayerScreen {
                 Button("Guides: \(guideMode.label)") {
                     guideMode = guideMode.next
                 }
-                .help("Picture guides: Off → Thirds → Social safe")
+                .help("Picture guides: Off → Thirds → Social safe → 16:9 + 9:16")
 
                 if shellLayout.experienceMode != .essential {
                     Menu("Preview: \(previewQuality.displayName)") {

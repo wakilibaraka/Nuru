@@ -42,13 +42,14 @@ struct FadeDrag: Equatable {
 }
 
 enum GuideMode: String, CaseIterable {
-    case off, thirds, social
+    case off, thirds, social, dual
 
     var next: GuideMode {
         switch self {
         case .off: return .thirds
         case .thirds: return .social
-        case .social: return .off
+        case .social: return .dual
+        case .dual: return .off
         }
     }
 
@@ -57,6 +58,7 @@ enum GuideMode: String, CaseIterable {
         case .off: return "Off"
         case .thirds: return "Thirds"
         case .social: return "Social safe"
+        case .dual: return "16:9 + 9:16"
         }
     }
 }
@@ -90,6 +92,9 @@ struct PlayerScreen: View {
     @State var lastAudioScrubAt: TimeInterval = 0
     @StateObject var voiceRecorder = VoiceRecorder()
     @State var guideMode: GuideMode = .off
+    @State var guideIntensity: Double = 0.45
+    @State var portraitReframeX: Double = 0.5
+    @State var exportAspectMode: ExportAspectMode = .source
     @State var previewQuality: PreviewQuality = .full
     @State var showRenameSheet = false
     @State var renameText = ""
@@ -3269,9 +3274,11 @@ struct PlayerScreen: View {
                 outputURL: url,
                 sizeId: sizeId,
                 targetWidth: targetWidth,
-                targetHeight: targetHeight
+                targetHeight: targetHeight,
+                portraitCenterX: portraitReframeX
             ),
-            batchSizeIds: batch
+            batchSizeIds: batch,
+            aspectMode: exportAspectMode
         )
     }
 
@@ -3351,15 +3358,25 @@ struct PlayerSurface: NSViewRepresentable {
     }
 }
 
-/// Thirds grid / social safe-area guides drawn on the fitted picture area
-/// (idea from Kioo frame guides; works with crop and desqueeze).
+/// Thirds grid / social safe-area / dual-aspect guides drawn on the fitted
+/// picture area. `.dual` shows a 16:9 frame and a draggable 9:16 frame; both
+/// use `intensity` (0.1...1.0) for line and veil opacity.
 struct GuideOverlay: View {
     let aspect: Double
     let mode: GuideMode
+    var intensity: Double = 0.45
+    var portraitCenterX: Double = 0.5
+    var onPortraitCenterXChange: ((Double) -> Void)? = nil
+
+    private let wideRatio = 16.0 / 9.0
+    private let tallRatio = 9.0 / 16.0
+    private let wideColor = Color(red: 1.0, green: 0.72, blue: 0.25)
+    private let tallColor = Color(red: 0.35, green: 0.85, blue: 1.0)
 
     var body: some View {
         GeometryReader { geometry in
             let rect = fittedRect(in: geometry.size)
+            let strong = CGFloat(min(max(intensity, 0.1), 1.0))
             Canvas { context, _ in
                 guard rect.width > 1, rect.height > 1 else { return }
                 switch mode {
@@ -3376,12 +3393,12 @@ struct GuideOverlay: View {
                         path.move(to: CGPoint(x: rect.minX, y: y))
                         path.addLine(to: CGPoint(x: rect.maxX, y: y))
                     }
-                    context.stroke(path, with: .color(.white.opacity(0.35)), lineWidth: 1)
+                    context.stroke(path, with: .color(.white.opacity(0.15 + 0.75 * strong)), lineWidth: 1)
                 case .social:
                     let inset = rect.insetBy(dx: rect.width * 0.05, dy: rect.height * 0.05)
                     context.stroke(
                         Path(inset),
-                        with: .color(.white.opacity(0.55)),
+                        with: .color(.white.opacity(0.2 + 0.7 * strong)),
                         style: StrokeStyle(lineWidth: 1, dash: [5, 4])
                     )
                     var center = Path()
@@ -3389,11 +3406,73 @@ struct GuideOverlay: View {
                     center.addLine(to: CGPoint(x: inset.midX, y: inset.maxY))
                     center.move(to: CGPoint(x: inset.minX, y: inset.midY))
                     center.addLine(to: CGPoint(x: inset.maxX, y: inset.midY))
-                    context.stroke(center, with: .color(.white.opacity(0.25)), lineWidth: 1)
+                    context.stroke(center, with: .color(.white.opacity(0.1 + 0.5 * strong)), lineWidth: 1)
+                case .dual:
+                    let wide = cropRect(in: rect, ratio: wideRatio, centerX: 0.5, centerY: 0.5)
+                    let tall = cropRect(in: rect, ratio: tallRatio, centerX: portraitCenterX, centerY: 0.5)
+                    // Stronger intensity dims more outside the 16:9 master frame.
+                    var veil = Path(rect)
+                    veil.addRect(wide)
+                    context.fill(veil, with: .color(.black.opacity(0.55 * strong)), style: FillStyle(eoFill: true))
+                    drawThirds(in: wide, context: context, color: wideColor.opacity(0.28 + 0.55 * strong), lineWidth: 1)
+                    context.stroke(
+                        Path(wide), with: .color(wideColor.opacity(0.35 + 0.65 * strong)), lineWidth: 1.5
+                    )
+                    drawThirds(in: tall, context: context, color: tallColor.opacity(0.25 + 0.5 * strong), lineWidth: 1)
+                    context.stroke(
+                        Path(tall), with: .color(tallColor.opacity(0.4 + 0.6 * strong)), lineWidth: 2
+                    )
+                    context.draw(
+                        Text("16:9").font(.system(size: 9, weight: .bold)).foregroundStyle(wideColor.opacity(0.55 + 0.45 * strong)),
+                        at: CGPoint(x: wide.minX + 6, y: wide.minY + 8), anchor: .leading
+                    )
+                    context.draw(
+                        Text("9:16 · drag").font(.system(size: 9, weight: .bold)).foregroundStyle(tallColor.opacity(0.55 + 0.45 * strong)),
+                        at: CGPoint(x: tall.minX + 6, y: tall.minY + 8), anchor: .leading
+                    )
                 }
             }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0).onChanged { value in
+                    guard mode == .dual, let onPortraitCenterXChange else { return }
+                    let tall = cropRect(in: rect, ratio: tallRatio, centerX: 0.5, centerY: 0.5)
+                    let travel = max(rect.width - tall.width, 1)
+                    let fraction = (value.location.x - rect.minX - tall.width / 2) / travel
+                    onPortraitCenterXChange(Double(min(max(fraction, 0), 1)))
+                }
+            )
         }
-        .allowsHitTesting(false)
+        .allowsHitTesting(mode == .dual && onPortraitCenterXChange != nil)
+    }
+
+    private func drawThirds(in frame: CGRect, context: GraphicsContext, color: Color, lineWidth: CGFloat) {
+        var path = Path()
+        for index in 1...2 {
+            let f = CGFloat(index) / 3.0
+            let x = frame.minX + frame.width * f
+            path.move(to: CGPoint(x: x, y: frame.minY))
+            path.addLine(to: CGPoint(x: x, y: frame.maxY))
+            let y = frame.minY + frame.height * f
+            path.move(to: CGPoint(x: frame.minX, y: y))
+            path.addLine(to: CGPoint(x: frame.maxX, y: y))
+        }
+        context.stroke(path, with: .color(color), lineWidth: lineWidth)
+    }
+
+    /// Largest rect of `ratio` inside `rect`, positioned by centre fractions.
+    func cropRect(in rect: CGRect, ratio: Double, centerX: Double, centerY: Double) -> CGRect {
+        guard ratio > 0 else { return rect }
+        let pictureAspect = Double(rect.width / max(rect.height, 1))
+        if pictureAspect > ratio {
+            let width = rect.height * CGFloat(ratio)
+            let x = rect.minX + (rect.width - width) * CGFloat(min(max(centerX, 0), 1))
+            return CGRect(x: x, y: rect.minY, width: width, height: rect.height)
+        } else {
+            let height = rect.width / CGFloat(ratio)
+            let y = rect.minY + (rect.height - height) * CGFloat(min(max(centerY, 0), 1))
+            return CGRect(x: rect.minX, y: y, width: rect.width, height: height)
+        }
     }
 
     func fittedRect(in size: CGSize) -> CGRect {

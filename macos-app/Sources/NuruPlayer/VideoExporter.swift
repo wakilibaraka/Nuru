@@ -186,13 +186,17 @@ public struct ExportRequest: Sendable {
     /// Exact planner pixel size for this target.
     public var targetWidth: Int?
     public var targetHeight: Int?
+    /// Horizontal reframe centre (0...1) for the 9:16 version in dual export.
+    public var portraitCenterX: Double = 0.5
+    /// Set by the aspect planner so clip looks cannot override the export aspect.
+    public var forcedAspect: Double? = nil
     /// Cooperative cancellation flag polled between frames.
     public var cancelFlag: ExportCancelFlag?
 
     public init(
         clips: [TimelineClip], codec: ExportCodec, settings: ExportRenderSettings, outputURL: URL,
         sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil,
-        cancelFlag: ExportCancelFlag? = nil
+        portraitCenterX: Double = 0.5, cancelFlag: ExportCancelFlag? = nil
     ) {
         self.clips = clips
         self.codec = codec
@@ -201,6 +205,7 @@ public struct ExportRequest: Sendable {
         self.sizeId = sizeId
         self.targetWidth = targetWidth
         self.targetHeight = targetHeight
+        self.portraitCenterX = portraitCenterX
         self.cancelFlag = cancelFlag
     }
 }
@@ -671,6 +676,13 @@ private func runNativeWrite(
                 parameters.crop = CropParameters(
                     aspect: look.cropAspect, centerX: look.cropCenterX, centerY: look.cropCenterY
                 )
+                if let forced = request.forcedAspect {
+                    parameters.crop = CropParameters(
+                        aspect: forced,
+                        centerX: request.settings.crop.centerX,
+                        centerY: request.settings.crop.centerY
+                    )
+                }
                 var desqueeze = request.settings.desqueeze
                 desqueeze.factor = look.desqueezeFactor
                 parameters.desqueeze = desqueeze
@@ -803,6 +815,78 @@ public enum ExportPlanner {
             copy.outputURL = folder.appendingPathComponent("\(stem)-\(id).\(ext.isEmpty ? base.codec.fileExtension : ext)")
             return copy
         }
+    }
+
+    /// Aspect variants of `base`: one request for the source picture, one per
+    /// aspect target, or two for `.dual` (16:9 first, then 9:16).
+    public static func aspectVariants(
+        from base: ExportRequest, mode: ExportAspectMode
+    ) -> [ExportRequest] {
+        let targets = mode.targets
+        guard !(targets.count == 1 && targets[0].ratio == nil) else { return [base] }
+        let ext = base.outputURL.pathExtension
+        let stem = base.outputURL.deletingPathExtension().lastPathComponent
+        let folder = base.outputURL.deletingLastPathComponent()
+        return targets.map { target in
+            var copy = base
+            if let ratio = target.ratio {
+                copy.settings.crop.aspect = ratio
+                copy.settings.crop.centerX = target.id == "9x16" ? base.portraitCenterX : base.settings.crop.centerX
+                copy.settings.crop.centerY = base.settings.crop.centerY
+                copy.forcedAspect = ratio
+                // Re-plan per variant: a preset size from the source aspect must not leak.
+                copy.targetWidth = nil
+                copy.targetHeight = nil
+            }
+            if !target.suffix.isEmpty {
+                copy.outputURL = folder.appendingPathComponent(
+                    "\(stem)\(target.suffix).\(ext.isEmpty ? base.codec.fileExtension : ext)"
+                )
+            }
+            return copy
+        }
+    }
+
+    /// Full fan-out for the export controller: aspect variants first, then the
+    /// multi-size batch for each variant. Source-aspect batches keep the old
+    /// `stem-<size>.ext` names; aspect variants use `stem-<aspect>[-<size>].ext`.
+    public static func plannedRequests(
+        from base: ExportRequest, aspectMode: ExportAspectMode,
+        sizeIds: [String], duration: Double
+    ) throws -> [ExportRequest] {
+        let variants = aspectVariants(from: base, mode: aspectMode)
+        if aspectMode == .source && sizeIds.isEmpty { return variants }
+        var sizes = sizeIds.sorted()
+        if aspectMode != .source && sizes.isEmpty, let preset = base.sizeId {
+            sizes = [preset]
+        }
+        if sizes.isEmpty { return variants }
+        var out: [ExportRequest] = []
+        for variant in variants {
+            if aspectMode == .source {
+                out.append(contentsOf: try batchRequests(from: variant, sizeIds: sizes, duration: duration))
+                continue
+            }
+            let canvas = try canvasSize(for: variant)
+            let ext = base.outputURL.pathExtension
+            let stem = variant.outputURL.deletingPathExtension().lastPathComponent
+            let folder = variant.outputURL.deletingLastPathComponent()
+            for id in sizes {
+                let plan = try plan(
+                    codec: variant.codec, duration: duration,
+                    canvasWidth: canvas.width, canvasHeight: canvas.height, sizeId: id
+                )
+                var copy = variant
+                copy.sizeId = id
+                copy.targetWidth = Int(plan.width)
+                copy.targetHeight = Int(plan.height)
+                copy.outputURL = folder.appendingPathComponent(
+                    "\(stem)-\(id).\(ext.isEmpty ? variant.codec.fileExtension : ext)"
+                )
+                out.append(copy)
+            }
+        }
+        return out
     }
 }
 
@@ -984,7 +1068,10 @@ public final class ExportController: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    public func export(_ request: ExportRequest, batchSizeIds: [String] = []) {
+    public func export(
+        _ request: ExportRequest, batchSizeIds: [String] = [],
+        aspectMode: ExportAspectMode = .source
+    ) {
         guard !isExporting else { return }
         isExporting = true
         progress = 0
@@ -997,10 +1084,16 @@ public final class ExportController: ObservableObject {
         Task.detached {
             do {
                 var planned = [request]
-                if !batchSizeIds.isEmpty,
-                   !request.codec.isFFmpeg || (request.codec != .gif && request.codec != .flac && request.codec != .opus) {
+                let soundOnly = request.codec == .flac || request.codec == .opus
+                let effectiveAspect: ExportAspectMode = soundOnly ? .source : aspectMode
+                let ffmpegBatchAllowed = !request.codec.isFFmpeg
+                    || (request.codec != .gif && request.codec != .flac && request.codec != .opus)
+                if effectiveAspect != .source || (!batchSizeIds.isEmpty && ffmpegBatchAllowed) {
                     let duration = request.clips.map { $0.start + $0.duration }.max() ?? 0
-                    planned = try ExportPlanner.batchRequests(from: request, sizeIds: batchSizeIds, duration: duration)
+                    let sizes = ffmpegBatchAllowed ? batchSizeIds : []
+                    planned = try ExportPlanner.plannedRequests(
+                        from: request, aspectMode: effectiveAspect, sizeIds: sizes, duration: duration
+                    )
                 }
                 let requests = planned
                 var reports: [String] = []

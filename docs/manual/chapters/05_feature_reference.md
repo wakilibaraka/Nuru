@@ -308,9 +308,15 @@ first clip (source × desqueeze → crop):
 | 2.76:1 | Ultra Panavision | `2.76:1 · Ultra Panavision · 3840×1390` |
 
 Sizes are even-rounded for video encoders. The export sheet repeats the crop use.
-**Guides (G)** cycle Off → **Thirds** → **Social safe**. Guides are drawn on the
-fitted picture area, so they follow crop, desqueeze and window size. Thirds shows
-the 3×3 grid; Social safe shows a dashed 90 % safe area with centre lines.
+**Guides (G)** cycle Off → **Thirds** → **Social safe** → **16:9 + 9:16**. Guides
+are drawn on the fitted picture area, so they follow crop, desqueeze and window
+size. Thirds shows the 3×3 grid; Social safe shows a dashed 90 % safe area with
+centre lines. **16:9 + 9:16** (dual guide) shows the amber 16:9 master frame and
+a cyan 9:16 frame at the same time. Drag anywhere in the viewer to slide the
+9:16 frame left or right and reframe the vertical crop. Every guide mode has an
+adjustable **Guide strength** slider (10–100 %) in the Framing popover and the
+Crop inspector; higher strength draws stronger lines and dims more of the
+picture outside the 16:9 frame.
 
 ## 5.6 Audio: mixer, speed, Clap Sync and polish
 
@@ -509,6 +515,18 @@ presets are **480p, 720p, 1080p, 1440p, 4K and 6K**, fitted to the picture shape
 (2.39:1 at 4K is 3840×1600; 1.6× desqueeze of 3840×2560 at 4K is 3840×1600).
 Tick **1080p / 720p / 480p** under Multi-size batch to write extra files named
 `film-<size>.<ext>` next to the main export.
+
+**Dual-aspect export (16:9 + 9:16 at once):** the **Aspect** menu in the export
+sheet has **Same as picture**, **16:9 landscape**, **9:16 vertical** and **16:9 +
+9:16 (both)**. The last choice writes two files in one export run:
+`film-16x9.<ext>` and `film-9x16.<ext>`. Each version is centre-cropped from the
+same graded timeline; the 9:16 crop uses the horizontal reframe position from
+the **16:9 + 9:16** viewer guide (or 50 % if you never dragged it). If you also
+tick a Multi-size batch, each aspect version gets its own preset sizes
+(`film-16x9-1080p.mp4`, `film-9x16-1080p.mp4`, ...). Quick Export also respects
+the chosen Aspect mode; **Export ▾ → Export 16:9 + 9:16 (both)…** opens the
+sheet with both aspects already selected. Export shows the target size for each
+aspect before it starts.
 
 **Presets:** the Preset menu updates Format, the planner line and the size
 estimate. Choosing another Format by hand updates Preset too, showing

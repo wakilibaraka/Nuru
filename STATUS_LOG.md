@@ -8,6 +8,17 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2027-01-02 — Slice N5: Dual-Aspect Export & Adjustable Frame Guides
+
+- **Files:** `macos-app/Sources/NuruPlayer/DualAspectExport.swift` (new), `VideoExporter.swift`, `macos-app/Sources/NuruApp/{PlayerScreen,PlayerSheets,ModularShellViews,PlayerGradeBar}.swift`, `macos-app/Tests/NuruPlayerTests/DualAspectExportTests.swift` (new), `docs/manual/chapters/05_feature_reference.md`, rebuilt manual, `PLAN.md`, `STATUS_LOG.md`, `graphify-out/GRAPH_REPORT.md`.
+- **Implemented:**
+  - **Dual-aspect export:** new `ExportAspectMode` (`Same as picture`, `16:9 landscape`, `9:16 vertical`, `16:9 + 9:16 (both)`) and `ExportPlanner.plannedRequests`. The sheet writes `film-16x9.<ext>` and `film-9x16.<ext>` in one run from the same graded timeline; the 9:16 version uses the horizontal reframe centre set by dragging the dual guide. Multi-size batches fan out per aspect (`film-16x9-1080p`, `film-9x16-1080p`); quick-export presets are re-planned per aspect so a 16:9 size never leaks into the vertical file. A forced crop aspect overrides saved clip-look crops so the output always has the requested shape. Export sheet shows the target size for each aspect, and **Export ▾** has a direct **Export 16:9 + 9:16 (both)…** entry.
+  - **Frame guides:** `GuideMode` adds **16:9 + 9:16** (cycle Off → Thirds → Social safe → dual). The overlay draws an amber 16:9 frame and a cyan 9:16 frame with thirds lines; the 9:16 frame can be dragged left/right in the viewer to reframe the vertical export. New **Guide strength** slider (10–100 %) scales line opacity and the outside-frame veil, in the Framing popover and Crop inspector.
+- **Checks:** `swift build --package-path macos-app` OK; `DualAspectExportTests` 3/3 passed (aspect targets, planner names/centres/forced aspect, real dual export verifying the 16:9 and 9:16 video tracks, batch + quick preset sizes); full `swift test --package-path macos-app` passed with 0 failures (1 pre-existing skip); manual rebuilt.
+- **Note:** The dual guide overlay and drag interaction compile and are wired to the planner, but I did not look at them in the running app; live check of the drag and the export sheet is still needed.
+
+---
+
 ## 2026-12-31 — Slice N4: Redesign Close-Out (Crash Log UI, Accessibility Audit, Manual)
 
 - **Files:** `macos-app/Sources/NuruApp/{WorkspaceViews,ModularShellViews,PhotoStudioView,NuruOnboardingView}.swift`, `docs/design/DESIGN_SYSTEM.md`, `docs/manual/chapters/{05_feature_reference,07_shortcuts_cheat_sheets}.md`, rebuilt `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `PLAN.md`, `STATUS_LOG.md`, `graphify-out/GRAPH_REPORT.md`.
