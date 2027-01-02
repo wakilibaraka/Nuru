@@ -31,8 +31,7 @@ enum PhotoFilter: String, CaseIterable, Identifiable {
 }
 
 struct CopiedPhotoLook: Equatable {
-    var grade: GradeSettings
-    var lutPath: String?
+    var recipe: PhotoRecipe
 }
 
 @MainActor
@@ -44,6 +43,18 @@ final class PhotoStudioModel: ObservableObject {
     @Published var items: [PhotoItem] = []
     @Published var selectedID: String?
     @Published var filter: PhotoFilter = .all
+    @Published var filterCriteria = PhotoFilterCriteria()
+    @Published var sortField: PhotoSortField = .captureTime
+    @Published var burstGrouping = false
+    @Published var autoAdvance = false
+    @Published var loupeActive = false
+    @Published var volumes: [MountedVolume] = []
+    @Published var offloadFolder: URL
+    @Published var offloadRenameEnabled = false
+    @Published var offloadTemplate = CardOffload.defaultRenameTemplate
+    @Published var scanRawCount = 0
+    @Published var scanJpgCount = 0
+    @Published var scanPairCount = 0
     @Published var recipe = PhotoRecipe()
     @Published var preview: CGImage?
     @Published var previewPixelSize = "—"
@@ -81,11 +92,19 @@ final class PhotoStudioModel: ObservableObject {
     private var metadataCache: [String: ExifMetadata] = [:]
     private var previewGeneration = 0
     private var previewTask: Task<Void, Never>?
+    private var volumeObservers: [NSObjectProtocol] = []
 
     init(store: PhotoStore = PhotoStore(), renderer: PhotoStudioRenderer = PhotoStudioRenderer()) {
         self.store = store
         self.renderer = renderer
         self.exportFolder = Self.defaultExportsRoot()
+        self.offloadFolder = Self.defaultOffloadRoot()
+        let center = NotificationCenter.default
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+            volumeObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.refreshVolumes() }
+            })
+        }
     }
 
     static func defaultExportsRoot() -> URL {
@@ -94,17 +113,50 @@ final class PhotoStudioModel: ObservableObject {
         return pictures.appendingPathComponent("Nuru Photo Studio Exports", isDirectory: true)
     }
 
+    static func defaultOffloadRoot() -> URL {
+        let pictures = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Pictures")
+        return pictures.appendingPathComponent("Nuru Offloaded", isDirectory: true)
+    }
+
     var selectedItem: PhotoItem? {
         guard let selectedID else { return nil }
         return items.first { $0.id == selectedID }
     }
 
-    var filteredItems: [PhotoItem] {
-        items.filter { filter.matches($0) }
+    /// Filtered + sorted items shown in the grid and used by keyboard navigation.
+    var visibleItems: [PhotoItem] {
+        var criteria = filterCriteria
+        criteria.flag = .all
+        let filtered = items.filter { filter.matches($0) && criteria.matches($0) }
+        return CardBrowser.sort(filtered, by: sortField)
     }
+
+    var filteredItems: [PhotoItem] { visibleItems }
 
     var picks: [PhotoItem] {
         items.filter { $0.rating == .circle || $0.rating == .keep }
+    }
+
+    func refreshVolumes() {
+        volumes = CardVolumes.mountedRemovable()
+        if let folder = folderURL, !FileManager.default.fileExists(atPath: folder.path) {
+            folderURL = nil
+            items = []
+            selectedID = nil
+            preview = nil
+            status = "Card volume removed."
+        }
+    }
+
+    func ejectVolume(_ volume: MountedVolume) {
+        do {
+            try NSWorkspace.shared.unmountAndEjectDevice(at: volume.url)
+            refreshVolumes()
+            status = "Ejected \(volume.name)"
+        } catch {
+            status = "Eject failed: \(error.localizedDescription)"
+        }
     }
 
     var selectedIssues: [ExifAuditIssue] {
@@ -116,6 +168,8 @@ final class PhotoStudioModel: ObservableObject {
 
     func openDefaultIfNeeded() {
         try? FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: offloadFolder, withIntermediateDirectories: true)
+        refreshVolumes()
         guard items.isEmpty else { return }
         if let saved = UserDefaults.standard.string(forKey: "nuru.photoStudio.lastFolder") {
             var isDir: ObjCBool = false
@@ -123,6 +177,10 @@ final class PhotoStudioModel: ObservableObject {
                 scanSync(folder: URL(fileURLWithPath: saved))
                 return
             }
+        }
+        if let volume = volumes.first, let folder = volume.folders.first {
+            scanSync(folder: folder.url)
+            return
         }
         lutEntries = LutLibrary.scan()
     }
@@ -133,6 +191,7 @@ final class PhotoStudioModel: ObservableObject {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.prompt = "Scan Photos"
+        panel.message = "Choose a shoot folder or card DCIM folder (cards stay read-only)"
         if panel.runModal() == .OK, let url = panel.url {
             scanSync(folder: url)
         }
@@ -140,21 +199,42 @@ final class PhotoStudioModel: ObservableObject {
 
     @discardableResult
     func scanSync(folder: URL) -> Int {
-        let report = PhotoStudio.scanReport(folder: folder, store: store)
+        let isCard = CardVolumes.isReadOnlyCardLocation(folder) || CardVolumes.isOnRemovableVolume(folder)
+        if isCard {
+            let report = CardVolumeScanner.scan(folder: folder, store: store, readOnly: true)
+            items = report.items
+            scanFilesSeen = report.filesSeen
+            scanDuplicates = 0
+            scanRawCount = report.rawCount
+            scanJpgCount = report.jpgCount
+            scanPairCount = report.pairCount
+            status = "Read-only card · \(items.count) items · \(report.jpgCount) JPG · \(report.rawCount) RW2 · \(report.pairCount) RAW+JPG pairs"
+        } else {
+            let report = PhotoStudio.scanReport(folder: folder, store: store)
+            items = report.items
+            scanFilesSeen = report.filesSeen
+            scanDuplicates = report.duplicates
+            scanRawCount = items.filter { $0.rawURL != nil && $0.jpegURL == nil }.count
+            scanJpgCount = items.filter { $0.jpegURL != nil && $0.rawURL == nil }.count
+            scanPairCount = items.filter { $0.hasRAWPlusJPG }.count
+            status = "Scanned \(items.count) unique photos · \(report.filesSeen) files on disk · \(report.duplicates) APFS clones skipped"
+        }
         folderURL = folder
-        items = report.items
-        scanFilesSeen = report.filesSeen
-        scanDuplicates = report.duplicates
         metadataCache.removeAll()
         auditIssues = [:]
         auditSummary = [:]
         batch = []
         filter = .all
+        filterCriteria = PhotoFilterCriteria()
+        sortField = .captureTime
+        burstGrouping = false
+        loupeActive = false
         selectedID = nil
         preview = nil
         lutEntries = LutLibrary.scan()
+        refreshVolumes()
         UserDefaults.standard.set(folder.path, forKey: "nuru.photoStudio.lastFolder")
-        if let first = items.first {
+        if let first = visibleItems.first {
             setSelected(first)
         } else {
             recipe = PhotoRecipe()
@@ -164,7 +244,6 @@ final class PhotoStudioModel: ObservableObject {
         lastAction = "scan"
         lastCount = items.count
         lastErrors = []
-        status = "Scanned \(items.count) unique photos · \(report.filesSeen) files on disk · \(report.duplicates) APFS clones skipped"
         return items.count
     }
 
@@ -283,11 +362,35 @@ final class PhotoStudioModel: ObservableObject {
     }
 
     func stepSelection(_ delta: Int) {
-        let list = filter == .all ? items : filteredItems
+        let list = visibleItems
         guard !list.isEmpty else { return }
         let current = list.firstIndex { $0.id == selectedID } ?? 0
         let next = min(max(current + delta, 0), list.count - 1)
         setSelected(list[next])
+    }
+
+    private func advanceAfterCull(from list: [PhotoItem], currentIndex: Int) {
+        guard autoAdvance else { return }
+        let nextIndex = CardCull.advancedIndex(current: currentIndex, count: list.count, autoAdvance: true)
+        guard nextIndex != currentIndex, list.indices.contains(nextIndex) else { return }
+        let next = list[nextIndex]
+        if items.contains(where: { $0.id == next.id }) { setSelected(next) }
+    }
+
+    func toggleLoupe() {
+        loupeActive.toggle()
+        if loupeActive {
+            compareMode = false
+            abCompare.sideBySide = false
+            compareImage = nil
+            compareName = ""
+            resetPreviewZoom()
+            status = "100% focus loupe — Space/Z to exit, drag or scroll to move/zoom"
+        } else {
+            resetPreviewZoom()
+            status = "100% focus loupe off"
+        }
+        refreshPreview(debounce: false)
     }
 
     // MARK: Recipe edits
@@ -440,11 +543,13 @@ final class PhotoStudioModel: ObservableObject {
         abCompare.toggleSideBySide()
         compareMode = abCompare.sideBySide
         abSplit = false
+        loupeActive = false
+        resetPreviewZoom()
         if compareMode {
             showWipe = false
             status = comparePeer() == nil
                 ? "Compare: Original vs Graded"
-                : "Compare: selected photo next to the next photo"
+                : "Compare 2-up: selected photo next to the next photo (synced zoom)"
         } else {
             compareImage = nil
             compareName = ""
@@ -545,7 +650,7 @@ final class PhotoStudioModel: ObservableObject {
     }
 
     private func comparePeer() -> PhotoItem? {
-        let list = filteredItems
+        let list = visibleItems
         guard list.count > 1, let selectedID,
               let index = list.firstIndex(where: { $0.id == selectedID }) else { return nil }
         return list[(index + 1) % list.count]
@@ -571,6 +676,8 @@ final class PhotoStudioModel: ObservableObject {
             : baseRecipe
         let wipe = (showWipe || abSplit) ? wipeFraction : nil
         let renderer = self.renderer
+        let store = self.store
+        let previewMax: Int? = (loupeActive && !compareMode) ? nil : 1200
         let isSideBySide = compareMode
         let peer = isSideBySide ? comparePeer() : nil
         previewTask = Task { [weak self] in
@@ -578,7 +685,9 @@ final class PhotoStudioModel: ObservableObject {
             if Task.isCancelled { return }
             let output = await Task.detached(priority: .userInitiated) {
                 () -> (preview: CGImage?, post: ScopeData?, raw: ScopeData?, peer: CGImage?) in
-                var preview = renderer.render(url: url, recipe: displayRecipe, maxDimension: 1200, wipeFraction: wipe)
+                var preview = renderer.render(
+                    url: url, recipe: displayRecipe, maxDimension: previewMax, wipeFraction: wipe
+                )
                 if displayRecipe.borderFrame, let rendered = preview {
                     preview = PhotoBorderFrame.addBorder(
                         to: rendered,
@@ -592,7 +701,9 @@ final class PhotoStudioModel: ObservableObject {
                 let pre = rawSmall.flatMap { FrameAnalysis.analyze(image: $0) }
                 let peerImage: CGImage?
                 if let peer {
-                    peerImage = renderer.renderRaw(url: peer.url, recipe: PhotoRecipe(), maxDimension: 640)
+                    peerImage = renderer.render(
+                        url: peer.url, recipe: store.recipe(for: peer.url), maxDimension: 1200
+                    )
                 } else if isSideBySide {
                     peerImage = rawSmall
                 } else {
@@ -625,10 +736,51 @@ final class PhotoStudioModel: ObservableObject {
         guard let item = selectedItem, let index = items.firstIndex(where: { $0.id == item.id }) else {
             return false
         }
+        let list = visibleItems
+        let currentIndex = list.firstIndex { $0.id == item.id } ?? 0
         updateRating(rating, at: index)
         lastAction = "cull"
         lastCount = 1
         status = "\(item.name): \(rating.title)"
+        advanceAfterCull(from: list, currentIndex: currentIndex)
+        return true
+    }
+
+    @discardableResult
+    func setStarRating(_ stars: Int) -> Bool {
+        guard let item = selectedItem, let index = items.firstIndex(where: { $0.id == item.id }) else {
+            return false
+        }
+        let clamped = min(max(stars, 0), 5)
+        let list = visibleItems
+        let currentIndex = list.firstIndex { $0.id == item.id } ?? 0
+        var copy = items
+        copy[index].starRating = clamped
+        items = copy
+        store.setStarRating(clamped, for: item.url)
+        lastAction = "stars"
+        lastCount = 1
+        status = "\(item.name): \(clamped) star(s)"
+        advanceAfterCull(from: list, currentIndex: currentIndex)
+        return true
+    }
+
+    @discardableResult
+    func setColorLabel(_ tag: NuruClipColorTag) -> Bool {
+        guard let item = selectedItem, let index = items.firstIndex(where: { $0.id == item.id }) else {
+            return false
+        }
+        let next: NuruClipColorTag? = item.colorTag == tag ? nil : tag
+        let list = visibleItems
+        let currentIndex = list.firstIndex { $0.id == item.id } ?? 0
+        var copy = items
+        copy[index].colorTag = next
+        items = copy
+        store.setColorTag(next, for: item.url)
+        lastAction = "color_label"
+        lastCount = 1
+        status = "\(item.name): \(next?.label ?? "No color label")"
+        advanceAfterCull(from: list, currentIndex: currentIndex)
         return true
     }
 
@@ -648,10 +800,14 @@ final class PhotoStudioModel: ObservableObject {
     }
 
     func copyLook() {
-        guard selectedItem != nil else { return }
-        copiedLook = CopiedPhotoLook(grade: recipe.grade, lutPath: recipe.lutPath)
+        guard let item = selectedItem else {
+            status = "Select a photo to copy its grade"
+            return
+        }
+        copiedLook = CopiedPhotoLook(recipe: recipe)
         lastAction = "copy_grade"
-        status = "Copied look from \(selectedItem?.name ?? "photo")"
+        lastCount = 1
+        status = "Copied grade from \(item.name)"
     }
 
     @discardableResult
@@ -672,7 +828,14 @@ final class PhotoStudioModel: ObservableObject {
         } else if mode == "all" {
             targets = items
         } else if mode == "batch" {
-            targets = items.filter { batch.contains($0.id) }
+            let selectedBatch = items.filter { batch.contains($0.id) }
+            if !selectedBatch.isEmpty {
+                targets = selectedBatch
+            } else if let selected = selectedItem {
+                targets = [selected]
+            } else {
+                targets = []
+            }
         } else if let selected = selectedItem {
             targets = [selected]
         } else {
@@ -684,24 +847,21 @@ final class PhotoStudioModel: ObservableObject {
     private func applyLook(_ look: CopiedPhotoLook, to targets: [PhotoItem]) -> Int {
         var count = 0
         for target in targets {
-            var r = store.recipe(for: target.url)
-            r.grade = look.grade
-            r.lutPath = look.lutPath
-            store.setRecipe(r, for: target.url)
-            if target.id == selectedID { recipe = r }
+            store.setRecipe(look.recipe, for: target.url)
+            if target.id == selectedID { recipe = look.recipe }
             count += 1
         }
         lastAction = "paste_grade"
         lastCount = count
         refreshPreview(debounce: false)
-        status = "Pasted look to \(count) photo(s)"
+        status = "Pasted grade to \(count) photo(s)"
         return count
     }
 
     @discardableResult
     func applyToPicks() -> Int {
         guard selectedItem != nil else { return 0 }
-        let look = CopiedPhotoLook(grade: recipe.grade, lutPath: recipe.lutPath)
+        let look = CopiedPhotoLook(recipe: recipe)
         let targets = picks
         let count = applyLook(look, to: targets)
         lastAction = "apply_to_picks"
@@ -754,7 +914,15 @@ final class PhotoStudioModel: ObservableObject {
 
     func metadata(for item: PhotoItem) -> ExifMetadata {
         if let hit = metadataCache[item.name] { return hit }
-        let meta = PhotoStudio.exifMetadata(for: item.url) ?? ExifMetadata()
+        var meta = PhotoStudio.exifMetadata(for: item.url) ?? ExifMetadata()
+        if meta.lens == nil { meta.lens = item.lens }
+        if meta.focalLength == nil { meta.focalLength = item.focalLength }
+        if meta.aperture == nil { meta.aperture = item.aperture }
+        if meta.exposureTime == nil { meta.exposureTime = item.exposureTime }
+        if meta.iso == nil { meta.iso = item.iso }
+        if meta.width == 0 { meta.width = item.width }
+        if meta.height == 0 { meta.height = item.height }
+        if meta.captureDate == nil { meta.captureDate = item.captureDateRaw }
         metadataCache[item.name] = meta
         return meta
     }
@@ -791,8 +959,82 @@ final class PhotoStudioModel: ObservableObject {
         panel.canCreateDirectories = true
         panel.prompt = "Use Folder"
         if panel.runModal() == .OK, let url = panel.url {
+            guard CardOffload.isSafeDestination(url) else {
+                status = "Read-only card: choose a folder on this Mac for exports."
+                return
+            }
             exportFolder = url
         }
+    }
+
+    func chooseOffloadFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Use Offload Folder"
+        panel.message = "Choose a folder on this Mac for original card files"
+        if panel.runModal() == .OK, let url = panel.url {
+            guard CardOffload.isSafeDestination(url) else {
+                status = "Read-only card: choose a folder on this Mac for offload."
+                return
+            }
+            offloadFolder = url
+        }
+    }
+
+    @discardableResult
+    func offloadAsync(scope: String = "picks") -> Bool {
+        guard !isBusy else { status = "Busy: \(lastAction)"; return false }
+        let selected: [PhotoItem]
+        switch scope {
+        case "picks":
+            selected = picks
+        case "all":
+            selected = items
+        case "batch", "selection":
+            let selectedBatch = items.filter { batch.contains($0.id) }
+            if !selectedBatch.isEmpty {
+                selected = CardBrowser.sort(selectedBatch, by: sortField)
+            } else if let chosen = selectedItem {
+                selected = [chosen]
+            } else {
+                selected = []
+            }
+        default:
+            selected = picks
+        }
+        guard !selected.isEmpty else {
+            status = "Offload: no photos selected"
+            return false
+        }
+        let folder = offloadFolder
+        let store = self.store
+        let rename = offloadRenameEnabled
+        let template = offloadTemplate
+        isBusy = true
+        progress = 0
+        lastAction = "offload"
+        lastErrors = []
+        lastCount = 0
+        status = "Offloading \(selected.count) photo(s) to \(folder.path)…"
+        Task { [weak self] in
+            let outcome = await Task.detached(priority: .userInitiated) {
+                CardOffload.offload(
+                    items: selected, to: folder, store: store,
+                    rename: rename, template: template
+                )
+            }.value
+            guard let self else { return }
+            self.isBusy = false
+            self.progress = 1
+            self.lastCount = outcome.copiedItems
+            self.lastErrors = outcome.errors
+            let size = ByteCountFormatter.string(fromByteCount: outcome.copiedBytes, countStyle: .file)
+            self.status = "Offloaded \(outcome.copiedItems) item(s) · \(outcome.copiedFiles) file(s) · \(size) → \(folder.path)"
+                + (outcome.errors.isEmpty ? " · byte-verified" : " · \(outcome.errors.count) error(s)")
+        }
+        return true
     }
 
     private func targets(names: [String]?, mode: String?) -> [PhotoItem] {
@@ -1017,8 +1259,18 @@ final class PhotoStudioModel: ObservableObject {
             "count": items.count,
             "files_seen": scanFilesSeen,
             "duplicates": scanDuplicates,
-            "filtered": filteredItems.count,
+            "filtered": visibleItems.count,
             "filter": filter.rawValue,
+            "sort": sortField.rawValue,
+            "min_stars": filterCriteria.minStars,
+            "auto_advance": autoAdvance,
+            "burst_grouping": burstGrouping,
+            "raw_count": scanRawCount,
+            "jpg_count": scanJpgCount,
+            "pair_count": scanPairCount,
+            "volumes": volumes.count,
+            "volume_name": volumes.first?.name ?? "",
+            "offload_folder": offloadFolder.path,
             "ratings": counts,
             "picks": picks.count,
             "selected": selectedItem?.name ?? "",
@@ -1031,6 +1283,7 @@ final class PhotoStudioModel: ObservableObject {
             "ab_original": abCompare.showingOriginal,
             "ab_split": abSplit,
             "preview_zoom": previewZoom,
+            "loupe": loupeActive,
             "grid_columns": gridColumns,
             "compare_name": compareName,
             "compare_preview": compareImage != nil,
@@ -1194,25 +1447,43 @@ struct PhotoStudioWorkspace: View {
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        // Leave Command/Option/Control shortcuts to AppKit menus and the shell
-        // monitor so global shortcuts (copy, paste, export, window controls) work.
+        let ch = press.characters.lowercased()
+        // Batch grade copy/paste: Option+Command C / V.
+        if press.modifiers.contains(.option) && press.modifiers.contains(.command) {
+            if ch == "c" { model.copyLook(); keyFocus = true; return .handled }
+            if ch == "v" { model.pasteLook(mode: "batch"); keyFocus = true; return .handled }
+        }
+        // Leave other Command/Option/Control shortcuts to AppKit menus and the shell.
         if press.modifiers.contains(.command) || press.modifiers.contains(.option)
             || press.modifiers.contains(.control) {
             return .ignored
         }
-        let ch = press.characters.lowercased()
+        if let rating = CardCull.rating(forKey: ch) {
+            model.cullSelected(rating)
+            keyFocus = true
+            return .handled
+        }
+        if let stars = CardCull.stars(forKey: ch) {
+            model.setStarRating(stars)
+            keyFocus = true
+            return .handled
+        }
+        if let colorTag = CardCull.colorTag(forKey: ch) {
+            model.setColorLabel(colorTag)
+            keyFocus = true
+            return .handled
+        }
         switch ch {
-        case "p": model.cullSelected(.circle); return .handled
         case "k": model.cullSelected(.keep); return .handled
-        case "x": model.cullSelected(.ng); return .handled
-        case "u": model.cullSelected(.unrated); return .handled
+        case "c": model.toggleCompare(); return .handled
+        case "z": model.toggleLoupe(); return .handled
         case "b": model.toggleWipe(); return .handled
         case "\\": model.toggleABOriginal(); return .handled
-        case "c": model.copyLook(); return .handled
         case "v": model.pasteLook(mode: "selection"); return .handled
         default: break
         }
         switch press.key {
+        case .space: model.toggleLoupe(); return .handled
         case .leftArrow: model.stepSelection(-1); return .handled
         case .rightArrow: model.stepSelection(1); return .handled
         case .escape: onClose(); return .handled
@@ -1246,22 +1517,11 @@ struct PhotoStudioWorkspace: View {
             .frame(height: 36)
             .background(panel)
             NuruHairline(palette: palette)
-            HStack(spacing: 6) {
-                Picker("Filter", selection: $model.filter) {
-                    ForEach(PhotoFilter.allCases) { f in
-                        Text(f.rawValue).tag(f)
-                    }
-                }
-                .labelsHidden()
-                .controlSize(.small)
-                .frame(width: 110)
-                Spacer()
-                Text("\(model.filteredItems.count) / \(model.items.count)")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(muted)
+            if !model.volumes.isEmpty {
+                volumeTree
+                NuruHairline(palette: palette)
             }
-            .padding(.horizontal, 10)
-            .frame(height: 34)
+            filterBar
             HStack(spacing: 5) {
                 Button {
                     model.setGridColumns(model.gridColumns + 1)
@@ -1307,14 +1567,14 @@ struct PhotoStudioWorkspace: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 24)
-            if model.items.isEmpty {
+            if model.visibleItems.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "photo.on.rectangle.angled")
                         .font(.system(size: 28))
                         .foregroundStyle(amber.opacity(0.8))
                     Text("No photos yet")
                         .font(.system(size: 12, weight: .semibold))
-                    Text("Choose a Lumix shoot folder (JPG, HEIC, PNG, TIFF or RAW).")
+                    Text("Connect an S5II card (USB Storage) or choose a shoot folder (JPG, HEIC, PNG, TIFF or RAW).")
                         .font(.system(size: 10))
                         .foregroundStyle(muted)
                         .multilineTextAlignment(.center)
@@ -1322,51 +1582,265 @@ struct PhotoStudioWorkspace: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                let columns = Array(
-                    repeating: GridItem(.flexible(), spacing: 6),
-                    count: GalleryGridDensity.clampColumns(model.gridColumns)
-                )
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: 6) {
-                        ForEach(model.filteredItems) { item in
-                            PhotoThumbCell(
-                                item: item,
-                                selected: item.id == model.selectedID,
-                                batch: model.batch.contains(item.id),
-                                amber: amber
-                            ) {
-                                model.setSelected(item)
-                                keyFocus = true
-                            } onBatch: {
-                                model.toggleBatch(item)
-                            } onCull: { rating in
-                                if let index = model.items.firstIndex(where: { $0.id == item.id }) {
-                                    var copy = model.items
-                                    copy[index].rating = rating
-                                    model.items = copy
-                                    model.store.setRating(rating, for: item.url)
+                gridScroll
+            }
+        }
+        .background(panel)
+    }
+
+    private func byteText(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private var volumeTree: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(model.volumes) { volume in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "sdcard.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(accentText)
+                        Text(volume.name)
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .foregroundStyle(text)
+                            .lineLimit(1)
+                        Text("RO")
+                            .font(.system(size: 7, weight: .bold, design: .monospaced))
+                            .foregroundStyle(accentText)
+                            .padding(.horizontal, 3).padding(.vertical, 1)
+                            .background(palette.surfaceElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                        Spacer(minLength: 2)
+                        Button("Eject") { model.ejectVolume(volume) }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 8, weight: .semibold))
+                            .foregroundStyle(muted)
+                            .padding(.horizontal, 4).padding(.vertical, 2)
+                            .background(palette.surfaceElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                            .nuruHoverLabel("Eject \(volume.name)", palette: palette)
+                    }
+                    Text("Used \(byteText(volume.usedBytes)) · Free \(byteText(volume.freeBytes))")
+                        .font(.system(size: 8, design: .monospaced))
+                        .foregroundStyle(muted)
+                        .lineLimit(1)
+                    if volume.folders.isEmpty {
+                        Text("No DCIM folder")
+                            .font(.system(size: 8))
+                            .foregroundStyle(muted)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 4) {
+                                ForEach(volume.folders) { folder in
+                                    let active = model.folderURL?.standardizedFileURL.path
+                                        == folder.url.standardizedFileURL.path
+                                    Button(folder.relativePath) { model.scanSync(folder: folder.url) }
+                                        .buttonStyle(.plain)
+                                        .font(.system(size: 8, weight: active ? .bold : .medium, design: .monospaced))
+                                        .foregroundStyle(active ? onAmber : text)
+                                        .padding(.horizontal, 5).padding(.vertical, 2)
+                                        .background(active ? amber : palette.surfaceElevated)
+                                        .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                                        .nuruHoverLabel("Scan \(volume.name)/\(folder.relativePath)", palette: palette)
                                 }
                             }
                         }
                     }
-                    .padding(8)
                 }
-                .simultaneousGesture(
-                    MagnificationGesture()
-                        .onChanged { value in
-                            if pinchBaseColumns == nil { pinchBaseColumns = model.gridColumns }
-                            let base = pinchBaseColumns ?? model.gridColumns
-                            model.setGridColumns(
-                                GalleryGridDensity.columnsForPinch(baseColumns: base, magnification: Double(value))
-                            )
-                        }
-                        .onEnded { _ in
-                            pinchBaseColumns = nil
-                        }
-                )
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(palette.surfaceWell.opacity(0.55))
             }
         }
+        .padding(.vertical, 4)
         .background(panel)
+    }
+
+    private var filterBar: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Picker("Flag", selection: $model.filter) {
+                    ForEach(PhotoFilter.allCases) { f in
+                        Text(f.rawValue).tag(f)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+                Picker("Min Stars", selection: $model.filterCriteria.minStars) {
+                    Text("0★+").tag(0)
+                    ForEach(1...5, id: \.self) { n in
+                        Text("\(n)★+").tag(n)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+                .frame(width: 54)
+                Picker("Color", selection: Binding(
+                    get: { model.filterCriteria.colorTag?.rawValue ?? "" },
+                    set: { model.filterCriteria.colorTag = NuruClipColorTag(rawValue: $0) }
+                )) {
+                    Text("All Colors").tag("")
+                    ForEach(NuruClipColorTag.allCases) { tag in
+                        Text(tag.label).tag(tag.rawValue)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    Picker("Type", selection: $model.filterCriteria.fileType) {
+                        ForEach(PhotoFileTypeFilter.allCases) { type in
+                            Text(type.title).tag(type)
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.mini)
+                    .frame(width: 86)
+                    Picker("Sort", selection: $model.sortField) {
+                        ForEach(PhotoSortField.allCases) { field in
+                            Text(field.title).tag(field)
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.mini)
+                    .frame(width: 108)
+                    Picker("Date", selection: Binding(
+                        get: { model.filterCriteria.dateKey ?? "" },
+                        set: { model.filterCriteria.dateKey = $0.isEmpty ? nil : $0 }
+                    )) {
+                        Text("All Dates").tag("")
+                        ForEach(CardBrowser.availableDates(model.items), id: \.self) { key in
+                            Text(key).tag(key)
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.mini)
+                    .frame(width: 102)
+                    Picker("Lens", selection: Binding(
+                        get: { model.filterCriteria.lens ?? "" },
+                        set: { model.filterCriteria.lens = $0.isEmpty ? nil : $0 }
+                    )) {
+                        Text("All Lenses").tag("")
+                        ForEach(CardBrowser.availableLenses(model.items), id: \.self) { lens in
+                            Text(lens).tag(lens)
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.mini)
+                    .frame(width: 110)
+                    Picker("ISO", selection: Binding(
+                        get: { model.filterCriteria.iso.map { String(Int($0)) } ?? "" },
+                        set: { model.filterCriteria.iso = $0.isEmpty ? nil : Double($0) }
+                    )) {
+                        Text("All ISO").tag("")
+                        ForEach(CardBrowser.availableISOs(model.items), id: \.self) { iso in
+                            Text("ISO \(Int(iso))").tag(String(Int(iso)))
+                        }
+                    }
+                    .labelsHidden()
+                    .controlSize(.mini)
+                    .frame(width: 86)
+                }
+            }
+            HStack(spacing: 6) {
+                Toggle("Bursts", isOn: $model.burstGrouping)
+                    .toggleStyle(.checkbox)
+                    .controlSize(.mini)
+                Toggle("Auto-Advance", isOn: $model.autoAdvance)
+                    .toggleStyle(.checkbox)
+                    .controlSize(.mini)
+                Spacer(minLength: 2)
+                Text("\(model.visibleItems.count)/\(model.items.count)")
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(muted)
+            }
+            .font(.system(size: 9))
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(rail.opacity(0.55))
+    }
+
+    private var gridScroll: some View {
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 6),
+            count: GalleryGridDensity.clampColumns(model.gridColumns)
+        )
+        return ScrollView {
+            if model.burstGrouping {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(CardBrowser.burstClusters(model.visibleItems)) { cluster in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 4) {
+                                Text("BURST · \(cluster.items.count)")
+                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(accentText)
+                                if let start = cluster.startDate {
+                                    Text(burstTime(start))
+                                        .font(.system(size: 8, design: .monospaced))
+                                        .foregroundStyle(muted)
+                                }
+                            }
+                            LazyVGrid(columns: columns, spacing: 6) {
+                                ForEach(cluster.items) { item in
+                                    photoCell(item)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(8)
+            } else {
+                LazyVGrid(columns: columns, spacing: 6) {
+                    ForEach(model.visibleItems) { item in
+                        photoCell(item)
+                    }
+                }
+                .padding(8)
+            }
+        }
+        .simultaneousGesture(
+            MagnificationGesture()
+                .onChanged { value in
+                    if pinchBaseColumns == nil { pinchBaseColumns = model.gridColumns }
+                    let base = pinchBaseColumns ?? model.gridColumns
+                    model.setGridColumns(
+                        GalleryGridDensity.columnsForPinch(baseColumns: base, magnification: Double(value))
+                    )
+                }
+                .onEnded { _ in
+                    pinchBaseColumns = nil
+                }
+        )
+    }
+
+    private func burstTime(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter.string(from: date)
+    }
+
+    private func photoCell(_ item: PhotoItem) -> some View {
+        PhotoThumbCell(
+            item: item,
+            selected: item.id == model.selectedID,
+            batch: model.batch.contains(item.id),
+            amber: amber
+        ) {
+            model.setSelected(item)
+            keyFocus = true
+        } onBatch: {
+            model.toggleBatch(item)
+        } onCull: { rating in
+            if let index = model.items.firstIndex(where: { $0.id == item.id }) {
+                var copy = model.items
+                copy[index].rating = rating
+                model.items = copy
+                model.store.setRating(rating, for: item.url)
+            }
+        }
     }
 
     // MARK: Preview
@@ -1386,22 +1860,53 @@ struct PhotoStudioWorkspace: View {
                     }
                 }
                 .padding(10)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 1)
+                        .onChanged { value in
+                            guard model.previewZoom > 1.01 else { return }
+                            if previewDragStart == nil {
+                                previewDragStart = (model.previewPanX, model.previewPanY)
+                            }
+                            let start = previewDragStart ?? (model.previewPanX, model.previewPanY)
+                            model.setPreviewPan(
+                                x: start.0 + Double(value.translation.width),
+                                y: start.1 + Double(value.translation.height)
+                            )
+                            keyFocus = true
+                        }
+                        .onEnded { _ in previewDragStart = nil }
+                )
+                .scrollWheelAdjust { dx, dy, flags in
+                    let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+                    guard abs(delta) > 0.0001 else { return false }
+                    model.adjustPreviewZoom(by: delta, fine: flags.contains(.option))
+                    keyFocus = true
+                    return true
+                }
             } else if let image = model.preview {
                 let splitActive = model.showWipe || model.abSplit
                 GeometryReader { geo in
+                    let fitScale = min(
+                        geo.size.width / CGFloat(max(image.width, 1)),
+                        geo.size.height / CGFloat(max(image.height, 1))
+                    )
+                    let loupeZoom = model.loupeActive
+                        ? max(1.0, Double(1.0 / max(fitScale, 0.0001))) * model.previewZoom
+                        : model.previewZoom
                     ZStack {
                         Image(decorative: image, scale: 1)
                             .resizable()
                             .scaledToFit()
                             .frame(width: geo.size.width, height: geo.size.height)
-                            .scaleEffect(model.previewZoom)
+                            .scaleEffect(loupeZoom)
                             .offset(x: model.previewPanX, y: model.previewPanY)
                             .clipped()
                             .contentShape(Rectangle())
                             .gesture(
                                 DragGesture(minimumDistance: 1)
                                     .onChanged { value in
-                                        guard !splitActive, model.previewZoom > 1.01 else { return }
+                                        guard !splitActive, loupeZoom > 1.01 else { return }
                                         if previewDragStart == nil {
                                             previewDragStart = (model.previewPanX, model.previewPanY)
                                         }
@@ -1428,6 +1933,8 @@ struct PhotoStudioWorkspace: View {
                     .overlay(alignment: .topLeading) {
                         if splitActive {
                             badge(model.abSplit ? "A · ORIGINAL" : "RAW · BEFORE").padding(10)
+                        } else if model.loupeActive {
+                            badge("100% LOUPE").padding(10)
                         }
                     }
                     .overlay(alignment: .topTrailing) {
@@ -1538,11 +2045,19 @@ struct PhotoStudioWorkspace: View {
                     .foregroundStyle(stageMuted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if model.previewZoom > 1.01 {
+                    Text(String(format: "%.1f×", model.previewZoom))
+                        .font(.system(size: 8, design: .monospaced))
+                        .foregroundStyle(stageMuted)
+                }
             }
             Image(decorative: image, scale: 1)
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scaleEffect(model.previewZoom)
+                .offset(x: model.previewPanX, y: model.previewPanY)
+                .clipped()
                 .background(Color.black)
         }
     }
@@ -1573,16 +2088,36 @@ struct PhotoStudioWorkspace: View {
                 }
             }
             PhotoActionFlowLayout(spacing: 6) {
+                ForEach(1...5, id: \.self) { stars in
+                    actionButton("★\(stars)", hoverTitle: "\(stars) Star", shortcut: "\(stars)", active: model.selectedItem?.starRating == stars) {
+                        model.setStarRating(stars)
+                        keyFocus = true
+                    }
+                }
+                ForEach([NuruClipColorTag.rose, .amber, .emerald, .sky]) { tag in
+                    actionButton(colorKeyLabel(tag), hoverTitle: "\(tag.label) Label", shortcut: colorShortcut(tag), active: model.selectedItem?.colorTag == tag) {
+                        model.setColorLabel(tag)
+                        keyFocus = true
+                    }
+                }
+                actionButton("Auto-Advance", hoverTitle: "Auto-Advance after cull", active: model.autoAdvance) {
+                    model.autoAdvance.toggle()
+                    keyFocus = true
+                }
                 actionButton(model.showWipe ? "Wipe ON" : "Before/After", hoverTitle: "Before / After Wipe", shortcut: "B", active: model.showWipe) {
                     model.toggleWipe()
                     keyFocus = true
                 }
-                actionButton("Compare", hoverTitle: "Compare Mode", active: model.compareMode) {
+                actionButton(model.compareMode ? "Compare ON" : "Compare", hoverTitle: "2-Up Compare", shortcut: "C", active: model.compareMode) {
                     model.toggleCompare()
                     keyFocus = true
                 }
-                actionButton("Copy Look", hoverTitle: "Copy Look", shortcut: "C", active: false) { model.copyLook(); keyFocus = true }
-                actionButton("Paste Look", hoverTitle: "Paste Look", shortcut: "V", active: false) { model.pasteLook(mode: "selection"); keyFocus = true }
+                actionButton(model.loupeActive ? "Loupe 100%" : "Loupe", hoverTitle: "100% Focus Loupe", shortcut: "Space / Z", active: model.loupeActive) {
+                    model.toggleLoupe()
+                    keyFocus = true
+                }
+                actionButton("Copy Look", hoverTitle: "Copy Grade", shortcut: "⌥⌘C", active: false) { model.copyLook(); keyFocus = true }
+                actionButton("Paste Look", hoverTitle: "Paste Grade", shortcut: "⌥⌘V", active: false) { model.pasteLook(mode: "batch"); keyFocus = true }
                 actionButton("Apply to Picks", hoverTitle: "Apply Look to Picks", active: false) { model.applyToPicks(); keyFocus = true }
                 actionButton("Auto WB", hoverTitle: "Auto White Balance", active: false) { model.autoWhiteBalanceSync(); keyFocus = true }
                 actionButton("Audit EXIF", hoverTitle: "Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
@@ -1606,6 +2141,26 @@ struct PhotoStudioWorkspace: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(rail.opacity(0.92))
+    }
+
+    private func colorShortcut(_ tag: NuruClipColorTag) -> String {
+        switch tag {
+        case .rose: return "6"
+        case .amber: return "7"
+        case .emerald: return "8"
+        case .sky: return "9"
+        default: return ""
+        }
+    }
+
+    private func colorKeyLabel(_ tag: NuruClipColorTag) -> String {
+        switch tag {
+        case .rose: return "6 Red"
+        case .amber: return "7 Yellow"
+        case .emerald: return "8 Green"
+        case .sky: return "9 Blue"
+        default: return tag.rawValue
+        }
     }
 
     private var holdABButton: some View {
@@ -1656,7 +2211,7 @@ struct PhotoStudioWorkspace: View {
 
     private var bottomStrip: some View {
         HStack(spacing: 8) {
-            Text("P/K/X cull · ←/→ browse · \\ A/B line · B wipe · C/V look · wheel zoom/split")
+            Text("P/X/U flag · 1–5 stars · 6–9 colors · C compare · Space/Z loupe · B wipe · \\ A/B · ⌥⌘C/⌥⌘V grade")
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(muted)
                 .lineLimit(1)
@@ -1691,11 +2246,61 @@ struct PhotoStudioWorkspace: View {
                 framingSection
                 doubleExposureSection
                 scopesSection
+                offloadSection
                 deliverySection
             }
             .padding(12)
         }
         .background(panel)
+    }
+
+    private var offloadSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionTitle("Card Offload", trailing: "\(model.picks.count) pick(s)")
+            HStack(spacing: 6) {
+                Text(model.offloadFolder.path)
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                Button("Choose…") { model.chooseOffloadFolder() }
+                    .controlSize(.mini)
+            }
+            Toggle("Rename files", isOn: $model.offloadRenameEnabled)
+                .toggleStyle(.checkbox)
+                .controlSize(.mini)
+                .font(.system(size: 10))
+            if model.offloadRenameEnabled {
+                TextField("YYYYMMDD_Name_0001", text: $model.offloadTemplate)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 10, design: .monospaced))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(palette.surfaceWell)
+                    .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: palette.radiusControl)
+                            .strokeBorder(palette.borderHairline, lineWidth: 1)
+                    )
+                Text("Tokens: {date} {name} {n:04} → 20261217_P1010602_0001")
+                    .font(.system(size: 8, design: .monospaced))
+                    .foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 6) {
+                Button("Offload Picks") { model.offloadAsync(scope: "picks") }
+                    .controlSize(.mini)
+                    .disabled(model.isBusy || model.picks.isEmpty)
+                Button("Offload Selected") { model.offloadAsync(scope: "batch") }
+                    .controlSize(.mini)
+                    .disabled(model.isBusy || (model.batch.isEmpty && model.selectedItem == nil))
+            }
+            Text("Copies RW2+JPG originals with strict byte checks. Never writes to the card.")
+                .font(.system(size: 9))
+                .foregroundStyle(muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var exifSection: some View {
@@ -2252,14 +2857,44 @@ private struct PhotoThumbCell: View {
             .accessibilityLabel(batch ? "Remove from batch" : "Add to batch")
         }
         .overlay(alignment: .topLeading) {
-            if item.rating != .unrated {
-                Text(ratingGlyph(item.rating))
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .padding(.horizontal, 4).padding(.vertical, 2)
-                    .background(ratingColor(item.rating).opacity(0.92))
-                    .foregroundStyle(.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 3))
-                    .padding(3)
+            HStack(spacing: 2) {
+                if item.rating != .unrated {
+                    Text(ratingGlyph(item.rating))
+                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                        .padding(.horizontal, 4).padding(.vertical, 2)
+                        .background(ratingColor(item.rating).opacity(0.92))
+                        .foregroundStyle(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                }
+                if item.starRating > 0 {
+                    Text(String(repeating: "★", count: item.starRating))
+                        .font(.system(size: 7, weight: .bold))
+                        .padding(.horizontal, 3).padding(.vertical, 2)
+                        .background(Color.black.opacity(0.62))
+                        .foregroundStyle(.yellow)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                }
+                if let tag = item.colorTag {
+                    Circle()
+                        .fill(tag.color)
+                        .frame(width: 8, height: 8)
+                        .padding(2)
+                        .background(Color.black.opacity(0.55))
+                        .clipShape(Circle())
+                }
+            }
+            .padding(3)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if item.hasRAWPlusJPG || item.rawURL != nil {
+                Text(item.fileTypeLabel)
+                    .font(.system(size: 7, weight: .bold, design: .monospaced))
+                    .padding(.horizontal, 3).padding(.vertical, 1)
+                    .background(Color.black.opacity(0.72))
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 2))
+                    .padding(.trailing, 3)
+                    .padding(.bottom, 11)
             }
         }
         .overlay(alignment: .bottom) {

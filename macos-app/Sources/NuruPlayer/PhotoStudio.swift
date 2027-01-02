@@ -30,6 +30,20 @@ public struct PhotoItem: Identifiable, Equatable, Sendable {
     public var location: MediaLocation?
     public var proxyURL: URL?
     public var mediaEditMetaJSON: String?
+    /// RAW+JPG pair members. `url` is the display primary (JPG when present).
+    public var rawURL: URL?
+    public var jpegURL: URL?
+    /// Bridge-style 0...5 star rating, separate from pick/reject flags.
+    public var starRating: Int
+    public var lens: String?
+    public var focalLength: Double?
+    public var aperture: Double?
+    public var exposureTime: Double?
+    public var iso: Double?
+    /// Raw EXIF date text used in the read-only card cache key.
+    public var captureDateRaw: String?
+    /// True when `url` lives on a mounted card volume that must stay unmodified.
+    public var isOnReadOnlyCard: Bool
 
     public init(
         url: URL,
@@ -47,7 +61,17 @@ public struct PhotoItem: Identifiable, Equatable, Sendable {
         capturedTzOffset: String? = nil,
         location: MediaLocation? = nil,
         proxyURL: URL? = nil,
-        mediaEditMetaJSON: String? = nil
+        mediaEditMetaJSON: String? = nil,
+        rawURL: URL? = nil,
+        jpegURL: URL? = nil,
+        starRating: Int = 0,
+        lens: String? = nil,
+        focalLength: Double? = nil,
+        aperture: Double? = nil,
+        exposureTime: Double? = nil,
+        iso: Double? = nil,
+        captureDateRaw: String? = nil,
+        isOnReadOnlyCard: Bool = false
     ) {
         self.url = url
         self.name = name
@@ -65,6 +89,31 @@ public struct PhotoItem: Identifiable, Equatable, Sendable {
         self.location = location
         self.proxyURL = proxyURL
         self.mediaEditMetaJSON = mediaEditMetaJSON
+        self.rawURL = rawURL
+        self.jpegURL = jpegURL
+        self.starRating = starRating
+        self.lens = lens
+        self.focalLength = focalLength
+        self.aperture = aperture
+        self.exposureTime = exposureTime
+        self.iso = iso
+        self.captureDateRaw = captureDateRaw
+        self.isOnReadOnlyCard = isOnReadOnlyCard
+    }
+
+    public var hasRAWPlusJPG: Bool { rawURL != nil && jpegURL != nil }
+
+    public var fileTypeLabel: String {
+        if hasRAWPlusJPG { return "RAW+JPG" }
+        if rawURL != nil { return "RW2" }
+        if jpegURL != nil { return "JPG" }
+        let ext = url.pathExtension.uppercased()
+        return ext.isEmpty ? "PHOTO" : ext
+    }
+
+    /// Read-only card cache identity: (filename, byteSize, captureDate).
+    public var cacheIdentity: PhotoCacheIdentity {
+        PhotoCacheIdentity(filename: name, byteSize: fileSize, captureDate: captureDateRaw ?? "")
     }
 }
 
@@ -200,19 +249,60 @@ public struct PhotoLookPreset: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// Stable local-cache key for a photo on a read-only card volume.
+public struct PhotoCacheIdentity: Hashable, Codable, Sendable {
+    public let filename: String
+    public let byteSize: Int64
+    public let captureDate: String
+
+    public init(filename: String, byteSize: Int64, captureDate: String) {
+        self.filename = filename
+        self.byteSize = byteSize
+        self.captureDate = captureDate
+    }
+
+    public var key: String {
+        "card:\(filename.lowercased())|\(byteSize)|\(captureDate)"
+    }
+}
+
+/// Non-destructive Nuru state stored locally for a card photo.
+public struct CardPhotoRecord: Codable, Equatable, Sendable {
+    public var rating: MediaRating?
+    public var colorTag: NuruClipColorTag?
+    public var starRating: Int?
+    public var recipe: PhotoRecipe?
+
+    public init(
+        rating: MediaRating? = nil, colorTag: NuruClipColorTag? = nil,
+        starRating: Int? = nil, recipe: PhotoRecipe? = nil
+    ) {
+        self.rating = rating
+        self.colorTag = colorTag
+        self.starRating = starRating
+        self.recipe = recipe
+    }
+}
+
 /// Photo Studio ratings and recipes, keyed by file name so a moved shoot folder
-/// and Kioo `photo_culls` share the same identity.
+/// and Kioo `photo_culls` share the same identity. Read-only card volumes use
+/// `(filename, byteSize, captureDate)` records so the card itself is never touched.
 public final class PhotoStore: @unchecked Sendable {
     private struct Payload: Codable {
         var ratings: [String: MediaRating] = [:]
         var recipes: [String: PhotoRecipe] = [:]
         var lookRecipes: [PhotoLookPreset] = []
         var galleryMetadata: [String: KiooItemMetadata]? = nil
+        var cardRecords: [String: CardPhotoRecord]? = nil
+        var colorTags: [String: NuruClipColorTag]? = nil
+        var starRatings: [String: Int]? = nil
     }
 
     public let url: URL
     private let lock = NSLock()
     private var payload = Payload()
+    /// In-memory URL → card-key map populated on scan; card files are never written.
+    private var urlCardKeys: [String: String] = [:]
 
     public static var defaultURL: URL {
         SessionStore.supportDirectory.appendingPathComponent("photo-studio.json")
@@ -236,29 +326,157 @@ public final class PhotoStore: @unchecked Sendable {
         try? data.write(to: url, options: .atomic)
     }
 
+    private func cardKeyLocked(_ url: URL) -> String? {
+        urlCardKeys[url.standardizedFileURL.path]
+    }
+
+    public func registerCardIdentity(_ identity: PhotoCacheIdentity, for url: URL) {
+        lock.lock()
+        urlCardKeys[url.standardizedFileURL.path] = identity.key
+        lock.unlock()
+    }
+
+    public func cardRecord(for identity: PhotoCacheIdentity) -> CardPhotoRecord? {
+        lock.lock(); defer { lock.unlock() }
+        return payload.cardRecords?[identity.key]
+    }
+
+    public func setCardRecord(_ record: CardPhotoRecord, for identity: PhotoCacheIdentity) {
+        lock.lock()
+        var map = payload.cardRecords ?? [:]
+        map[identity.key] = record
+        payload.cardRecords = map
+        saveLocked()
+        lock.unlock()
+    }
+
     public func rating(for url: URL) -> MediaRating? {
         lock.lock(); defer { lock.unlock() }
+        if let cardKey = cardKeyLocked(url) {
+            return payload.cardRecords?[cardKey]?.rating
+        }
         return payload.ratings[Self.key(url.lastPathComponent)]
     }
 
     public func setRating(_ rating: MediaRating?, for url: URL) {
         lock.lock()
-        let k = Self.key(url.lastPathComponent)
-        if let rating { payload.ratings[k] = rating } else { payload.ratings.removeValue(forKey: k) }
+        if let cardKey = cardKeyLocked(url) {
+            var record = payload.cardRecords?[cardKey] ?? CardPhotoRecord()
+            record.rating = rating
+            var map = payload.cardRecords ?? [:]
+            map[cardKey] = record
+            payload.cardRecords = map
+        } else {
+            let k = Self.key(url.lastPathComponent)
+            if let rating { payload.ratings[k] = rating } else { payload.ratings.removeValue(forKey: k) }
+        }
         saveLocked()
         lock.unlock()
     }
 
     public func recipe(for url: URL) -> PhotoRecipe {
         lock.lock(); defer { lock.unlock() }
+        if let cardKey = cardKeyLocked(url) {
+            return payload.cardRecords?[cardKey]?.recipe ?? PhotoRecipe()
+        }
         return payload.recipes[Self.key(url.lastPathComponent)] ?? PhotoRecipe()
     }
 
     public func setRecipe(_ recipe: PhotoRecipe, for url: URL) {
         lock.lock()
-        payload.recipes[Self.key(url.lastPathComponent)] = recipe
+        if let cardKey = cardKeyLocked(url) {
+            var record = payload.cardRecords?[cardKey] ?? CardPhotoRecord()
+            record.recipe = recipe
+            var map = payload.cardRecords ?? [:]
+            map[cardKey] = record
+            payload.cardRecords = map
+        } else {
+            payload.recipes[Self.key(url.lastPathComponent)] = recipe
+        }
         saveLocked()
         lock.unlock()
+    }
+
+    public func colorTag(for url: URL) -> NuruClipColorTag? {
+        lock.lock(); defer { lock.unlock() }
+        if let cardKey = cardKeyLocked(url) {
+            return payload.cardRecords?[cardKey]?.colorTag
+        }
+        return payload.colorTags?[Self.key(url.lastPathComponent)]
+    }
+
+    public func setColorTag(_ tag: NuruClipColorTag?, for url: URL) {
+        lock.lock()
+        if let cardKey = cardKeyLocked(url) {
+            var record = payload.cardRecords?[cardKey] ?? CardPhotoRecord()
+            record.colorTag = tag
+            var map = payload.cardRecords ?? [:]
+            map[cardKey] = record
+            payload.cardRecords = map
+        } else {
+            var map = payload.colorTags ?? [:]
+            let k = Self.key(url.lastPathComponent)
+            if let tag { map[k] = tag } else { map.removeValue(forKey: k) }
+            payload.colorTags = map
+        }
+        saveLocked()
+        lock.unlock()
+    }
+
+    public func starRating(for url: URL) -> Int {
+        lock.lock(); defer { lock.unlock() }
+        if let cardKey = cardKeyLocked(url) {
+            return payload.cardRecords?[cardKey]?.starRating ?? 0
+        }
+        return payload.starRatings?[Self.key(url.lastPathComponent)] ?? 0
+    }
+
+    public func setStarRating(_ stars: Int, for url: URL) {
+        lock.lock()
+        let clamped = min(max(stars, 0), 5)
+        if let cardKey = cardKeyLocked(url) {
+            var record = payload.cardRecords?[cardKey] ?? CardPhotoRecord()
+            record.starRating = clamped
+            var map = payload.cardRecords ?? [:]
+            map[cardKey] = record
+            payload.cardRecords = map
+        } else {
+            var map = payload.starRatings ?? [:]
+            map[Self.key(url.lastPathComponent)] = clamped
+            payload.starRatings = map
+        }
+        saveLocked()
+        lock.unlock()
+    }
+
+    /// Copy a card photo's Nuru state to offloaded Mac files by filename so
+    /// ratings, labels, stars and edits survive the copy.
+    public func copyRecord(for item: PhotoItem, to destinations: [URL]) {
+        lock.lock(); defer { lock.unlock() }
+        let cardKey = item.cacheIdentity.key
+        let nameKey = Self.key(item.name)
+        let record = payload.cardRecords?[cardKey] ?? CardPhotoRecord(
+            rating: payload.ratings[nameKey],
+            colorTag: payload.colorTags?[nameKey],
+            starRating: payload.starRatings?[nameKey],
+            recipe: payload.recipes[nameKey]
+        )
+        for destination in destinations {
+            let k = Self.key(destination.lastPathComponent)
+            if let rating = record.rating { payload.ratings[k] = rating }
+            if let recipe = record.recipe { payload.recipes[k] = recipe }
+            if let colorTag = record.colorTag {
+                var tags = payload.colorTags ?? [:]
+                tags[k] = colorTag
+                payload.colorTags = tags
+            }
+            if let stars = record.starRating {
+                var starsMap = payload.starRatings ?? [:]
+                starsMap[k] = stars
+                payload.starRatings = starsMap
+            }
+        }
+        saveLocked()
     }
 
     public func allRecipes() -> [String: PhotoRecipe] {
@@ -370,7 +588,7 @@ public enum PhotoStudio {
             items.append(PhotoItem(
                 url: url, name: url.lastPathComponent,
                 width: dims.width, height: dims.height, fileSize: size, rating: rating,
-                colorTag: meta?.colorTag,
+                colorTag: store?.colorTag(for: url) ?? meta?.colorTag,
                 customLabel: meta?.customLabel,
                 lookRecipe: meta?.lookRecipe,
                 voiceNoteFile: meta?.voiceNoteFile,
@@ -378,7 +596,8 @@ public enum PhotoStudio {
                 capturedAt: meta?.capturedAt,
                 capturedTzOffset: meta?.capturedTzOffset,
                 location: meta?.location,
-                proxyURL: meta?.proxyPath.map { URL(fileURLWithPath: $0) }
+                proxyURL: meta?.proxyPath.map { URL(fileURLWithPath: $0) },
+                starRating: store?.starRating(for: url) ?? 0
             ))
         }
         return (items, filesSeen, max(0, filesSeen - keys.count))
@@ -431,6 +650,14 @@ public struct ExifMetadata: Equatable, Sendable {
     public var aspectLabel: String {
         guard width > 0, height > 0 else { return "Unknown" }
         return MediaPoolOrganizer.aspectLabel(width: Double(width), height: Double(height))
+    }
+
+    public var captureDateValue: Date? {
+        guard let captureDate, !captureDate.isEmpty else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        return formatter.date(from: captureDate)
     }
 
     public var shutterText: String {
@@ -666,24 +893,51 @@ public enum PhotoImageLoader {
         return url
     }
 
+    /// Extract the embedded preview (or a fast ImageIO thumbnail) without
+    /// decoding the full RAW. Used by the grid and live-check speed test.
+    public static func loadEmbeddedPreview(url: URL, maxDimension: Int = 240) -> CGImage? {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        var options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageIfAbsent: false,
+            kCGImageSourceCreateThumbnailFromImageAlways: false,
+            kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        if let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+            return image
+        }
+        options[kCGImageSourceCreateThumbnailFromImageAlways] = true
+        if let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+            return image
+        }
+        return nil
+    }
+
     public static func loadCGImage(
         url: URL, maxDimension: Int?, rotationQuarterTurns: Int = 0, straightenDegrees: Double = 0
     ) -> CGImage? {
-        guard let resolved = resolvedURL(for: url),
-              FileManager.default.fileExists(atPath: resolved.path),
-              let source = CGImageSourceCreateWithURL(resolved as CFURL, nil) else { return nil }
         var image: CGImage?
         if let maxDimension, maxDimension > 0 {
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: maxDimension,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceShouldCacheImmediately: true,
-            ]
-            image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+            image = loadEmbeddedPreview(url: url, maxDimension: maxDimension)
         }
         if image == nil {
-            image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            let resolved = resolvedURL(for: url) ?? url
+            guard FileManager.default.fileExists(atPath: resolved.path),
+                  let source = CGImageSourceCreateWithURL(resolved as CFURL, nil) else { return nil }
+            if let maxDimension, maxDimension > 0 {
+                let options: [CFString: Any] = [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceShouldCacheImmediately: true,
+                ]
+                image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+            }
+            if image == nil {
+                image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            }
         }
         guard let base = image else { return nil }
         let turns = ((rotationQuarterTurns % 4) + 4) % 4
@@ -719,10 +973,25 @@ public final class PhotoThumbnailCache: @unchecked Sendable {
     private let cache = NSCache<NSString, Box>()
     private let queue = DispatchQueue(label: "baraka.nuru.photo-thumbs", qos: .utility, attributes: .concurrent)
 
-    public init() { cache.countLimit = 600 }
+    public init() {
+        cache.countLimit = 600
+        cache.totalCostLimit = 96 * 1024 * 1024
+    }
 
     public func cached(url: URL, maxPixelSize: Int) -> CGImage? {
         cache.object(forKey: "\(url.path)|\(maxPixelSize)" as NSString)?.image
+    }
+
+    /// Bounded synchronous thumbnail extract for live checks and tests.
+    public func loadSync(url: URL, maxPixelSize: Int = 240) -> CGImage? {
+        let key = "\(url.path)|\(maxPixelSize)" as NSString
+        if let hit = cache.object(forKey: key) { return hit.image }
+        guard let image = PhotoImageLoader.loadEmbeddedPreview(url: url, maxDimension: maxPixelSize) else {
+            return nil
+        }
+        let cost = max(1, image.width * image.height * 4)
+        cache.setObject(Box(image), forKey: key, cost: cost)
+        return image
     }
 
     public func load(url: URL, maxPixelSize: Int = 240, completion: @escaping @Sendable (CGImage?) -> Void) {
@@ -733,7 +1002,10 @@ public final class PhotoThumbnailCache: @unchecked Sendable {
         }
         queue.async { [weak self] in
             let image = PhotoImageLoader.loadCGImage(url: url, maxDimension: maxPixelSize)
-            if let image { self?.cache.setObject(Box(image), forKey: key) }
+            if let image {
+                let cost = max(1, image.width * image.height * 4)
+                self?.cache.setObject(Box(image), forKey: key, cost: cost)
+            }
             DispatchQueue.main.async { completion(image) }
         }
     }
@@ -1034,6 +1306,9 @@ public enum PhotoStudioExport {
         _ image: CGImage, to url: URL, format: PhotoExportFormat, quality: Double = 0.9,
         includeEXIF: Bool = false, metadataSource: URL? = nil
     ) -> Bool {
+        if CardVolumes.isReadOnlyCardLocation(url) || CardVolumes.isOnRemovableVolume(url) {
+            return false
+        }
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true
         )
@@ -1112,6 +1387,9 @@ public enum PhotoStudioExport {
     ) -> (count: Int, errors: [String]) {
         var count = 0
         var errors: [String] = []
+        if CardVolumes.isReadOnlyCardLocation(folder) || CardVolumes.isOnRemovableVolume(folder) {
+            return (0, ["Destination is read-only: choose a folder on this Mac."])
+        }
         var used: Set<String> = []
         let total = urls.count
         for (index, url) in urls.enumerated() {
@@ -1163,7 +1441,7 @@ public enum PhotoStudioExport {
         for aspect in chosen {
             let sub = folder.appendingPathComponent("Carousel_\(aspect.name)", isDirectory: true)
             var used: Set<String> = []
-            for url in urls {
+                       for url in urls {
                 autoreleasepool {
                     var recipe = store.recipe(for: url)
                     recipe.cropAspect = aspect.aspect
