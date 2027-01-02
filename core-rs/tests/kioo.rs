@@ -504,6 +504,166 @@ fn parses_kioo_media_edit_meta_and_take_record_cues() {
 }
 
 #[test]
+fn parses_kioo_plan_sequence_and_moodboard_standalone_json() {
+    let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+
+    let shot_list = parse_kioo_session_file(&data_dir.join("kioo_shot_list.json"))
+        .expect("parse shot_list.json");
+    assert_eq!(shot_list.schema, "shot_list");
+    assert_eq!(shot_list.session_name, "Tomorrow Documentary");
+    let plan = shot_list.scene_plan_v1.as_ref().expect("shot list becomes scene plan");
+    assert_eq!(plan.title.as_deref(), Some("Tomorrow Documentary"));
+    assert_eq!(plan.scenes.len(), 2);
+    assert_eq!(plan.scenes[0].id.as_deref(), Some("shot_1"));
+    assert_eq!(plan.scenes[0].scene_id.as_deref(), Some("scene_1"));
+    assert_eq!(plan.scenes[0].scene.as_deref(), Some("1"));
+    assert_eq!(plan.scenes[0].shot.as_deref(), Some("A"));
+    assert_eq!(plan.scenes[0].set.as_deref(), Some("A"));
+    assert_eq!(plan.scenes[0].title.as_deref(), Some("Opening walk"));
+    assert_eq!(
+        plan.scenes[0].notes.as_deref(),
+        Some("Walk and talk with market behind")
+    );
+    assert_eq!(plan.scenes[0].lens_hint.as_deref(), Some("35mm f/2"));
+    assert_eq!(plan.scenes[0].description.as_deref(), Some("Walk and talk with market behind"));
+    assert_eq!(plan.scenes[0].target_duration_sec, Some(8.0));
+    assert_eq!(
+        plan.scenes[0].voiceover_cue.as_deref(),
+        Some("VO_LATER: Mention the 35mm lens")
+    );
+
+    let stack = parse_kioo_session_file(&data_dir.join("kioo_sequence_stack.json"))
+        .expect("parse kioo_sequence_stack_v1");
+    assert_eq!(stack.schema, "kioo_sequence_stack_v1");
+    assert_eq!(stack.session_name, "7-Shot Documentary Stack");
+    assert_eq!(stack.sequence_blocks.len(), 2);
+    assert_eq!(stack.sequence_blocks[0].label, "7-Shot Sequence");
+    assert_eq!(stack.sequence_blocks[0].beats.len(), 2);
+    assert_eq!(stack.sequence_blocks[0].beats[0].code, "SC01 · SH01");
+    assert_eq!(stack.sequence_blocks[0].beats[0].movement.as_deref(), Some("Static"));
+    assert_eq!(stack.sequence_blocks[0].beats[0].rule_tip.as_deref(), Some("Hold before cutting"));
+    assert_eq!(stack.sequence_blocks[0].beats[0].min_hold_sec, 8);
+    assert_eq!(stack.sequence_blocks[0].beats[0].scene_color_hex.as_deref(), Some("#38BDF8"));
+    let stack_plan = stack.scene_plan_v1.as_ref().expect("embedded scene_plan_v1");
+    assert_eq!(stack_plan.scenes.len(), 2);
+    assert_eq!(stack_plan.scenes[0].scene_id.as_deref(), Some("cue_1"));
+    assert_eq!(stack_plan.scenes[0].set.as_deref(), Some("A"));
+    assert_eq!(stack_plan.scenes[0].shot_type.as_deref(), Some("WIDE · Establish location"));
+    assert_eq!(stack_plan.scenes[0].notes.as_deref(), Some("Hold before cutting"));
+
+    // A sequence stack without an embedded scene_plan_v1 derives scenes from beats.
+    let only_blocks = parse_kioo_session_str(
+        r#"{"schema":"kioo_sequence_stack_v1","title":"Only Blocks","blocks":[{"instance_id":"seq_1","label":"WALLDO","scene_number":1,"beats":[{"id":"b1","code":"SC01 · SH01","text":"WIDE","tool":"monitor","tool_label":"Monitor","dur":"00:07","min_hold_sec":7}]}]}"#,
+    )
+    .expect("parse sequence without mirror plan");
+    let derived = only_blocks.scene_plan_v1.as_ref().expect("derived plan");
+    assert_eq!(derived.scenes.len(), 1);
+    assert_eq!(derived.scenes[0].scene_id.as_deref(), Some("seq_1"));
+    assert_eq!(derived.scenes[0].title.as_deref(), Some("SC01 · SH01 · WIDE"));
+    assert_eq!(derived.scenes[0].target_duration_sec, Some(7.0));
+
+    let moodboard = parse_kioo_session_file(&data_dir.join("kioo_moodboard.json"))
+        .expect("parse kioo_moodboard_v1");
+    assert_eq!(moodboard.schema, "kioo_moodboard_v1");
+    assert_eq!(moodboard.session_name, "Natural Doc / Warm Essay");
+    assert_eq!(moodboard.moodboards.len(), 1);
+    let board = &moodboard.moodboards[0];
+    assert_eq!(board.lut_id, "warm400");
+    assert_eq!(board.lut_label, "Warm 400");
+    assert_eq!(board.color_swatches.len(), 5);
+    assert_eq!(board.color_swatches[0], "#26231F");
+    assert_eq!(board.lighting_note, "Soft window key · 2:1–3:1 natural falloff");
+    assert_eq!(board.pacing_note, "6–10s contemplative holds · J/L audio-led cuts");
+    assert_eq!(board.audio_mood, "Ambient room tone · close dry voice");
+    assert_eq!(board.target_hold_sec, 10);
+    assert_eq!(board.reference_still_paths.len(), 2);
+
+    // Collection envelope imports all boards too.
+    let collection = parse_kioo_session_str(
+        r##"{"schema":"kioo_moodboard_collection_v1","boards":[{"id":"a","name":"Board A","lut_id":"warm400","color_swatches":["#111111"]},{"id":"b","name":"Board B","lut_id":"gold200"}]}"##,
+    )
+    .expect("parse moodboard collection");
+    assert_eq!(collection.moodboards.len(), 2);
+    assert_eq!(collection.session_name, "Board A");
+}
+
+#[test]
+fn parses_full_shoot_day_session_and_maps_take_cues_media_edit_into_video_look() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/data/kioo_shoot_day_full.json");
+    let session = parse_kioo_session_file(&fixture).expect("parse full shoot-day fixture");
+    assert_eq!(session.session_name, "Nairobi Shoot Day");
+    assert_eq!(session.takes.len(), 3);
+    assert_eq!(session.takes[0].rating, KiooRating::Circle);
+    assert_eq!(session.takes[0].notes, "Hero walk, clean slate");
+    assert_eq!(session.takes[0].slate_markers_ms, vec![420, 1500]);
+    assert_eq!(session.takes[0].take_markers.len(), 3);
+    assert_eq!(session.takes[0].setting_markers.len(), 2);
+    assert_eq!(session.takes[1].rating, KiooRating::Keep);
+    assert_eq!(session.takes[2].rating, KiooRating::Ng);
+    assert_eq!(session.moodboards.len(), 1);
+    assert_eq!(session.moodboards[0].name, "Natural Doc / Warm Essay");
+    assert_eq!(session.scene_plan_v1.as_ref().unwrap().scenes.len(), 2);
+
+    let mut project = Project::default();
+    let report = build_director_cut(&mut project, &session, Path::new("/media/shoot"), false, true);
+    assert_eq!(report.video_clips_added, 2);
+    assert_eq!(report.overlay_clips_added, 1);
+    assert_eq!(report.skipped_ng, 1);
+    assert_eq!(report.vo_markers_added, 1);
+
+    let clips = &project.track(TrackRef::Video).clips;
+    // Scene 1 uses the circle take, trimmed 1.0..5.0s from a 6s source.
+    let hero = &clips[0];
+    assert_eq!(hero.rename.as_deref(), Some("Scene 1 - T1"));
+    assert!((hero.inpoint - 1.0).abs() < 1e-6);
+    assert!((hero.duration - 4.0).abs() < 1e-6);
+    let look: serde_json::Value = serde_json::from_str(&hero.look_json).expect("look JSON");
+    assert_eq!(look["grade"]["contrast"], 12.0);
+    assert_eq!(look["grade"]["temperature"], 6.0);
+    assert_eq!(look["grade"]["tint"], 2.0);
+    assert_eq!(look["grade"]["saturation"], -4.0);
+    assert_eq!(look["grade"]["hue"], 8.0);
+    assert!((look["grade"]["exposure"].as_f64().unwrap() - (-0.24)).abs() < 1e-6);
+    assert!((look["grade"]["lutStrength"].as_f64().unwrap() - 0.75).abs() < 1e-6);
+    assert_eq!(look["lutPath"], "/media/shoot/Kioo_WARM400.cube");
+    let raw = look["kiooMediaEditJSON"].as_str().expect("raw MediaEditMeta preserved");
+    assert!(raw.contains("kioo_only"));
+    assert!(raw.contains("cover_frame_uri"));
+    assert!(raw.contains("mask_scope"));
+
+    // Scene 2 falls back to the KEEP take and picks up shoot_catalog.media_edits.
+    let alt = &clips[1];
+    assert_eq!(alt.rename.as_deref(), Some("Scene 2 - T1"));
+    assert!((alt.inpoint - 0.5).abs() < 1e-6);
+    assert!((alt.duration - 3.0).abs() < 1e-6);
+    let alt_look: serde_json::Value = serde_json::from_str(&alt.look_json).expect("alt look JSON");
+    assert!((alt_look["grade"]["lutStrength"].as_f64().unwrap() - 0.5).abs() < 1e-6);
+    assert_eq!(alt_look["lutPath"], "/media/shoot/Kioo_GOLD200.cube");
+
+    // Cues map onto timeline markers relative to the trimmed clip.
+    let labels: Vec<&str> = project.bookmarks.iter().map(|b| b.label.as_str()).collect();
+    assert!(labels.iter().any(|l| l.contains("[VO_LATER]")));
+    assert!(labels.iter().any(|l| l.contains("S01A-T01") && l.contains("Slate: S01A-T01")));
+    assert!(labels.iter().any(|l| l.contains("S01A-T01") && l.contains("iso 400 → 640")));
+    // recStart at 400ms is before trim_in 1.0s and recStop at 5900ms after trim_out 5.0s.
+    assert!(!labels.iter().any(|l| l.contains("REC Start")));
+    assert!(!labels.iter().any(|l| l.contains("REC Stop")));
+    let slate_marker = project
+        .bookmarks
+        .iter()
+        .find(|b| b.label.contains("Slate: S01A-T01"))
+        .expect("slate marker");
+    assert_eq!(slate_marker.time_ticks, 60_000_i64);
+    let iso_marker = project
+        .bookmarks
+        .iter()
+        .find(|b| b.label.contains("iso 400 → 640"))
+        .expect("iso marker");
+    assert_eq!(iso_marker.time_ticks, 240_000_i64);
+}
+
+#[test]
 fn legacy_plain_look_recipe_stays_a_string_without_media_edit_meta() {
     let raw = r#"{
       "schema": "kioo_session_v1",

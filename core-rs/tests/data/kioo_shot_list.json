@@ -1,0 +1,35 @@
+{
+  "app": "Kioo",
+  "kind": "shot_list",
+  "version": 1,
+  "name": "Tomorrow Documentary",
+  "items": [
+    {
+      "id": "shot_1",
+      "scene": 1,
+      "shot": "A",
+      "title": "Opening walk",
+      "notes": "Walk and talk with market behind",
+      "lensHint": "35mm f/2",
+      "status": "planned",
+      "scene_id": "scene_1",
+      "shot_type": "A-Roll Wide",
+      "target_duration_sec": 8,
+      "framing_hint": "16:9 rule of thirds",
+      "graphic_cue": "Lower third: Nairobi",
+      "voiceover_cue": "VO_LATER: Mention the 35mm lens"
+    },
+    {
+      "id": "shot_2",
+      "scene": 2,
+      "shot": "B",
+      "title": "Market spice close-up",
+      "notes": "Hands and spice texture",
+      "lensHint": "90mm macro",
+      "status": "planned",
+      "scene_id": "scene_2",
+      "shot_type": "B-Roll Macro",
+      "target_duration_sec": 4
+    }
+  ]
+}

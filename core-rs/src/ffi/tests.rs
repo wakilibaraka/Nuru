@@ -81,6 +81,65 @@ use crate::lut;
         assert_eq!(take.voiceover_cue.as_deref(), Some("VO_LATER: Mention the 35mm lens"));
     }
 
+    #[test]
+    fn ffi_kioo_session_exposes_plan_sequence_and_moodboard_fields() {
+        let data_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+
+        let full = parse_kioo_session(data_dir.join("kioo_shoot_day_full.json").display().to_string()).unwrap();
+        let plan = full.scene_plan.as_ref().expect("scene plan");
+        assert_eq!(plan.title.as_deref(), Some("Nairobi Shoot Day"));
+        assert_eq!(plan.scenes.len(), 2);
+        assert_eq!(plan.scenes[0].scene_id.as_deref(), Some("1"));
+        assert_eq!(plan.scenes[0].set.as_deref(), Some("A"));
+        assert_eq!(plan.scenes[0].shot_type.as_deref(), Some("A-Roll Wide"));
+        assert_eq!(plan.scenes[0].description.as_deref(), Some("Opening walk along Ngong Road"));
+        assert_eq!(plan.scenes[0].lens_hint.as_deref(), Some("35mm f/2.0"));
+        assert_eq!(plan.scenes[0].voiceover_cue.as_deref(), Some("VO_LATER: Mention the 35mm lens"));
+        assert_eq!(plan.scenes[1].scene_id.as_deref(), Some("scene_2"));
+        assert_eq!(plan.scenes[1].graphic_cue.as_deref(), Some("Lower third: Nairobi"));
+
+        assert_eq!(full.moodboards.len(), 1);
+        let board = &full.moodboards[0];
+        assert_eq!(board.name, "Natural Doc / Warm Essay");
+        assert_eq!(board.color_swatches.len(), 5);
+        assert_eq!(board.color_swatches[0], "#26231F");
+        assert_eq!(board.lut_id, "warm400");
+        assert_eq!(board.lut_label, "Warm 400");
+        assert_eq!(board.aspect_guide, "16:9");
+        assert_eq!(board.kelvin_wb, "5200K");
+        assert_eq!(board.target_hold_sec, 10);
+        assert_eq!(board.reference_still_paths.len(), 1);
+
+        let stack = parse_kioo_session(data_dir.join("kioo_sequence_stack.json").display().to_string()).unwrap();
+        assert_eq!(stack.sequence_blocks.len(), 2);
+        assert_eq!(stack.sequence_blocks[0].label, "7-Shot Sequence");
+        assert_eq!(stack.sequence_blocks[0].scene_number, 1);
+        assert_eq!(stack.sequence_blocks[0].beats.len(), 2);
+        let beat = &stack.sequence_blocks[0].beats[0];
+        assert_eq!(beat.code, "SC01 · SH01");
+        assert_eq!(beat.text, "WIDE · Establish location");
+        assert_eq!(beat.tool_label, "Monitor");
+        assert_eq!(beat.min_hold_sec, 8);
+        assert_eq!(beat.movement.as_deref(), Some("Static"));
+        assert_eq!(beat.rule_tip.as_deref(), Some("Hold before cutting"));
+        assert_eq!(beat.sequence_block_id.as_deref(), Some("seq_1"));
+        assert_eq!(beat.scene_color_hex.as_deref(), Some("#38BDF8"));
+
+        let shot_list = parse_kioo_session(data_dir.join("kioo_shot_list.json").display().to_string()).unwrap();
+        let list_plan = shot_list.scene_plan.as_ref().expect("shot list plan");
+        assert_eq!(list_plan.scenes[0].id.as_deref(), Some("shot_1"));
+        assert_eq!(list_plan.scenes[0].scene_id.as_deref(), Some("scene_1"));
+        assert_eq!(list_plan.scenes[0].scene.as_deref(), Some("1"));
+        assert_eq!(list_plan.scenes[0].shot.as_deref(), Some("A"));
+        assert_eq!(list_plan.scenes[0].title.as_deref(), Some("Opening walk"));
+        assert_eq!(list_plan.scenes[0].notes.as_deref(), Some("Walk and talk with market behind"));
+
+        let mood = parse_kioo_session(data_dir.join("kioo_moodboard.json").display().to_string()).unwrap();
+        assert_eq!(mood.schema, "kioo_moodboard_v1");
+        assert_eq!(mood.moodboards.len(), 1);
+        assert_eq!(mood.moodboards[0].reference_still_paths.len(), 2);
+    }
+
     fn spec() -> ClipSpec {
         ClipSpec {
             path: "/media/S01A-T01.mov".into(),

@@ -777,7 +777,12 @@ pub fn captions_from_srt(text: String) -> Result<String, NuruError> {
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct KiooScenePlanItemInfo {
+    pub id: Option<String>,
     pub scene_id: Option<String>,
+    pub scene: Option<String>,
+    pub shot: Option<String>,
+    pub title: Option<String>,
+    pub notes: Option<String>,
     pub set: Option<String>,
     pub shot_type: Option<String>,
     pub target_duration_sec: Option<f64>,
@@ -804,7 +809,12 @@ fn scene_plan_info(plan: crate::kioo_import::KiooScenePlan) -> KiooScenePlanInfo
             .scenes
             .into_iter()
             .map(|s| KiooScenePlanItemInfo {
+                id: s.id,
                 scene_id: s.scene_id,
+                scene: s.scene,
+                shot: s.shot,
+                title: s.title,
+                notes: s.notes,
                 set: s.set,
                 shot_type: s.shot_type,
                 target_duration_sec: s.target_duration_sec,
@@ -814,6 +824,101 @@ fn scene_plan_info(plan: crate::kioo_import::KiooScenePlan) -> KiooScenePlanInfo
                 voiceover_cue: s.voiceover_cue,
                 lens_hint: s.lens_hint,
                 status: s.status,
+            })
+            .collect(),
+    }
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooMoodboardInfo {
+    pub id: String,
+    pub name: String,
+    pub tagline: String,
+    pub color_swatches: Vec<String>,
+    pub lut_id: String,
+    pub lut_label: String,
+    pub lighting_preset_id: String,
+    pub lighting_note: String,
+    pub aspect_guide: String,
+    pub focal_length_mm: String,
+    pub kelvin_wb: String,
+    pub movement_tag: String,
+    pub target_hold_sec: i64,
+    pub pacing_note: String,
+    pub audio_mood: String,
+    pub reference_still_paths: Vec<String>,
+    pub is_built_in: bool,
+}
+
+fn moodboard_info(board: crate::kioo_import::KiooMoodboard) -> KiooMoodboardInfo {
+    KiooMoodboardInfo {
+        id: board.id,
+        name: board.name,
+        tagline: board.tagline,
+        color_swatches: board.color_swatches,
+        lut_id: board.lut_id,
+        lut_label: board.lut_label,
+        lighting_preset_id: board.lighting_preset_id,
+        lighting_note: board.lighting_note,
+        aspect_guide: board.aspect_guide,
+        focal_length_mm: board.focal_length_mm,
+        kelvin_wb: board.kelvin_wb,
+        movement_tag: board.movement_tag,
+        target_hold_sec: board.target_hold_sec,
+        pacing_note: board.pacing_note,
+        audio_mood: board.audio_mood,
+        reference_still_paths: board.reference_still_paths,
+        is_built_in: board.is_built_in,
+    }
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooSequenceBeatInfo {
+    pub id: String,
+    pub code: String,
+    pub text: String,
+    pub tool: String,
+    pub tool_label: String,
+    pub dur: String,
+    pub min_hold_sec: i64,
+    pub movement: Option<String>,
+    pub rule_tip: Option<String>,
+    pub sequence_block_id: Option<String>,
+    pub scene_color_hex: Option<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct KiooSequenceBlockInfo {
+    pub instance_id: String,
+    pub preset_id: String,
+    pub label: String,
+    pub scene_number: i64,
+    pub beats: Vec<KiooSequenceBeatInfo>,
+}
+
+fn sequence_block_info(
+    block: crate::kioo_import::KiooSequenceBlock,
+) -> KiooSequenceBlockInfo {
+    KiooSequenceBlockInfo {
+        instance_id: block.instance_id,
+        preset_id: block.preset_id,
+        label: block.label,
+        scene_number: block.scene_number,
+        beats: block
+            .beats
+            .into_iter()
+            .map(|b| KiooSequenceBeatInfo {
+                id: b.id,
+                code: b.code,
+                text: b.text,
+                tool: b.tool,
+                tool_label: b.tool_label,
+                dur: b.dur,
+                min_hold_sec: b.min_hold_sec,
+                movement: b.movement,
+                rule_tip: b.rule_tip,
+                sequence_block_id: b.sequence_block_id,
+                scene_color_hex: b.scene_color_hex,
             })
             .collect(),
     }
@@ -917,6 +1022,8 @@ pub struct KiooSessionInfo {
     pub location: Option<KiooLocationInfo>,
     pub voice_studio_preset: Option<String>,
     pub scene_plan: Option<KiooScenePlanInfo>,
+    pub sequence_blocks: Vec<KiooSequenceBlockInfo>,
+    pub moodboards: Vec<KiooMoodboardInfo>,
     pub takes: Vec<KiooTakeInfo>,
     pub gallery_items: Vec<KiooGalleryItemInfo>,
     pub look_recipes: Vec<KiooLookRecipeInfo>,
@@ -959,6 +1066,12 @@ pub fn parse_kioo_session(path: String) -> Result<KiooSessionInfo, NuruError> {
         location: session_location,
         voice_studio_preset: session.voice_studio_preset,
         scene_plan: session.scene_plan_v1.map(scene_plan_info),
+        sequence_blocks: session
+            .sequence_blocks
+            .into_iter()
+            .map(sequence_block_info)
+            .collect(),
+        moodboards: session.moodboards.into_iter().map(moodboard_info).collect(),
         takes: session
             .takes
             .into_iter()

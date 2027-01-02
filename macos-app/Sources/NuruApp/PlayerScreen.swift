@@ -689,13 +689,15 @@ struct PlayerScreen: View {
     }
 
     func currentLook() -> ClipLook {
-        ClipLook(
+        let preservedRaw = selectedVideoClip.flatMap { ClipLook.decode($0.lookJson)?.kiooMediaEditJSON }
+        return ClipLook(
             grade: engine.renderParameters.grade,
             lutPath: loadedLutPath?.path,
             desqueezeFactor: desqueezeFactor,
             cropAspect: cropAspect,
             cropCenterX: engine.renderParameters.crop.centerX,
-            cropCenterY: engine.renderParameters.crop.centerY
+            cropCenterY: engine.renderParameters.crop.centerY,
+            kiooMediaEditJSON: preservedRaw
         )
     }
 

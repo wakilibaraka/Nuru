@@ -26,7 +26,7 @@ public enum KiooHandoffError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .sessionNotFound(let path):
-            return "No kioo_session_v1.json or KIOO_takes_*.json found at \(path)."
+            return "No Kioo session, take log, shot list, sequence, or moodboard JSON found at \(path)."
         case .unreadableProject:
             return "The project file is not readable JSON."
         }
@@ -58,11 +58,18 @@ public enum KiooSessionLoader {
         )
     }
 
-    /// True if `url` looks like a Kioo session JSON file.
+    /// True if `url` looks like a Kioo session, take log, plan, sequence, or moodboard JSON file.
     public static func looksLikeSessionFile(_ url: URL) -> Bool {
         let name = url.lastPathComponent.lowercased()
         guard name.hasSuffix(".json") else { return false }
-        return name.hasPrefix("kioo_session") || name.hasPrefix("kioo_takes_")
+        let prefixes = [
+            "kioo_session", "kioo_takes_", "scene_plan", "shot_list",
+            "kioo_shot_list", "kioo_scene_plan",
+            "kioo_sequence", "kioo_sequences", "kioo_director_plan",
+            "kioo_moodboard", "moodboard",
+        ]
+        if prefixes.contains(where: { name.hasPrefix($0) }) { return true }
+        return false
     }
 
     public static func findSessionFile(in directory: URL) -> URL? {
@@ -460,7 +467,11 @@ public enum KiooProxyRelinker {
                 voiceNoteFile: item.voiceNoteFile,
                 voiceStudioPreset: item.voiceStudioPreset,
                 proxyPath: item.proxyURL?.path,
-                relativePath: galleryMatch?.relativePath
+                relativePath: galleryMatch?.relativePath,
+                mediaEditMetaJSON: item.mediaEditMetaJSON,
+                takeSlate: item.takeSlate,
+                takeCueCodes: item.takeCueCodes.isEmpty ? nil : item.takeCueCodes,
+                takeNotes: item.takeNotes
             )
             tagStore?.setKiooMetadata(meta, for: original)
             if let colorTag = item.colorTag {
@@ -497,6 +508,7 @@ public struct KiooGalleryIngestReport: Equatable, Sendable {
     public var withLookRecipe: Int = 0
     public var withMediaEditMeta: Int = 0
     public var withFilmEffects: Int = 0
+    public var withTakes: Int = 0
     public var mediaItems: [MediaItem] = []
     public var photoItems: [PhotoItem] = []
 
@@ -516,6 +528,7 @@ public struct KiooGalleryIngestReport: Equatable, Sendable {
         if withLookRecipe > 0 { parts.append("\(withLookRecipe) look(s)") }
         if withMediaEditMeta > 0 { parts.append("\(withMediaEditMeta) recipe(s)") }
         if withFilmEffects > 0 { parts.append("\(withFilmEffects) film FX") }
+        if withTakes > 0 { parts.append("\(withTakes) take(s)") }
         return parts.joined(separator: " · ")
     }
 }
@@ -579,6 +592,43 @@ public enum KiooGalleryIngester {
         }
     }
 
+    private static func baseName(_ raw: String?) -> String? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        return URL(fileURLWithPath: raw).lastPathComponent.lowercased()
+    }
+
+    private static func matchedTake(for entry: KiooGalleryItemInfo, in takes: [KiooTakeInfo]) -> KiooTakeInfo? {
+        let entryNames = Set([
+            baseName(entry.fileName), baseName(entry.relativePath), baseName(entry.proxyPath),
+        ].compactMap { $0 })
+        guard !entryNames.isEmpty else { return nil }
+        return takes.first { take in
+            let takeNames = Set([
+                baseName(take.cameraFile), baseName(take.proxyFile), baseName(take.bcamFile),
+            ].compactMap { $0 })
+            return !entryNames.isDisjoint(with: takeNames)
+        }
+    }
+
+    private static func matchedMediaEdit(
+        fileNames: [String],
+        in session: KiooSessionInfo
+    ) -> KiooMediaEditMetaInfo? {
+        let names = Set(fileNames.compactMap { baseName($0) })
+        guard !names.isEmpty else { return nil }
+        if let hit = session.mediaEdits.first(where: {
+            guard let key = baseName($0.fileName) else { return false }
+            return names.contains(key)
+        }) {
+            return hit.meta
+        }
+        return session.galleryItems.first { g in
+            guard g.mediaEditMeta != nil else { return false }
+            let gNames = Set([baseName(g.fileName), baseName(g.relativePath), baseName(g.proxyPath)].compactMap { $0 })
+            return !names.isDisjoint(with: gNames)
+        }?.mediaEditMeta
+    }
+
     /// Bulk ingest Kioo `gallery_items`, proxies, `captured_tz_offset`, and optional `location`
     /// into Media Pool (`MediaTagStore`) and Photo Studio (`PhotoStore`).
     @discardableResult
@@ -622,12 +672,30 @@ public enum KiooGalleryIngester {
             let location = locSrc.map {
                 MediaLocation(lat: $0.lat, lon: $0.lon, placeLabel: $0.placeLabel, accuracyM: $0.accuracyM)
             }
-            let mappedRating = rating(from: entry.rating)
+            let takeMatch = matchedTake(for: entry, in: session.takes)
+            var mappedRating = rating(from: entry.rating)
+            if mappedRating == .unrated, let takeMatch {
+                mappedRating = rating(from: takeMatch.rating)
+            }
+            let takeSlate = takeMatch?.slate.trimmingCharacters(in: .whitespacesAndNewlines)
+            let takeCueCodes = takeMatch.map { KiooCueSummary.cueCodes(for: $0) } ?? []
+            let takeNotes = takeMatch?.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            let customLabel: String? = {
+                if let label = entry.customLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
+                    return entry.customLabel
+                }
+                if let label = takeMatch?.takeLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
+                    return label
+                }
+                return (takeSlate?.isEmpty == false) ? takeSlate : nil
+            }()
             let colorTag = NuruClipColorTag.fromKioo(entry.colorTag)
-            let voicePreset = entry.voiceStudioPreset ?? session.voiceStudioPreset
-            let mediaEdit = entry.mediaEditMeta ?? session.mediaEdits.first(where: {
-                $0.fileName.caseInsensitiveCompare(entry.fileName) == .orderedSame
-            })?.meta
+            let voicePreset = entry.voiceStudioPreset ?? takeMatch?.voiceStudioPreset ?? session.voiceStudioPreset
+            let mediaEdit = entry.mediaEditMeta
+                ?? session.mediaEdits.first(where: {
+                    $0.fileName.caseInsensitiveCompare(entry.fileName) == .orderedSame
+                })?.meta
+                ?? takeMatch.flatMap { matchedMediaEdit(fileNames: [$0.cameraFile ?? "", $0.proxyFile ?? ""], in: session) }
             let mediaEditJSON = mediaEdit?.rawJson ?? entry.lookRecipe
 
             let meta = KiooItemMetadata(
@@ -636,13 +704,16 @@ public enum KiooGalleryIngester {
                 location: location,
                 rating: mappedRating,
                 colorTag: colorTag,
-                customLabel: entry.customLabel,
+                customLabel: customLabel,
                 lookRecipe: entry.lookRecipe,
                 voiceNoteFile: entry.voiceNoteFile,
                 voiceStudioPreset: voicePreset,
                 proxyPath: proxyURL?.path,
                 relativePath: entry.relativePath,
-                mediaEditMetaJSON: mediaEditJSON
+                mediaEditMetaJSON: mediaEditJSON,
+                takeSlate: (takeSlate?.isEmpty == false) ? takeSlate : nil,
+                takeCueCodes: takeCueCodes.isEmpty ? nil : takeCueCodes,
+                takeNotes: (takeNotes?.isEmpty == false) ? takeNotes : nil
             )
             tagStore?.setKiooMetadata(meta, for: resolvedURL)
             if let proxyURL, proxyURL != resolvedURL {
@@ -685,11 +756,15 @@ public enum KiooGalleryIngester {
                 colorTag: colorTag,
                 capturedTzOffset: tzOffset,
                 location: location,
-                customLabel: entry.customLabel,
+                customLabel: customLabel,
                 lookRecipe: entry.lookRecipe,
                 voiceNoteFile: entry.voiceNoteFile,
                 voiceStudioPreset: voicePreset,
-                proxyURL: proxyURL
+                proxyURL: proxyURL,
+                mediaEditMetaJSON: mediaEditJSON,
+                takeSlate: (takeSlate?.isEmpty == false) ? takeSlate : nil,
+                takeCueCodes: takeCueCodes,
+                takeNotes: (takeNotes?.isEmpty == false) ? takeNotes : nil
             )
             report.mediaItems.append(mediaItem)
 
@@ -742,7 +817,7 @@ public enum KiooGalleryIngester {
                     fileSize: size,
                     rating: mappedRating,
                     colorTag: colorTag,
-                    customLabel: entry.customLabel,
+                    customLabel: customLabel,
                     lookRecipe: entry.lookRecipe,
                     voiceNoteFile: entry.voiceNoteFile,
                     voiceStudioPreset: voicePreset,
@@ -767,6 +842,130 @@ public enum KiooGalleryIngester {
             if let lr = entry.lookRecipe, !lr.isEmpty { report.withLookRecipe += 1 }
             if mediaEdit != nil { report.withMediaEditMeta += 1 }
             if mediaEdit?.filmEffects != nil { report.withFilmEffects += 1 }
+            if takeMatch != nil { report.withTakes += 1 }
+        }
+
+        // Legacy KIOO_takes_*.json has takes but no gallery_items. Ingest the
+        // takes so Media Pool shows CIRCLE/KEEP/NG ratings, cue codes and notes.
+        if session.galleryItems.isEmpty && !session.takes.isEmpty {
+            for take in session.takes {
+                let cam = take.cameraFile?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let pxy = take.proxyFile?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let fileName = (cam?.isEmpty == false ? cam! : (pxy?.isEmpty == false ? pxy! : take.slate))
+                guard !fileName.isEmpty else { continue }
+                let nameURL = resolveSafePath(baseDir: result.mediaDir, relativeOrName: fileName)
+                let proxyURL = (pxy?.isEmpty == false) ? resolveSafePath(baseDir: result.mediaDir, relativeOrName: pxy!) : nil
+                let candidates = [nameURL, proxyURL].compactMap { $0 }
+                let resolvedURL = candidates.first(where: { fm.fileExists(atPath: $0.path) }) ?? nameURL
+                let mappedRating = rating(from: take.rating)
+                let takeSlate = take.slate.trimmingCharacters(in: .whitespacesAndNewlines)
+                let customLabel: String? = {
+                    if let label = take.takeLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty {
+                        return label
+                    }
+                    return takeSlate.isEmpty ? nil : takeSlate
+                }()
+                let takeCueCodes = KiooCueSummary.cueCodes(for: take)
+                let notes = take.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                let mediaEdit = matchedMediaEdit(
+                    fileNames: [take.cameraFile ?? "", take.proxyFile ?? ""], in: session
+                )
+                let mediaEditJSON = mediaEdit?.rawJson
+                let tzOffset = session.capturedTzOffset
+                let captureDate = parseCaptureDate(take.startedAt, tzOffset: tzOffset)
+                let locSrc = take.location ?? session.location
+                let location = locSrc.map {
+                    MediaLocation(lat: $0.lat, lon: $0.lon, placeLabel: $0.placeLabel, accuracyM: $0.accuracyM)
+                }
+                let voicePreset = take.voiceStudioPreset ?? session.voiceStudioPreset
+                let meta = KiooItemMetadata(
+                    capturedAt: captureDate,
+                    capturedTzOffset: tzOffset,
+                    location: location,
+                    rating: mappedRating,
+                    colorTag: nil,
+                    customLabel: customLabel,
+                    lookRecipe: nil,
+                    voiceNoteFile: nil,
+                    voiceStudioPreset: voicePreset,
+                    proxyPath: (proxyURL != nil && proxyURL?.path != resolvedURL.path) ? proxyURL?.path : nil,
+                    relativePath: take.cameraFile,
+                    mediaEditMetaJSON: mediaEditJSON,
+                    takeSlate: takeSlate.isEmpty ? nil : takeSlate,
+                    takeCueCodes: takeCueCodes.isEmpty ? nil : takeCueCodes,
+                    takeNotes: notes.isEmpty ? nil : notes
+                )
+                tagStore?.setKiooMetadata(meta, for: resolvedURL)
+                if let proxyURL, proxyURL.path != resolvedURL.path {
+                    tagStore?.setKiooMetadata(meta, for: proxyURL)
+                }
+
+                let ext = resolvedURL.pathExtension.lowercased()
+                let mediaKind: MediaKind
+                if ["mov", "mp4", "m4v", "mkv", "avi", "mts", "m2ts"].contains(ext) {
+                    let lowerName = resolvedURL.lastPathComponent.lowercased()
+                    mediaKind = (lowerName.hasPrefix("kioo_") || lowerName.contains("_pxy")) ? .proxy : .video
+                } else if ["wav", "mp3", "m4a", "aac", "aif", "aiff", "flac", "opus", "caf"].contains(ext) {
+                    mediaKind = .audio
+                } else {
+                    mediaKind = .photo
+                }
+                let probed: (aspect: String, lens: String?) = fm.fileExists(atPath: resolvedURL.path)
+                    ? MediaPoolOrganizer.probe(url: resolvedURL, kind: mediaKind)
+                    : ("Unknown", nil)
+                let sessionName = !session.sessionName.isEmpty
+                    ? session.sessionName
+                    : MediaPoolOrganizer.session(for: resolvedURL, date: captureDate)
+                report.mediaItems.append(MediaItem(
+                    url: resolvedURL,
+                    kind: mediaKind,
+                    captureDate: captureDate,
+                    session: sessionName,
+                    aspect: probed.aspect,
+                    lens: probed.lens,
+                    rating: mappedRating,
+                    colorTag: nil,
+                    capturedTzOffset: tzOffset,
+                    location: location,
+                    customLabel: customLabel,
+                    lookRecipe: nil,
+                    voiceNoteFile: nil,
+                    voiceStudioPreset: voicePreset,
+                    proxyURL: (proxyURL?.path != resolvedURL.path) ? proxyURL : nil,
+                    mediaEditMetaJSON: mediaEditJSON,
+                    takeSlate: takeSlate.isEmpty ? nil : takeSlate,
+                    takeCueCodes: takeCueCodes,
+                    takeNotes: notes.isEmpty ? nil : notes
+                ))
+                if mediaKind == .photo {
+                    photoStore?.setMetadata(meta, for: resolvedURL)
+                    photoStore?.setRating(mappedRating, for: resolvedURL)
+                    if let mediaEdit {
+                        var photoRecipe = photoStore?.recipe(for: resolvedURL) ?? PhotoRecipe()
+                        if let lookKey = mediaEdit.lookId?.trimmingCharacters(in: .whitespacesAndNewlines), !lookKey.isEmpty {
+                            applyLookRecipe(lookKey: lookKey, to: &photoRecipe, recipesByKey: recipesByKey, lutEntries: lutEntries)
+                        }
+                        KiooMediaEditMapper.apply(
+                            mediaEdit, to: &photoRecipe, lookId: mediaEdit.lookId,
+                            mediaDir: result.mediaDir, lutEntries: lutEntries,
+                            lookPresets: photoStore?.lookPresets ?? []
+                        )
+                        photoStore?.setRecipe(photoRecipe, for: resolvedURL)
+                    }
+                }
+                report.totalItems += 1
+                report.withTakes += 1
+                switch mediaKind {
+                case .photo: report.photosIngested += 1
+                case .video: report.videosIngested += 1
+                case .proxy: report.proxiesIngested += 1
+                case .audio: report.audioIngested += 1
+                }
+                if let tzOffset, !tzOffset.isEmpty { report.withTimezone += 1 }
+                if location != nil { report.withLocation += 1 }
+                if mediaEdit != nil { report.withMediaEditMeta += 1 }
+                if mediaEdit?.filmEffects != nil { report.withFilmEffects += 1 }
+            }
         }
 
         return report

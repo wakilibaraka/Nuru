@@ -79,11 +79,24 @@ fn scene_id_from_value(v: Option<&Value>) -> Option<String> {
     None
 }
 
-/// One scene row in `scene_plan_v1.json` (or embedded `kioo_session_v1.scene_plan_v1`).
+/// One scene/shot row in `scene_plan_v1.json`, `shot_list.json`, or embedded
+/// `kioo_session_v1.scene_plan_v1` / `shot_list`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KiooScenePlanItem {
+    #[serde(default, alias = "shotId", alias = "shot_id")]
+    pub id: Option<String>,
     #[serde(default, alias = "sceneId", deserialize_with = "deserialize_scene_id")]
     pub scene_id: Option<String>,
+    /// Kioo native shot-list numeric/string scene number.
+    #[serde(default, deserialize_with = "deserialize_scene_id")]
+    pub scene: Option<String>,
+    /// Kioo native shot-list shot letter/set.
+    #[serde(default)]
+    pub shot: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub notes: Option<String>,
     #[serde(default)]
     pub set: Option<String>,
     #[serde(default, alias = "shotType")]
@@ -113,6 +126,88 @@ pub struct KiooScenePlan {
     pub title: Option<String>,
     #[serde(default)]
     pub scenes: Vec<KiooScenePlanItem>,
+}
+
+/// One reusable moodboard (`kioo_moodboard_v1`) from Kioo's Plan Hub or
+/// embedded in `kioo_session_v1.moodboard`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooMoodboard {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub tagline: String,
+    #[serde(default, alias = "colorSwatches")]
+    pub color_swatches: Vec<String>,
+    #[serde(default, alias = "lutId")]
+    pub lut_id: String,
+    #[serde(default, alias = "lutLabel")]
+    pub lut_label: String,
+    #[serde(default, alias = "lightingPresetId")]
+    pub lighting_preset_id: String,
+    #[serde(default, alias = "lightingNote")]
+    pub lighting_note: String,
+    #[serde(default, alias = "aspectGuide")]
+    pub aspect_guide: String,
+    #[serde(default, alias = "focalLengthMm")]
+    pub focal_length_mm: String,
+    #[serde(default, alias = "kelvinWb")]
+    pub kelvin_wb: String,
+    #[serde(default, alias = "movementTag")]
+    pub movement_tag: String,
+    #[serde(default, alias = "targetHoldSec")]
+    pub target_hold_sec: i64,
+    #[serde(default, alias = "pacingNote")]
+    pub pacing_note: String,
+    #[serde(default, alias = "audioMood")]
+    pub audio_mood: String,
+    #[serde(default, alias = "referenceStillPaths")]
+    pub reference_still_paths: Vec<String>,
+    #[serde(default, alias = "isBuiltIn")]
+    pub is_built_in: bool,
+}
+
+/// One beat/cue inside a stackable sequence block (`PlanDirectorCue`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooSequenceBeat {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub code: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub tool: String,
+    #[serde(default, alias = "toolLabel")]
+    pub tool_label: String,
+    #[serde(default)]
+    pub dur: String,
+    #[serde(default, alias = "minHoldSec")]
+    pub min_hold_sec: i64,
+    #[serde(default)]
+    pub movement: Option<String>,
+    #[serde(default, alias = "ruleTip")]
+    pub rule_tip: Option<String>,
+    #[serde(default, alias = "sequenceBlockId")]
+    pub sequence_block_id: Option<String>,
+    #[serde(default, alias = "sceneColorHex")]
+    pub scene_color_hex: Option<String>,
+}
+
+/// One stacked sequence block (`kioo_sequence_stack_v1` or `kioo_director_plan_v1`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KiooSequenceBlock {
+    #[serde(default, alias = "instanceId")]
+    pub instance_id: String,
+    #[serde(default, alias = "presetId")]
+    pub preset_id: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default, alias = "sceneNumber")]
+    pub scene_number: i64,
+    #[serde(default)]
+    pub beats: Vec<KiooSequenceBeat>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -484,6 +579,10 @@ pub struct KiooSession {
     pub voice_studio_preset: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", alias = "scenePlanV1")]
     pub scene_plan_v1: Option<KiooScenePlan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "sequenceBlocks")]
+    pub sequence_blocks: Vec<KiooSequenceBlock>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moodboards: Vec<KiooMoodboard>,
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "mediaEdits")]
     pub media_edits: Vec<KiooMediaEditEntry>,
 }
@@ -1122,21 +1221,399 @@ fn parse_gallery_item(
     })
 }
 
+fn normalize_scene_plan(plan: &mut KiooScenePlan) {
+    for (idx, s) in plan.scenes.iter_mut().enumerate() {
+        let empty = |o: &Option<String>| o.as_deref().map(str::trim).unwrap_or("").is_empty();
+        if empty(&s.scene_id) {
+            s.scene_id = s
+                .id
+                .clone()
+                .filter(|v| !v.trim().is_empty())
+                .or_else(|| s.scene.clone().filter(|v| !v.trim().is_empty()))
+                .or_else(|| Some((idx + 1).to_string()));
+        }
+        if empty(&s.set) {
+            s.set = s.shot.clone().filter(|v| !v.trim().is_empty());
+        }
+        if empty(&s.description) {
+            s.description = s
+                .notes
+                .clone()
+                .filter(|v| !v.trim().is_empty())
+                .or_else(|| s.title.clone().filter(|v| !v.trim().is_empty()));
+        }
+        if empty(&s.shot_type) {
+            s.shot_type = s.title.clone().filter(|v| !v.trim().is_empty());
+        }
+    }
+}
+
+fn dur_seconds(raw: &str) -> Option<f64> {
+    let t = raw.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if let Some((m, s)) = t.split_once(':') {
+        let mm: f64 = m.trim().parse().ok()?;
+        let ss: f64 = s.trim().parse().ok()?;
+        let total = mm * 60.0 + ss;
+        return (total > 0.0).then_some(total);
+    }
+    let secs: f64 = t.parse().ok()?;
+    (secs > 0.0).then_some(secs)
+}
+
+fn parse_scene_plan_value(v: &Value) -> Option<KiooScenePlan> {
+    if let Some(inner) = v.get("scene_plan_v1").or_else(|| v.get("scenePlanV1")) {
+        if inner.is_object() || inner.is_array() {
+            return parse_scene_plan_value(inner);
+        }
+    }
+    if let Some(arr) = v.as_array() {
+        let items: Vec<KiooScenePlanItem> = arr
+            .iter()
+            .filter_map(|item| serde_json::from_value::<KiooScenePlanItem>(item.clone()).ok())
+            .collect();
+        if items.is_empty() && !arr.is_empty() {
+            return None;
+        }
+        let mut plan = KiooScenePlan {
+            schema: "scene_plan_v1".into(),
+            title: None,
+            scenes: items,
+        };
+        normalize_scene_plan(&mut plan);
+        return Some(plan);
+    }
+    let obj = v.as_object()?;
+    if let Some(scenes) = obj.get("scenes").and_then(Value::as_array) {
+        let items: Vec<KiooScenePlanItem> = scenes
+            .iter()
+            .filter_map(|item| serde_json::from_value::<KiooScenePlanItem>(item.clone()).ok())
+            .collect();
+        let mut plan = KiooScenePlan {
+            schema: str_field(v, &["schema"]).unwrap_or_default(),
+            title: str_field(
+                v,
+                &[
+                    "title",
+                    "name",
+                    "session_name",
+                    "sessionName",
+                    "scenario_label",
+                    "scenarioLabel",
+                ],
+            ),
+            scenes: items,
+        };
+        normalize_scene_plan(&mut plan);
+        return Some(plan);
+    }
+    if let Some(items) = obj
+        .get("shot_list")
+        .or_else(|| obj.get("shotList"))
+        .or_else(|| obj.get("items"))
+        .and_then(Value::as_array)
+    {
+        let scenes: Vec<KiooScenePlanItem> = items
+            .iter()
+            .filter_map(|item| serde_json::from_value::<KiooScenePlanItem>(item.clone()).ok())
+            .collect();
+        if !scenes.is_empty() {
+            let mut plan = KiooScenePlan {
+                schema: str_field(v, &["schema"]).unwrap_or_else(|| "shot_list".into()),
+                title: str_field(
+                    v,
+                    &[
+                        "name",
+                        "title",
+                        "session_name",
+                        "sessionName",
+                        "scenario_label",
+                        "scenarioLabel",
+                    ],
+                ),
+                scenes,
+            };
+            normalize_scene_plan(&mut plan);
+            return Some(plan);
+        }
+    }
+    None
+}
+
+fn plan_from_sequence_blocks(
+    blocks: &[KiooSequenceBlock],
+    title: Option<String>,
+) -> Option<KiooScenePlan> {
+    if blocks.is_empty() {
+        return None;
+    }
+    let mut scenes = Vec::new();
+    for block in blocks {
+        if block.beats.is_empty() {
+            scenes.push(KiooScenePlanItem {
+                id: Some(block.instance_id.clone()),
+                scene_id: Some(block.instance_id.clone()),
+                scene: Some(block.scene_number.to_string()),
+                shot: None,
+                title: Some(block.label.clone()),
+                notes: None,
+                set: None,
+                shot_type: Some(block.label.clone()),
+                description: Some(block.label.clone()),
+                target_duration_sec: None,
+                framing_hint: None,
+                graphic_cue: None,
+                voiceover_cue: None,
+                lens_hint: None,
+                status: None,
+            });
+            continue;
+        }
+        for beat in &block.beats {
+            let secs = dur_seconds(&beat.dur)
+                .or_else(|| (beat.min_hold_sec > 0).then_some(beat.min_hold_sec as f64));
+            let is_vo = beat.tool.eq_ignore_ascii_case("audio")
+                || beat.text.to_ascii_lowercase().contains("vo_later");
+            let display_title = if beat.code.trim().is_empty() {
+                beat.text.clone()
+            } else {
+                format!("{} · {}", beat.code, beat.text)
+            };
+            scenes.push(KiooScenePlanItem {
+                id: Some(beat.id.clone()).filter(|s| !s.trim().is_empty()),
+                scene_id: Some(block.instance_id.clone())
+                    .filter(|s| !s.trim().is_empty())
+                    .or_else(|| Some(block.scene_number.to_string())),
+                scene: Some(block.scene_number.to_string()),
+                shot: None,
+                title: Some(display_title),
+                notes: beat.rule_tip.clone(),
+                set: None,
+                shot_type: Some(beat.text.clone()).filter(|s| !s.trim().is_empty()),
+                description: Some(beat.text.clone()).filter(|s| !s.trim().is_empty()),
+                target_duration_sec: secs,
+                framing_hint: None,
+                graphic_cue: beat.movement.clone(),
+                voiceover_cue: is_vo.then(|| beat.text.clone()).filter(|s| !s.trim().is_empty()),
+                lens_hint: None,
+                status: None,
+            });
+        }
+    }
+    if scenes.is_empty() {
+        return None;
+    }
+    let mut plan = KiooScenePlan {
+        schema: "scene_plan_v1".into(),
+        title,
+        scenes,
+    };
+    normalize_scene_plan(&mut plan);
+    Some(plan)
+}
+
+fn parse_moodboard_obj(v: &Value) -> Option<KiooMoodboard> {
+    let obj = v.as_object()?;
+    const KEYS: [&str; 26] = [
+        "tagline",
+        "color_swatches",
+        "colorSwatches",
+        "lut_id",
+        "lutId",
+        "lut_label",
+        "lutLabel",
+        "lighting_preset_id",
+        "lightingPresetId",
+        "lighting_note",
+        "lightingNote",
+        "aspect_guide",
+        "aspectGuide",
+        "focal_length_mm",
+        "focalLengthMm",
+        "kelvin_wb",
+        "kelvinWb",
+        "movement_tag",
+        "movementTag",
+        "target_hold_sec",
+        "targetHoldSec",
+        "pacing_note",
+        "pacingNote",
+        "audio_mood",
+        "audioMood",
+        "reference_still_paths",
+    ];
+    if !KEYS.iter().any(|k| obj.contains_key(*k)) {
+        return None;
+    }
+    let board: KiooMoodboard = serde_json::from_value(v.clone()).ok()?;
+    if board.name.trim().is_empty()
+        && board.id.trim().is_empty()
+        && board.lut_id.trim().is_empty()
+        && board.color_swatches.is_empty()
+        && board.tagline.trim().is_empty()
+    {
+        return None;
+    }
+    Some(board)
+}
+
+fn parse_moodboards_value(v: &Value) -> Vec<KiooMoodboard> {
+    match v {
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.starts_with('{') || trimmed.starts_with('[') {
+                serde_json::from_str::<Value>(trimmed)
+                    .ok()
+                    .map(|inner| parse_moodboards_value(&inner))
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            }
+        }
+        Value::Array(arr) => arr.iter().filter_map(parse_moodboard_obj).collect(),
+        Value::Object(obj) => {
+            if let Some(boards) = obj.get("boards").and_then(Value::as_array) {
+                return boards.iter().filter_map(parse_moodboard_obj).collect();
+            }
+            if let Some(inner) = obj.get("moodboard").or_else(|| obj.get("moodboards")) {
+                return parse_moodboards_value(inner);
+            }
+            parse_moodboard_obj(v).into_iter().collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn parse_sequence_blocks_value(v: &Value) -> Vec<KiooSequenceBlock> {
+    let arr = if let Some(a) = v.as_array() {
+        a
+    } else if let Some(a) = v.get("blocks").and_then(Value::as_array) {
+        a
+    } else if let Some(a) = v
+        .get("sequence_blocks")
+        .or_else(|| v.get("sequenceBlocks"))
+        .and_then(Value::as_array)
+    {
+        a
+    } else {
+        return Vec::new();
+    };
+    arr.iter()
+        .filter_map(|block| {
+            if block.as_object().is_none() {
+                return None;
+            }
+            let instance_id =
+                str_field(block, &["instance_id", "instanceId"]).unwrap_or_default();
+            let preset_id = str_field(block, &["preset_id", "presetId"]).unwrap_or_default();
+            let label = str_field(block, &["label", "title", "name"]).unwrap_or_default();
+            let scene_number = i64_field(block, &["scene_number", "sceneNumber"])
+                .or_else(|| {
+                    str_field(block, &["scene_number", "sceneNumber"])
+                        .and_then(|s| s.trim().parse::<i64>().ok())
+                })
+                .unwrap_or(1);
+            let beats: Vec<KiooSequenceBeat> = block
+                .get("beats")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|b| {
+                            if b.as_object().is_none() {
+                                return None;
+                            }
+                            let dur = str_field(b, &["dur"]).unwrap_or_default();
+                            let min_hold_sec = i64_field(b, &["min_hold_sec", "minHoldSec"])
+                                .or_else(|| {
+                                    str_field(b, &["min_hold_sec", "minHoldSec"])
+                                        .and_then(|s| s.trim().parse::<i64>().ok())
+                                })
+                                .unwrap_or_else(|| {
+                                    dur_seconds(&dur).map(|v| v.round() as i64).unwrap_or(0)
+                                });
+                            let color = b
+                                .get("scene_color_hex")
+                                .or_else(|| b.get("sceneColorHex"))
+                                .map(|c| match c {
+                                    Value::String(s) => s.clone(),
+                                    Value::Number(n) => n.to_string(),
+                                    _ => String::new(),
+                                })
+                                .filter(|s| !s.is_empty());
+                            Some(KiooSequenceBeat {
+                                id: str_field(b, &["id"]).unwrap_or_default(),
+                                code: str_field(b, &["code"]).unwrap_or_default(),
+                                text: str_field(b, &["text"])
+                                    .or_else(|| str_field(b, &["label"]))
+                                    .unwrap_or_default(),
+                                tool: str_field(b, &["tool"])
+                                    .unwrap_or_else(|| "monitor".into()),
+                                tool_label: str_field(b, &["tool_label", "toolLabel"])
+                                    .unwrap_or_else(|| "Monitor".into()),
+                                dur,
+                                min_hold_sec,
+                                movement: str_field(b, &["movement"]),
+                                rule_tip: str_field(b, &["rule_tip", "ruleTip"]),
+                                sequence_block_id: str_field(
+                                    b,
+                                    &["sequence_block_id", "sequenceBlockId"],
+                                )
+                                .or_else(|| {
+                                    (!instance_id.is_empty()).then(|| instance_id.clone())
+                                }),
+                                scene_color_hex: color,
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            if instance_id.is_empty() && label.is_empty() && beats.is_empty() {
+                return None;
+            }
+            Some(KiooSequenceBlock {
+                instance_id,
+                preset_id,
+                label,
+                scene_number,
+                beats,
+            })
+        })
+        .collect()
+}
+
 /// Parse either `kioo_session_v1.json` (snake_case) or legacy `KIOO_takes_*.json` (camelCase).
+/// Also accepts standalone Kioo plan, sequence stack, shot-list, and moodboard JSON.
 pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
     let root: Value = serde_json::from_str(raw).map_err(|e| format!("bad Kioo JSON: {e}"))?;
     let schema = str_field(&root, &["schema"]).unwrap_or_else(|| {
-        if root.get("app").and_then(Value::as_str) == Some("Kioo") {
+        if root.get("kind").and_then(Value::as_str) == Some("shot_list") {
+            "shot_list".into()
+        } else if root.get("app").and_then(Value::as_str) == Some("Kioo") {
             "kioo_takes_legacy".into()
         } else {
             "unknown".into()
         }
     });
+    let is_plan_doc = matches!(
+        schema.as_str(),
+        "scene_plan_v1" | "kioo_sequence_stack_v1" | "kioo_director_plan_v1" | "shot_list"
+    ) || root.get("scenes").and_then(Value::as_array).is_some()
+        || root.get("blocks").and_then(Value::as_array).is_some()
+        || root.get("kind").and_then(Value::as_str) == Some("shot_list");
+    let is_moodboard_doc = matches!(
+        schema.as_str(),
+        "kioo_moodboard_v1" | "kioo_moodboard_collection_v1"
+    );
     let is_valid = schema == "kioo_session_v1"
         || schema == "kioo_takes_legacy"
-        || root.get("takes").and_then(Value::as_array).is_some();
+        || root.get("takes").and_then(Value::as_array).is_some()
+        || is_plan_doc
+        || is_moodboard_doc;
     if !is_valid {
-        return Err("JSON is not a Kioo session or take log".into());
+        return Err("JSON is not a Kioo session, take log, plan, sequence, or moodboard".into());
     }
 
     let camera = root.get("camera");
@@ -1269,16 +1746,53 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         .unwrap_or_default();
     let gallery_item_count = gallery_items.len() as u32;
 
-    let scene_plan_v1 = root
-        .get("scene_plan_v1")
-        .or_else(|| root.get("scenePlanV1"))
-        .filter(|v| v.is_object())
-        .and_then(|v| serde_json::from_value::<KiooScenePlan>(v.clone()).ok());
+    let sequence_blocks = parse_sequence_blocks_value(&root);
+    let moodboards = if is_moodboard_doc {
+        parse_moodboards_value(&root)
+    } else {
+        let mut boards = Vec::new();
+        if let Some(board) = root.get("moodboard") {
+            boards.extend(parse_moodboards_value(board));
+        }
+        if let Some(extra) = root.get("moodboards") {
+            boards.extend(parse_moodboards_value(extra));
+        }
+        boards
+    };
+    let mut scene_plan_v1 = parse_scene_plan_value(&root);
+    if scene_plan_v1.is_none() && !sequence_blocks.is_empty() {
+        scene_plan_v1 = plan_from_sequence_blocks(
+            &sequence_blocks,
+            str_field(&root, &["title", "scenario_label", "scenarioLabel", "name"]),
+        );
+    }
+    let session_name = str_field(&root, &["session_name", "sessionName"])
+        .or_else(|| {
+            scene_plan_v1
+                .as_ref()
+                .and_then(|p| p.title.clone())
+                .filter(|s| !s.trim().is_empty())
+        })
+        .or_else(|| str_field(&root, &["title", "name", "scenario_label", "scenarioLabel"]))
+        .or_else(|| {
+            moodboards
+                .first()
+                .map(|b| b.name.clone())
+                .filter(|s| !s.trim().is_empty())
+        })
+        .unwrap_or_else(|| {
+            if is_moodboard_doc {
+                "Kioo Moodboard".into()
+            } else if is_plan_doc {
+                "Kioo Plan".into()
+            } else {
+                "Kioo Shoot".into()
+            }
+        });
 
     Ok(KiooSession {
         schema,
-        session_name: str_field(&root, &["session_name", "sessionName"])
-            .unwrap_or_else(|| "Kioo Shoot".into()),
+        session_name,
         exported_at: str_field(&root, &["exported_at", "exportedAt"]).unwrap_or_default(),
         camera_model,
         camera_firmware,
@@ -1299,18 +1813,37 @@ pub fn parse_kioo_session_str(raw: &str) -> Result<KiooSession, String> {
         location: location_val,
         voice_studio_preset: str_field(&root, &["voice_studio_preset", "voiceStudioPreset"]),
         scene_plan_v1,
+        sequence_blocks,
+        moodboards,
         media_edits,
     })
 }
 
-/// Parse standalone `scene_plan_v1.json`.
+/// Parse standalone `scene_plan_v1.json`, `shot_list.json`, or a sequence stack.
 pub fn parse_scene_plan_str(raw: &str) -> Result<KiooScenePlan, String> {
-    let plan: KiooScenePlan =
-        serde_json::from_str(raw).map_err(|e| format!("bad scene_plan_v1 JSON: {e}"))?;
-    if !plan.schema.is_empty() && plan.schema != "scene_plan_v1" {
-        return Err(format!("unsupported scene plan schema '{}'", plan.schema));
+    let root: Value = serde_json::from_str(raw).map_err(|e| format!("bad scene_plan_v1 JSON: {e}"))?;
+    if let Some(mut plan) = parse_scene_plan_value(&root) {
+        if !plan.schema.is_empty()
+            && plan.schema != "scene_plan_v1"
+            && plan.schema != "shot_list"
+            && plan.schema != "kioo_sequence_stack_v1"
+            && plan.schema != "kioo_director_plan_v1"
+        {
+            return Err(format!("unsupported scene plan schema '{}'", plan.schema));
+        }
+        if plan.schema.is_empty() {
+            plan.schema = "scene_plan_v1".into();
+        }
+        return Ok(plan);
     }
-    Ok(plan)
+    let blocks = parse_sequence_blocks_value(&root);
+    if let Some(plan) = plan_from_sequence_blocks(
+        &blocks,
+        str_field(&root, &["title", "scenario_label", "scenarioLabel", "name"]),
+    ) {
+        return Ok(plan);
+    }
+    Err("JSON is not a Kioo scene plan, shot list, or sequence stack".into())
 }
 
 pub fn parse_scene_plan_file(path: &Path) -> Result<KiooScenePlan, String> {
@@ -1543,6 +2076,205 @@ fn emit_vo_bookmark(project: &mut Project, at_seconds: f64, label: String, repor
     report.vo_markers_added += 1;
 }
 
+fn basename_lower(raw: &str) -> String {
+    Path::new(raw)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(raw)
+        .trim()
+        .to_ascii_lowercase()
+}
+
+fn media_edit_for_take<'a>(
+    session: &'a KiooSession,
+    take: &KiooTake,
+) -> Option<&'a KiooMediaEditMeta> {
+    let mut names: Vec<String> = Vec::new();
+    for raw in [
+        take.camera_file.as_deref(),
+        take.proxy_file.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let key = basename_lower(raw);
+        if !key.is_empty() && !names.contains(&key) {
+            names.push(key);
+        }
+    }
+    if names.is_empty() {
+        return None;
+    }
+    for entry in &session.media_edits {
+        if names.contains(&basename_lower(&entry.file_name)) {
+            return Some(&entry.meta);
+        }
+    }
+    for item in &session.gallery_items {
+        let Some(meta) = &item.media_edit_meta else {
+            continue;
+        };
+        let mut candidates = vec![basename_lower(&item.file_name)];
+        if let Some(rel) = &item.relative_path {
+            candidates.push(basename_lower(rel));
+        }
+        if let Some(proxy) = &item.proxy_path {
+            candidates.push(basename_lower(proxy));
+        }
+        if candidates.iter().any(|c| names.contains(c)) {
+            return Some(meta);
+        }
+    }
+    None
+}
+
+fn resolve_lut_path(
+    session: &KiooSession,
+    take: &KiooTake,
+    meta: Option<&KiooMediaEditMeta>,
+    media_dir: &Path,
+) -> Option<String> {
+    let look = meta
+        .and_then(|m| m.look_id.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("none"));
+    let Some(look) = look else {
+        return take
+            .lut
+            .cube_file
+            .as_deref()
+            .map(|f| resolve_media_path(media_dir, f));
+    };
+    let stem_matches = |candidate: &str| {
+        let lower = candidate.to_ascii_lowercase();
+        let stem = Path::new(candidate)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(candidate)
+            .to_ascii_lowercase();
+        lower == look.to_ascii_lowercase() || stem == look.to_ascii_lowercase()
+    };
+    if take
+        .lut
+        .lut_name
+        .as_deref()
+        .map(|s| s.eq_ignore_ascii_case(look))
+        .unwrap_or(false)
+        || take
+            .lut
+            .cube_file
+            .as_deref()
+            .map(stem_matches)
+            .unwrap_or(false)
+    {
+        if let Some(cube) = take.lut.cube_file.as_deref() {
+            return Some(resolve_media_path(media_dir, cube));
+        }
+    }
+    for recipe in &session.look_recipes {
+        let matches = recipe.name.eq_ignore_ascii_case(look)
+            || recipe
+                .lut_name
+                .as_deref()
+                .map(|s| s.eq_ignore_ascii_case(look))
+                .unwrap_or(false)
+            || recipe
+                .cube_file
+                .as_deref()
+                .map(stem_matches)
+                .unwrap_or(false);
+        if matches {
+            if let Some(cube) = recipe.cube_file.as_deref() {
+                return Some(resolve_media_path(media_dir, cube));
+            }
+        }
+    }
+    for lut in &session.luts {
+        let matches = lut
+            .lut_name
+            .as_deref()
+            .map(|s| s.eq_ignore_ascii_case(look))
+            .unwrap_or(false)
+            || lut
+                .cube_file
+                .as_deref()
+                .map(stem_matches)
+                .unwrap_or(false);
+        if matches {
+            if let Some(cube) = lut.cube_file.as_deref() {
+                return Some(resolve_media_path(media_dir, cube));
+            }
+        }
+    }
+    if look.to_ascii_lowercase().ends_with(".cube") {
+        return Some(resolve_media_path(media_dir, look));
+    }
+    take.lut
+        .cube_file
+        .as_deref()
+        .map(|f| resolve_media_path(media_dir, f))
+}
+
+fn emit_take_cue_bookmarks(
+    project: &mut Project,
+    take: &KiooTake,
+    clip_start: f64,
+    clip_in: f64,
+    clip_dur: f64,
+) {
+    let mut seen_slate_ms: HashSet<i64> = HashSet::new();
+    let mut cues: Vec<(i64, String)> = Vec::new();
+    for marker in &take.take_markers {
+        let kind = marker.kind.trim();
+        let text = match kind.to_ascii_lowercase().as_str() {
+            "recstart" => "REC Start".to_string(),
+            "recstop" => "REC Stop".to_string(),
+            "slate" => {
+                let s = marker.slate.trim();
+                if s.is_empty() {
+                    "Slate".to_string()
+                } else {
+                    format!("Slate: {s}")
+                }
+            }
+            "" => "Cue".to_string(),
+            _ => kind.to_string(),
+        };
+        if kind.eq_ignore_ascii_case("slate") {
+            seen_slate_ms.insert(marker.ms);
+        }
+        cues.push((marker.ms, text));
+    }
+    for ms in &take.slate_markers_ms {
+        if seen_slate_ms.insert(*ms) {
+            cues.push((*ms, "Slate clap".to_string()));
+        }
+    }
+    for marker in &take.setting_markers {
+        let text = if marker.baseline {
+            format!("{}: {}", marker.field, marker.next)
+        } else {
+            format!("{} {} → {}", marker.field, marker.prev, marker.next)
+        };
+        cues.push((marker.offset_ms, text));
+    }
+    let slate = take.slate.trim();
+    for (ms, text) in cues {
+        let rel = ms as f64 / 1000.0 - clip_in;
+        if rel < -0.01 || rel > clip_dur + 0.01 {
+            continue;
+        }
+        let at = clip_start + rel.clamp(0.0, clip_dur);
+        let label = if slate.is_empty() {
+            format!("[KIOO] {text}")
+        } else {
+            format!("[KIOO] {slate} · {text}")
+        };
+        let ticks = (at.max(0.0) * crate::keyframes::TICKS_PER_SECOND as f64).round() as i64;
+        crate::edit::add_bookmark(project, ticks, label, 0xF59E_0BFF);
+    }
+}
+
 fn append_take_to_project(
     project: &mut Project,
     session: &KiooSession,
@@ -1561,11 +2293,21 @@ fn append_take_to_project(
         .or(take.proxy_file.as_deref())
         .unwrap_or(take.slate.as_str());
     let resolved_path = resolve_media_path(media_dir, primary);
-    let dur = if take.duration_seconds > 0.1 {
+    let source_dur = if take.duration_seconds > 0.1 {
         take.duration_seconds
     } else {
         5.0
     };
+    let media_edit = media_edit_for_take(session, take);
+    let trim_in = media_edit.and_then(|m| m.trim_in_sec);
+    let trim_out = media_edit.and_then(|m| m.trim_out_sec);
+    let inpoint = trim_in
+        .unwrap_or(0.0)
+        .max(0.0)
+        .min((source_dur - 0.1).max(0.0));
+    let desired_out = trim_out.unwrap_or(source_dur);
+    let outpoint = desired_out.clamp(inpoint + 0.1, source_dur.max(inpoint + 0.1));
+    let dur = (outpoint - inpoint).max(0.1);
     let factor = take.lens.squeeze_factor.clamp(1.0, 3.0);
     let desqueeze = Desqueeze {
         factor,
@@ -1576,30 +2318,55 @@ fn append_take_to_project(
         crop_to_aspect: crop_aspect,
         lens_name: Some(take.lens.name.clone()),
     };
-    let lut_path = take
-        .lut
-        .cube_file
-        .as_deref()
-        .map(|f| resolve_media_path(media_dir, f));
-    let look_json = serde_json::json!({
-        "grade": {
-            "temperature": 0.0,
-            "tint": 0.0,
-            "exposure": 0.0,
-            "shadows": 0.0,
-            "highlights": 0.0,
-            "contrast": 0.0,
-            "saturation": 0.0,
-            "lutStrength": (take.lut.lut_opacity / 100.0).clamp(0.0, 1.0),
-            "bypass": false
-        },
+    let lut_path = resolve_lut_path(session, take, media_edit, media_dir);
+    let mut lut_strength = (take.lut.lut_opacity / 100.0).clamp(0.0, 1.0);
+    let mut grade = serde_json::json!({
+        "temperature": 0.0,
+        "tint": 0.0,
+        "exposure": 0.0,
+        "shadows": 0.0,
+        "highlights": 0.0,
+        "contrast": 0.0,
+        "saturation": 0.0,
+        "hue": 0.0,
+        "lutStrength": lut_strength,
+        "bypass": false
+    });
+    if let Some(meta) = media_edit {
+        let effective_look = meta
+            .look_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("none"));
+        if effective_look.is_some() {
+            lut_strength = meta.look_strength.clamp(0.0, 1.0);
+        }
+        if let Some(adjust) = &meta.adjust_params {
+            grade["contrast"] = serde_json::json!(adjust.contrast.clamp(-100.0, 100.0));
+            grade["temperature"] = serde_json::json!(adjust.temperature.clamp(-100.0, 100.0));
+            grade["tint"] = serde_json::json!(adjust.tint.clamp(-100.0, 100.0));
+            grade["saturation"] = serde_json::json!(adjust.saturation.clamp(-100.0, 100.0));
+            grade["hue"] = serde_json::json!(adjust.hue.clamp(-180.0, 180.0));
+            grade["exposure"] = serde_json::json!(
+                (adjust.brightness / 100.0 * 3.0).clamp(-3.0, 3.0)
+            );
+        }
+        grade["lutStrength"] = serde_json::json!(lut_strength);
+    }
+    let mut look_obj = serde_json::json!({
+        "grade": grade,
         "lutPath": lut_path,
         "desqueezeFactor": factor,
         "cropAspect": crop_aspect,
         "cropCenterX": 0.5,
         "cropCenterY": 0.5
-    })
-    .to_string();
+    });
+    if let Some(raw) = media_edit.and_then(|m| m.raw_json.as_deref()) {
+        if !raw.is_empty() {
+            look_obj["kiooMediaEditJSON"] = serde_json::json!(raw);
+        }
+    }
+    let look_json = look_obj.to_string();
 
     let id = project.new_id();
     let resolved_voice_preset = take
@@ -1618,6 +2385,7 @@ fn append_take_to_project(
         .unwrap_or(take.slate.as_str())
         .to_string();
 
+    let clip_start = *cursor;
     let mut clip = Clip {
         id,
         kind: ClipKind::Media {
@@ -1626,10 +2394,10 @@ fn append_take_to_project(
             has_audio: true,
             src_w: cw,
             src_h: ch,
-            src_duration: dur,
+            src_duration: source_dur,
         },
-        start: *cursor,
-        inpoint: 0.0,
+        start: clip_start,
+        inpoint,
         duration: dur,
         grade: Default::default(),
         desqueeze: desqueeze.clone(),
@@ -1646,6 +2414,7 @@ fn append_take_to_project(
         vtrack.sort();
     }
     report.video_clips_added += 1;
+    emit_take_cue_bookmarks(project, take, clip_start, inpoint, dur);
 
     if include_bcam {
         if let Some(bcam) = take.bcam_file.as_deref() {
@@ -1657,7 +2426,7 @@ fn append_take_to_project(
                 has_audio: false,
                 src_w: 1920,
                 src_h: 1080,
-                src_duration: dur,
+                src_duration: source_dur,
             };
             clip.desqueeze = Desqueeze::default();
             let otrack = project.track_mut(TrackRef::Overlay(0));

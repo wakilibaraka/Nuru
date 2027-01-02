@@ -85,7 +85,7 @@ struct KiooSheet: View {
             }
         }
         .padding(18)
-        .frame(width: 680, height: 500)
+        .frame(width: 760, height: 620)
     }
 
     private var ingestTab: some View {
@@ -123,6 +123,13 @@ struct KiooSheet: View {
                     summaryBadge("NG", "\(ngCount)", tint: .red)
                     if let plan = s.scenePlan, !plan.scenes.isEmpty {
                         summaryBadge("Scenes", "\(plan.scenes.count)", tint: .cyan)
+                    }
+                    if !s.sequenceBlocks.isEmpty {
+                        let beatCount = s.sequenceBlocks.reduce(0) { $0 + $1.beats.count }
+                        summaryBadge("Beats", "\(beatCount)", tint: .orange)
+                    }
+                    if !s.moodboards.isEmpty {
+                        summaryBadge("Moodboard", "\(s.moodboards.count)", tint: .pink)
                     }
                     if !s.galleryItems.isEmpty {
                         summaryBadge("Gallery", "\(s.galleryItems.count)", tint: .yellow)
@@ -180,6 +187,192 @@ struct KiooSheet: View {
                 let visibleTakes = filteredTakes(s.takes)
                 let visibleGallery = filteredGallery(s.galleryItems)
                 List {
+                    if let plan = s.scenePlan, !plan.scenes.isEmpty {
+                        Section("Shoot Plan · \(plan.title ?? s.sessionName) (\(plan.scenes.count) scene(s))") {
+                            ForEach(Array(plan.scenes.enumerated()), id: \.offset) { idx, scene in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(sceneCode(scene, index: idx))
+                                            .font(.system(.caption, design: .monospaced).bold())
+                                            .foregroundStyle(.cyan)
+                                        Text(scene.title ?? scene.shotType ?? scene.description ?? "Scene")
+                                            .font(.caption.bold())
+                                            .lineLimit(1)
+                                        if let dur = scene.targetDurationSec, dur > 0 {
+                                            Text(String(format: "%.0fs", dur))
+                                                .font(.system(.caption2, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if let status = scene.status, !status.isEmpty {
+                                            Text(status.uppercased())
+                                                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if let vo = scene.voiceoverCue, !vo.isEmpty {
+                                            Text("VO_LATER")
+                                                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                                .foregroundStyle(.cyan)
+                                        }
+                                    }
+                                    if let desc = scene.description?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                       !desc.isEmpty, desc != scene.title, desc != scene.shotType {
+                                        Text(desc)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    if let notes = scene.notes?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                       !notes.isEmpty, notes != scene.description, notes != scene.title {
+                                        Text("Notes: \(notes)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    let hints = [
+                                        scene.lensHint.map { "Lens \($0)" },
+                                        scene.framingHint.map { "Framing \($0)" },
+                                        scene.graphicCue.map { "GFX \($0)" },
+                                    ].compactMap { $0 }.filter { !$0.isEmpty }
+                                    if !hints.isEmpty {
+                                        Text(hints.joined(separator: " · "))
+                                            .font(.system(size: 9.5, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                    if !s.sequenceBlocks.isEmpty {
+                        let beatCount = s.sequenceBlocks.reduce(0) { $0 + $1.beats.count }
+                        Section("Sequence Beats (\(beatCount))") {
+                            ForEach(Array(s.sequenceBlocks.enumerated()), id: \.offset) { _, block in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(block.label.isEmpty ? block.presetId : block.label)
+                                            .font(.caption.bold())
+                                        Text(String(format: "S%02d", block.sceneNumber))
+                                            .font(.system(.caption2, design: .monospaced).bold())
+                                            .foregroundStyle(.cyan)
+                                        Spacer()
+                                        Text("\(block.beats.count) beat\(block.beats.count == 1 ? "" : "s")")
+                                            .font(.system(size: 9.5, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    ForEach(Array(block.beats.enumerated()), id: \.offset) { _, beat in
+                                        HStack(alignment: .top, spacing: 6) {
+                                            Text(beat.code.isEmpty ? beat.id : beat.code)
+                                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                                .foregroundStyle(.cyan)
+                                                .frame(minWidth: 84, alignment: .leading)
+                                            VStack(alignment: .leading, spacing: 1) {
+                                                Text(beat.text)
+                                                    .font(.caption2)
+                                                    .lineLimit(2)
+                                                let meta = [
+                                                    beat.toolLabel.isEmpty ? nil : beat.toolLabel,
+                                                    beat.dur.isEmpty ? nil : beat.dur,
+                                                    beat.minHoldSec > 0 ? "≥\(beat.minHoldSec)s" : nil,
+                                                    beat.movement,
+                                                ].compactMap { $0 }.filter { !$0.isEmpty }
+                                                if !meta.isEmpty {
+                                                    Text(meta.joined(separator: " · "))
+                                                        .font(.system(size: 9, design: .monospaced))
+                                                        .foregroundStyle(.secondary)
+                                                        .lineLimit(1)
+                                                }
+                                                if let tip = beat.ruleTip, !tip.isEmpty {
+                                                    Text(tip)
+                                                        .font(.caption2)
+                                                        .foregroundStyle(.secondary)
+                                                        .lineLimit(1)
+                                                }
+                                            }
+                                            Spacer(minLength: 0)
+                                        }
+                                        .padding(.leading, 4)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                    if !s.moodboards.isEmpty {
+                        Section("Moodboard (\(s.moodboards.count))") {
+                            ForEach(Array(s.moodboards.enumerated()), id: \.offset) { _, board in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(board.name)
+                                            .font(.caption.bold())
+                                        if !board.tagline.isEmpty {
+                                            Text(board.tagline)
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    if !board.colorSwatches.isEmpty {
+                                        HStack(spacing: 4) {
+                                            ForEach(Array(board.colorSwatches.enumerated()), id: \.offset) { _, hex in
+                                                RoundedRectangle(cornerRadius: 3)
+                                                    .fill(swatchColor(hex))
+                                                    .frame(width: 24, height: 14)
+                                                    .overlay(
+                                                        RoundedRectangle(cornerRadius: 3)
+                                                            .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                                                    )
+                                            }
+                                            Text(board.colorSwatches.joined(separator: " "))
+                                                .font(.system(size: 9, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                            Spacer(minLength: 0)
+                                        }
+                                    }
+                                    let refs = [
+                                        board.lutLabel.isEmpty ? board.lutId : board.lutLabel,
+                                        board.aspectGuide,
+                                        board.focalLengthMm,
+                                        board.kelvinWb,
+                                        board.movementTag,
+                                        board.targetHoldSec > 0 ? "Hold \(board.targetHoldSec)s" : "",
+                                    ].filter { !$0.isEmpty }
+                                    if !refs.isEmpty {
+                                        Text("LUT / Ref: \(refs.joined(separator: " · "))")
+                                            .font(.caption2)
+                                            .foregroundStyle(.cyan)
+                                            .lineLimit(2)
+                                    }
+                                    if !board.lightingNote.isEmpty {
+                                        Text("Lighting: \(board.lightingNote)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    if !board.pacingNote.isEmpty {
+                                        Text("Pacing: \(board.pacingNote)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    if !board.audioMood.isEmpty {
+                                        Text("Audio: \(board.audioMood)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                    if !board.referenceStillPaths.isEmpty {
+                                        Text("Stills: \(board.referenceStillPaths.joined(separator: ", "))")
+                                            .font(.system(size: 9, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
                     if !visibleTakes.isEmpty {
                         Section("Takes (\(visibleTakes.count))") {
                             ForEach(visibleTakes, id: \.id) { take in
@@ -213,6 +406,13 @@ struct KiooSheet: View {
                                                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                                                     .foregroundStyle(.orange)
                                             }
+                                        }
+                                        let cueLine = KiooCueSummary.codeLine(for: take)
+                                        if !cueLine.isEmpty {
+                                            Text(cueLine)
+                                                .font(.system(size: 9, design: .monospaced))
+                                                .foregroundStyle(.orange.opacity(0.9))
+                                                .lineLimit(1)
                                         }
                                         Text([take.cameraFile, take.proxyFile].compactMap { $0 }.joined(separator: " ← "))
                                             .font(.system(size: 10, design: .monospaced))
@@ -314,10 +514,11 @@ struct KiooSheet: View {
                     Image(systemName: "square.and.arrow.down")
                         .font(.system(size: 28))
                         .foregroundStyle(.secondary)
-                    Text("Drop or open a Kioo session folder (`kioo_session_v1.json` or `KIOO_takes_*.json`).")
+                    Text("Drop or open a Kioo session folder or JSON (`kioo_session_v1.json`, `KIOO_takes_*.json`, `shot_list.json`, `scene_plan_v1`, sequence stack, `kioo_moodboard_v1`).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text("Nuru builds a single-undo rough cut with LUT opacity, desqueeze, and B-Cam overlays.")
+                        .multilineTextAlignment(.center)
+                    Text("Nuru shows the plan, sequence beats, moodboard, take cues and MediaEditMeta recipes, then builds a single-undo rough/director cut with LUT, desqueeze, B-Cam and timeline markers.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -419,7 +620,16 @@ struct KiooSheet: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.session.sessionName).font(.caption.bold())
+                            let scenes = item.session.scenePlan?.scenes.count ?? 0
+                            let beats = item.session.sequenceBlocks.reduce(0) { $0 + $1.beats.count }
+                            let boards = item.session.moodboards.count
+                            let planNote = [
+                                scenes > 0 ? "\(scenes) scene(s)" : nil,
+                                beats > 0 ? "\(beats) beat(s)" : nil,
+                                boards > 0 ? "\(boards) moodboard(s)" : nil,
+                            ].compactMap { $0 }.joined(separator: " · ")
                             Text("\(takes.count) take(s) · C\(circle) K\(keep) NG\(ng) · \(cues) cue(s)"
+                                 + (planNote.isEmpty ? "" : " · \(planNote)")
                                  + (recipes > 0 ? " · \(recipes) recipe(s)" : ""))
                                 .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(.secondary)
@@ -468,6 +678,34 @@ struct KiooSheet: View {
                 .foregroundStyle(tint ?? .primary)
                 .lineLimit(1)
         }
+    }
+
+    private func sceneCode(_ scene: KiooScenePlanItemInfo, index: Int) -> String {
+        let rawScene = (scene.sceneId ?? scene.scene ?? "\(index + 1)")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = rawScene.filter(\.isNumber)
+        let shot = (scene.shot ?? scene.set ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .uppercased()
+        if let n = Int(digits), let first = shot.first {
+            return "S\(String(format: "%02d", n))\(first)"
+        }
+        if !rawScene.isEmpty { return rawScene.uppercased() }
+        if let first = shot.first { return "S\(String(format: "%02d", index + 1))\(first)" }
+        return "S\(String(format: "%02d", index + 1))"
+    }
+
+    private func swatchColor(_ hex: String) -> Color {
+        let clean = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+        guard clean.count == 6, let value = UInt64(clean, radix: 16) else {
+            return Color.gray.opacity(0.3)
+        }
+        return Color(
+            red: Double((value >> 16) & 0xFF) / 255.0,
+            green: Double((value >> 8) & 0xFF) / 255.0,
+            blue: Double(value & 0xFF) / 255.0
+        )
     }
 
     private func ratingPill(_ rating: String) -> some View {

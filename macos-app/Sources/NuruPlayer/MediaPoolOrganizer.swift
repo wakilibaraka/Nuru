@@ -59,6 +59,12 @@ public struct KiooItemMetadata: Codable, Equatable, Sendable {
     public var relativePath: String?
     /// Raw Kioo `MediaEditMeta` JSON; preserved verbatim for round-trips.
     public var mediaEditMetaJSON: String?
+    /// Kioo take slate/cue code linked to this media (e.g. `S01A-T01`).
+    public var takeSlate: String?
+    /// Compact Kioo take cue codes (REC, slate, setting changes, VO).
+    public var takeCueCodes: [String]?
+    /// Kioo take notes.
+    public var takeNotes: String?
 
     public init(
         capturedAt: Date? = nil,
@@ -72,7 +78,10 @@ public struct KiooItemMetadata: Codable, Equatable, Sendable {
         voiceStudioPreset: String? = nil,
         proxyPath: String? = nil,
         relativePath: String? = nil,
-        mediaEditMetaJSON: String? = nil
+        mediaEditMetaJSON: String? = nil,
+        takeSlate: String? = nil,
+        takeCueCodes: [String]? = nil,
+        takeNotes: String? = nil
     ) {
         self.capturedAt = capturedAt
         self.capturedTzOffset = capturedTzOffset
@@ -86,6 +95,9 @@ public struct KiooItemMetadata: Codable, Equatable, Sendable {
         self.proxyPath = proxyPath
         self.relativePath = relativePath
         self.mediaEditMetaJSON = mediaEditMetaJSON
+        self.takeSlate = takeSlate
+        self.takeCueCodes = takeCueCodes
+        self.takeNotes = takeNotes
     }
 }
 
@@ -106,6 +118,10 @@ public struct MediaItem: Equatable, Sendable, Identifiable {
     public var voiceNoteFile: String?
     public var voiceStudioPreset: String?
     public var proxyURL: URL?
+    public var mediaEditMetaJSON: String?
+    public var takeSlate: String?
+    public var takeCueCodes: [String]
+    public var takeNotes: String?
 
     public var name: String { url.lastPathComponent }
     public var baseName: String { url.deletingPathExtension().lastPathComponent }
@@ -125,7 +141,11 @@ public struct MediaItem: Equatable, Sendable, Identifiable {
         lookRecipe: String? = nil,
         voiceNoteFile: String? = nil,
         voiceStudioPreset: String? = nil,
-        proxyURL: URL? = nil
+        proxyURL: URL? = nil,
+        mediaEditMetaJSON: String? = nil,
+        takeSlate: String? = nil,
+        takeCueCodes: [String] = [],
+        takeNotes: String? = nil
     ) {
         self.url = url
         self.kind = kind
@@ -142,6 +162,10 @@ public struct MediaItem: Equatable, Sendable, Identifiable {
         self.voiceNoteFile = voiceNoteFile
         self.voiceStudioPreset = voiceStudioPreset
         self.proxyURL = proxyURL
+        self.mediaEditMetaJSON = mediaEditMetaJSON
+        self.takeSlate = takeSlate
+        self.takeCueCodes = takeCueCodes
+        self.takeNotes = takeNotes
     }
 }
 
@@ -404,7 +428,11 @@ public enum MediaPoolOrganizer {
             lookRecipe: kiooMeta?.lookRecipe,
             voiceNoteFile: kiooMeta?.voiceNoteFile,
             voiceStudioPreset: kiooMeta?.voiceStudioPreset,
-            proxyURL: kiooMeta?.proxyPath.map { URL(fileURLWithPath: $0) }
+            proxyURL: kiooMeta?.proxyPath.map { URL(fileURLWithPath: $0) },
+            mediaEditMetaJSON: kiooMeta?.mediaEditMetaJSON,
+            takeSlate: kiooMeta?.takeSlate,
+            takeCueCodes: kiooMeta?.takeCueCodes ?? [],
+            takeNotes: kiooMeta?.takeNotes
         )
     }
 

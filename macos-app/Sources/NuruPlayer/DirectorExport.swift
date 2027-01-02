@@ -228,8 +228,10 @@ public enum DirectorExport {
             // Slice N2: Kioo NuruTakeRecord cues (rating, notes, take markers,
             // slate claps, mid-take setting changes) become FCPXML markers.
             let frameSec = Double(fpsDen) / Double(max(1, fpsNum))
-            for cue in takeCues(for: matchedTake) {
-                let rel = min(max(cue.offsetSec, 0), max(0, clip.duration - frameSec))
+            for cue in takeCues(for: matchedTake, inpoint: clip.inpoint, duration: clip.duration) {
+                // Take cues are source-relative. TakeCues already filters cues
+                // outside the trimmed clip and pins rating/notes to clip start.
+                let rel = min(max(cue.offsetSec - clip.inpoint, 0), max(0, clip.duration - frameSec))
                 let mStart = rationalTime(seconds: clip.inpoint + rel, fpsNum: fpsNum, fpsDen: fpsDen)
                 xml += "              <marker start=\"\(mStart)\" duration=\"\(frameDur)\" value=\"\(xmlEscape(cue.label))\"/>\n"
             }
@@ -344,9 +346,11 @@ public enum DirectorExport {
                let cue = voiceoverCue(for: take, scene: scene) {
                 bodyLines.append(normalizeVoLabel(cue))
             }
-            // Slice N2: include take rating, notes, markers and setting changes.
-            for cue in takeCues(for: take) {
-                bodyLines.append(String(format: "[%05.1fs] %@", cue.offsetSec, cue.label))
+            // Slice N2: include take rating, notes, markers and setting changes,
+            // shifted by the clip in-point so trimmed Kioo takes stay aligned.
+            for cue in takeCues(for: take, inpoint: clip.inpoint, duration: clip.duration) {
+                let rel = max(0, cue.offsetSec - clip.inpoint)
+                bodyLines.append(String(format: "[%05.1fs] %@", rel, cue.label))
             }
 
             lines.append("\(cueIndex)")
@@ -513,20 +517,30 @@ public enum DirectorExport {
     }
 
     /// Project Kioo `NuruTakeRecord` cues into timeline-relative marker rows.
-    private static func takeCues(for take: KiooTakeInfo?) -> [(offsetSec: Double, label: String)] {
+    /// Rating/notes are pinned to the clip's source in-point; time markers
+    /// outside `[inpoint, inpoint + duration]` are dropped after trim.
+    private static func takeCues(
+        for take: KiooTakeInfo?,
+        inpoint: Double = 0,
+        duration: Double? = nil
+    ) -> [(offsetSec: Double, label: String)] {
         guard let take else { return [] }
+        let rangeEnd = inpoint + (duration ?? .greatestFiniteMagnitude)
+        let inRange: (Double) -> Bool = { $0 >= inpoint - 0.02 && $0 <= rangeEnd + 0.02 }
         var cues: [(offsetSec: Double, label: String)] = []
         let label = (take.takeLabel ?? take.slate).trimmingCharacters(in: .whitespacesAndNewlines)
         let rating = take.rating.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         if !label.isEmpty, !rating.isEmpty, rating != "NONE" {
-            cues.append((offsetSec: 0, label: "\(label) · \(rating)"))
+            cues.append((offsetSec: inpoint, label: "\(label) · \(rating)"))
         }
         let notes = take.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !notes.isEmpty {
-            cues.append((offsetSec: 0, label: "Note: \(notes)"))
+            cues.append((offsetSec: inpoint, label: "Note: \(notes)"))
         }
         var seenSlateMs = Set<Int64>()
         for marker in take.takeMarkers {
+            let sec = Double(max(0, marker.ms)) / 1000.0
+            guard inRange(sec) else { continue }
             let kind = marker.kind.trimmingCharacters(in: .whitespacesAndNewlines)
             let text: String
             switch kind.lowercased() {
@@ -538,16 +552,20 @@ public enum DirectorExport {
                 seenSlateMs.insert(marker.ms)
             default: text = kind.isEmpty ? "Cue" : kind
             }
-            cues.append((offsetSec: Double(max(0, marker.ms)) / 1000.0, label: text))
+            cues.append((offsetSec: sec, label: text))
         }
         for ms in take.slateMarkersMs where !seenSlateMs.contains(ms) {
-            cues.append((offsetSec: Double(max(0, ms)) / 1000.0, label: "Slate clap"))
+            let sec = Double(max(0, ms)) / 1000.0
+            guard inRange(sec) else { continue }
+            cues.append((offsetSec: sec, label: "Slate clap"))
         }
         for marker in take.settingMarkers {
+            let sec = Double(max(0, marker.offsetMs)) / 1000.0
+            guard inRange(sec) else { continue }
             let text = marker.baseline
                 ? "\(marker.field): \(marker.next)"
                 : "\(marker.field) \(marker.prev) → \(marker.next)"
-            cues.append((offsetSec: Double(max(0, marker.offsetMs)) / 1000.0, label: text))
+            cues.append((offsetSec: sec, label: text))
         }
         return cues.sorted { a, b in
             if a.offsetSec != b.offsetSec { return a.offsetSec < b.offsetSec }

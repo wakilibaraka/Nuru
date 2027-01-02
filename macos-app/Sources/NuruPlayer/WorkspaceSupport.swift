@@ -22,10 +22,13 @@ public struct ClipLook: Codable, Equatable, Sendable {
     public var cropAspect: Double?
     public var cropCenterX: Double
     public var cropCenterY: Double
+    /// Raw Kioo `MediaEditMeta` JSON carried on the video clip for lossless round-trip.
+    public var kiooMediaEditJSON: String?
 
     public init(
         grade: GradeSettings, lutPath: String?, desqueezeFactor: Double,
-        cropAspect: Double?, cropCenterX: Double = 0.5, cropCenterY: Double = 0.5
+        cropAspect: Double?, cropCenterX: Double = 0.5, cropCenterY: Double = 0.5,
+        kiooMediaEditJSON: String? = nil
     ) {
         self.grade = grade
         self.lutPath = lutPath
@@ -33,6 +36,7 @@ public struct ClipLook: Codable, Equatable, Sendable {
         self.cropAspect = cropAspect
         self.cropCenterX = cropCenterX
         self.cropCenterY = cropCenterY
+        self.kiooMediaEditJSON = kiooMediaEditJSON
     }
 
     public func encoded() -> String {

@@ -364,6 +364,18 @@ struct OrganizerBrowser: View {
                         .font(NuruTypography.mono(size: 9.5))
                         .foregroundStyle(palette.textPrimary)
                         .lineLimit(1)
+                    if item.rating != .unrated {
+                        Text(item.rating.title.uppercased())
+                            .font(NuruTypography.mono(size: 7.5, weight: .bold))
+                            .foregroundStyle(ratingColor(item.rating))
+                            .lineLimit(1)
+                    }
+                    if let slate = item.takeSlate, !slate.isEmpty {
+                        Text(slate)
+                            .font(NuruTypography.mono(size: 8))
+                            .foregroundStyle(palette.accentText)
+                            .lineLimit(1)
+                    }
                     if let label = item.customLabel, !label.isEmpty {
                         Text(label)
                             .font(NuruTypography.mono(size: 8))
@@ -392,11 +404,25 @@ struct OrganizerBrowser: View {
 
     private func organizerTooltip(for item: MediaItem) -> String {
         var parts = ["Add \(item.name) to the timeline"]
+        if item.rating != .unrated { parts.append("Rating: \(item.rating.title.uppercased())") }
+        if let slate = item.takeSlate, !slate.isEmpty { parts.append("Take: \(slate)") }
+        if !item.takeCueCodes.isEmpty { parts.append(item.takeCueCodes.joined(separator: " · ")) }
+        if let notes = item.takeNotes, !notes.isEmpty { parts.append("Notes: \(notes)") }
         if let tz = item.capturedTzOffset, !tz.isEmpty { parts.append("TZ \(tz)") }
         if let place = item.location?.placeLabel, !place.isEmpty { parts.append(place) }
         if let recipe = item.lookRecipe, !recipe.isEmpty { parts.append("Look: \(recipe)") }
         if let vo = item.voiceNoteFile, !vo.isEmpty { parts.append("VO: \(vo)") }
         return parts.joined(separator: " · ")
+    }
+
+    private func ratingColor(_ rating: MediaRating) -> Color {
+        switch rating {
+        case .circle: return .green
+        case .keep: return .orange
+        case .ng: return .red
+        case .outtake: return .purple
+        case .unrated: return palette.textMuted
+        }
     }
 
     private func chooseFolder() {

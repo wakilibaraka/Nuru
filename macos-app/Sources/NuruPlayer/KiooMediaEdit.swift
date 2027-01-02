@@ -366,6 +366,61 @@ public enum KiooMediaEditRoundTrip {
     }
 }
 
+public enum KiooCueSummary {
+    public static func ratingLabel(_ rating: String) -> String {
+        switch rating.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "circle": return "CIRCLE"
+        case "keep": return "KEEP"
+        case "ng": return "NG"
+        case "outtake": return "OUTTAKE"
+        default: return "—"
+        }
+    }
+
+    /// Compact cue-code list for a Kioo take: slate code, recorder cues,
+    /// slate claps, mid-take setting changes, and VO markers.
+    public static func cueCodes(for take: KiooTakeInfo) -> [String] {
+        var codes: [String] = []
+        let slate = take.slate.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !slate.isEmpty { codes.append(slate) }
+        var slateMarkerMs = Set<Int64>()
+        for marker in take.takeMarkers {
+            let kind = marker.kind.trimmingCharacters(in: .whitespacesAndNewlines)
+            let label: String
+            switch kind.lowercased() {
+            case "recstart": label = "REC START"
+            case "recstop": label = "REC STOP"
+            case "slate":
+                let s = marker.slate.trimmingCharacters(in: .whitespacesAndNewlines)
+                label = s.isEmpty ? "SLATE" : "SLATE \(s)"
+                slateMarkerMs.insert(marker.ms)
+            default: label = kind.isEmpty ? "CUE" : kind.uppercased()
+            }
+            codes.append("\(label) @\(marker.ms)ms")
+        }
+        for ms in take.slateMarkersMs where !slateMarkerMs.contains(ms) {
+            codes.append("CLAP @\(ms)ms")
+        }
+        for marker in take.settingMarkers {
+            let field = marker.field.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            if marker.baseline {
+                codes.append("\(field) \(marker.next)")
+            } else {
+                codes.append("\(field) \(marker.prev)→\(marker.next)")
+            }
+        }
+        if let vo = take.voiceoverCue?.trimmingCharacters(in: .whitespacesAndNewlines), !vo.isEmpty {
+            codes.append("VO_LATER")
+        }
+        var seen = Set<String>()
+        return codes.filter { seen.insert($0).inserted }
+    }
+
+    public static func codeLine(for take: KiooTakeInfo) -> String {
+        cueCodes(for: take).joined(separator: " · ")
+    }
+}
+
 public enum KiooMediaEditSummary {
     /// Human-readable recipe rows for the Kioo sheet and status messages.
     public static func short(for meta: KiooMediaEditMetaInfo?) -> String? {

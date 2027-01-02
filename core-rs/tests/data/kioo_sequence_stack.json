@@ -1,0 +1,82 @@
+{
+  "schema": "kioo_sequence_stack_v1",
+  "version": 1,
+  "scenario_id": "documentary",
+  "title": "7-Shot Documentary Stack",
+  "blocks": [
+    {
+      "instance_id": "seq_1",
+      "preset_id": "seven_shot",
+      "label": "7-Shot Sequence",
+      "scene_number": 1,
+      "beats": [
+        {
+          "id": "cue_1",
+          "code": "SC01 · SH01",
+          "text": "WIDE · Establish location",
+          "tool": "monitor",
+          "tool_label": "Monitor",
+          "dur": "00:08",
+          "min_hold_sec": 8,
+          "movement": "Static",
+          "rule_tip": "Hold before cutting",
+          "sequence_block_id": "seq_1",
+          "scene_color_hex": "#38BDF8"
+        },
+        {
+          "id": "cue_2",
+          "code": "SC01 · SH02",
+          "text": "MEDIUM · Subject enters",
+          "tool": "gimbal",
+          "tool_label": "Gimbal",
+          "dur": "00:06",
+          "min_hold_sec": 6,
+          "movement": "Slow push",
+          "sequence_block_id": "seq_1"
+        }
+      ]
+    },
+    {
+      "instance_id": "seq_2",
+      "preset_id": "bbc_five",
+      "label": "BBC 5-Shot",
+      "scene_number": 2,
+      "beats": [
+        {
+          "id": "cue_3",
+          "code": "SC02 · SH01",
+          "text": "CLOSE · Detail hands",
+          "tool": "monitor",
+          "tool_label": "Monitor",
+          "dur": "00:05",
+          "min_hold_sec": 5,
+          "rule_tip": "Let action finish",
+          "sequence_block_id": "seq_2"
+        }
+      ]
+    }
+  ],
+  "scene_plan_v1": {
+    "schema": "scene_plan_v1",
+    "title": "7-Shot Documentary Stack",
+    "scenes": [
+      {
+        "id": "cue_1",
+        "scene": 1,
+        "shot": "A",
+        "title": "WIDE · Establish location",
+        "notes": "Hold before cutting",
+        "lens_hint": "35mm",
+        "target_duration_sec": 8
+      },
+      {
+        "id": "cue_2",
+        "scene": 1,
+        "shot": "B",
+        "title": "MEDIUM · Subject enters",
+        "notes": "Slow push",
+        "target_duration_sec": 6
+      }
+    ]
+  }
+}

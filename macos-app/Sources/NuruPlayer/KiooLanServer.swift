@@ -530,8 +530,13 @@ public final class KiooLanServer: @unchecked Sendable {
             }
             let replyObj: [String: Any] = [
                 "ok": true,
+                "schema": parsed.schema,
                 "session_name": parsed.sessionName,
                 "takes": parsed.takes.count,
+                "scenes": parsed.scenePlan?.scenes.count ?? 0,
+                "sequence_blocks": parsed.sequenceBlocks.count,
+                "beats": parsed.sequenceBlocks.reduce(0) { $0 + $1.beats.count },
+                "moodboards": parsed.moodboards.count,
                 "gallery_items": parsed.galleryItems.count,
                 "media_edits": parsed.mediaEdits.count,
                 "recipes": parsed.galleryItems.filter { $0.mediaEditMeta != nil }.count,

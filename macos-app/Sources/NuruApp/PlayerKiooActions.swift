@@ -16,7 +16,7 @@ extension PlayerScreen {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.allowedContentTypes = [.json]
-        panel.message = "Choose a Kioo session folder or kioo_session_v1.json / KIOO_takes_*.json"
+        panel.message = "Choose a Kioo session folder or JSON (kioo_session_v1, KIOO_takes_*, shot_list, scene_plan_v1, sequence stack, moodboard)"
         guard panel.runModal() == .OK, let url = panel.url else {
             restoreMainWindowFocus()
             return
@@ -32,7 +32,7 @@ extension PlayerScreen {
             if !loaded.session.galleryItems.isEmpty {
                 ingestKiooGallery(result: loaded)
             } else {
-                kiooStatusMessage = "Loaded \(loaded.session.sessionName): \(loaded.session.takes.count) take(s)."
+                kiooStatusMessage = "Loaded \(loaded.session.sessionName): \(kiooLoadSummary(loaded.session))."
                 statusMessage = kiooStatusMessage
             }
         } catch {
@@ -49,7 +49,7 @@ extension PlayerScreen {
         )
         let photoReport = photoStudio.ingestKiooGallery(result: result)
         let total = max(poolReport.totalItems, photoReport.totalItems)
-        let msg = "Loaded \(result.session.sessionName): \(result.session.takes.count) take(s), \(total) gallery item(s) · \(poolReport.summary)"
+        let msg = "Loaded \(result.session.sessionName): \(total) item(s) · \(poolReport.summary)"
         kiooStatusMessage = msg
         statusMessage = msg
         DiagnosticsLog.log("Kioo gallery ingest: \(poolReport.summary)")
@@ -287,6 +287,24 @@ extension PlayerScreen {
         }
     }
 
+    func kiooLoadSummary(_ session: KiooSessionInfo) -> String {
+        var parts = ["\(session.takes.count) take(s)"]
+        if let plan = session.scenePlan, !plan.scenes.isEmpty {
+            parts.append("\(plan.scenes.count) scene(s)")
+        }
+        let beats = session.sequenceBlocks.reduce(0) { $0 + $1.beats.count }
+        if !session.sequenceBlocks.isEmpty {
+            parts.append("\(session.sequenceBlocks.count) sequence block(s), \(beats) beat(s)")
+        }
+        if !session.moodboards.isEmpty {
+            parts.append("\(session.moodboards.count) moodboard(s)")
+        }
+        if !session.galleryItems.isEmpty {
+            parts.append("\(session.galleryItems.count) gallery item(s)")
+        }
+        return parts.joined(separator: ", ")
+    }
+
     // MARK: - Slice 7.3 Reference Wipe & LAN Handoff
 
     func chooseReferenceStill() {
@@ -380,7 +398,7 @@ extension PlayerScreen {
                 if !loaded.session.galleryItems.isEmpty {
                     ingestKiooGallery(result: loaded)
                 } else {
-                    kiooStatusMessage = "Received \(loaded.session.sessionName) (\(loaded.session.takes.count) takes) via LAN."
+                    kiooStatusMessage = "Received \(loaded.session.sessionName) via LAN: \(kiooLoadSummary(loaded.session))."
                     statusMessage = kiooStatusMessage
                 }
                 DiagnosticsLog.log("Kioo LAN session received: \(loaded.session.sessionName)")
