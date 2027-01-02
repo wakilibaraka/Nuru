@@ -195,6 +195,7 @@ struct PlayerScreen: View {
     @StateObject var mediaOrganizer = MediaOrganizerModel()
     @StateObject var scopeWindowModel = ScopeWindowModel()
     @StateObject var photoStudio = PhotoStudioModel()
+    @StateObject var cardBridgeModel = CardVolumeBridgeModel()
     @State var showPhotoStudio = false
     @State var autoDuckEnabled = false
     @State var normalizeExportLUFS = false
@@ -444,6 +445,9 @@ struct PlayerScreen: View {
         .onChange(of: shellLayout.themeID) { _, _ in syncDualDisplay() }
         .onReceive(NotificationCenter.default.publisher(for: .nuruAddMediaURL)) { note in
             if let url = note.object as? URL { addOrganizerMedia(url) }
+        }
+        .onChange(of: videoClips.map { $0.path ?? "" }) { _, paths in
+            CardEjectGuard.timelinePaths = paths
         }
         .onReceive(NotificationCenter.default.publisher(for: .nuruToggleLeftDrawer)) { _ in
             guard !isPhotoModeActive else { return }

@@ -548,14 +548,23 @@ public enum CardOffload {
     public static func renderName(
         template: String, item: PhotoItem, index: Int
     ) -> String {
-        let date = item.capturedAt ?? Date(timeIntervalSince1970: 0)
+        renderName(
+            template: template, date: item.capturedAt,
+            name: item.url.deletingPathExtension().lastPathComponent, index: index
+        )
+    }
+
+    public static func renderName(
+        template: String, date: Date?, name: String, index: Int
+    ) -> String {
+        let date = date ?? Date(timeIntervalSince1970: 0)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd"
         let dateText = formatter.string(from: date)
         let out = template
             .replacingOccurrences(of: "{date}", with: dateText)
-            .replacingOccurrences(of: "{name}", with: item.url.deletingPathExtension().lastPathComponent)
+            .replacingOccurrences(of: "{name}", with: name)
         var result = ""
         var rest = out[...]
         while let open = rest.firstIndex(of: "{") {
@@ -579,7 +588,7 @@ public enum CardOffload {
         }
         result += rest
         let cleaned = MediaPoolOrganizer.safeName(result)
-        return cleaned.isEmpty ? item.url.deletingPathExtension().lastPathComponent : cleaned
+        return cleaned.isEmpty ? name : cleaned
     }
 
     public static func sourceURLs(for item: PhotoItem) -> [URL] {

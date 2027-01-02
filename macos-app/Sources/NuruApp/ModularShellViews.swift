@@ -415,6 +415,13 @@ extension PlayerScreen {
             }
         }
 
+        NuruHairline(palette: palette)
+        CardVolumeBridgeView(
+            model: cardBridgeModel,
+            palette: palette,
+            timelinePaths: videoClips.compactMap { $0.path }
+        )
+
         if shellLayout.experienceMode != .essential {
             NuruHairline(palette: palette)
             OrganizerBrowser(model: mediaOrganizer, palette: palette)
@@ -514,6 +521,17 @@ extension PlayerScreen {
                                         Text("M")
                                             .font(NuruTypography.mono(size: 8, weight: .bold))
                                             .foregroundStyle(palette.accentRedText)
+                                            .lineLimit(1)
+                                    }
+                                    if let path = clip.path,
+                                       let badge = CardTimelineGuard.badgeLabel(forPath: path) {
+                                        Text(badge)
+                                            .font(NuruTypography.mono(size: 7.5, weight: .bold))
+                                            .foregroundStyle(palette.accentText)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(palette.accentAmber.opacity(0.18))
+                                            .clipShape(RoundedRectangle(cornerRadius: max(palette.radiusControl - 2, 2)))
                                             .lineLimit(1)
                                     }
                                 }

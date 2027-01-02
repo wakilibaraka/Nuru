@@ -41,6 +41,9 @@ final class PhotoStudioModel: ObservableObject {
 
     @Published var folderURL: URL?
     @Published var items: [PhotoItem] = []
+    @Published var videos: [CardVideoClip] = []
+    @Published var bridgeMediaFilter: CardMediaFilter = .all
+    @Published var selectedVideoID: String?
     @Published var selectedID: String?
     @Published var filter: PhotoFilter = .all
     @Published var filterCriteria = PhotoFilterCriteria()
@@ -143,19 +146,29 @@ final class PhotoStudioModel: ObservableObject {
         if let folder = folderURL, !FileManager.default.fileExists(atPath: folder.path) {
             folderURL = nil
             items = []
+            videos = []
             selectedID = nil
+            selectedVideoID = nil
             preview = nil
             status = "Card volume removed."
         }
     }
 
     func ejectVolume(_ volume: MountedVolume) {
-        do {
-            try NSWorkspace.shared.unmountAndEjectDevice(at: volume.url)
+        let result = CardEjectUI.confirmAndEject(
+            volume: volume, timelinePaths: CardEjectGuard.timelinePaths
+        )
+        status = result.message
+        if result.ejected {
             refreshVolumes()
-            status = "Ejected \(volume.name)"
-        } catch {
-            status = "Eject failed: \(error.localizedDescription)"
+            if let folder = folderURL, !FileManager.default.fileExists(atPath: folder.path) {
+                folderURL = nil
+                items = []
+                videos = []
+                selectedID = nil
+                selectedVideoID = nil
+                preview = nil
+            }
         }
     }
 
@@ -208,7 +221,9 @@ final class PhotoStudioModel: ObservableObject {
             scanRawCount = report.rawCount
             scanJpgCount = report.jpgCount
             scanPairCount = report.pairCount
-            status = "Read-only card · \(items.count) items · \(report.jpgCount) JPG · \(report.rawCount) RW2 · \(report.pairCount) RAW+JPG pairs"
+            let videoReport = CardVideoScanner.scan(folder: folder, store: store, readOnly: true)
+            videos = videoReport.clips
+            status = "Read-only card · \(items.count) items · \(report.jpgCount) JPG · \(report.rawCount) RW2 · \(report.pairCount) RAW+JPG pairs · \(videos.count) videos"
         } else {
             let report = PhotoStudio.scanReport(folder: folder, store: store)
             items = report.items
@@ -217,7 +232,9 @@ final class PhotoStudioModel: ObservableObject {
             scanRawCount = items.filter { $0.rawURL != nil && $0.jpegURL == nil }.count
             scanJpgCount = items.filter { $0.jpegURL != nil && $0.rawURL == nil }.count
             scanPairCount = items.filter { $0.hasRAWPlusJPG }.count
-            status = "Scanned \(items.count) unique photos · \(report.filesSeen) files on disk · \(report.duplicates) APFS clones skipped"
+            let videoReport = CardVideoScanner.scan(folder: folder, store: store, readOnly: false)
+            videos = videoReport.clips
+            status = "Scanned \(items.count) unique photos · \(videos.count) videos · \(report.filesSeen) files on disk · \(report.duplicates) APFS clones skipped"
         }
         folderURL = folder
         metadataCache.removeAll()
@@ -230,6 +247,8 @@ final class PhotoStudioModel: ObservableObject {
         burstGrouping = false
         loupeActive = false
         selectedID = nil
+        selectedVideoID = nil
+        bridgeMediaFilter = .all
         preview = nil
         lutEntries = LutLibrary.scan()
         refreshVolumes()
@@ -336,6 +355,7 @@ final class PhotoStudioModel: ObservableObject {
     }
 
     func setSelected(_ item: PhotoItem) {
+        selectedVideoID = nil
         selectedID = item.id
         recipe = store.recipe(for: item.url)
         refreshPreview(debounce: false)
@@ -729,6 +749,98 @@ final class PhotoStudioModel: ObservableObject {
         copy[index].rating = rating
         items = copy
         store.setRating(rating, for: copy[index].url)
+    }
+
+    var selectedVideo: CardVideoClip? {
+        guard let selectedVideoID else { return nil }
+        return videos.first { $0.id == selectedVideoID }
+    }
+
+    func selectVideo(_ clip: CardVideoClip) {
+        selectedVideoID = clip.id
+        status = "Video selected: \(clip.name) · \(clip.resolutionLabel) · \(clip.fpsLabel) · \(clip.durationLabel) · \(clip.codecLabel)"
+    }
+
+    @discardableResult
+    func applyVideoKey(_ key: String) -> Bool {
+        guard let id = selectedVideoID,
+              let index = videos.firstIndex(where: { $0.id == id }) else { return false }
+        var clip = videos[index]
+        guard CardVideoBrowser.apply(key: key, to: &clip, store: store) else { return false }
+        videos[index] = clip
+        lastAction = "video_cull"
+        lastCount = 1
+        status = "\(clip.name) · \(clip.rating.title)\(clip.starRating > 0 ? " · \(clip.starRating)★" : "")\(clip.colorTag.map { " · \($0.label)" } ?? "")"
+        return true
+    }
+
+    func setVideoRating(_ rating: MediaRating, for clip: CardVideoClip) {
+        guard let index = videos.firstIndex(where: { $0.id == clip.id }) else { return }
+        videos[index].rating = rating
+        store.setRating(rating, for: clip.url)
+        status = "\(clip.name) · \(rating.title)"
+    }
+
+    func setVideoStars(_ stars: Int, for clip: CardVideoClip) {
+        guard let index = videos.firstIndex(where: { $0.id == clip.id }) else { return }
+        videos[index].starRating = stars
+        store.setStarRating(stars, for: clip.url)
+    }
+
+    func setVideoColor(_ tag: NuruClipColorTag, for clip: CardVideoClip) {
+        guard let index = videos.firstIndex(where: { $0.id == clip.id }) else { return }
+        let next: NuruClipColorTag? = clip.colorTag == tag ? nil : tag
+        videos[index].colorTag = next
+        store.setColorTag(next, for: clip.url)
+    }
+
+    func quickAddVideo(_ clip: CardVideoClip) {
+        NotificationCenter.default.post(name: .nuruAddMediaURL, object: clip.url)
+        status = "Added \(clip.name) to timeline (Quick Preview · On SD Card)."
+    }
+
+    func offloadAndAddVideo(_ clip: CardVideoClip) {
+        offloadVideosAndAdd([clip])
+    }
+
+    func offloadVideosAndAdd(_ clips: [CardVideoClip]) {
+        guard !clips.isEmpty else {
+            status = "Mark Picks or select a video to offload."
+            return
+        }
+        guard !isBusy else { return }
+        guard CardOffload.isSafeDestination(offloadFolder) else {
+            status = "Choose a writable Mac shoot folder first."
+            return
+        }
+        isBusy = true
+        status = "Copying \(clips.count) video\(clips.count == 1 ? "" : "s") with byte verification…"
+        let folder = offloadFolder
+        let store = self.store
+        let rename = offloadRenameEnabled
+        let template = offloadTemplate
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let report = CardVideoOffload.offload(
+                clips: clips, to: folder, store: store, rename: rename, template: template
+            )
+            await MainActor.run {
+                guard let self else { return }
+                self.isBusy = false
+                for url in report.destinations {
+                    NotificationCenter.default.post(name: .nuruAddMediaURL, object: url)
+                }
+                self.lastAction = "video_offload"
+                self.lastCount = report.copiedFiles
+                if report.errors.isEmpty {
+                    self.status = "Verified copy: \(report.copiedFiles) clip(s), \(report.copiedBytes) bytes → \(folder.lastPathComponent). Added local Mac copies to timeline."
+                } else {
+                    self.lastErrors = report.errors
+                    self.status = report.copiedFiles > 0
+                        ? "Copied \(report.copiedFiles) clip(s); \(report.errors.joined(separator: " · "))"
+                        : "Video offload failed: \(report.errors.joined(separator: " · "))"
+                }
+            }
+        }
     }
 
     @discardableResult
@@ -1458,6 +1570,10 @@ struct PhotoStudioWorkspace: View {
             || press.modifiers.contains(.control) {
             return .ignored
         }
+        if model.applyVideoKey(ch) {
+            keyFocus = true
+            return .handled
+        }
         if let rating = CardCull.rating(forKey: ch) {
             model.cullSelected(rating)
             keyFocus = true
@@ -1659,6 +1775,15 @@ struct PhotoStudioWorkspace: View {
     private var filterBar: some View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
+                Picker("Media", selection: $model.bridgeMediaFilter) {
+                    ForEach(CardMediaFilter.allCases) { filter in
+                        Text(filter.title).tag(filter)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.mini)
+                .frame(width: 82)
+                .nuruHoverLabel("Filter volume: All | Photos | Videos", palette: palette)
                 Picker("Flag", selection: $model.filter) {
                     ForEach(PhotoFilter.allCases) { f in
                         Text(f.rawValue).tag(f)
@@ -1751,7 +1876,7 @@ struct PhotoStudioWorkspace: View {
                     .toggleStyle(.checkbox)
                     .controlSize(.mini)
                 Spacer(minLength: 2)
-                Text("\(model.visibleItems.count)/\(model.items.count)")
+                Text("\(model.visibleItems.count)/\(model.items.count) · \(model.videos.count)V")
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(muted)
             }
@@ -1768,6 +1893,55 @@ struct PhotoStudioWorkspace: View {
             count: GalleryGridDensity.clampColumns(model.gridColumns)
         )
         return ScrollView {
+            if model.bridgeMediaFilter != .photos, !model.videos.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        Text("VIDEOS · \(model.videos.count)")
+                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                            .foregroundStyle(accentText)
+                        if let selected = model.selectedVideo {
+                            Text("Selected: \(selected.name) · \(selected.resolutionLabel) · \(selected.fpsLabel) · \(selected.durationLabel) · \(selected.codecLabel)")
+                                .font(.system(size: 8, design: .monospaced))
+                                .foregroundStyle(muted)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        } else {
+                            Text("P Pick · X Reject · 1–5 ★ · 6–9 Color · drag to timeline")
+                                .font(.system(size: 8, design: .monospaced))
+                                .foregroundStyle(muted)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 2)
+                        Button("Offload Picks (\(model.videos.filter { $0.rating == .circle || $0.rating == .keep }.count))") {
+                            model.offloadVideosAndAdd(model.videos.filter { $0.rating == .circle || $0.rating == .keep })
+                        }
+                        .controlSize(.mini)
+                        .disabled(model.videos.filter { $0.rating == .circle || $0.rating == .keep }.isEmpty || model.isBusy)
+                        .nuruHoverLabel("Offload Picked / Kept clips with byte verification and add to timeline", palette: palette)
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 6)], spacing: 6) {
+                        ForEach(model.videos) { clip in
+                            CardVideoTile(
+                                clip: clip,
+                                palette: palette,
+                                selected: clip.id == model.selectedVideoID,
+                                onSelect: {
+                                    model.selectVideo(clip)
+                                    keyFocus = true
+                                },
+                                onQuickAdd: { model.quickAddVideo(clip) },
+                                onOffloadAdd: { model.offloadAndAddVideo(clip) },
+                                onCull: { model.setVideoRating($0, for: clip) },
+                                onStars: { model.setVideoStars($0, for: clip) },
+                                onColor: { model.setVideoColor($0, for: clip) }
+                            )
+                        }
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.top, 8)
+            }
+            if model.bridgeMediaFilter != .videos {
             if model.burstGrouping {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(CardBrowser.burstClusters(model.visibleItems)) { cluster in
@@ -1798,6 +1972,7 @@ struct PhotoStudioWorkspace: View {
                     }
                 }
                 .padding(8)
+            }
             }
         }
         .simultaneousGesture(

@@ -978,6 +978,7 @@ private struct TrackMeterBar: View {
         let fadeInW = min(barWidth * 0.45, CGFloat(clip.fadeIn / max(total, 0.01)) * contentW)
         let fadeOutW = min(barWidth * 0.45, CGFloat(clip.fadeOut / max(total, 0.01)) * contentW)
         let hidden = trackInfo(for: clip.track)?.hidden ?? false
+        let onCardBadge = clip.path.flatMap { CardTimelineGuard.badgeLabel(forPath: $0) }
 
         let cardColor: Color
         switch clip.kind {
@@ -1096,6 +1097,17 @@ private struct TrackMeterBar: View {
                             .font(.system(size: 8.5, weight: .semibold))
                             .foregroundStyle(palette.textPrimary)
                     }
+                }
+                if let onCardBadge {
+                    Text(onCardBadge)
+                        .font(.system(size: 7.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.accentText)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 1)
+                        .background(palette.accentAmber.opacity(0.18))
+                        .clipShape(RoundedRectangle(cornerRadius: max(palette.radiusControl - 2, 2)))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                 }
             }
             .padding(.horizontal, 5)
