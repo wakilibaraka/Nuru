@@ -112,6 +112,7 @@ struct NuruScrubber: View {
 
     @State private var dragStartValue: Double?
     @State private var hovering = false
+    @ObservedObject private var sliderStyle = SliderStyleSettings.shared
 
     private var span: Double { max(range.upperBound - range.lowerBound, 0.0001) }
 
@@ -149,44 +150,65 @@ struct NuruScrubber: View {
             let fillX0 = min(curX, zeroX)
             let fillW = abs(curX - zeroX)
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(palette.surfaceWell)
-                    .frame(width: w, height: 4)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 2)
-                            .strokeBorder(palette.borderHairline, lineWidth: 0.5)
-                    )
-                Canvas { context, size in
-                    let midY = size.height / 2
-                    let tickColor = palette.textMuted.opacity(0.4)
-                    for i in 0...10 {
-                        let x = CGFloat(i) / 10 * size.width
-                        let h: CGFloat = i % 5 == 0 ? 4.5 : 3
-                        var path = Path()
-                        path.move(to: CGPoint(x: x, y: midY + 5))
-                        path.addLine(to: CGPoint(x: x, y: midY + 5 + h))
-                        context.stroke(path, with: .color(tickColor), lineWidth: 0.6)
+                if sliderStyle.style == .smooth {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(palette.surfaceWell)
+                        .frame(width: w, height: 6)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(palette.borderHairline, lineWidth: 0.5)
+                        )
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(palette.accentAmber.opacity(hovering ? 1.0 : 0.94))
+                        .frame(width: max(curX, 0), height: 6)
+                    Circle()
+                        .fill(palette.accentAmber)
+                        .frame(width: 12, height: 12)
+                        .overlay(
+                            Circle().strokeBorder(palette.surfaceRail.opacity(0.85), lineWidth: 0.8)
+                        )
+                        .offset(x: max(0, min(curX - 6, w - 12)))
+                        .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
+                } else {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(palette.surfaceWell)
+                        .frame(width: w, height: 4)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 2)
+                                .strokeBorder(palette.borderHairline, lineWidth: 0.5)
+                        )
+                    Canvas { context, size in
+                        let midY = size.height / 2
+                        let tickColor = palette.textMuted.opacity(0.4)
+                        for i in 0...10 {
+                            let x = CGFloat(i) / 10 * size.width
+                            let h: CGFloat = i % 5 == 0 ? 4.5 : 3
+                            var path = Path()
+                            path.move(to: CGPoint(x: x, y: midY + 5))
+                            path.addLine(to: CGPoint(x: x, y: midY + 5 + h))
+                            context.stroke(path, with: .color(tickColor), lineWidth: 0.6)
+                        }
+                        if range.contains(0) {
+                            var path = Path()
+                            path.move(to: CGPoint(x: zeroX, y: midY - 6))
+                            path.addLine(to: CGPoint(x: zeroX, y: midY + 6))
+                            context.stroke(path, with: .color(palette.textSecondary.opacity(0.8)), lineWidth: 1)
+                        }
                     }
-                    if range.contains(0) {
-                        var path = Path()
-                        path.move(to: CGPoint(x: zeroX, y: midY - 6))
-                        path.addLine(to: CGPoint(x: zeroX, y: midY + 6))
-                        context.stroke(path, with: .color(palette.textSecondary.opacity(0.8)), lineWidth: 1)
-                    }
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(palette.accentAmber.opacity(hovering ? 1.0 : 0.92))
+                        .frame(width: fillW, height: 4)
+                        .offset(x: fillX0)
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(palette.textPrimary)
+                        .frame(width: 3, height: 12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 1.5)
+                                .strokeBorder(palette.surfaceRail.opacity(0.85), lineWidth: 0.5)
+                        )
+                        .offset(x: max(0, min(curX - 1.5, w - 3)))
+                        .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
                 }
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(palette.accentAmber.opacity(hovering ? 1.0 : 0.92))
-                    .frame(width: fillW, height: 4)
-                    .offset(x: fillX0)
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(palette.textPrimary)
-                    .frame(width: 3, height: 12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .strokeBorder(palette.surfaceRail.opacity(0.85), lineWidth: 0.5)
-                    )
-                    .offset(x: max(0, min(curX - 1.5, w - 3)))
-                    .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
             }
             .frame(width: w, height: geo.size.height)
             .contentShape(Rectangle())

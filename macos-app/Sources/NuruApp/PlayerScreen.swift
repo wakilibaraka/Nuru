@@ -219,6 +219,7 @@ struct PlayerScreen: View {
     @State var magicMaskROI = CGRect(x: 0.25, y: 0.20, width: 0.50, height: 0.60)
     @State var coreMLMagicMaskStatus: CoreMLMagicMaskStatus = VisionMaskEngine.coreMLStatus()
     @ObservedObject var languageSettings = NuruLanguageSettings.shared
+    @ObservedObject var dualDisplay = DualDisplayController.shared
 
     var themeID: NuruThemeID { shellLayout.themeID }
     var palette: NuruPalette { shellLayout.activePalette }
@@ -245,9 +246,38 @@ struct PlayerScreen: View {
             workspaceHeaderBar
             NuruHairline(palette: palette)
             if isPhotoModeActive {
-                PhotoStudioWorkspace(model: photoStudio, palette: palette, onClose: {
-                    setPhotoMode(false)
-                })
+                PhotoStudioWorkspace(
+                    model: photoStudio,
+                    palette: palette,
+                    onClose: { setPhotoMode(false) },
+                    externalPreview: dualDisplay.layout == .mediaViewerSplit,
+                    externalDisplayName: dualDisplay.secondaryDisplayName
+                )
+            } else if dualDisplay.layout == .mediaViewerSplit {
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        timelineBar
+                        NuruHairline(palette: palette)
+                        Spacer(minLength: 0)
+                        NuruHairline(palette: palette)
+                        detailsBar
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if !shellLayout.sidebar2Collapsed {
+                        SidebarResizeHandle(
+                            palette: palette,
+                            direction: -1,
+                            width: $shellLayout.sidebar2Width,
+                            range: ShellLayoutPreferences.sidebar2Range,
+                            onCommit: persistShellLayout
+                        )
+                        sidebar2Panel
+                    }
+                    NuruHairline(palette: palette, vertical: true)
+                    rightIconRail
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeInOut(duration: 0.18), value: shellLayout.sidebar2Collapsed)
             } else {
                 HStack(spacing: 0) {
                     leftIconRail
@@ -331,6 +361,7 @@ struct PlayerScreen: View {
                 showPhotoStudio = false
             }
             configureModePlayback()
+            syncDualDisplay()
             speechEngines = LocalEngines.speechEngines()
             syncCommandBus()
             installKeyEventMonitor()
@@ -404,6 +435,9 @@ struct PlayerScreen: View {
         .onChange(of: showWipe) { _, on in
             if on { refreshOverlayAnalysis(isPlaying: engine.isPlaying) }
         }
+        .onChange(of: isPhotoModeActive) { _, _ in syncDualDisplay() }
+        .onChange(of: shellLayout.surfaceID) { _, _ in syncDualDisplay() }
+        .onChange(of: shellLayout.themeID) { _, _ in syncDualDisplay() }
         .onReceive(NotificationCenter.default.publisher(for: .nuruAddMediaURL)) { note in
             if let url = note.object as? URL { addOrganizerMedia(url) }
         }
@@ -1806,18 +1840,13 @@ struct PlayerScreen: View {
     // MARK: - Clean Feed & Voiceover (Slices 9.3–9.4)
 
     func toggleCleanFeed() {
-        let controller = CleanFeedController.shared
-        if controller.isShowing {
-            controller.close()
+        syncDualDisplay()
+        if dualDisplay.layout == .cleanFeed {
+            dualDisplay.setLayout(.single)
             statusMessage = "Clean Feed closed"
-            return
+        } else {
+            setDualDisplayLayout(.cleanFeed)
         }
-        guard let screen = NSScreen.screens.dropFirst().first else {
-            statusMessage = "Clean Feed: connect a second display"
-            return
-        }
-        controller.show(engine: engine, on: screen)
-        statusMessage = "Clean Feed on \(screen.localizedName)"
     }
 
     func startVoiceover() {
@@ -2329,6 +2358,10 @@ struct PlayerScreen: View {
             ["cmd": "mode.set", "fields": ["id"], "does": "set experience mode (essential | creator | cinema_pro)"],
             ["cmd": "keymap.set", "fields": ["id"], "does": "set keymap preset (davinci_resolve | final_cut_pro | premiere_pro | capcut | custom)"],
             ["cmd": "cleanfeed.toggle", "fields": [], "does": "open/close Clean Feed on Display 2"],
+            ["cmd": "dualdisplay.set", "fields": ["id"], "does": "set dual-display layout (single | media_viewer | clean_feed)"],
+            ["cmd": "dualdisplay.swap", "fields": [], "does": "swap primary and secondary displays"],
+            ["cmd": "dualdisplay.state", "fields": [], "does": "report dual-display layout, swap state and target display"],
+            ["cmd": "sliderStyle.set", "fields": ["id"], "does": "set scrubber style (machined | smooth)"],
             ["cmd": "vo.start", "fields": [], "does": "start 3-2-1 voiceover recording on Narration"],
             ["cmd": "vo.stop", "fields": [], "does": "stop voiceover recording and add it to Narration"],
             ["cmd": "vo.state", "fields": [], "does": "report voiceover recorder state"],
@@ -2502,8 +2535,25 @@ struct PlayerScreen: View {
             return reply(true, uiStatePayload())
         case "cleanfeed.toggle":
             toggleCleanFeed()
-            return reply(true, ["showing": CleanFeedController.shared.isShowing, "status": statusMessage ?? "",
-                                "display": CleanFeedController.shared.targetDisplayName ?? ""])
+            return reply(true, ["showing": dualDisplay.layout == .cleanFeed, "status": statusMessage ?? "",
+                                "display": dualDisplay.secondaryDisplayName ?? ""])
+        case "dualdisplay.set":
+            guard let raw = object["id"] as? String, let layout = DualDisplayLayout(rawValue: raw) else {
+                return reply(false, "dualdisplay.set needs id: single | media_viewer | clean_feed")
+            }
+            setDualDisplayLayout(layout)
+            return reply(true, dualDisplayPayload())
+        case "dualdisplay.swap":
+            swapDualDisplays()
+            return reply(true, dualDisplayPayload())
+        case "dualdisplay.state":
+            return reply(true, dualDisplayPayload())
+        case "sliderStyle.set":
+            guard let raw = object["id"] as? String, let style = SliderStyle(rawValue: raw) else {
+                return reply(false, "sliderStyle.set needs id: machined | smooth")
+            }
+            setSliderStyle(style)
+            return reply(true, uiStatePayload())
         case "vo.start":
             startVoiceover()
             return reply(true, voStatusPayload())
@@ -2772,8 +2822,23 @@ struct PlayerScreen: View {
         }
     }
 
+    func dualDisplayPayload() -> [String: Any] {
+        [
+            "layout": dualDisplay.layout.rawValue,
+            "label": dualDisplay.layout.label,
+            "swapped": dualDisplay.isSwapped,
+            "second_display": dualDisplay.hasSecondDisplay,
+            "display": dualDisplay.secondaryDisplayName ?? "",
+            "status": dualDisplay.message ?? "",
+        ]
+    }
+
     func uiStatePayload() -> [String: Any] {
         [
+            "dual_display": dualDisplay.layout.rawValue,
+            "dual_display_swapped": dualDisplay.isSwapped,
+            "secondary_display": dualDisplay.secondaryDisplayName ?? "",
+            "slider_style": SliderStyleSettings.shared.style.rawValue,
             "theme": themeID.rawValue,
             "surface": shellLayout.surfaceID?.rawValue ?? "",
             "corner_style": shellLayout.activeCornerStyle.rawValue,
@@ -2846,6 +2911,34 @@ struct PlayerScreen: View {
         shellLayout.setTheme(id)
         persistShellLayout()
         statusMessage = "Theme: \(id.label)"
+    }
+
+    func syncDualDisplay() {
+        dualDisplay.configure(
+            engine: engine,
+            photoStudio: photoStudio,
+            mediaOrganizer: mediaOrganizer,
+            isPhotoMode: isPhotoModeActive,
+            palette: palette
+        )
+    }
+
+    func setDualDisplayLayout(_ layout: DualDisplayLayout) {
+        syncDualDisplay()
+        if layout == .mediaViewerSplit { timelineExpanded = true }
+        dualDisplay.setLayout(layout)
+        statusMessage = dualDisplay.message
+    }
+
+    func swapDualDisplays() {
+        syncDualDisplay()
+        dualDisplay.swapDisplays()
+        statusMessage = dualDisplay.message
+    }
+
+    func setSliderStyle(_ style: SliderStyle) {
+        SliderStyleSettings.shared.setStyle(style)
+        statusMessage = "Slider style: \(style.label)"
     }
 
     func setSurface(_ id: NuruSurfaceID) {
@@ -2928,7 +3021,7 @@ struct PlayerScreen: View {
         if !mode.showsAdvancedMonitoring {
             showScopes = false
             showWipe = false
-            CleanFeedController.shared.close()
+            if dualDisplay.layout == .cleanFeed { dualDisplay.setLayout(.single) }
         }
         var keeper = effectsKeeper
         let effects = keeper.resolveAll(
@@ -3395,6 +3488,9 @@ struct PlayerScreen: View {
         case .nuruSetWorkspace: if let preset = note.object as? NuruWorkspacePreset { applyWorkspace(preset) }
         case .nuruSetMode: if let mode = note.object as? NuruExperienceMode { applyExperienceMode(mode) }
         case .nuruOpenPhotoStudio: openPhotoStudio()
+        case .nuruSetDualDisplay: if let layout = note.object as? DualDisplayLayout { setDualDisplayLayout(layout) }
+        case .nuruSwapDisplays: swapDualDisplays()
+        case .nuruSetSliderStyle: if let style = note.object as? SliderStyle { setSliderStyle(style) }
         default: break
         }
     }

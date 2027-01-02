@@ -1052,6 +1052,8 @@ struct PhotoStudioWorkspace: View {
     @ObservedObject var model: PhotoStudioModel
     let palette: NuruPalette
     var onClose: () -> Void
+    var externalPreview: Bool = false
+    var externalDisplayName: String? = nil
     @FocusState private var keyFocus: Bool
     @State private var pinchBaseColumns: Int?
     @State private var pinchBaseZoom: Double?
@@ -1077,47 +1079,51 @@ struct PhotoStudioWorkspace: View {
                 height: Double(geo.size.height)
             )
             VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    photoGrid
-                        .frame(width: CGFloat(layout.gridWidth))
-                    paneDivider
-                    VStack(spacing: 0) {
-                        previewStage
-                        actionBar
-                        NuruHairline(palette: palette)
-                        bottomStrip
+                if externalPreview {
+                    externalPreviewBody
+                } else {
+                    HStack(spacing: 0) {
+                        photoGrid
+                            .frame(width: CGFloat(layout.gridWidth))
+                        paneDivider
+                        VStack(spacing: 0) {
+                            previewStage
+                            actionBar
+                            NuruHairline(palette: palette)
+                            bottomStrip
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        if inspectorCollapsed {
+                            paneDivider
+                            Button {
+                                toggleInspector()
+                            } label: {
+                                VStack(spacing: 6) {
+                                    Image(systemName: "sidebar.right")
+                                        .font(.system(size: 12, weight: .semibold))
+                                    Text("INSPECTOR")
+                                        .font(NuruTypography.mono(size: 8, weight: .bold))
+                                        .rotationEffect(.degrees(90))
+                                        .fixedSize()
+                                        .padding(.top, 12)
+                                }
+                                .frame(width: 28)
+                                .frame(maxHeight: .infinity)
+                                .foregroundStyle(accentText)
+                                .background(rail.opacity(0.85))
+                            }
+                            .buttonStyle(.plain)
+                            .help("Show photo inspector (⌥⌘])")
+                            .accessibilityLabel("Show photo inspector")
+                        } else {
+                            paneDivider
+                            inspector
+                                .frame(width: CGFloat(layout.inspectorWidth))
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    if inspectorCollapsed {
-                        paneDivider
-                        Button {
-                            toggleInspector()
-                        } label: {
-                            VStack(spacing: 6) {
-                                Image(systemName: "sidebar.right")
-                                    .font(.system(size: 12, weight: .semibold))
-                                Text("INSPECTOR")
-                                    .font(NuruTypography.mono(size: 8, weight: .bold))
-                                    .rotationEffect(.degrees(90))
-                                    .fixedSize()
-                                    .padding(.top, 12)
-                            }
-                            .frame(width: 28)
-                            .frame(maxHeight: .infinity)
-                            .foregroundStyle(accentText)
-                            .background(rail.opacity(0.85))
-                        }
-                        .buttonStyle(.plain)
-                        .help("Show photo inspector (⌥⌘])")
-                        .accessibilityLabel("Show photo inspector")
-                    } else {
-                        paneDivider
-                        inspector
-                            .frame(width: CGFloat(layout.inspectorWidth))
-                    }
+                    .animation(.easeInOut(duration: 0.18), value: inspectorCollapsed)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .animation(.easeInOut(duration: 0.18), value: inspectorCollapsed)
                 NuruHairline(palette: palette)
                 footer(compact: layout.compact)
             }
@@ -1139,6 +1145,34 @@ struct PhotoStudioWorkspace: View {
         .onReceive(NotificationCenter.default.publisher(for: .nuruToggleRightDrawer)) { _ in
             toggleInspector()
         }
+    }
+
+    private var externalPreviewBody: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: "display.2")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(accentText)
+                Text("STAGE + FILMSTRIP ON \(externalDisplayName ?? "DISPLAY 2").uppercased()")
+                    .font(NuruTypography.mono(size: 9, weight: .bold))
+                    .foregroundStyle(accentText)
+                Spacer(minLength: 6)
+                Text("INSPECTOR · PRIMARY DISPLAY")
+                    .font(NuruTypography.mono(size: 9, weight: .semibold))
+                    .foregroundStyle(muted)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(rail)
+            NuruHairline(palette: palette)
+            actionBar
+            NuruHairline(palette: palette)
+            inspector
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            NuruHairline(palette: palette)
+            bottomStrip
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func toggleInspector() {

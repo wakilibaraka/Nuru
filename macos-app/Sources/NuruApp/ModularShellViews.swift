@@ -140,6 +140,7 @@ extension PlayerScreen {
 
     var rightToolbarControls: some View {
         HStack(spacing: 7) {
+            if dualDisplay.hasSecondDisplay { dualDisplayMenu }
             themePickerMenu
             Button {
                 showShortcutsSheet = true
@@ -165,6 +166,43 @@ extension PlayerScreen {
             .accessibilityLabel("Keyboard shortcuts")
             primaryExportMenu
         }
+    }
+
+    var dualDisplayMenu: some View {
+        Menu {
+            ForEach(DualDisplayLayout.allCases, id: \.self) { layout in
+                Button {
+                    setDualDisplayLayout(layout)
+                } label: {
+                    Label(layout.label, systemImage: dualDisplay.layout == layout ? "checkmark" : "rectangle.on.rectangle")
+                }
+            }
+            Divider()
+            Button("Swap Displays (⇧⌘D)") { swapDualDisplays() }
+                .disabled(dualDisplay.layout == .single)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "display.2")
+                    .font(.system(size: 10, weight: .semibold))
+                if dualDisplay.layout != .single {
+                    Text(dualDisplay.layout == .mediaViewerSplit ? "Split" : "Clean Feed")
+                        .font(NuruTypography.ui(size: 10, weight: .semibold))
+                }
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .foregroundStyle(dualDisplay.layout == .single ? palette.textPrimary : palette.accentOnAmber)
+            .background(dualDisplay.layout == .single ? palette.surfacePanel : palette.accentAmber)
+            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+            .overlay(
+                RoundedRectangle(cornerRadius: palette.radiusControl)
+                    .strokeBorder(palette.borderHairline, lineWidth: 1)
+            )
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Dual Display · \(dualDisplay.layout.label)")
+        .accessibilityLabel("Dual Display, \(dualDisplay.layout.label)")
     }
 
     var activeThemeShortLabel: String {
@@ -1399,6 +1437,22 @@ extension PlayerScreen {
                     ForEach(NuruCornerStyle.allCases) { style in
                         Button(shellLayout.activeCornerStyle == style ? "✓ \(style.label)" : style.label) {
                             setCornerStyle(style)
+                        }
+                    }
+                }
+                Section("Dual Display") {
+                    ForEach(DualDisplayLayout.allCases, id: \.self) { layout in
+                        Button(dualDisplay.layout == layout ? "✓ \(layout.label)" : layout.label) {
+                            setDualDisplayLayout(layout)
+                        }
+                    }
+                    Button("Swap Displays") { swapDualDisplays() }
+                        .disabled(dualDisplay.layout == .single)
+                }
+                Section("Slider Style") {
+                    ForEach(SliderStyle.allCases, id: \.self) { style in
+                        Button(SliderStyleSettings.shared.style == style ? "✓ \(style.label)" : style.label) {
+                            setSliderStyle(style)
                         }
                     }
                 }

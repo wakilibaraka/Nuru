@@ -116,6 +116,9 @@ Example:
 | `mode.set` | `id` | set experience mode: `essential`, `creator`, `cinema_pro` |
 | `keymap.set` | `id` | set keymap preset: `davinci_resolve`, `final_cut_pro`, `premiere_pro`, `capcut`, `custom` |
 | `cleanfeed.toggle` | | open or close Clean Feed on Display 2 |
+| `dualdisplay.set` | `id` | set dual-display layout: `single`, `media_viewer` or `clean_feed` |
+| `dualdisplay.swap` / `dualdisplay.state` | | swap primary/secondary displays, or report layout and target |
+| `sliderStyle.set` | `id` | set scrubber style: `machined` or `smooth` |
 | `utility.scopes` / `utility.media` | | toggle the detached Scopes / Media Pool window |
 | `organizer.scan` | `path` | scan a shoot folder in the Media Pool organizer |
 | `organizer.state` | | organizer busy flag, item count, group count and titles |

@@ -43,6 +43,9 @@ extension Notification.Name {
     static let nuruOpenPhotoStudio = Notification.Name("NuruOpenPhotoStudio")
     static let nuruToggleLeftDrawer = Notification.Name("NuruToggleLeftDrawer")
     static let nuruToggleRightDrawer = Notification.Name("NuruToggleRightDrawer")
+    static let nuruSetDualDisplay = Notification.Name("NuruSetDualDisplay")
+    static let nuruSwapDisplays = Notification.Name("NuruSwapDisplays")
+    static let nuruSetSliderStyle = Notification.Name("NuruSetSliderStyle")
 }
 
 /// Routes universal Edit shortcuts (`⌘C`/`⌘X`/`⌘V`/`⌘A`/`⌘Z`/`⇧⌘Z`) to active
@@ -101,6 +104,7 @@ struct EditCommandReceivers: ViewModifier {
         .nuruAddVideoTrack, .nuruAddAudioTrack,
         .nuruShowShortcuts, .nuruSetTheme, .nuruSetSurface, .nuruSetCornerStyle, .nuruSetWorkspace, .nuruSetMode,
         .nuruOpenPhotoStudio,
+        .nuruSetDualDisplay, .nuruSwapDisplays, .nuruSetSliderStyle,
     ]
 
     func body(content: Content) -> some View {
@@ -165,6 +169,10 @@ struct NuruApp: App {
             NuruCommands(languageSettings: languageSettings)
         }
 
+        Settings {
+            SliderStyleSettingsView()
+        }
+
         Window(NuruL10n.t("Nuru Quick Guide"), id: "quick-guide") {
             QuickGuideView()
                 .environment(\.locale, languageSettings.effectiveLocale)
@@ -183,6 +191,8 @@ struct NuruApp: App {
 
 struct NuruCommands: Commands {
     @ObservedObject var languageSettings: NuruLanguageSettings
+    @ObservedObject private var dualDisplay = DualDisplayController.shared
+    @ObservedObject private var sliderStyle = SliderStyleSettings.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -334,6 +344,25 @@ struct NuruCommands: Commands {
                 ForEach(NuruCornerStyle.allCases) { style in
                     Button(style.label) {
                         NotificationCenter.default.post(name: .nuruSetCornerStyle, object: style)
+                    }
+                }
+            }
+            Menu(NuruL10n.t("Dual Display")) {
+                ForEach(DualDisplayLayout.allCases, id: \.self) { layout in
+                    Button((dualDisplay.layout == layout ? "✓ " : "") + layout.label) {
+                        NotificationCenter.default.post(name: .nuruSetDualDisplay, object: layout)
+                    }
+                }
+                Divider()
+                Button(NuruL10n.t("Swap Displays")) {
+                    NotificationCenter.default.post(name: .nuruSwapDisplays, object: nil)
+                }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+            }
+            Menu(NuruL10n.t("Slider Style")) {
+                ForEach(SliderStyle.allCases, id: \.self) { style in
+                    Button((sliderStyle.style == style ? "✓ " : "") + style.label) {
+                        NotificationCenter.default.post(name: .nuruSetSliderStyle, object: style)
                     }
                 }
             }

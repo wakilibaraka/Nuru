@@ -481,7 +481,7 @@ private struct TimelinePlayheadStem: View {
             .help("Stabilization · crop \(engine.renderParameters.stabilization.strength.cropPercent)% each side")
             .accessibilityLabel("Stabilization")
 
-            timelineIcon("tv", help: "Clean Feed to Display 2", active: CleanFeedController.shared.isShowing) { toggleCleanFeed() }
+            timelineIcon("tv", help: "Clean Feed to Display 2", active: DualDisplayController.shared.layout == .cleanFeed) { toggleCleanFeed() }
 
             if selectedClipIDs.count > 1 {
                 Text("\(selectedClipIDs.count) sel")
