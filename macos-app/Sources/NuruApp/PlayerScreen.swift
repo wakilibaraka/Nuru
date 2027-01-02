@@ -116,6 +116,10 @@ struct PlayerScreen: View {
     @State var overlayMotionPresets: [UInt64: MotionPresetSpec] = [:]
     @State var showExportSheet = false
     @State var exportCodec: ExportCodec = .hevc10MOV
+    @State var videoExportDestination: URL = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
+        ?? FileManager.default.temporaryDirectory
+    @State var videoExportFileName = ""
+    @State var photoExportOptions = PhotoExportSheetOptions()
     @State var overlayItems: [OverlayItem] = []
     @State var exportBatchSizes: Set<String> = []
     @State var dragClipID: UInt64?
@@ -2959,6 +2963,12 @@ struct PlayerScreen: View {
         statusMessage = "Theme: \(shellLayout.activeThemeLabel)"
     }
 
+    /// Slice D4: cycle all six Studio v2 surfaces in order.
+    func cycleThemeSurface() {
+        let next = NuruSurfaceID.next(after: shellLayout.surfaceID)
+        setSurface(next)
+    }
+
     func setPhotoMode(_ enabled: Bool) {
         if enabled {
             if shellLayout.workspace != .photoStudio {
@@ -3229,20 +3239,10 @@ struct PlayerScreen: View {
         }
     }
 
-    /// Global Export shortcut (⌘E / ⇧⌘E / preset binding). Photo mode exports
-    /// photo picks; video mode opens the video export sheet.
+    /// Global Export shortcut (⌘E / ⇧⌘E / preset binding). Opens the refined
+    /// Export Sheet for the active mode (Video or Photo).
     func triggerExportShortcut() {
-        if isPhotoModeActive {
-            guard !photoStudio.picks.isEmpty || photoStudio.selectedItem != nil else {
-                statusMessage = "Pick a photo (P or K) to export"
-                return
-            }
-            photoStudio.exportBatchAsync(formatName: "jpeg")
-            return
-        }
-        guard !videoClips.isEmpty else { return }
-        exporter.clear()
-        showExportSheet = true
+        openExportSheet()
     }
 
     func dispatchKeyAction(_ action: KeyAction) {
@@ -3324,6 +3324,29 @@ struct PlayerScreen: View {
 
     func beginExport(sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil) {
         guard let first = videoClips.first, !exporter.isExporting else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [
+            exportCodec == .h264MP4 ? .mpeg4Movie
+                : (UTType(filenameExtension: exportCodec.fileExtension) ?? .quickTimeMovie)
+        ]
+        let ext = URL(fileURLWithPath: first.path ?? "").pathExtension
+        var base = (selectedVideoClip?.name ?? first.name)
+        if !ext.isEmpty, base.hasSuffix(".\(ext)") {
+            base = String(base.dropLast(ext.count + 1))
+        }
+        let suffix = exportCodec.plannerId
+        panel.nameFieldStringValue = "\(base.isEmpty ? "Nuru" : base)-\(suffix).\(exportCodec.fileExtension)"
+        guard panel.runModal() == .OK, let url = panel.url else {
+            restoreMainWindowFocus()
+            return
+        }
+        restoreMainWindowFocus()
+        startExport(to: url, sizeId: sizeId, targetWidth: targetWidth, targetHeight: targetHeight)
+    }
+
+    /// Shared export launch used by the save panel and the Video Export Sheet.
+    func startExport(to url: URL, sizeId: String? = nil, targetWidth: Int? = nil, targetHeight: Int? = nil) {
+        guard !videoClips.isEmpty, !exporter.isExporting else { return }
         exportNotice = nil
         let hiddenSlots = Set((timeline?.tracks ?? []).filter(\.hidden).map(\.slot))
         let essentialMode = shellLayout.experienceMode == .essential
@@ -3347,23 +3370,6 @@ struct PlayerScreen: View {
             )
         }
         guard !clips.isEmpty else { return }
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [
-            exportCodec == .h264MP4 ? .mpeg4Movie
-                : (UTType(filenameExtension: exportCodec.fileExtension) ?? .quickTimeMovie)
-        ]
-        let ext = URL(fileURLWithPath: first.path ?? "").pathExtension
-        var base = (selectedVideoClip?.name ?? first.name)
-        if !ext.isEmpty, base.hasSuffix(".\(ext)") {
-            base = String(base.dropLast(ext.count + 1))
-        }
-        let suffix = exportCodec.plannerId
-        panel.nameFieldStringValue = "\(base.isEmpty ? "Nuru" : base)-\(suffix).\(exportCodec.fileExtension)"
-        guard panel.runModal() == .OK, let url = panel.url else {
-            restoreMainWindowFocus()
-            return
-        }
-        restoreMainWindowFocus()
         let preflight = ExportPreflight.check(outputURL: url, estimatedBytes: exportPlan?.estimatedBytes.map { Int64($0) })
         guard preflight.ok else {
             exportNotice = preflight.message

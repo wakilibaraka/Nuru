@@ -76,7 +76,7 @@ extension PlayerScreen {
         return lines.joined(separator: "\n")
     }
 
-    var exportSheet: some View {
+    var legacyExportSheet: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Export Video")
                 .font(.headline)

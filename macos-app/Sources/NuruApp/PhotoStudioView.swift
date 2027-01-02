@@ -822,7 +822,9 @@ final class PhotoStudioModel: ObservableObject {
     @discardableResult
     func exportBatchAsync(
         formatName: String = "jpeg", to path: String? = nil,
-        names: [String]? = nil, mode: String? = nil
+        names: [String]? = nil, mode: String? = nil,
+        maxDimension: Int? = nil, quality: Double = 0.9,
+        includeEXIF: Bool = false, watermarkText: String? = nil
     ) -> Bool {
         guard !isBusy else { status = "Busy: \(lastAction)"; return false }
         let format = PhotoExportFormat(rawValue: formatName.lowercased()) ?? .jpeg
@@ -845,7 +847,9 @@ final class PhotoStudioModel: ObservableObject {
         Task { [weak self] in
             let outcome = await Task.detached(priority: .userInitiated) {
                 PhotoStudioExport.exportBatch(
-                    urls: urls, store: store, renderer: renderer, to: folder, format: format
+                    urls: urls, store: store, renderer: renderer, to: folder, format: format,
+                    maxDimension: maxDimension, quality: quality,
+                    includeEXIF: includeEXIF, watermarkText: watermarkText
                 )
             }.value
             guard let self else { return }

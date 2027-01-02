@@ -988,13 +988,14 @@ private extension CGFloat {
 // MARK: - Batch / carousel export
 
 public enum PhotoExportFormat: String, CaseIterable, Sendable, Identifiable {
-    case jpeg, heif, png
+    case jpeg, heif, png, tiff
     public var id: String { rawValue }
     public var title: String {
         switch self {
         case .jpeg: return "JPEG"
         case .heif: return "HEIF"
         case .png: return "PNG"
+        case .tiff: return "TIFF"
         }
     }
     public var fileExtension: String {
@@ -1002,6 +1003,7 @@ public enum PhotoExportFormat: String, CaseIterable, Sendable, Identifiable {
         case .jpeg: return "jpg"
         case .heif: return "heif"
         case .png: return "png"
+        case .tiff: return "tiff"
         }
     }
     public var utType: UTType {
@@ -1009,6 +1011,7 @@ public enum PhotoExportFormat: String, CaseIterable, Sendable, Identifiable {
         case .jpeg: return .jpeg
         case .heif: return .heic
         case .png: return .png
+        case .tiff: return .tiff
         }
     }
 }
@@ -1027,16 +1030,62 @@ public enum PhotoStudioExport {
     ]
 
     @discardableResult
-    public static func write(_ image: CGImage, to url: URL, format: PhotoExportFormat, quality: Double = 0.9) -> Bool {
+    public static func write(
+        _ image: CGImage, to url: URL, format: PhotoExportFormat, quality: Double = 0.9,
+        includeEXIF: Bool = false, metadataSource: URL? = nil
+    ) -> Bool {
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true
         )
         guard let destination = CGImageDestinationCreateWithURL(
             url as CFURL, format.utType.identifier as CFString, 1, nil
         ) else { return false }
-        let props: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
+        var props: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
+        if includeEXIF, let source = metadataSource,
+           let src = CGImageSourceCreateWithURL(source as CFURL, nil),
+           let meta = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] {
+            for key in [kCGImagePropertyExifDictionary, kCGImagePropertyTIFFDictionary, kCGImagePropertyGPSDictionary] {
+                if let value = meta[key] { props[key] = value }
+            }
+        }
         CGImageDestinationAddImage(destination, image, props as CFDictionary)
         return CGImageDestinationFinalize(destination)
+    }
+
+    /// Draw an opt-in caption in the lower-right corner. Off by default.
+    private static func addingWatermark(_ image: CGImage, text: String) -> CGImage {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, image.width > 0, image.height > 0 else { return image }
+        let width = image.width, height = image.height
+        let colorSpace = image.colorSpace ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return image }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let fontSize = max(CGFloat(min(width, height)) * 0.028, 14)
+        let font = CTFontCreateWithName("Helvetica-Bold" as CFString, fontSize, nil)
+        let white = CGColor(colorSpace: CGColorSpaceCreateDeviceRGB(), components: [1, 1, 1, 0.9])
+            ?? CGColor(gray: 1, alpha: 0.9)
+        let shadow = CGColor(colorSpace: CGColorSpaceCreateDeviceRGB(), components: [0, 0, 0, 0.55])
+            ?? CGColor(gray: 0, alpha: 0.55)
+        func line(color: CGColor) -> CTLine {
+            let attrs: [NSAttributedString.Key: Any] = [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
+            ]
+            return CTLineCreateWithAttributedString(NSAttributedString(string: trimmed, attributes: attrs))
+        }
+        let primary = line(color: white)
+        let bounds = CTLineGetBoundsWithOptions(primary, [])
+        let margin = max(CGFloat(min(width, height)) * 0.025, 12)
+        let x = CGFloat(width) - bounds.width - margin
+        let y = margin
+        ctx.textPosition = CGPoint(x: x + 1.5, y: y - 1.5)
+        CTLineDraw(line(color: shadow), ctx)
+        ctx.textPosition = CGPoint(x: x, y: y)
+        CTLineDraw(primary, ctx)
+        return ctx.makeImage() ?? image
     }
 
     private static func uniqueOutputURL(
@@ -1058,7 +1107,8 @@ public enum PhotoStudioExport {
     public static func exportBatch(
         urls: [URL], store: PhotoStore, renderer: PhotoStudioRenderer,
         to folder: URL, format: PhotoExportFormat,
-        maxDimension: Int? = nil, progress: (@Sendable (Int, Int) -> Void)? = nil
+        maxDimension: Int? = nil, progress: (@Sendable (Int, Int) -> Void)? = nil,
+        quality: Double = 0.9, includeEXIF: Bool = false, watermarkText: String? = nil
     ) -> (count: Int, errors: [String]) {
         var count = 0
         var errors: [String] = []
@@ -1072,12 +1122,15 @@ public enum PhotoStudioExport {
                     progress?(index + 1, total)
                     return
                 }
-                let final = recipe.borderFrame
+                var final = recipe.borderFrame
                     ? (PhotoBorderFrame.addBorder(
                         to: image, metadata: PhotoStudio.exifMetadata(for: url) ?? ExifMetadata(),
                         file: url.lastPathComponent
                     ) ?? image)
                     : image
+                if shouldApplyCustomWatermark(watermarkText), let text = watermarkText {
+                    final = addingWatermark(final, text: text)
+                }
                 let out = uniqueOutputURL(
                     in: folder,
                     stem: url.deletingPathExtension().lastPathComponent,
@@ -1085,7 +1138,10 @@ public enum PhotoStudioExport {
                     source: url,
                     used: &used
                 )
-                if write(final, to: out, format: format) { count += 1 }
+                if write(
+                    final, to: out, format: format, quality: quality,
+                    includeEXIF: includeEXIF, metadataSource: url
+                ) { count += 1 }
                 else { errors.append("Could not write \(out.lastPathComponent)") }
                 progress?(index + 1, total)
             }

@@ -121,6 +121,14 @@ public enum NuruSurfaceID: String, CaseIterable, Codable, Identifiable, Sendable
         }
     }
 
+    /// Slice D4: cycle sequentially through all six Studio v2 surfaces.
+    /// Legacy surfaces (nil) enter the cycle at Anodized Graphite.
+    public static func next(after current: NuruSurfaceID?) -> NuruSurfaceID {
+        let ordered = NuruSurfaceID.allCases
+        guard let current, let index = ordered.firstIndex(of: current) else { return .graphite }
+        return ordered[(index + 1) % ordered.count]
+    }
+
     public init?(storageKey raw: String) {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let exact = NuruSurfaceID(rawValue: key) { self = exact; return }

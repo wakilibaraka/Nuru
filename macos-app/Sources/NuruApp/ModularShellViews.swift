@@ -51,21 +51,28 @@ struct SidebarResizeHandle: View {
 extension PlayerScreen {
     // MARK: - Top Workspace Header
 
-    /// Slice D1: unified top toolbar (project title left · Video | Photo centre ·
-    /// theme/surface picker + single primary Export button right). The native
-    /// window titlebar is hidden so this bar is the window chrome.
+    /// Slice D4: unified top toolbar. Centered NURU title on the traffic-light
+    /// line with the project menu directly underneath; right cluster holds the
+    /// display control, surface cycle button, Video | Photo toggle and Export.
     var workspaceHeaderBar: some View {
         ZStack {
-            HStack(spacing: 8) {
+            VStack(spacing: 0) {
+                Text("NURU")
+                    .font(.system(size: 11, weight: .black))
+                    .tracking(2.4)
+                    .foregroundStyle(palette.textPrimary)
+                    .frame(height: 17)
                 projectTitleMenu
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            HStack(spacing: 8) {
                 Spacer(minLength: 12)
                 rightToolbarControls
             }
-            videoPhotoSwitch
+            .padding(.leading, 78) // room for the macOS traffic lights under hiddenTitleBar
+            .padding(.trailing, 10)
         }
-        .padding(.leading, 78) // room for the macOS traffic lights under hiddenTitleBar
-        .padding(.trailing, 10)
-        .frame(height: 38)
+        .frame(height: 40)
         .background(palette.surfaceRail)
         .tint(palette.accentAmber)
     }
@@ -81,20 +88,17 @@ extension PlayerScreen {
             Button(NuruL10n.t("Import Media…")) { chooseFile() }
             Button(NuruL10n.t("Kioo Session & LAN…")) { showKiooSheet = true }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "sun.max.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(palette.accentText)
+            HStack(spacing: 3) {
                 Text(projectTitle)
-                    .font(NuruTypography.ui(size: 12, weight: .semibold))
-                    .foregroundStyle(palette.textPrimary)
+                    .font(NuruTypography.ui(size: 10, weight: .medium))
+                    .foregroundStyle(palette.textSecondary)
                     .lineLimit(1)
                 if hasUnsavedChanges {
-                    Circle().fill(palette.accentAmber).frame(width: 6, height: 6)
+                    Circle().fill(palette.accentAmber).frame(width: 5, height: 5)
                 }
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(palette.textSecondary)
+                    .font(.system(size: 7, weight: .bold))
+                    .foregroundStyle(palette.textMuted)
             }
         }
         .menuStyle(.borderlessButton)
@@ -141,30 +145,9 @@ extension PlayerScreen {
     var rightToolbarControls: some View {
         HStack(spacing: 7) {
             if dualDisplay.hasSecondDisplay { dualDisplayMenu }
-            themePickerMenu
-            Button {
-                showShortcutsSheet = true
-            } label: {
-                HStack(spacing: 4) {
-                    Text(keymap.activePreset.shortLabel)
-                        .font(NuruTypography.ui(size: 10, weight: .medium))
-                        .foregroundStyle(palette.textSecondary)
-                    KeycapChip(text: "?", palette: palette)
-                }
-                .padding(.leading, 6)
-                .padding(.trailing, 3)
-                .padding(.vertical, 2)
-                .background(palette.surfacePanel)
-                .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
-                .overlay(
-                    RoundedRectangle(cornerRadius: palette.radiusControl)
-                        .strokeBorder(palette.borderHairline, lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-            .help("Keyboard shortcuts & preset switcher (?)")
-            .accessibilityLabel("Keyboard shortcuts")
-            primaryExportMenu
+            themeCycleButton
+            videoPhotoSwitch
+            primaryExportButton
         }
     }
 
@@ -219,102 +202,62 @@ extension PlayerScreen {
         return shellLayout.themeID == .darkroomFilm ? "Film" : "Paper"
     }
 
-    var themePickerMenu: some View {
-        Menu {
+    /// Slice D4: text-only surface cycle button with no chevron. Left-click
+    /// cycles all six Studio v2 surfaces; right-click gives direct selection.
+    var themeCycleButton: some View {
+        Button {
+            cycleThemeSurface()
+        } label: {
+            Text(activeThemeShortLabel)
+                .font(NuruTypography.ui(size: 10, weight: .semibold))
+                .foregroundStyle(palette.textPrimary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(palette.surfacePanel)
+                .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                .overlay(
+                    RoundedRectangle(cornerRadius: palette.radiusControl)
+                        .strokeBorder(palette.borderHairline, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .contextMenu {
             Section("Studio v2 · Surfaces") {
                 ForEach(NuruSurfaceID.allCases) { id in
-                    Button {
+                    Button(id.label + (id.isLight ? " · Light" : " · Dark")) {
                         setSurface(id)
-                    } label: {
-                        Label(
-                            id.label + (id.isLight ? " · Light" : " · Dark"),
-                            systemImage: shellLayout.surfaceID == id ? "checkmark" : (id.isLight ? "sun.max" : "moon")
-                        )
                     }
                 }
             }
             Section("Corners") {
                 ForEach(NuruCornerStyle.allCases) { style in
-                    Button {
-                        setCornerStyle(style)
-                    } label: {
-                        Label(style.label, systemImage: shellLayout.activeCornerStyle == style ? "checkmark" : "square")
-                    }
+                    Button(style.label) { setCornerStyle(style) }
                 }
             }
             Section("Legacy Themes") {
                 ForEach(NuruThemeID.allCases) { id in
-                    Button {
-                        setTheme(id)
-                    } label: {
-                        Label(
-                            id.label,
-                            systemImage: shellLayout.surfaceID == nil && shellLayout.themeID == id ? "checkmark" : "circle"
-                        )
-                    }
+                    Button(id.label) { setTheme(id) }
                 }
             }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: shellLayout.isLightTheme ? "sun.max.fill" : "moon.fill")
-                    .font(.system(size: 10))
-                Text(activeThemeShortLabel)
-                    .font(NuruTypography.ui(size: 10, weight: .semibold))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 7, weight: .bold))
-                    .foregroundStyle(palette.textSecondary)
-            }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
-            .foregroundStyle(palette.textPrimary)
-            .background(palette.surfacePanel)
-            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
-            .overlay(
-                RoundedRectangle(cornerRadius: palette.radiusControl)
-                    .strokeBorder(palette.borderHairline, lineWidth: 1)
-            )
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-        .help("Theme & surface picker · \(shellLayout.activeThemeLabel) · \(shellLayout.activeCornerStyle.label) corners")
-        .accessibilityLabel("Theme and surface picker, current \(shellLayout.activeThemeLabel)")
+        .help("Click to cycle surfaces · right-click for direct selection · current \(shellLayout.activeThemeLabel)")
+        .accessibilityLabel("Cycle theme, current \(activeThemeShortLabel)")
     }
 
-    /// Single primary Export control for both modes.
-    var primaryExportMenu: some View {
+    /// Slice D4: single primary Export button (no menu chevron). Opens the
+    /// mode-specific Video or Photo export sheet.
+    var primaryExportButton: some View {
         let photoMode = isPhotoModeActive
         let photoReady = !photoStudio.picks.isEmpty || photoStudio.selectedItem != nil
-        let disabled = photoMode ? (!photoReady || photoStudio.isBusy) : (videoClips.isEmpty || exporter.isExporting)
-        return Menu {
-            if photoMode {
-                Button("Export Picks / Selected as JPEG") {
-                    photoStudio.exportBatchAsync(formatName: "jpeg")
-                }
-                .disabled(!photoReady)
-            } else {
-                ForEach(quickExportPresets) { preset in
-                    Button("\(preset.localizedLabel) — \(preset.subtitle)") {
-                        beginQuickExport(preset)
-                    }
-                    .disabled(exporter.isExporting || videoClips.isEmpty)
-                }
-                Divider()
-                Button("Export 16:9 + 9:16 (both)…") {
-                    exportAspectMode = .dual
-                    exporter.clear()
-                    showExportSheet = true
-                }
-                Button("Advanced Export…") {
-                    exporter.clear()
-                    showExportSheet = true
-                }
-                Divider()
-                Button("Export FCPXML (1.10)…") { exportDirectorFcpxml() }
-                Button("CapCut Folder + .srt…") { exportDirectorCapCut() }
-            }
+        let canOpen = photoMode ? (photoReady || photoStudio.isBusy)
+            : (!videoClips.isEmpty || exporter.isExporting)
+        let disabled = !canOpen
+        return Button {
+            openExportSheet()
         } label: {
             HStack(spacing: 5) {
-                if exporter.isExporting {
+                if !photoMode && exporter.isExporting {
                     ProgressView().controlSize(.mini).tint(palette.accentOnAmber)
                     Text("\(Int(exporter.progress * 100))%")
                         .font(NuruTypography.mono(size: 11, weight: .bold))
@@ -335,12 +278,10 @@ extension PlayerScreen {
             .background(disabled ? palette.textMuted.opacity(0.45) : palette.accentAmber)
             .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
         }
-        .menuStyle(.borderlessButton)
+        .buttonStyle(.plain)
         .fixedSize()
         .disabled(disabled)
-        .help(photoMode
-              ? "Export photo picks or the selected photo"
-              : "Export video · quick presets, dual 16:9 + 9:16 or advanced sheet")
+        .help(photoMode ? "Export photos" : "Export video")
         .accessibilityLabel("Export")
     }
 
@@ -1360,8 +1301,12 @@ extension PlayerScreen {
     var rightIconRail: some View {
         VStack(spacing: 4) {
             ForEach(RightRailTab.allCases) { tab in
-                let active = !shellLayout.sidebar2Collapsed && shellLayout.sidebar2Tab == tab
+                let active = tab != .export && !shellLayout.sidebar2Collapsed && shellLayout.sidebar2Tab == tab
                 Button {
+                    if tab == .export {
+                        openExportSheet()
+                        return
+                    }
                     if shellLayout.sidebar2Tab == tab && !shellLayout.sidebar2Collapsed {
                         shellLayout.sidebar2Collapsed = true
                     } else {
@@ -2147,6 +2092,11 @@ extension PlayerScreen {
                 .frame(maxHeight: 220)
                 Divider()
                 HStack(spacing: 8) {
+                    Button("Shortcuts…") {
+                        showDetailsPopover = false
+                        showShortcutsSheet = true
+                    }
+                    .controlSize(.small)
                     Button("Diagnostics…") {
                         showDetailsPopover = false
                         openDiagnostics()
