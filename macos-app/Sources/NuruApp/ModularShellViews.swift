@@ -103,7 +103,7 @@ extension PlayerScreen {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help(projectTitle)
+        .nuruHoverLabel("Project Menu", palette: palette)
     }
 
     var videoPhotoSwitch: some View {
@@ -126,9 +126,10 @@ extension PlayerScreen {
                     .clipShape(RoundedRectangle(cornerRadius: max(palette.radiusControl - 2, 3)))
                 }
                 .buttonStyle(.plain)
-                .help(isPhoto
-                      ? "Switch to Photo Studio"
-                      : "Switch to Video Editor (\(shellLayout.activeVideoWorkspace.label))")
+                .nuruHoverLabel(
+                    isPhoto ? "Photo Studio" : "Video Editor",
+                    palette: palette
+                )
                 .accessibilityLabel(isPhoto ? "Photo Studio mode" : "Video Editor mode")
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
@@ -184,7 +185,7 @@ extension PlayerScreen {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
-        .help("Dual Display · \(dualDisplay.layout.label)")
+        .nuruHoverLabel("Dual Display · \(dualDisplay.layout.label)", shortcut: "⇧⌘D", palette: palette)
         .accessibilityLabel("Dual Display, \(dualDisplay.layout.label)")
     }
 
@@ -241,7 +242,7 @@ extension PlayerScreen {
                 }
             }
         }
-        .help("Click to cycle surfaces · right-click for direct selection · current \(shellLayout.activeThemeLabel)")
+        .nuruHoverLabel("Theme · \(activeThemeShortLabel)", palette: palette)
         .accessibilityLabel("Cycle theme, current \(activeThemeShortLabel)")
     }
 
@@ -281,7 +282,7 @@ extension PlayerScreen {
         .buttonStyle(.plain)
         .fixedSize()
         .disabled(disabled)
-        .help(photoMode ? "Export photos" : "Export video")
+        .nuruHoverLabel(photoMode ? "Export Photos" : "Export Video", shortcut: "⌘E", palette: palette)
         .accessibilityLabel("Export")
     }
 
@@ -317,7 +318,7 @@ extension PlayerScreen {
                     )
                 }
                 .buttonStyle(.plain)
-                .help(tab.label)
+                .nuruHoverLabel(tab.label, palette: palette)
             }
             Spacer()
             Button {
@@ -330,7 +331,10 @@ extension PlayerScreen {
                     .foregroundStyle(palette.textMuted)
             }
             .buttonStyle(.plain)
-            .help(shellLayout.sidebar1Collapsed ? "Show left drawer (⌥⌘[)" : "Collapse left drawer (⌥⌘[)")
+            .nuruHoverLabel(
+                shellLayout.sidebar1Collapsed ? "Show Left Drawer" : "Collapse Left Drawer",
+                shortcut: "⌥⌘[", palette: palette
+            )
             .accessibilityLabel(shellLayout.sidebar1Collapsed ? "Show Media Pool sidebar" : "Collapse sidebar")
         }
         .padding(.vertical, 6)
@@ -355,7 +359,7 @@ extension PlayerScreen {
                         .foregroundStyle(palette.textMuted)
                 }
                 .buttonStyle(.plain)
-                .help("Collapse \(shellLayout.sidebar1Tab.label)")
+                .nuruHoverLabel("Collapse \(shellLayout.sidebar1Tab.label)", shortcut: "⌥⌘[", palette: palette)
                 .accessibilityLabel("Collapse \(shellLayout.sidebar1Tab.label)")
             }
             .padding(.horizontal, 12)
@@ -626,7 +630,7 @@ extension PlayerScreen {
                         }
                         .controlSize(.small)
                         .disabled(voiceCleanupBusyClipIDs.contains(targetVO.id))
-                        .help("Apply Stage 1 speech cleanup + Clean Voiceover DSP preset to \(targetVO.name)")
+                        .nuruHoverLabel("Enhance Voice", palette: palette)
                     }
                 }
             }
@@ -714,7 +718,7 @@ extension PlayerScreen {
                         set: { _ in toggleAutoDuck() }
                     ))
                     .controlSize(.small)
-                    .help("Lower Audio 1–4 tracks by 8 dB while narration is speaking")
+                    .nuruHoverLabel("Auto-Duck Music Under Narration", palette: palette)
                     Text("EQ (dB)")
                         .font(NuruTypography.mono(size: 9, weight: .semibold))
                         .foregroundStyle(palette.textMuted)
@@ -869,7 +873,7 @@ extension PlayerScreen {
                         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(palette.borderHairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .help(template.purpose)
+                    .nuruHoverLabel(template.name, palette: palette)
                 }
             }
         }
@@ -1050,7 +1054,10 @@ extension PlayerScreen {
             )
         }
         .buttonStyle(.plain)
-        .help(shellLayout.experienceMode == .essential ? "Crop and guides" : "Framing, Open Gate, desqueeze, guides and preview quality")
+        .nuruHoverLabel(
+            shellLayout.experienceMode == .essential ? "Crop & Guides" : "Framing & Aspect",
+            palette: palette
+        )
         .popover(isPresented: $showFramingPopover, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("FRAMING & OPEN GATE")
@@ -1066,7 +1073,7 @@ extension PlayerScreen {
                             .buttonStyle(.bordered)
                             .tint(active ? palette.accentAmber : nil)
                             .controlSize(.mini)
-                            .help(preset.label + " aspect")
+                            .nuruHoverLabel(preset.label + " Workspace", palette: palette)
                     }
                 }
                 Divider()
@@ -1176,7 +1183,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
-                .help("Go to start")
+                .nuruHoverLabel("Go to Start", shortcut: "Home", palette: palette)
                 .accessibilityLabel("Go to start")
 
                 Button { jumpSeconds(-5.0) } label: {
@@ -1184,7 +1191,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
-                .help("Jump back 5 seconds")
+                .nuruHoverLabel("Jump Back 5 Seconds", palette: palette)
                 .accessibilityLabel("Jump back 5 seconds")
 
                 if shellLayout.experienceMode.showsFrameStepButtons {
@@ -1193,7 +1200,7 @@ extension PlayerScreen {
                     }
                     .buttonStyle(.bordered).controlSize(.mini)
                     .disabled(!engine.hasMedia)
-                    .help("Previous frame")
+                    .nuruHoverLabel("Previous Frame", shortcut: "←", palette: palette)
                     .accessibilityLabel("Previous frame")
                 }
 
@@ -1210,7 +1217,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.plain)
                 .disabled(!engine.hasMedia)
-                .help("Play / Pause (\(keymap.binding(for: .playPause).primary.displayString))")
+                .nuruHoverLabel("Play / Pause", shortcut: keymap.binding(for: .playPause).primary.displayString, palette: palette)
                 .accessibilityLabel(engine.isPlaying ? "Pause" : "Play")
 
                 if shellLayout.experienceMode.showsFrameStepButtons {
@@ -1219,7 +1226,7 @@ extension PlayerScreen {
                     }
                     .buttonStyle(.bordered).controlSize(.mini)
                     .disabled(!engine.hasMedia)
-                    .help("Next frame")
+                    .nuruHoverLabel("Next Frame", shortcut: "→", palette: palette)
                     .accessibilityLabel("Next frame")
                 }
 
@@ -1228,7 +1235,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
-                .help("Jump forward 5 seconds")
+                .nuruHoverLabel("Jump Forward 5 Seconds", palette: palette)
                 .accessibilityLabel("Jump forward 5 seconds")
 
                 Button { engine.pause(); engine.seek(to: engine.duration) } label: {
@@ -1236,7 +1243,7 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.bordered).controlSize(.mini)
                 .disabled(!engine.hasMedia)
-                .help("Go to end")
+                .nuruHoverLabel("Go to End", shortcut: "End", palette: palette)
                 .accessibilityLabel("Go to end")
             }
 
@@ -1253,7 +1260,7 @@ extension PlayerScreen {
             .buttonStyle(.bordered)
             .tint(showWipe ? palette.accentAmber : nil)
             .controlSize(.mini)
-            .help("A/B split line: Original | Graded · drag line or scroll to move (\(keymap.binding(for: .toggleBypass).primary.displayString))")
+            .nuruHoverLabel("A/B Split", shortcut: keymap.binding(for: .toggleBypass).primary.displayString, palette: palette)
             .accessibilityLabel("A/B split compare")
 
             Button {
@@ -1266,7 +1273,7 @@ extension PlayerScreen {
             .buttonStyle(.bordered)
             .tint(engine.isMuted ? palette.accentRed : nil)
             .controlSize(.mini)
-            .help("Mute / unmute (\(keymap.binding(for: .muteToggle).primary.displayString))")
+            .nuruHoverLabel("Mute / Unmute", shortcut: keymap.binding(for: .muteToggle).primary.displayString, palette: palette)
             .accessibilityLabel(engine.isMuted ? "Unmute" : "Mute")
 
             HStack(spacing: 4) {
@@ -1275,21 +1282,23 @@ extension PlayerScreen {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.textSecondary)
+                .nuruHoverLabel("Zoom Timeline Out", shortcut: "⌘-", palette: palette)
                 .accessibilityLabel("Zoom timeline out")
                 Button("Fit") { zoomTimelineToFit() }
                     .buttonStyle(.plain)
                     .font(NuruTypography.mono(size: 9, weight: .semibold))
                     .foregroundStyle(palette.textSecondary)
+                    .nuruHoverLabel("Fit Timeline", shortcut: "⌘0", palette: palette)
                 Button { setTimelineZoom(min(12, timelineZoom * 1.5)) } label: {
                     Image(systemName: "plus.magnifyingglass").font(.system(size: 10))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(palette.textSecondary)
+                .nuruHoverLabel("Zoom Timeline In", shortcut: "⌘+", palette: palette)
                 .accessibilityLabel("Zoom timeline in")
             }
             .padding(.trailing, 4)
             .fixedSize()
-            .help("Timeline Zoom")
         }
         .padding(.horizontal, 10)
         .frame(height: 38)
@@ -1332,7 +1341,7 @@ extension PlayerScreen {
                     )
                 }
                 .buttonStyle(.plain)
-                .help(tab.label)
+                .nuruHoverLabel(tab.label, palette: palette)
             }
             Spacer()
             if shellLayout.experienceMode.showsProTools {
@@ -1345,7 +1354,7 @@ extension PlayerScreen {
                         .foregroundStyle(kiooLanRunning ? palette.accentOkText : palette.textSecondary)
                 }
                 .buttonStyle(.plain)
-                .help("Kioo Session & LAN Handoff")
+                .nuruHoverLabel("Kioo Session & LAN Handoff", palette: palette)
 
                 Button {
                     speechEngines = LocalEngines.speechEngines()
@@ -1357,7 +1366,7 @@ extension PlayerScreen {
                         .foregroundStyle(palette.textSecondary)
                 }
                 .buttonStyle(.plain)
-                .help("Local AI & Command Bus")
+                .nuruHoverLabel("Local AI & Command Bus", palette: palette)
             }
 
             Menu {
@@ -1436,7 +1445,7 @@ extension PlayerScreen {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help(NuruL10n.t("Preferences & Tools"))
+            .nuruHoverLabel(NuruL10n.t("Preferences & Tools"), palette: palette)
         }
         .padding(.vertical, 6)
         .frame(width: 52)
@@ -1460,7 +1469,7 @@ extension PlayerScreen {
                         .foregroundStyle(palette.textMuted)
                 }
                 .buttonStyle(.plain)
-                .help("Collapse right drawer (⌥⌘])")
+                .nuruHoverLabel("Collapse Right Drawer", shortcut: "⌥⌘]", palette: palette)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -1496,9 +1505,11 @@ extension PlayerScreen {
             Button("Load .cube…", action: chooseLUT)
                 .controlSize(.small)
                 .frame(maxWidth: .infinity)
+                .nuruHoverLabel("Load LUT", palette: palette)
             Button("Clear", action: clearLUT)
                 .controlSize(.small)
                 .disabled(engine.renderParameters.lut == nil)
+                .nuruHoverLabel("Clear LUT", palette: palette)
         }
         DarkroomStatBand(text: lutDisplayName, palette: palette, badge: "LUT", cornerRadius: palette.radiusControl)
 
@@ -1511,17 +1522,23 @@ extension PlayerScreen {
             .controlSize(.small)
             .tint(showWipe ? palette.accentAmber : nil)
             .frame(maxWidth: .infinity)
+            .nuruHoverLabel("A/B Split", shortcut: keymap.binding(for: .toggleBypass).primary.displayString, palette: palette)
             Button("Reload") {
                 lutEntries = LutLibrary.scan()
                 pinnedLutIDs = LutLibrary.pinnedIDs(for: lutEntries)
             }
                 .controlSize(.small)
+                .nuruHoverLabel("Reload LUT Library", palette: palette)
         }
 
         if selectedVideoClip != nil {
             HStack(spacing: 6) {
-                Button(NuruL10n.t("Save Look")) { saveLookToSelected() }.controlSize(.mini).frame(maxWidth: .infinity)
-                Button(NuruL10n.t("Restore Look")) { restoreLookForSelected() }.controlSize(.mini).frame(maxWidth: .infinity)
+                Button(NuruL10n.t("Save Look")) { saveLookToSelected() }
+                    .controlSize(.mini).frame(maxWidth: .infinity)
+                    .nuruHoverLabel("Save Look", palette: palette)
+                Button(NuruL10n.t("Restore Look")) { restoreLookForSelected() }
+                    .controlSize(.mini).frame(maxWidth: .infinity)
+                    .nuruHoverLabel("Restore Look", palette: palette)
             }
         }
 
@@ -1589,7 +1606,7 @@ extension PlayerScreen {
                                         .foregroundStyle(pinned ? palette.accentText : palette.textMuted)
                                 }
                                 .buttonStyle(.plain)
-                                .help(pinned ? "Unpin \(entry.name)" : "Pin \(entry.name) to top")
+                                .nuruHoverLabel(pinned ? "Unpin \(entry.name)" : "Pin \(entry.name)", palette: palette)
                             }
                         }
                     }
@@ -1621,8 +1638,12 @@ extension PlayerScreen {
             palette: palette
         )
         HStack(spacing: 6) {
-            Button("Off (1.00×)") { setDesqueeze(1.0) }.controlSize(.small).frame(maxWidth: .infinity)
-            Button("1.6× ↔ Off") { setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6) }.controlSize(.small).frame(maxWidth: .infinity)
+            Button("Off (1.00×)") { setDesqueeze(1.0) }
+                .controlSize(.small).frame(maxWidth: .infinity)
+                .nuruHoverLabel("Desqueeze Off", palette: palette)
+            Button("1.6× ↔ Off") { setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6) }
+                .controlSize(.small).frame(maxWidth: .infinity)
+                .nuruHoverLabel("Toggle 1.6× Anamorphic", palette: palette)
         }
         NuruHairline(palette: palette)
         Text("QUICK FACTORS")
@@ -1634,6 +1655,7 @@ extension PlayerScreen {
                     .controlSize(.mini)
                     .buttonStyle(.bordered)
                     .tint(abs(desqueezeFactor - factor) < 0.01 ? palette.accentAmber : nil)
+                    .nuruHoverLabel(String(format: "%.2f× Desqueeze", factor), palette: palette)
             }
         }
         NuruHairline(palette: palette)
@@ -1673,10 +1695,12 @@ extension PlayerScreen {
             }
             .controlSize(.small)
             .tint(showWipe ? palette.accentAmber : nil)
+            .nuruHoverLabel("A/B Split", shortcut: keymap.binding(for: .toggleBypass).primary.displayString, palette: palette)
             Spacer()
             Button(NuruL10n.t("Reset Grade"), action: resetGrade)
                 .controlSize(.small)
                 .disabled(engine.renderParameters.lut == nil && engine.renderParameters.grade.isNeutral)
+                .nuruHoverLabel("Reset Grade", palette: palette)
         }
 
         VStack(spacing: 8) {
@@ -1696,11 +1720,11 @@ extension PlayerScreen {
                 Button(NuruL10n.t("Save Look")) { saveLookToSelected() }
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
-                    .help("Save this grade, LUT, desqueeze and crop to the selected clip")
+                    .nuruHoverLabel("Save Look", palette: palette)
                 Button(NuruL10n.t("Restore Look")) { restoreLookForSelected() }
                     .controlSize(.small)
                     .frame(maxWidth: .infinity)
-                    .help("Load the selected clip's saved look")
+                    .nuruHoverLabel("Restore Look", palette: palette)
             }
         }
 
@@ -1714,19 +1738,23 @@ extension PlayerScreen {
                 set: { on in showScopes = on; if on, let buffer = analysisFrame() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }
             ))
             .controlSize(.small)
+            .nuruHoverLabel("Scopes Overlay", palette: palette)
             Toggle("A/B Split Line (Before / After)", isOn: Binding(
                 get: { showWipe },
                 set: { setVideoABSplit($0) }
             ))
             .controlSize(.small)
+            .nuruHoverLabel("A/B Split Line", shortcut: keymap.binding(for: .toggleBypass).primary.displayString, palette: palette)
             Button(UtilityWindowController.shared.isScopesOpen ? "Close Detached Scopes" : "Detach Scopes Window") {
                 toggleScopesUtility()
             }
             .controlSize(.small)
+            .nuruHoverLabel("Detach Scopes Window", palette: palette)
             Button(UtilityWindowController.shared.isMediaPoolOpen ? "Close Detached Media Pool" : "Detach Media Pool Window") {
                 toggleMediaPoolUtility()
             }
             .controlSize(.small)
+            .nuruHoverLabel("Detach Media Pool Window", palette: palette)
             Menu("Reference Wipe") {
                 Button("Load Reference Still…") { chooseReferenceStill() }
                 Divider()
@@ -1783,7 +1811,7 @@ extension PlayerScreen {
         .pickerStyle(.segmented)
         .labelsHidden()
         .controlSize(.small)
-        .help("Smooths camera shake in preview and export. Slow pans are kept; stronger settings crop more.")
+        .nuruHoverLabel("Stabilization Strength", palette: palette)
         if shellLayout.experienceMode != .essential {
             NuruHairline(palette: palette)
             visionStabAndUpscaleInspectorSection
@@ -1799,9 +1827,11 @@ extension PlayerScreen {
             }
             .controlSize(.small)
             .frame(maxWidth: .infinity)
+            .nuruHoverLabel("Add Title", palette: palette)
             Button("Add PiP…") { choosePiPImage(overlayIndex: 0) }
                 .controlSize(.small)
                 .frame(maxWidth: .infinity)
+                .nuruHoverLabel("Add Picture in Picture", palette: palette)
         }
     }
 
@@ -1820,7 +1850,7 @@ extension PlayerScreen {
                     .buttonStyle(.bordered)
                     .tint(cropMatches(preset.aspect ?? 0) ? palette.accentAmber : nil)
                     .controlSize(.small)
-                    .help(preset.social)
+                    .nuruHoverLabel(preset.label, palette: palette)
             }
         }
         Button {
@@ -1932,7 +1962,7 @@ extension PlayerScreen {
         if shellLayout.experienceMode != .essential {
             Toggle("Normalize to −14 LUFS", isOn: $normalizeExportLUFS)
                 .controlSize(.small)
-                .help("Match the exported audio mix to −14 LUFS integrated loudness")
+                .nuruHoverLabel("Normalize to −14 LUFS", palette: palette)
         }
         if let plan = exportPlan {
             DarkroomStatBand(text: "\(plan.width)×\(plan.height) · \(exportCodec.shortName)", palette: palette, badge: "PLAN", cornerRadius: palette.radiusControl)
@@ -1945,6 +1975,7 @@ extension PlayerScreen {
         .controlSize(.small)
         .frame(maxWidth: .infinity)
         .disabled(videoClips.isEmpty)
+        .nuruHoverLabel("Advanced Export", shortcut: "⌘E", palette: palette)
 
         if shellLayout.experienceMode != .essential {
             NuruHairline(palette: palette)
@@ -1954,10 +1985,12 @@ extension PlayerScreen {
             Button("Export FCPXML (1.10)…", action: exportDirectorFcpxml)
                 .controlSize(.small)
                 .frame(maxWidth: .infinity)
+                .nuruHoverLabel("Export FCPXML 1.10", palette: palette)
                 .disabled(videoClips.isEmpty)
             Button("CapCut Folder + .srt…", action: exportDirectorCapCut)
                 .controlSize(.small)
                 .frame(maxWidth: .infinity)
+                .nuruHoverLabel("Export CapCut Folder", palette: palette)
                 .disabled(videoClips.isEmpty)
         }
     }
@@ -2075,7 +2108,7 @@ extension PlayerScreen {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Click for full render and drop-frame details")
+        .nuruHoverLabel("Details & Performance", palette: palette)
         .accessibilityLabel("Details: \(compactStatsLine)")
         .popover(isPresented: $showDetailsPopover, arrowEdge: .top) {
             VStack(alignment: .leading, spacing: 8) {

@@ -153,7 +153,7 @@ extension PlayerScreen {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.textSecondary)
-                        .help("Add video track")
+                        .nuruHoverLabel("Add Video Track", palette: palette)
                         .accessibilityLabel("Add video track")
                         Button { showUnusedTracks = true; addAudioTrack() } label: {
                             Image(systemName: "plus.waveform")
@@ -161,7 +161,7 @@ extension PlayerScreen {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.textSecondary)
-                        .help("Add audio track")
+                        .nuruHoverLabel("Add Audio Track", palette: palette)
                         .accessibilityLabel("Add audio track")
                         Spacer(minLength: 2)
                         Button { showUnusedTracks.toggle() } label: {
@@ -170,7 +170,7 @@ extension PlayerScreen {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(showUnusedTracks ? palette.accentText : palette.textMuted)
-                        .help(showUnusedTracks ? "Collapse empty tracks" : "Show empty tracks")
+                        .nuruHoverLabel(showUnusedTracks ? "Collapse Empty Tracks" : "Show Empty Tracks", palette: palette)
                         .accessibilityLabel(showUnusedTracks ? "Collapse empty tracks" : "Show empty tracks")
                     }
                     .padding(.horizontal, 6)
@@ -382,7 +382,10 @@ private struct TimelinePlayheadStem: View {
 
 // MARK: - Toolbar
 
-    func timelineIcon(_ systemName: String, help: String, active: Bool = false, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+    func timelineIcon(
+        _ systemName: String, help: String, shortcut: String? = nil,
+        active: Bool = false, disabled: Bool = false, action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 11, weight: .semibold))
@@ -393,15 +396,15 @@ private struct TimelinePlayheadStem: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .help(help)
+        .nuruHoverLabel(help, shortcut: shortcut, palette: palette)
         .accessibilityLabel(help)
     }
 
     var timelineToolbar: some View {
         HStack(spacing: 2) {
             HStack(spacing: 1) {
-                timelineIcon("cursorarrow", help: "Select tool (Esc)", active: timelineTool == .select) { timelineTool = .select }
-                timelineIcon("scissors", help: "Blade / split tool", active: timelineTool == .blade) { timelineTool = .blade }
+                timelineIcon("cursorarrow", help: "Select Tool", shortcut: "Esc", active: timelineTool == .select) { timelineTool = .select }
+                timelineIcon("scissors", help: "Blade / Split Tool", active: timelineTool == .blade) { timelineTool = .blade }
             }
             .padding(2)
             .background(palette.surfaceElevated)
@@ -409,17 +412,17 @@ private struct TimelinePlayheadStem: View {
 
             Divider().frame(height: 14)
 
-            timelineIcon("plus.rectangle.on.folder", help: "Add clip (⌘I)") { chooseFile() }
-            timelineIcon("square.split.2x1", help: "Split at playhead (\(keymap.binding(for: .split).primary.displayString))", disabled: splitTarget == nil) { splitAtPlayhead() }
-            timelineIcon("trash", help: "Delete selected (⌫ · ⇧⌫ ripple)", disabled: activeSelectedIDs.isEmpty) { deleteSelection(ripple: false) }
-            timelineIcon("arrow.left.and.right.square", help: "Close gaps / ripple delete (⇧⌫)", disabled: timeline == nil) { closeGapsOnSelectedTrack() }
-            timelineIcon("flag", help: "Add marker (\(keymap.binding(for: .addMarker).primary.displayString))", disabled: !engine.hasMedia) { addMarkerAtPlayhead() }
-            timelineIcon("pin", help: "Add beat pin / bookmark (\(keymap.binding(for: .addBookmark).primary.displayString))") { addBookmarkAtPlayhead() }
+            timelineIcon("plus.rectangle.on.folder", help: "Add Clip", shortcut: "⌘I") { chooseFile() }
+            timelineIcon("square.split.2x1", help: "Split at Playhead", shortcut: keymap.binding(for: .split).primary.displayString, disabled: splitTarget == nil) { splitAtPlayhead() }
+            timelineIcon("trash", help: "Delete Selected", shortcut: "⌫", disabled: activeSelectedIDs.isEmpty) { deleteSelection(ripple: false) }
+            timelineIcon("arrow.left.and.right.square", help: "Close Gaps", shortcut: "⇧⌫", disabled: timeline == nil) { closeGapsOnSelectedTrack() }
+            timelineIcon("flag", help: "Add Marker", shortcut: keymap.binding(for: .addMarker).primary.displayString, disabled: !engine.hasMedia) { addMarkerAtPlayhead() }
+            timelineIcon("pin", help: "Add Beat Pin", shortcut: keymap.binding(for: .addBookmark).primary.displayString) { addBookmarkAtPlayhead() }
 
             Divider().frame(height: 14)
 
-            timelineIcon("arrow.uturn.backward", help: "Undo (⌘Z)", disabled: !(timeline?.canUndo ?? false)) { undoEdit() }
-            timelineIcon("arrow.uturn.forward", help: "Redo (⇧⌘Z)", disabled: !(timeline?.canRedo ?? false)) { redoEdit() }
+            timelineIcon("arrow.uturn.backward", help: "Undo", shortcut: "⌘Z", disabled: !(timeline?.canUndo ?? false)) { undoEdit() }
+            timelineIcon("arrow.uturn.forward", help: "Redo", shortcut: "⇧⌘Z", disabled: !(timeline?.canRedo ?? false)) { redoEdit() }
 
             Menu {
                 Button("Detach Audio") { detachAudioFromSelected() }
@@ -455,7 +458,7 @@ private struct TimelinePlayheadStem: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Tools: clip tools, audio processing and utility windows")
+            .nuruHoverLabel("Timeline Tools", palette: palette)
             .accessibilityLabel("Tools")
 
             Menu {
@@ -478,7 +481,7 @@ private struct TimelinePlayheadStem: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Stabilization · crop \(engine.renderParameters.stabilization.strength.cropPercent)% each side")
+            .nuruHoverLabel("Stabilization", palette: palette)
             .accessibilityLabel("Stabilization")
 
             timelineIcon("tv", help: "Clean Feed to Display 2", active: DualDisplayController.shared.layout == .cleanFeed) { toggleCleanFeed() }
@@ -506,7 +509,7 @@ private struct TimelinePlayheadStem: View {
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
                 .buttonStyle(.plain)
-                .help("Select \(group.name)")
+                .nuruHoverLabel("Select \(group.name)", palette: palette)
             }
 
             Spacer(minLength: 4)
@@ -522,20 +525,20 @@ private struct TimelinePlayheadStem: View {
                 Image(systemName: "film").font(.system(size: 10, weight: .semibold))
             }
             .toggleStyle(NuruToggleButtonStyle(palette: palette))
-            .help("Filmstrip thumbnails: on = multi-frame strip, off = single thumbnail")
+            .nuruHoverLabel("Filmstrip Thumbnails", palette: palette)
 
             Toggle(isOn: $timelineSnapping) {
                 Image(systemName: "link").font(.system(size: 10, weight: .semibold))
             }
             .toggleStyle(NuruToggleButtonStyle(palette: palette))
-            .help("Snap edges while dragging")
+            .nuruHoverLabel("Snap Edges", palette: palette)
 
-            timelineIcon("minus.magnifyingglass", help: "Zoom timeline out (⌘-)") { setTimelineZoom(timelineZoom / 1.4) }
-            timelineIcon("arrow.left.and.right", help: "Zoom timeline to fit (⌘0)") { zoomTimelineToFit() }
-            timelineIcon("plus.magnifyingglass", help: "Zoom timeline in (⌘+)") { setTimelineZoom(timelineZoom * 1.4) }
+            timelineIcon("minus.magnifyingglass", help: "Zoom Timeline Out", shortcut: "⌘-") { setTimelineZoom(timelineZoom / 1.4) }
+            timelineIcon("arrow.left.and.right", help: "Fit Timeline", shortcut: "⌘0") { zoomTimelineToFit() }
+            timelineIcon("plus.magnifyingglass", help: "Zoom Timeline In", shortcut: "⌘+") { setTimelineZoom(timelineZoom * 1.4) }
             timelineIcon(
                 timelineExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                help: timelineExpanded ? "Compact timeline height" : "Expand timeline height"
+                help: timelineExpanded ? "Compact Timeline" : "Expand Timeline"
             ) { timelineExpanded.toggle() }
         }
         .controlSize(.small)
@@ -675,7 +678,7 @@ private struct TimelinePlayheadStem: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .buttonStyle(.plain)
-            .help(hidden ? "Show \(label)" : "Hide \(label)")
+            .nuruHoverLabel(hidden ? "Show \(label)" : "Hide \(label)", palette: palette)
 
             Button { toggleTrackLocked(slot) } label: {
                 Image(systemName: locked ? "lock.fill" : "lock.open")
@@ -686,7 +689,7 @@ private struct TimelinePlayheadStem: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .buttonStyle(.plain)
-            .help(locked ? "Unlock \(label)" : "Lock \(label)")
+            .nuruHoverLabel(locked ? "Unlock \(label)" : "Lock \(label)", palette: palette)
 
             Spacer(minLength: 0)
         }
@@ -749,7 +752,7 @@ private struct TimelinePlayheadStem: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .buttonStyle(.plain)
-            .help(muted ? "Unmute \(label)" : "Mute \(label)")
+            .nuruHoverLabel(muted ? "Unmute \(label)" : "Mute \(label)", palette: palette)
 
             Button { toggleTrackSolo(slot) } label: {
                 Text("S")
@@ -760,7 +763,7 @@ private struct TimelinePlayheadStem: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .buttonStyle(.plain)
-            .help(solo ? "Unsolo \(label)" : "Solo \(label)")
+            .nuruHoverLabel(solo ? "Unsolo \(label)" : "Solo \(label)", palette: palette)
 
             Button { toggleTrackLocked(slot) } label: {
                 Image(systemName: locked ? "lock.fill" : "lock.open")
@@ -771,7 +774,7 @@ private struct TimelinePlayheadStem: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             }
             .buttonStyle(.plain)
-            .help(locked ? "Unlock \(label)" : "Lock \(label)")
+            .nuruHoverLabel(locked ? "Unlock \(label)" : "Lock \(label)", palette: palette)
 
             Text(String(format: "%.1f", db))
                 .font(NuruTypography.mono(size: 8.5, weight: .semibold))
@@ -920,7 +923,7 @@ private struct TrackMeterBar: View {
                             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(palette.accentRed.opacity(0.55), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .help("Remove gap (close gaps on this track)")
+                    .nuruHoverLabel("Remove Gap", palette: palette)
                     .offset(x: gx + (gw - buttonW) / 2, y: (height - min(height - 10, 18)) / 2)
                     .zIndex(6)
                 }

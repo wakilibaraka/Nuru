@@ -1117,7 +1117,7 @@ struct PhotoStudioWorkspace: View {
                                 .background(rail.opacity(0.85))
                             }
                             .buttonStyle(.plain)
-                            .help("Show photo inspector (⌥⌘])")
+                            .nuruHoverLabel("Show Photo Inspector", shortcut: "⌥⌘]", palette: palette)
                             .accessibilityLabel("Show photo inspector")
                         } else {
                             paneDivider
@@ -1240,7 +1240,7 @@ struct PhotoStudioWorkspace: View {
                 Button(NuruL10n.t("Choose Folder…")) { model.chooseFolder() }
                     .controlSize(.mini)
                     .lineLimit(1)
-                    .help("Choose photo folder")
+                    .nuruHoverLabel("Choose Photo Folder", palette: palette)
             }
             .padding(.horizontal, 10)
             .frame(height: 36)
@@ -1272,7 +1272,7 @@ struct PhotoStudioWorkspace: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(muted)
                 .disabled(model.gridColumns >= GalleryGridDensity.maxColumns)
-                .help("More columns (smaller tiles)")
+                .nuruHoverLabel("More Columns", palette: palette)
                 .accessibilityLabel("More columns")
 
                 NuruScrubber(
@@ -1297,7 +1297,7 @@ struct PhotoStudioWorkspace: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(muted)
                 .disabled(model.gridColumns <= GalleryGridDensity.minColumns)
-                .help("Fewer columns (larger tiles)")
+                .nuruHoverLabel("Fewer Columns", palette: palette)
                 .accessibilityLabel("Fewer columns")
 
                 Text("\(model.gridColumns)×")
@@ -1552,42 +1552,40 @@ struct PhotoStudioWorkspace: View {
     private var actionBar: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                actionButton("P Pick", active: model.selectedItem?.rating == .circle) {
+                actionButton("P Pick", hoverTitle: "Pick", shortcut: "P", active: model.selectedItem?.rating == .circle) {
                     model.cullSelected(.circle); keyFocus = true
                 }
-                actionButton("K Keep", active: model.selectedItem?.rating == .keep) {
+                actionButton("K Keep", hoverTitle: "Keep", shortcut: "K", active: model.selectedItem?.rating == .keep) {
                     model.cullSelected(.keep); keyFocus = true
                 }
-                actionButton("X Reject", active: model.selectedItem?.rating == .ng) {
+                actionButton("X Reject", hoverTitle: "Reject", shortcut: "X", active: model.selectedItem?.rating == .ng) {
                     model.cullSelected(.ng); keyFocus = true
                 }
-                actionButton("U", active: false) { model.cullSelected(.unrated); keyFocus = true }
+                actionButton("U", hoverTitle: "Unrate", shortcut: "U", active: false) { model.cullSelected(.unrated); keyFocus = true }
                 Spacer(minLength: 4)
-                actionButton(model.abSplit ? "A/B Line" : "A/B", active: model.abSplit) {
+                actionButton(model.abSplit ? "A/B Line" : "A/B", hoverTitle: "A/B Split", shortcut: "\\", active: model.abSplit) {
                     model.toggleABOriginal()
                     keyFocus = true
                 }
-                .help("A/B split line: Original | Graded (\\) · drag or scroll to move")
                 holdABButton
-                actionButton(inspectorCollapsed ? "Show Inspector" : "Hide Inspector", active: !inspectorCollapsed) {
+                actionButton(inspectorCollapsed ? "Show Inspector" : "Hide Inspector", hoverTitle: "Toggle Inspector", shortcut: "⌥⌘]", active: !inspectorCollapsed) {
                     toggleInspector()
                 }
-                .help("Toggle photo inspector (⌥⌘])")
             }
             PhotoActionFlowLayout(spacing: 6) {
-                actionButton(model.showWipe ? "Wipe ON" : "Before/After", active: model.showWipe) {
+                actionButton(model.showWipe ? "Wipe ON" : "Before/After", hoverTitle: "Before / After Wipe", shortcut: "B", active: model.showWipe) {
                     model.toggleWipe()
                     keyFocus = true
                 }
-                actionButton("Compare", active: model.compareMode) {
+                actionButton("Compare", hoverTitle: "Compare Mode", active: model.compareMode) {
                     model.toggleCompare()
                     keyFocus = true
                 }
-                actionButton("Copy Look", active: false) { model.copyLook(); keyFocus = true }
-                actionButton("Paste Look", active: false) { model.pasteLook(mode: "selection"); keyFocus = true }
-                actionButton("Apply to Picks", active: false) { model.applyToPicks(); keyFocus = true }
-                actionButton("Auto WB", active: false) { model.autoWhiteBalanceSync(); keyFocus = true }
-                actionButton("Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
+                actionButton("Copy Look", hoverTitle: "Copy Look", shortcut: "C", active: false) { model.copyLook(); keyFocus = true }
+                actionButton("Paste Look", hoverTitle: "Paste Look", shortcut: "V", active: false) { model.pasteLook(mode: "selection"); keyFocus = true }
+                actionButton("Apply to Picks", hoverTitle: "Apply Look to Picks", active: false) { model.applyToPicks(); keyFocus = true }
+                actionButton("Auto WB", hoverTitle: "Auto White Balance", active: false) { model.autoWhiteBalanceSync(); keyFocus = true }
+                actionButton("Audit EXIF", hoverTitle: "Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
             }
             if model.showWipe || model.abSplit {
                 NuruScrubber(
@@ -1617,7 +1615,7 @@ struct PhotoStudioWorkspace: View {
             .background(holdingAB ? amber : Color.white.opacity(0.08))
             .foregroundStyle(holdingAB ? onAmber : text)
             .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
-            .help("Press and hold to peek Original")
+            .nuruHoverLabel("Peek Original", palette: palette)
             .accessibilityLabel("Peek original, press and hold")
             .accessibilityAddTraits(.isButton)
             .gesture(
@@ -1636,7 +1634,10 @@ struct PhotoStudioWorkspace: View {
             )
     }
 
-    private func actionButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+    private func actionButton(
+        _ title: String, hoverTitle: String? = nil, shortcut: String? = nil,
+        active: Bool, action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Text(title)
                 .lineLimit(1)
@@ -1648,6 +1649,7 @@ struct PhotoStudioWorkspace: View {
         .background(active ? amber : Color.white.opacity(0.08))
         .foregroundStyle(active ? onAmber : text)
         .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+        .nuruHoverLabel(hoverTitle ?? title, shortcut: shortcut, palette: palette)
     }
 
     // MARK: Bottom strip

@@ -175,27 +175,28 @@ extension PlayerScreen {
                 Button(action: { engine.pause(); engine.seek(to: 0) }) {
                     Image(systemName: "backward.end.fill")
                 }
-                .help("Go to start (Home)")
+                .nuruHoverLabel("Go to Start", shortcut: "Home", palette: palette)
                 .disabled(!engine.hasMedia)
                 Button(action: { stepFrames(-1) }) {
                     Image(systemName: "backward.frame.fill")
                 }
-                .help("Previous frame (←)")
+                .nuruHoverLabel("Previous Frame", shortcut: "←", palette: palette)
                 .disabled(!engine.hasMedia)
                 Button(action: { engine.togglePlay() }) {
                     Label(engine.isPlaying ? "Pause" : "Play",
                           systemImage: engine.isPlaying ? "pause.fill" : "play.fill")
                 }
                 .disabled(!engine.hasMedia)
+                .nuruHoverLabel(engine.isPlaying ? "Pause" : "Play", palette: palette)
                 Button(action: { stepFrames(1) }) {
                     Image(systemName: "forward.frame.fill")
                 }
-                .help("Next frame (→)")
+                .nuruHoverLabel("Next Frame", shortcut: "→", palette: palette)
                 .disabled(!engine.hasMedia)
                 Button(action: { engine.pause(); engine.seek(to: engine.duration) }) {
                     Image(systemName: "forward.end.fill")
                 }
-                .help("Go to end (End)")
+                .nuruHoverLabel("Go to End", shortcut: "End", palette: palette)
                 .disabled(!engine.hasMedia)
 
                 Slider(
@@ -229,7 +230,7 @@ extension PlayerScreen {
                 } label: {
                     Image(systemName: engine.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 }
-                .help("Mute / unmute")
+                .nuruHoverLabel("Mute / Unmute", palette: palette)
                 .tint(engine.isMuted ? Color.orange : nil)
 
                 HStack(spacing: 4) {
@@ -241,7 +242,7 @@ extension PlayerScreen {
                             .frame(width: max(2, 54 * CGFloat(min(max(engine.audioMixer.narrationLevel, 0), 1))), height: 6)
                     }
                 }
-                .help("Narration meter (AVAudioEngine tap)")
+                .nuruHoverLabel("Narration Meter", palette: palette)
 
                 Menu("Add Audio") {
                     ForEach(0..<4, id: \.self) { index in
@@ -251,12 +252,12 @@ extension PlayerScreen {
                     Button("Narration…") { chooseAudio(trackIndex: 0, narration: true) }
                 }
                 .fixedSize()
-                .help("Add a backup recording or voice-over to an audio track at the playhead")
+                .nuruHoverLabel("Add Audio", palette: palette)
 
                 Button("Guides: \(guideMode.label)") {
                     guideMode = guideMode.next
                 }
-                .help("Picture guides: Off → Thirds → Social safe → 16:9 + 9:16")
+                .nuruHoverLabel("Guide Overlay · \(guideMode.label)", palette: palette)
 
                 if shellLayout.experienceMode != .essential {
                     Menu("Preview: \(previewQuality.displayName)") {
@@ -267,7 +268,7 @@ extension PlayerScreen {
                         }
                     }
                     .fixedSize()
-                    .help("Viewer preview quality. Export always renders full quality.")
+                    .nuruHoverLabel("Preview Quality · \(previewQuality.displayName)", palette: palette)
                 } else {
                     Text("Preview: 1/4 · fast")
                         .font(.system(.caption, design: .monospaced))
