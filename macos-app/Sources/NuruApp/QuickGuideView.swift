@@ -33,7 +33,7 @@ struct QuickGuideView: View {
                     Text("1. Click Import Clips… (⌘O) or drag .MOV / .MP4 files onto the window. Drop on a timeline lane to choose the track and start frame. The clip must fit on that lane without overlap.")
                     Text("2. Press Space to play. ← / → step one frame; Home / End jump to the start or end. Drag the ruler, playhead cap or an empty lane to seek to the nearest frame.")
                     Text("3. Cut: Split (S / ⌘B), Trim In (Q), Trim Out (W), Delete (⌫). Drag clip edges to trim; drag a clip bar to move it (it snaps to edges, never overlaps). Copy / Paste with ⌘C / ⌘V; Undo / Redo with ⌘Z / ⇧⌘Z.")
-                    Text("4. Grade in Color (WB, exposure, shadows, highlights, contrast, saturation), pick a look in LUTs (run scripts/fetch-luts.sh for 133 LUTs), press B for A/B bypass, G for guides, and pick crop chips or a workspace.")
+                    Text("4. Grade in Color (WB, exposure, shadows, highlights, contrast, saturation), pick a look in LUTs (run scripts/fetch-luts.sh for 133 LUTs), press B for the A/B split line (raw left, graded right; drag the centre line), G for guides, and pick crop chips or a workspace. Scroll the wheel over any scrubber, the viewer or the timeline to adjust, zoom or scrub; pinch on the trackpad to zoom.")
                     Text("5. Export with the amber Export ▾ button or ⌘E. Export bakes grade, LUT, desqueeze, crop, effects, titles, PiP and captions through the same Metal graph as the viewer.")
                     Text("6. For stills, click Photo in the top toolbar Video | Photo switch (or Workspace → Photo Studio…), choose a shoot folder, and cull, grade and deliver there.")
                 }
@@ -45,7 +45,7 @@ struct QuickGuideView: View {
                     Text("Nuru uses one fast shell for both Video and Photo. Switch with the Video | Photo control in the centre of the unified top toolbar: project title left, Video | Photo centre, theme picker and one Export button right.")
                     Text("Every pro tool is available on demand: filmstrips, scopes, anamorphic desqueeze, audio polish, markers, stabilization, titles, PiP, effects, groups, Media Pool organizer, Clean Feed on Display 2, Kioo Session & LAN, Local AI and voiceover.")
                     Text("Aspect ratios (16:9, 9:16, 3:2 OG) live in the viewer corner badge menu. Legacy projects and preferences that saved Essential, Creator or Cinema Pro open cleanly in the unified shell with no clip loss.")
-                    Text("Tactile scrubbers: drag to adjust, Option-drag for fine precision, double-click to reset. Toggle the left and right drawers with ⌥⌘[ and ⌥⌘]; Photo mode uses the same shortcut to collapse its inspector.")
+                    Text("Tactile scrubbers: drag or scroll the wheel to adjust (Shift coarse, Option fine), double-click to reset. Scroll the timeline to scrub; Shift/⌘/Control-scroll or pinch to zoom, horizontal scroll or drag to pan, and double-click the ruler to fit. Scroll the viewer to zoom or move an A/B split line. Toggle the left and right drawers with ⌥⌘[ and ⌥⌘]; Photo mode uses the same shortcut to collapse its inspector.")
                 }
 
                 Divider()
@@ -62,7 +62,7 @@ struct QuickGuideView: View {
                 Group {
                     Text("Photo Studio — cull, grade, deliver").font(.headline)
                     Text("Choose Folder… scans JPG, HEIC, PNG, TIFF and RAW recursively. APFS dual views (same name + size) are skipped, keeping By_Time; _Outtakes start as Outtake. P Pick/Circle, K Keep, X Reject/NG, U Unrated, ← / → browse. Compare shows the selected photo beside the next one; Filter shows All, Picks, Unrated, Rejected, Outtakes.")
-                    Text("Edit: LUT, Temperature, Tint, Exposure, Shadows, Highlights, Contrast, Saturation; Framing crop chips Original / 3:2 / 4:5 / 1:1 / 9:16, rotate, Straighten ±15°, Paper border. B or Before/After shows a raw | graded wipe. Copy Look (C) / Paste Look (V); Apply to Picks paints the look on all Circle/Keep photos.")
+                    Text("Edit: LUT, Temperature, Tint, Exposure, Shadows, Highlights, Contrast, Saturation (scrubbers accept the scroll wheel: Shift coarse, Option fine); Framing crop chips Original / 3:2 / 4:5 / 1:1 / 9:16, rotate, Straighten ±15°, Paper border. A/B or \\ shows a raw | graded line in the middle; drag it or scroll over the preview to move it, double-click to centre. In normal preview, scroll to zoom, pinch to zoom, drag to pan, double-click to reset. Copy Look (C) / Paste Look (V); Apply to Picks paints the look on all Circle/Keep photos.")
                     Text("Scopes: Waveform, RGB Parade, Vectorscope (skin-tone I-line), Histogram, EL Zone 3.0, Dual Zebras (legend below the canvas), Clipping Map, plus Pre-LUT source. Shot & EXIF card shows camera, lens, focal, aperture, shutter, ISO and WB; Audit EXIF flags stuck WB, slow shutter, high ISO stopped down and non-3:2; Auto WB solves Gray-World gains. Double Exposure blends in linear light.")
                     Text("Deliver: Batch JPEG / HEIF / PNG, Carousels 4:5·1:1·9:16·3:2, Paper border / EXIF frame, Export .cube (#LUMIXPHOTOSTYLE NAT), Clone Album (APFS) and Kioo Export / Import for photo_culls and look_recipes.")
                 }
@@ -81,7 +81,7 @@ struct QuickGuideView: View {
                     Text("Keys — 5 selectable presets").font(.headline)
                     Text("Press ? (Help → Keyboard Shortcuts…) for the searchable cheat sheet and DaVinci Resolve (default), Final Cut Pro, Premiere Pro, CapCut and Custom presets. Click a keycap to record a custom override.")
                     Text("Universal: ⌘C/⌘X/⌘V copy/cut/paste, ⌘D duplicate, ⌘A select all, ⌥⌘C/⌥⌘V copy/paste grade, ⇧⌘L detach audio, ⇧⌫ ripple delete, ⌘=/⌘-/⌘0 zoom, ⌘S save .pfilm, ⌘E export. Text fields always keep native editing.")
-                    Text("Photo Studio keys: P / K / X / U, ← / →, B, C / V, Esc.")
+                    Text("Photo Studio keys: P / K / X / U, ← / →, B, \\, C / V, Esc.")
                 }
 
                 Divider()

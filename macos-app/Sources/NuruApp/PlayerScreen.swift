@@ -128,6 +128,7 @@ struct PlayerScreen: View {
     @State var thumbnails: [UInt64: CGImage] = [:]
     @State var thumbnailOrder: [UInt64] = []
     @State var timelineZoom: Double = 1.0
+    @State var pinchBaseZoom: Double?
     @State var showScopes = false
     @State var scopeMode: ScopeMode = .waveform
     @State var scopeData: ScopeData?
@@ -761,11 +762,11 @@ struct PlayerScreen: View {
     }
 
     func refreshOverlayAnalysis(isPlaying: Bool) {
-        guard shellLayout.experienceMode.showsAdvancedMonitoring else { return }
-        let detachedScopes = UtilityWindowController.shared.isScopesOpen
-        guard showScopes || showWipe || detachedScopes, let buffer = analysisFrame() else { return }
-        let wantsScopes = showScopes || detachedScopes
+        let advanced = shellLayout.experienceMode.showsAdvancedMonitoring
+        let detachedScopes = advanced && UtilityWindowController.shared.isScopesOpen
+        let wantsScopes = advanced && (showScopes || detachedScopes)
         let wantsWipe = showWipe
+        guard wantsScopes || wantsWipe, let buffer = analysisFrame() else { return }
         Self.analysisWorker.request(
             pixelBuffer: buffer,
             revision: engine.frameRevision,
@@ -780,6 +781,25 @@ struct PlayerScreen: View {
             }
             if wantsWipe, let wipe { wipeImage = wipe }
         }
+    }
+
+    func setVideoABSplit(_ on: Bool) {
+        guard showWipe != on else { return }
+        showWipe = on
+        if on {
+            wipeFraction = 0.5
+            if let buffer = analysisFrame() {
+                wipeImage = FrameAnalysis.image(from: buffer)
+            }
+            statusMessage = "A/B split 50% — drag the line or scroll to move"
+        } else {
+            statusMessage = "A/B split off"
+        }
+        refreshOverlayAnalysis(isPlaying: engine.isPlaying)
+    }
+
+    func toggleVideoABSplit() {
+        setVideoABSplit(!showWipe)
     }
 
     func autoReframe() {
@@ -3178,8 +3198,11 @@ struct PlayerScreen: View {
             engine.isMuted.toggle()
             scheduleAutosave()
         case .toggleBypass:
-            engine.renderParameters.grade.bypass.toggle()
-            scheduleAutosave()
+            if isPhotoModeActive {
+                photoStudio.toggleWipe()
+            } else {
+                toggleVideoABSplit()
+            }
         case .toggleDesqueeze:
             setDesqueeze(desqueezeFactor > 1.0 ? 1.0 : 1.6)
         case .cycleGuides:

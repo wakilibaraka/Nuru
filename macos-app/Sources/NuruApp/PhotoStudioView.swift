@@ -49,6 +49,10 @@ final class PhotoStudioModel: ObservableObject {
     @Published var previewPixelSize = "—"
     @Published var showWipe = false
     @Published var wipeFraction: Double = 0.5
+    @Published var abSplit = false
+    @Published var previewZoom: Double = 1.0
+    @Published var previewPanX: Double = 0
+    @Published var previewPanY: Double = 0
     @Published var compareMode = false
     @Published var abCompare = PhotoABCompareState()
     @Published var gridColumns: Int = GalleryGridDensity.defaultColumns
@@ -73,6 +77,7 @@ final class PhotoStudioModel: ObservableObject {
     @Published var scanDuplicates = 0
 
     private var copiedLook: CopiedPhotoLook?
+    private var resumeABSplit = false
     private var metadataCache: [String: ExifMetadata] = [:]
     private var previewGeneration = 0
     private var previewTask: Task<Void, Never>?
@@ -419,9 +424,22 @@ final class PhotoStudioModel: ObservableObject {
         refreshPreview(debounce: true)
     }
 
+    func toggleWipe() {
+        showWipe.toggle()
+        if showWipe {
+            resetPreviewZoom()
+        } else {
+            abSplit = false
+            if abCompare.showingOriginal { abCompare.toggleOriginal() }
+        }
+        status = showWipe ? "Before/After split — drag line or scroll to move" : "Before/After off"
+        refreshPreview(debounce: false)
+    }
+
     func toggleCompare() {
         abCompare.toggleSideBySide()
         compareMode = abCompare.sideBySide
+        abSplit = false
         if compareMode {
             showWipe = false
             status = comparePeer() == nil
@@ -437,31 +455,89 @@ final class PhotoStudioModel: ObservableObject {
 
     func toggleABOriginal() {
         abCompare.toggleOriginal()
-        compareMode = abCompare.sideBySide
-        if abCompare.showingOriginal {
-            showWipe = false
+        compareMode = false
+        abSplit = abCompare.showingOriginal
+        if abSplit {
+            showWipe = true
+            wipeFraction = 0.5
+            resetPreviewZoom()
             compareImage = nil
             compareName = ""
-            status = "A/B: Original (ungraded)"
+            status = "A/B split: Original | Graded — drag line or scroll to move"
         } else {
-            status = "A/B: Graded"
+            showWipe = false
+            status = "A/B split off"
         }
         refreshPreview(debounce: false)
     }
 
     func setABHoldOriginal(_ holding: Bool) {
-        guard abCompare.showingOriginal != holding else { return }
-        abCompare.setHoldOriginal(holding)
-        compareMode = abCompare.sideBySide
         if holding {
+            resumeABSplit = abSplit
+            abSplit = false
             showWipe = false
+            abCompare.setHoldOriginal(true)
+            compareMode = false
             compareImage = nil
             compareName = ""
             status = "A/B Hold: Original"
         } else {
-            status = "A/B: Graded"
+            abCompare.setHoldOriginal(false)
+            compareMode = false
+            if resumeABSplit {
+                abSplit = true
+                showWipe = true
+                abCompare.showingOriginal = true
+                status = "A/B split: Original | Graded"
+            } else {
+                abSplit = false
+                showWipe = false
+                status = "A/B: Graded"
+            }
+            resumeABSplit = false
         }
         refreshPreview(debounce: false)
+    }
+
+    func setPreviewZoom(_ value: Double) {
+        guard !(showWipe || abSplit) else { return }
+        previewZoom = min(8, max(1, value))
+        if previewZoom <= 1.001 {
+            previewPanX = 0
+            previewPanY = 0
+        }
+    }
+
+    func adjustPreviewZoom(by delta: Double, fine: Bool = false) {
+        setPreviewZoom(previewZoom * pow(1.06, delta * (fine ? 0.2 : 1.0)))
+    }
+
+    func resetPreviewZoom() {
+        previewZoom = 1
+        previewPanX = 0
+        previewPanY = 0
+    }
+
+    func setPreviewPan(x: Double, y: Double) {
+        guard previewZoom > 1.001 else {
+            previewPanX = 0
+            previewPanY = 0
+            return
+        }
+        let limit = 700.0
+        previewPanX = min(max(x, -limit), limit)
+        previewPanY = min(max(y, -limit), limit)
+    }
+
+    func cycleLUT(delta: Double) {
+        guard !lutEntries.isEmpty else { return }
+        let current = recipe.lutPath.flatMap { path in
+            lutEntries.firstIndex(where: { $0.url.path == path })
+        }
+        let dir = delta > 0 ? 1 : -1
+        let next = current.map { ($0 + dir + lutEntries.count) % lutEntries.count } ?? 0
+        setLUT(lutEntries[next].url.path)
+        status = "LUT: \(lutEntries[next].name)"
     }
 
     func setGridColumns(_ columns: Int) {
@@ -490,10 +566,12 @@ final class PhotoStudioModel: ObservableObject {
         }
         let url = item.url
         let baseRecipe = recipe
-        let displayRecipe = abCompare.effectiveRecipe(from: baseRecipe)
-        let wipe = showWipe ? wipeFraction : nil
+        let displayRecipe = (abCompare.showingOriginal && !showWipe)
+            ? abCompare.effectiveRecipe(from: baseRecipe)
+            : baseRecipe
+        let wipe = (showWipe || abSplit) ? wipeFraction : nil
         let renderer = self.renderer
-        let isSideBySide = compareMode || abCompare.sideBySide
+        let isSideBySide = compareMode
         let peer = isSideBySide ? comparePeer() : nil
         previewTask = Task { [weak self] in
             if debounce { try? await Task.sleep(nanoseconds: 35_000_000) }
@@ -947,6 +1025,8 @@ final class PhotoStudioModel: ObservableObject {
             "preview_pixels": previewPixelSize,
             "compare": compareMode,
             "ab_original": abCompare.showingOriginal,
+            "ab_split": abSplit,
+            "preview_zoom": previewZoom,
             "grid_columns": gridColumns,
             "compare_name": compareName,
             "compare_preview": compareImage != nil,
@@ -974,6 +1054,8 @@ struct PhotoStudioWorkspace: View {
     var onClose: () -> Void
     @FocusState private var keyFocus: Bool
     @State private var pinchBaseColumns: Int?
+    @State private var pinchBaseZoom: Double?
+    @State private var previewDragStart: (x: Double, y: Double)?
     @State private var holdingAB = false
     @State private var inspectorCollapsed = false
 
@@ -1086,7 +1168,7 @@ struct PhotoStudioWorkspace: View {
         case "k": model.cullSelected(.keep); return .handled
         case "x": model.cullSelected(.ng); return .handled
         case "u": model.cullSelected(.unrated); return .handled
-        case "b": model.showWipe.toggle(); model.refreshPreview(debounce: false); return .handled
+        case "b": model.toggleWipe(); return .handled
         case "\\": model.toggleABOriginal(); return .handled
         case "c": model.copyLook(); return .handled
         case "v": model.pasteLook(mode: "selection"); return .handled
@@ -1267,33 +1349,83 @@ struct PhotoStudioWorkspace: View {
                 }
                 .padding(10)
             } else if let image = model.preview {
+                let splitActive = model.showWipe || model.abSplit
                 GeometryReader { geo in
-                    Image(decorative: image, scale: 1)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .overlay(alignment: .topLeading) {
-                            if model.showWipe {
-                                badge("RAW · BEFORE").padding(10)
-                            } else if model.abCompare.showingOriginal {
-                                badge("ORIGINAL · A").padding(10)
+                    ZStack {
+                        Image(decorative: image, scale: 1)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .scaleEffect(model.previewZoom)
+                            .offset(x: model.previewPanX, y: model.previewPanY)
+                            .clipped()
+                            .contentShape(Rectangle())
+                            .gesture(
+                                DragGesture(minimumDistance: 1)
+                                    .onChanged { value in
+                                        guard !splitActive, model.previewZoom > 1.01 else { return }
+                                        if previewDragStart == nil {
+                                            previewDragStart = (model.previewPanX, model.previewPanY)
+                                        }
+                                        let start = previewDragStart ?? (model.previewPanX, model.previewPanY)
+                                        model.setPreviewPan(
+                                            x: start.0 + Double(value.translation.width),
+                                            y: start.1 + Double(value.translation.height)
+                                        )
+                                        keyFocus = true
+                                    }
+                                    .onEnded { _ in previewDragStart = nil }
+                            )
+                            .onTapGesture(count: 2) {
+                                model.resetPreviewZoom()
+                                keyFocus = true
                             }
+                        if splitActive {
+                            SplitDividerOverlay(fraction: Binding(
+                                get: { model.wipeFraction },
+                                set: { model.setWipe(fraction: $0) }
+                            ))
                         }
-                        .overlay(alignment: .topTrailing) {
-                            if model.showWipe {
-                                badge("GRADE + LUT · AFTER").padding(10)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if splitActive {
+                            badge(model.abSplit ? "A · ORIGINAL" : "RAW · BEFORE").padding(10)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if splitActive {
+                            badge(model.abSplit ? "B · GRADED" : "GRADE + LUT · AFTER").padding(10)
+                        }
+                    }
+                    .simultaneousGesture(
+                        MagnificationGesture()
+                            .onChanged { value in
+                                if pinchBaseZoom == nil { pinchBaseZoom = model.previewZoom }
+                                let base = pinchBaseZoom ?? model.previewZoom
+                                model.setPreviewZoom(base * Double(value))
+                                keyFocus = true
                             }
+                            .onEnded { _ in pinchBaseZoom = nil }
+                    )
+                    .scrollWheelAdjust { dx, dy, flags in
+                        let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+                        guard abs(delta) > 0.0001 else { return false }
+                        if model.showWipe || model.abSplit {
+                            model.setWipe(fraction: ScrollWheelMath.splitFraction(
+                                value: model.wipeFraction,
+                                delta: delta,
+                                fine: flags.contains(.option),
+                                coarse: flags.contains(.shift)
+                            ))
+                            model.status = String(format: "A/B split %.0f%%", model.wipeFraction * 100)
+                        } else {
+                            model.adjustPreviewZoom(by: delta, fine: flags.contains(.option))
                         }
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { value in
-                                    guard model.showWipe else { return }
-                                    model.setWipe(fraction: Double(value.location.x / max(geo.size.width, 1)))
-                                    keyFocus = true
-                                }
-                        )
+                        keyFocus = true
+                        return true
+                    }
                 }
+                .clipped()
                 .padding(10)
             } else {
                 VStack(spacing: 8) {
@@ -1325,8 +1457,17 @@ struct PhotoStudioWorkspace: View {
                             .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
                     }
                     Spacer()
-                    if model.showWipe {
-                        Text(String(format: "Wipe %d%%", Int(model.wipeFraction * 100)))
+                    if model.showWipe || model.abSplit {
+                        let label = model.abSplit ? "A/B" : "Wipe"
+                        Text("\(label) \(Int(model.wipeFraction * 100))%")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(Color.black.opacity(0.62))
+                            .clipShape(RoundedRectangle(cornerRadius: palette.radiusControl))
+                    }
+                    if model.previewZoom > 1.01 {
+                        Text(String(format: "Zoom %.1f×", model.previewZoom))
                             .font(.system(size: 10, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.85))
                             .padding(.horizontal, 7).padding(.vertical, 3)
@@ -1384,11 +1525,11 @@ struct PhotoStudioWorkspace: View {
                 }
                 actionButton("U", active: false) { model.cullSelected(.unrated); keyFocus = true }
                 Spacer(minLength: 4)
-                actionButton(model.abCompare.showingOriginal ? "A/B Orig" : "A/B", active: model.abCompare.showingOriginal) {
+                actionButton(model.abSplit ? "A/B Line" : "A/B", active: model.abSplit) {
                     model.toggleABOriginal()
                     keyFocus = true
                 }
-                .help("Toggle Original vs Graded (\\)")
+                .help("A/B split line: Original | Graded (\\) · drag or scroll to move")
                 holdABButton
                 actionButton(inspectorCollapsed ? "Show Inspector" : "Hide Inspector", active: !inspectorCollapsed) {
                     toggleInspector()
@@ -1397,8 +1538,7 @@ struct PhotoStudioWorkspace: View {
             }
             PhotoActionFlowLayout(spacing: 6) {
                 actionButton(model.showWipe ? "Wipe ON" : "Before/After", active: model.showWipe) {
-                    model.showWipe.toggle()
-                    model.refreshPreview(debounce: false)
+                    model.toggleWipe()
                     keyFocus = true
                 }
                 actionButton("Compare", active: model.compareMode) {
@@ -1411,7 +1551,7 @@ struct PhotoStudioWorkspace: View {
                 actionButton("Auto WB", active: false) { model.autoWhiteBalanceSync(); keyFocus = true }
                 actionButton("Audit EXIF", active: !model.auditIssues.isEmpty) { model.runAudit(); keyFocus = true }
             }
-            if model.showWipe {
+            if model.showWipe || model.abSplit {
                 NuruScrubber(
                     value: Binding(
                         get: { model.wipeFraction },
@@ -1422,8 +1562,9 @@ struct PhotoStudioWorkspace: View {
                     palette: palette
                 )
                 .frame(width: 140)
-                .accessibilityLabel("Wipe position")
+                .accessibilityLabel(model.abSplit ? "A/B split position" : "Wipe position")
                 .accessibilityValue("\(Int(model.wipeFraction * 100))%")
+                .help("Scroll wheel or drag to move the split line · double-click to centre")
             }
         }
         .padding(.horizontal, 10)
@@ -1475,7 +1616,7 @@ struct PhotoStudioWorkspace: View {
 
     private var bottomStrip: some View {
         HStack(spacing: 8) {
-            Text("P/K/X cull · ←/→ browse · \\ A/B · B wipe · C/V look")
+            Text("P/K/X cull · ←/→ browse · \\ A/B line · B wipe · C/V look · wheel zoom/split")
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(muted)
                 .lineLimit(1)
@@ -1597,6 +1738,13 @@ struct PhotoStudioWorkspace: View {
                 .controlSize(.mini)
                 .frame(maxWidth: .infinity)
             }
+            .scrollWheelAdjust { dx, dy, _ in
+                let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+                guard abs(delta) > 0.0001 else { return false }
+                model.cycleLUT(delta: delta)
+                return true
+            }
+            .help("Scroll wheel to cycle LUTs")
             gradeSlider("LUT strength", keyPath: \.lutStrength, range: 0...1, format: "%.2f", defaultValue: 1)
             gradeSlider("Temperature", keyPath: \.temperature, range: -100...100, format: "%+.0f")
             gradeSlider("Tint", keyPath: \.tint, range: -100...100, format: "%+.0f")
@@ -1634,7 +1782,7 @@ struct PhotoStudioWorkspace: View {
             )
             .accessibilityLabel(title)
             .accessibilityValue(String(format: format, model.recipe.grade[keyPath: keyPath]))
-            .help("Drag to adjust · Option-drag for fine precision · double-click to reset")
+            .help("Scroll wheel or drag to adjust · Shift coarse · Option fine · double-click to reset")
             Text(String(format: format, model.recipe.grade[keyPath: keyPath]))
                 .font(.system(size: 9, design: .monospaced))
                 .monospacedDigit()
@@ -1731,7 +1879,7 @@ struct PhotoStudioWorkspace: View {
             )
             .accessibilityLabel(title)
             .accessibilityValue(String(format: format, value))
-            .help("Drag to adjust · Option-drag for fine precision · double-click to reset")
+            .help("Scroll wheel or drag to adjust · Shift coarse · Option fine · double-click to reset")
             Text(String(format: format, value))
                 .font(.system(size: 9, design: .monospaced))
                 .monospacedDigit()
@@ -1776,7 +1924,7 @@ struct PhotoStudioWorkspace: View {
                 )
                 .accessibilityLabel("Straighten")
                 .accessibilityValue(String(format: "%+.1f°", model.recipe.straightenDegrees))
-                .help("Drag to straighten · Option-drag for fine precision · double-click to reset")
+                .help("Scroll wheel or drag to straighten · Shift coarse · Option fine · double-click to reset")
                 Text(String(format: "%+.1f°", model.recipe.straightenDegrees))
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(muted)

@@ -24,8 +24,7 @@ screenshot in this chapter comes from the built app on the real S5II corpus
    place and click **Split**. Select a clip and press `⌫` to ripple delete.
    Press `⌘Z` to undo.
 5. Click **Color** on the right rail. Drag Exposure, Contrast, Saturation, or the
-   white balance sliders. Click **A/B Bypass** or press `B` to compare with the
-   raw picture. Click **LUTs** to apply a LUT and set LUT Mix. Click **Crop** to
+   white balance sliders (or scroll the wheel over them; Shift coarse, Option fine). Click **A/B Split Line** or press `B` to show raw on the left and graded on the right; drag the centre line to compare. Click **LUTs** to apply a LUT and set LUT Mix (scroll the wheel over the LUT list to cycle looks). Click **Crop** to
    pick 16:9, 9:16, 4:5, 1:1 or another frame. Colour grading and crop work at
    full strength in Essential.
 6. Press `Space` to play. The viewer stays at 1/4 preview size to keep the load
@@ -154,7 +153,7 @@ screenshot in this chapter comes from the built app on the real S5II corpus
    `Unrated`, `Rejected` or `Outtakes`.
 3. Select a keeper. Adjust **Look & Grade**: Temperature, Tint, Exposure,
    Shadows, Highlights, Contrast, Saturation, LUT and LUT strength. Turn on
-   **Before/After** (`B`) and drag over the preview to check the grade split.
+   **Before/After** (`B`) and drag the centre line, or scroll over the preview, to check the raw | graded split; double-click the line to centre it. Scroll normally to zoom the photo, pinch to zoom, drag to pan and double-click to reset.
    Use **Framing** for `3:2`, `4:5`, `1:1` or `9:16`, rotate, straighten, or add
    a **Paper border**.
 4. Check the **Scopes**: Dual Zebras shows shadow and highlight coverage with a

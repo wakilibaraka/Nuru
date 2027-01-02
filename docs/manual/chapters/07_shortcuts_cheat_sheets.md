@@ -28,14 +28,14 @@ render, drop-frame and diagnostics details.
 
 - `⌥⌘[` toggles the left drawer. `⌥⌘]` toggles the right drawer in Video
   mode and the inspector in Photo mode.
-- Drag a scrubber to adjust. Hold `Option` while dragging for fine precision.
-  Double-click a scrubber to reset it to its default.
+- Drag a scrubber or scroll the wheel/trackpad over it to adjust. Hold `Option` for fine precision, `Shift` for coarse steps. Double-click a scrubber to reset it to its default.
+- Scroll over the timeline to scrub. `Shift`/`⌘`/`Control`-scroll zooms, horizontal two-finger scroll pans, pinch zooms, and double-click the ruler fits the timeline. Scroll over the viewer to zoom or to move an A/B split line; pinch zooms the timeline and photo preview.
 
 ## Photo Studio keys (Phase 10)
 
 In **Photo** mode (Photo Studio in the shared window shell): `P` Pick/Circle,
 `K` Keep, `X` Reject/NG, `U` Unrated, `←` / `→` previous/next photo, `B`
-before/after wipe, `C` copy look, `V` paste look, `Esc` close. The buttons cover
+before/after split wipe, `\` A/B split line at 50 %, `C` copy look, `V` paste look, `Esc` close. Scroll a scrubber or the LUT picker to change it; scroll the preview to zoom (or move the A/B line when split is on), pinch to zoom, drag to pan, double-click to reset. The buttons cover
 **Compare**, **Apply to Picks**, **Auto WB**, **Audit EXIF** and all exports.
 The photo canvas is first-responder safe, so typing in a search field does not
 trigger culling.
@@ -64,7 +64,7 @@ menu:
 | Zoom Timeline In / Out | `⌘+` / `⌘-` | `⌘+` / `⌘-` | `+` / `-` | `⌘+` / `⌘-` |
 | Add Marker | `M` | `M` | `M` | `M` |
 | Mute Toggle | `⇧M` | `V` | `⇧M` | `⇧M` |
-| Color A/B Bypass | `⌥B` | `⌥B` | `⌥B` | `⌥B` |
+| Color A/B Split Line | `⌥B` | `⌥B` | `⌥B` | `⌥B` |
 | Desqueeze 1.6× Toggle | `D` | `D` | `D` | `D` |
 | Cycle Frame Guides | `⌥G` | `⌥G` | `⌥G` | `⌥G` |
 | Export | `⇧⌘E` / `⌘E` | `⌘E` | `⌘M` | `⌘E` |
@@ -121,11 +121,13 @@ Rename, Titles, Search, or Local AI fields:
 | `Cmd + Z` | Undo | **Available** |
 | `Shift + Cmd + Z` | Redo | **Available** |
 | `Cmd + E` | Export video (HEVC 10-bit MOV / H.264 MP4) | **Available** |
-| `B` | A/B bypass: graded vs raw picture | **Available** |
+| `B` / `⌥B` | A/B split line: raw left, graded right; drag the centre line to compare | **Available** |
+| Scroll wheel over scrubbers / LUT lists | Change values or cycle LUTs (`Shift` coarse, `Option` fine); double-click resets | **Available** |
+| Scroll timeline / viewer; pinch; drag | Timeline scrub, zoom or pan; viewer zoom or A/B split; photo preview zoom/pan | **Available** |
 | `D` | Desqueeze 1.6× (Sirui Venus) on / off (not in Essential) | **Available** |
 | `Cmd + ?` | Nuru Quick Guide | **Available** |
 | `⇧S` | Hover audio scrubbing on / off (Creator/Cinema Pro) | **Available** |
-| Effect row → Tools → Before/After Wipe, Scopes | Raw/graded drag divider and Waveform / RGB Parade / Vectorscope / Histogram / EL Zone / Dual Zebras / Clipping Map | **Available** |
+| Effect row → Tools → A/B Split Line / Reference Wipe, Scopes | Raw/graded centre divider, reference wipe and Waveform / RGB Parade / Vectorscope / Histogram / EL Zone / Dual Zebras / Clipping Map | **Available** |
 | Effect row → Tools → Relink Missing Media… | Lists offline media; Relink Folder… or Save Copy with Media… | **Available** |
 | Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
 | Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse of the clip's trimmed range, 3-step speed ramp | **Available** |

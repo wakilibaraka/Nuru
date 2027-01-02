@@ -128,9 +128,9 @@ struct NuruScrubber: View {
         return (zero - range.lowerBound) / span
     }
 
-    private func setValue(_ raw: Double) {
+    private func setValue(_ raw: Double, snap: Bool = true) {
         var next = min(max(raw, range.lowerBound), range.upperBound)
-        if let step, step > 0 {
+        if snap, let step, step > 0 {
             next = ((next - range.lowerBound) / step).rounded() * step + range.lowerBound
             next = min(max(next, range.lowerBound), range.upperBound)
         }
@@ -205,6 +205,21 @@ struct NuruScrubber: View {
             .onTapGesture(count: 2) { setValue(defaultValue) }
         }
         .frame(height: height)
+        .scrollWheelAdjust { dx, dy, flags in
+            let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+            guard abs(delta) > 0.0001 else { return false }
+            let base = step ?? max(span / 100, 0.001)
+            let next = ScrollWheelMath.adjust(
+                value: clampedValue,
+                delta: delta,
+                in: range,
+                baseStep: base,
+                fine: flags.contains(.option),
+                coarse: flags.contains(.shift)
+            )
+            setValue(next, snap: false)
+            return true
+        }
         .accessibilityAdjustableAction { direction in
             let increment = step ?? max(span / 100, 0.01)
             switch direction {
@@ -249,6 +264,6 @@ struct NuruScrubberRow: View {
             .accessibilityLabel(title)
             .accessibilityValue(String(format: format, value))
         }
-        .help("Drag to adjust · Option-drag for fine precision · double-click to reset")
+        .help("Scroll wheel or drag to adjust · Shift for coarse · Option for fine · double-click to reset")
     }
 }

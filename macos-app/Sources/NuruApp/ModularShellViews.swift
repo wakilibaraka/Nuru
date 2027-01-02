@@ -716,7 +716,7 @@ extension PlayerScreen {
                 )
                 .accessibilityLabel("Volume")
                 .accessibilityValue("\(Int(clip.volume * 100))%")
-                .help("Drag to adjust volume · Option-drag for fine precision · double-click for 100%")
+                .help("Scroll wheel or drag to adjust volume · Shift coarse · Option fine · double-click for 100%")
                 HStack(spacing: 6) {
                     Toggle("Mute", isOn: Binding(
                         get: { clip.muted },
@@ -1010,6 +1010,40 @@ extension PlayerScreen {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollWheelAdjust { dx, dy, flags in
+            let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+            guard abs(delta) > 0.0001 else { return false }
+            if showWipe {
+                wipeFraction = ScrollWheelMath.splitFraction(
+                    value: wipeFraction,
+                    delta: delta,
+                    fine: flags.contains(.option),
+                    coarse: flags.contains(.shift)
+                )
+                statusMessage = String(format: "A/B split %.0f%%", wipeFraction * 100)
+                return true
+            }
+            let reference = engine.renderParameters.referenceWipe
+            if reference.isActive, reference.mode == .splitLR || reference.mode == .splitTB {
+                engine.renderParameters.referenceWipe.fraction = min(
+                    max(reference.fraction + Float(delta * 0.05), 0), 1
+                )
+                return true
+            }
+            guard engine.hasMedia else { return false }
+            setTimelineZoom(ScrollWheelMath.zoom(value: timelineZoom, delta: delta, in: 1...20))
+            statusMessage = String(format: "Timeline zoom %.1f×", timelineZoom)
+            return true
+        }
+        .simultaneousGesture(
+            MagnificationGesture()
+                .onChanged { value in
+                    if pinchBaseZoom == nil { pinchBaseZoom = timelineZoom }
+                    let base = pinchBaseZoom ?? timelineZoom
+                    setTimelineZoom(base * Double(value))
+                }
+                .onEnded { _ in pinchBaseZoom = nil }
+        )
     }
 
     var floatingFramingPill: some View {
@@ -1232,17 +1266,16 @@ extension PlayerScreen {
             NuruHairline(palette: palette, vertical: true).frame(height: 16)
 
             Button {
-                engine.renderParameters.grade.bypass.toggle()
-                scheduleAutosave()
+                toggleVideoABSplit()
             } label: {
                 Text("A/B")
                     .font(NuruTypography.mono(size: 9, weight: .bold))
             }
             .buttonStyle(.bordered)
-            .tint(engine.renderParameters.grade.bypass ? palette.accentAmber : nil)
+            .tint(showWipe ? palette.accentAmber : nil)
             .controlSize(.mini)
-            .help("A/B Color Bypass (\(keymap.binding(for: .toggleBypass).primary.displayString))")
-            .accessibilityLabel("A/B color bypass")
+            .help("A/B split line: Original | Graded · drag line or scroll to move (\(keymap.binding(for: .toggleBypass).primary.displayString))")
+            .accessibilityLabel("A/B split compare")
 
             Button {
                 engine.isMuted.toggle()
@@ -1473,12 +1506,11 @@ extension PlayerScreen {
         inspectorSlider("LUT Mix", \.lutStrength, 0, 1, defaultValue: 1)
 
         HStack(spacing: 6) {
-            Button(engine.renderParameters.grade.bypass ? NuruL10n.t("Bypass ON") : NuruL10n.t("A/B Bypass")) {
-                engine.renderParameters.grade.bypass.toggle()
-                scheduleAutosave()
+            Button(showWipe ? NuruL10n.t("A/B Split ON") : NuruL10n.t("A/B Split")) {
+                toggleVideoABSplit()
             }
             .controlSize(.small)
-            .tint(engine.renderParameters.grade.bypass ? palette.accentAmber : nil)
+            .tint(showWipe ? palette.accentAmber : nil)
             .frame(maxWidth: .infinity)
             Button("Reload") {
                 lutEntries = LutLibrary.scan()
@@ -1510,6 +1542,7 @@ extension PlayerScreen {
                 .foregroundStyle(palette.textMuted)
         } else {
             let grouped = LutLibrary.groupedWithPinned(filtered, pinnedIDs: pinnedLutIDs)
+            let orderedEntries = grouped.flatMap(\.entries)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(grouped) { group in
                     let isPinnedGroup = group.category == "Pinned"
@@ -1563,6 +1596,13 @@ extension PlayerScreen {
                     }
                 }
             }
+            .scrollWheelAdjust { dx, dy, _ in
+                let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+                guard abs(delta) > 0.0001 else { return false }
+                cycleLUT(orderedEntries, delta: delta)
+                return true
+            }
+            .help("Scroll wheel to cycle LUTs")
         }
     }
 
@@ -1629,12 +1669,11 @@ extension PlayerScreen {
     @ViewBuilder
     var colorInspectorContent: some View {
         HStack {
-            Button(engine.renderParameters.grade.bypass ? NuruL10n.t("Bypass ON") : NuruL10n.t("A/B Bypass")) {
-                engine.renderParameters.grade.bypass.toggle()
-                scheduleAutosave()
+            Button(showWipe ? NuruL10n.t("A/B Split ON") : NuruL10n.t("A/B Split")) {
+                toggleVideoABSplit()
             }
             .controlSize(.small)
-            .tint(engine.renderParameters.grade.bypass ? palette.accentAmber : nil)
+            .tint(showWipe ? palette.accentAmber : nil)
             Spacer()
             Button(NuruL10n.t("Reset Grade"), action: resetGrade)
                 .controlSize(.small)
@@ -1676,9 +1715,9 @@ extension PlayerScreen {
                 set: { on in showScopes = on; if on, let buffer = analysisFrame() { scopeData = FrameAnalysis.analyze(pixelBuffer: buffer) } }
             ))
             .controlSize(.small)
-            Toggle("Before / After Wipe", isOn: Binding(
+            Toggle("A/B Split Line (Before / After)", isOn: Binding(
                 get: { showWipe },
-                set: { on in showWipe = on; if on, let buffer = analysisFrame() { wipeImage = FrameAnalysis.image(from: buffer) } }
+                set: { setVideoABSplit($0) }
             ))
             .controlSize(.small)
             Button(UtilityWindowController.shared.isScopesOpen ? "Close Detached Scopes" : "Detach Scopes Window") {

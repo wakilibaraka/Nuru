@@ -44,7 +44,10 @@ shoot-to-edit handoff from the **Kioo** field monitor.
 > built app passed a 249-photo real S5II workflow gate (484 files → 235 APFS clones
 > skipped → 249 unique photos, 113 Swift + 138 Rust tests; the Phase 11 15-minute 4K soak
 > passed with 0.0% idle CPU, 4.95–6.90% playback CPU, 214.6 MB peak memory and
-> 0 dropped frames). Local app bundle:
+> 0 dropped frames). Scroll-wheel and trackpad gestures cover scrubbers, viewer/timeline
+> zoom, timeline scrubbing, LUT cycling, colour controls and A/B; A/B is a draggable
+> centre split line in video and photos, and the photo preview supports wheel/pinch zoom
+> and drag pan. Local app bundle:
 > `./scripts/package-app.sh --run`. No notarised release yet.
 
 ## Concept UI

@@ -59,11 +59,11 @@ Switch to Essential in the top header, or with **Experience Mode → Essential**
   theme toggle (Film / Paper), shortcut preset, amber **Export ▾**.
 - **Left rail:** **Media** (clip list and Import Clips…), **Audio** (add Audio
   1–8 or Narration, mute), **Titles** (title templates and PiP in Creator).
-- **Right rail in Essential:** **Color** (grade sliders, A/B Bypass, Reset
+- **Right rail in Essential:** **Color** (grade sliders, A/B Split Line, Reset
   Grade), **LUTs** (LUT Library, Load LUT…, LUT Mix), **Crop** (crop chips, aspect
   readout, Guides), **Export** (formats, sizes, options).
 - **Viewer controls:** transport (`|< -5s`, play, `+5s >|`), timecode, A/B
-  bypass, mute, Fit, Preview menu, and the floating framing/Open-Gate pill.
+  split line, mute, Fit, Preview menu, and the floating framing/Open-Gate pill.
 - **Timeline toolbar:** Add Clip…, Split, Detach Audio, Delete, Close Gaps,
   Undo/Redo, Marker, Snap, Fit, Export….
 - **Details bar:** resolution, frame colour format, frame time, dropped frames,
@@ -78,7 +78,7 @@ Switch to Essential in the top header, or with **Experience Mode → Essential**
 2. Click **Add Clip…** (`⌘O`) or drag one or more `.MOV` / `.MP4` files onto the
    window.
 3. Click **Play** or press `Space`. Drag the slider or the timeline strip to
-   scrub. `←` / `→` step one frame; `Home` / `End` jump to start or end.
+   scrub. Use the scroll wheel over the timeline to scrub, Shift/⌘-scroll to zoom, or pinch on the trackpad; scroll the playback slider to seek (Option = one frame). `←` / `→` step one frame; `Home` / `End` jump to start or end.
 4. The line under the player shows resolution, pixel format, frame time, frames
    rendered and dropped frames.
 
@@ -106,8 +106,7 @@ from decoder to shader.
 ### Grade, LUT and crop
 
 - **Color:** WB Temp and Tint, Exposure (−3…+3 EV), Shadows, Highlights,
-  Contrast, Saturation, LUT Mix. **A/B Bypass** (`B`) shows the raw picture.
-  **Reset Grade** returns to neutral and keeps the LUT.
+  Contrast, Saturation, LUT Mix. **A/B Split Line** (`B` or `⌥B`) shows raw on the left and graded on the right with a draggable line in the middle; double-click the line to centre it. **Reset Grade** returns to neutral and keeps the LUT. Scroll the wheel over any scrubber to adjust it, Shift for coarse and Option for fine.
 - **LUTs:** **LUT Library** lists every `.cube` / `.lut` in
   `~/Library/Application Support/Nuru/luts/<Category>/`, grouped by category.
   **Load LUT…** opens one file. **No LUT** clears it; **Reload Library** rescans.

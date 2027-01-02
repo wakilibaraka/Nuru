@@ -98,6 +98,18 @@ struct TimelineRangeBar: View {
             )
         }
         .frame(height: barHeight)
+        .scrollWheelAdjust { dx, dy, flags in
+            let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+            guard abs(delta) > 0.0001 else { return false }
+            if abs(dx) > abs(dy) {
+                let span = 1.0 / max(1.0, zoom)
+                scrollFraction = min(max(scrollFraction - dx * 0.01, 0), max(0, 1.0 - span))
+            } else {
+                let fine = flags.contains(.option) ? 0.2 : 1.0
+                zoom = min(maxZoom, max(1.0, zoom * pow(1.08, dy * fine)))
+            }
+            return true
+        }
     }
 
     private func gripCircle(lit: Bool) -> some View {

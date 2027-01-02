@@ -18,8 +18,7 @@ Switch to Cinema Pro in the top header, or with **Experience Mode → Cinema Pro
 - **Scopes:** Waveform, RGB Parade, Vectorscope (with a skin-tone I-line and
   reference box), **Histogram**, **EL Zone 3.0**, **Dual Zebras** and **Clipping
   Map**. Photo Studio adds a **Pre-LUT source** switch.
-- **Wipes:** **Before/After Wipe** compares raw and graded; **Reference Wipe**
-  loads a Kioo or saved still and splits the viewer.
+- **Wipes:** **A/B Split Line (Before / After)** compares raw on the left and graded on the right with a draggable centre line — drag the handle or scroll over the viewer to move the split, double-click to centre it, and scroll normally to zoom. **Reference Wipe** loads a Kioo or saved still and splits the viewer.
 - **Clean Feed:** borderless full-screen 10-bit Metal output on Display 2. It
   follows the main viewer while you play, scrub and grade. If Display 2 is
   unplugged, Clean Feed closes and the picture returns to the main window.

@@ -51,7 +51,7 @@ the bottom Details bar.
 | Pure Rust editing core (`nuru-core`) + undo/redo history | **Available** | `core-rs/` |
 | Swift bridge (`NuruCore`): create, load, save, add, trim, split, undo, redo | **Available** | `core-rs/src/ffi.rs` |
 | Zero-copy 10-bit player (AVFoundation → CVMetalTextureCache → Metal) | **Available** | `macos-app/Sources/NuruPlayer/` |
-| 3D LUT + colour grade (WB, exposure, shadows, highlights, contrast, saturation), A/B bypass | **Available** | Color inspector |
+| 3D LUT + colour grade (WB, exposure, shadows, highlights, contrast, saturation), A/B split line | **Available** | Color inspector |
 | Anamorphic desqueeze 1.01×–3.00× with Sirui presets | **Available** (Creator/Cinema Pro) | Anam. inspector |
 | Multi-track timeline `V1–V6` + `A1–A8` + Narration; trim, move, copy/paste, split, ranges, groups, fades | **Available** | Timeline |
 | Titles, PiP overlays, GPU effects (B&W, grain, vignette, blur, chroma key) | **Available** | Templates, Effects |
@@ -111,13 +111,11 @@ reference only and do not build on macOS.
    Clips land on `V1` in order.
 3. Press `Space` to play. `←` / `→` step one frame; `Home` / `End` jump to the
    start or end.
-4. Click a clip, then grade it in **Color** or pick a look in **LUTs**. Press `B`
-   to compare with the raw picture.
+4. Click a clip, then grade it in **Color** or pick a look in **LUTs**. Press `B` to turn on the A/B split line (raw left, graded right); drag the line to compare. Scroll the wheel over scrubbers, the viewer or timeline to adjust, zoom or scrub; pinch on the trackpad to zoom the timeline and photo preview.
 5. Click the amber **Export ▾** button (or `⌘E`) to save the timeline.
 6. For stills, click **Photo** in the top-right toolbar (or **Workspace → Photo
    Studio…**) and choose your shoot folder. Pinch or drag the grid density
-   slider (`2..6` columns) to resize thumbnails, and press `\` (or click **A/B**
-   / hold the eye icon) to compare Original vs Graded.
+   slider (`2..6` columns) to resize thumbnails, and press `\` (or click **A/B** / hold the eye icon) to compare Original vs Graded as a centre split line; drag the line or scroll over the preview to move it, scroll normally to zoom, pinch or drag to zoom/pan, and double-click to reset.
 
 Step-by-step lessons are in [Scenario Recipes](06_scenario_recipes.md).
 

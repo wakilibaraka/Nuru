@@ -72,6 +72,16 @@ extension PlayerScreen {
         scheduleAutosave()
     }
 
+    func cycleLUT(_ entries: [LutEntry], delta: Double) {
+        guard !entries.isEmpty else { return }
+        let current = loadedLutPath.flatMap { path in
+            entries.firstIndex(where: { $0.url.path == path.path })
+        }
+        let dir = delta > 0 ? 1 : -1
+        let next = current.map { ($0 + dir + entries.count) % entries.count } ?? 0
+        loadLUTFile(entries[next].url)
+    }
+
     func resetGrade() {
         let lut = engine.renderParameters.lut
         engine.renderParameters.grade = NuruPlayer.GradeSettings()
@@ -197,6 +207,15 @@ extension PlayerScreen {
                 )
                 .frame(maxWidth: 260)
                 .disabled(!engine.hasMedia)
+                .scrollWheelAdjust { dx, dy, flags in
+                    guard engine.hasMedia else { return false }
+                    let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+                    guard abs(delta) > 0.0001 else { return false }
+                    let step = flags.contains(.option) ? 1.0 / timelineFPS : (flags.contains(.shift) ? 5.0 : 1.0)
+                    engine.pause()
+                    engine.seek(to: min(max(engine.currentTime + delta * step, 0), engine.duration))
+                    return true
+                }
 
                 Text("\(VideoPlaybackEngine.format(seconds: engine.currentTime, fps: timelineFPS)) / \(VideoPlaybackEngine.format(seconds: engine.duration, fps: timelineFPS))")
                     .font(.system(.caption, design: .monospaced))

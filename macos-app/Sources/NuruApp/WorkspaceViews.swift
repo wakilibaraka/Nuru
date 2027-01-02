@@ -360,10 +360,23 @@ struct WipeOverlay: View {
                         .frame(maxWidth: geo.size.width * CGFloat(fraction), alignment: .leading)
                         .clipped()
                 }
+                let splitX = geo.size.width * CGFloat(min(max(fraction, 0), 1))
                 Rectangle()
-                    .fill(Color.white.opacity(0.9))
+                    .fill(Color.white.opacity(0.95))
                     .frame(width: 2, height: geo.size.height)
-                    .offset(x: geo.size.width * CGFloat(fraction))
+                    .offset(x: splitX)
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 24, height: 24)
+                    .overlay(
+                        Circle().strokeBorder(Color.black.opacity(0.55), lineWidth: 1.5)
+                    )
+                    .overlay(
+                        Image(systemName: "arrow.left.and.right")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.black.opacity(0.8))
+                    )
+                    .position(x: min(max(splitX, 12), max(geo.size.width - 12, 12)), y: geo.size.height / 2)
                 HStack(spacing: 8) {
                     Text("BEFORE").font(.caption2.bold()).padding(4)
                         .background(Color.black.opacity(0.55))
@@ -380,6 +393,46 @@ struct WipeOverlay: View {
                         fraction = min(max(Double(value.location.x / max(geo.size.width, 1)), 0), 1)
                     }
             )
+            .simultaneousGesture(TapGesture(count: 2).onEnded { fraction = 0.5 })
+        }
+        .allowsHitTesting(true)
+    }
+}
+
+/// Draggable centre line for photo A/B (Original left, Graded right).
+struct SplitDividerOverlay: View {
+    @Binding var fraction: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            let x = geo.size.width * CGFloat(min(max(fraction, 0), 1))
+            ZStack {
+                Rectangle()
+                    .fill(Color.white.opacity(0.95))
+                    .frame(width: 2, height: geo.size.height)
+                    .position(x: x, y: geo.size.height / 2)
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 24, height: 24)
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.55), lineWidth: 1.5))
+                    .overlay(
+                        Image(systemName: "arrow.left.and.right")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.black.opacity(0.8))
+                    )
+                    .position(
+                        x: min(max(x, 12), max(geo.size.width - 12, 12)),
+                        y: geo.size.height / 2
+                    )
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        fraction = min(max(Double(value.location.x / max(geo.size.width, 1)), 0), 1)
+                    }
+            )
+            .simultaneousGesture(TapGesture(count: 2).onEnded { fraction = 0.5 })
         }
         .allowsHitTesting(true)
     }

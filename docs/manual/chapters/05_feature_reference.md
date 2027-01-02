@@ -68,8 +68,7 @@ The grade controls live in the **Color** inspector:
 
 - **Sliders:** WB Temp and WB Tint (−100…100), Exposure (−3…+3 EV), Shadows,
   Highlights, Contrast, Saturation (−100…100 each), LUT Mix (0…1).
-- **A/B Bypass (B):** shows the raw decoded picture with no LUT or grade. The
-  sliders are locked while bypass is on.
+- **A/B Split Line (B / ⌥B):** shows the raw decoded picture on the left and the graded picture with LUT on the right, separated by a centre line. Drag the white handle or scroll over the viewer to move the split; double-click the line to return to 50 %. Sliders stay editable while comparing.
 - **Reset Grade:** returns all sliders to neutral; keeps the loaded LUT.
 - **Save Look / Restore Look:** shown when a video clip is selected. **Save Look**
   stores the current grade, LUT, desqueeze and crop as that clip's look and adds
@@ -770,7 +769,8 @@ contract:
   film effects, straighten, double-exposure opacity, wipe and grid density)
   use the machined `NuruScrubber`: fine recessed tick track, centre `0.0`
   detent, accent fill from zero, tabular monospace readout, **double-click to
-  reset**, and **Option-drag** for fine precision.
+  reset**, **Option-drag** for fine precision, and **scroll wheel** adjustment
+  (Shift coarse, Option fine). Scroll over the timeline to scrub, Shift/⌘/Control-scroll to zoom, pinch to zoom, and double-click the ruler to fit. Scroll over the viewer to zoom the timeline or move an A/B split; the photo preview supports wheel zoom, pinch zoom, drag pan and double-click reset.
 - **Collapsible drawers (Slice D2):** left and right drawers animate open and
   closed from the rail buttons, the drawer collapse buttons, or
   **View → Toggle Left Drawer (`⌥⌘[`)** / **Toggle Right Drawer (`⌥⌘]`)**.
@@ -847,9 +847,7 @@ Select a photo and use the right inspector:
 - **Framing:** crop chips `Original`, `3:2`, `4:5`, `1:1`, `9:16`; rotate
   left/right; Straighten ±15°; **Paper border**. A crop is applied in the Metal
   vertex shader.
-- **Before/After:** turn on **Before/After** (or press `B`). Drag over the
-  preview for a raw | graded split with `RAW · BEFORE` and `GRADE + LUT · AFTER`
-  labels.
+- **A/B Split Line:** turn on **A/B** (or press `\`), press `B` for the wipe, or hold the eye icon. The preview shows raw | graded with a draggable centre line and `RAW · BEFORE` / `GRADE + LUT · AFTER` labels. Drag the line or scroll over the preview to move it, double-click to centre it; scroll normally to zoom the photo, pinch to zoom, drag to pan, and double-click the photo to reset zoom. `B` also toggles the split from the keyboard.
 - **Copy / Paste look:** **Copy Look** (`C`) copies the grade and LUT; **Paste
   Look** (`V`) applies it to the selected photo or names, and **Apply to Picks**
   paints the current look onto every Circle/Keep photo. Crop, straighten and
@@ -952,15 +950,14 @@ rendered with it (`094405.cube`, strength 0.80).
 
 ### Photo Studio limits
 
-- Photo Studio is mouse/keyboard driven; the same actions are available on the
+- Photo Studio is mouse/keyboard/trackpad driven; the same actions are available on the
   local command bus as `photo.*` (see `docs/COMMANDS.md`). `--cmd` checks were
   run against the built app in an isolated home. In Photo mode the global
   shortcuts stay active: `⌘E` exports the current photo picks, `?` opens the
   shortcut sheet, and menu commands work; text fields still take normal typing.
 - Double-exposure blend is CPU-based and caps the working image at 3000 px on the
   long edge; move it to Metal if 24 MP double-exposure exports are needed.
-- Compare uses the next photo in the active filter and renders raw previews; it is
-  not a second graded viewer.
+- **Compare** uses the next photo in the active filter and renders raw previews; it is not a second graded viewer. For raw-vs-graded, use the A/B split line. Preview zoom and pan are for inspection only and are not baked into export.
 - Scopes in Photo Studio are driven by the preview; video scopes refresh from the
   paused/live frame path, with the new modes drawn by the same `ScopesPanel`.
 - Kioo cull rows carry `file` and `rating`; colour tags are reserved in the schema

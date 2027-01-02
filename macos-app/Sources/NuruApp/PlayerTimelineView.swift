@@ -57,6 +57,27 @@ extension PlayerScreen {
 
     // MARK: - Timeline Container
 
+    func timelineWheelHandler() -> (Double, Double, NSEvent.ModifierFlags) -> Bool {
+        { dx, dy, flags in
+            let delta = ScrollWheelMath.dominant(dx: dx, dy: dy)
+            guard abs(delta) > 0.0001 else { return false }
+            if flags.contains(.command) || flags.contains(.control) || flags.contains(.shift) {
+                setTimelineZoom(ScrollWheelMath.zoom(value: timelineZoom, delta: delta, in: 1...20))
+                statusMessage = String(format: "Timeline zoom %.1f×", timelineZoom)
+                return true
+            }
+            if abs(dx) > abs(dy), timelineZoom > 1.01 {
+                let span = 1.0 / timelineZoom
+                timelineScrollFraction = min(max(timelineScrollFraction - dx * 0.01, 0), max(0, 1.0 - span))
+                return true
+            }
+            guard engine.hasMedia || timeline != nil else { return false }
+            let step = flags.contains(.option) ? 0.1 : 0.5
+            scrubTimeline(to: engine.livePlaybackTime + delta * step)
+            return true
+        }
+    }
+
     var timelineBar: some View {
         let videoSlots = visibleVideoTrackSlots
         let audioSlots = visibleAudioTrackSlots
@@ -182,6 +203,8 @@ extension PlayerScreen {
                                 }
                                 .contentShape(Rectangle())
                                 .gesture(timelineScrubGesture(contentW: contentW, total: total, scrollX: scrollX))
+                                .simultaneousGesture(TapGesture(count: 2).onEnded { zoomTimelineToFit() })
+                                .scrollWheelAdjust(timelineWheelHandler())
                                 .clipped()
                                 .coordinateSpace(name: "timelineRuler")
                             NuruHairline(palette: palette)
@@ -256,6 +279,7 @@ extension PlayerScreen {
                             }
                             .frame(height: contentH)
                             .clipped()
+                            .scrollWheelAdjust(timelineWheelHandler())
 
                             NuruHairline(palette: palette)
                             TimelineRangeBar(
@@ -269,6 +293,15 @@ extension PlayerScreen {
                     }
                     .frame(height: rulerH + 1 + contentH + 1 + footerH)
                 }
+                .simultaneousGesture(
+                    MagnificationGesture()
+                        .onChanged { value in
+                            if pinchBaseZoom == nil { pinchBaseZoom = timelineZoom }
+                            let base = pinchBaseZoom ?? timelineZoom
+                            setTimelineZoom(base * Double(value))
+                        }
+                        .onEnded { _ in pinchBaseZoom = nil }
+                )
             }
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -26,7 +26,7 @@
 
 | Term | Meaning |
 | --- | --- |
-| **A/B Bypass** | Shows the raw decoded picture with no LUT or grade for comparison (`B`). |
+| **A/B Split Line** | Shows the raw decoded picture on the left and the graded picture on the right, with a draggable centre line (`B` / `⌥B`). Double-click the line to centre it. |
 | **APFS clone** | A zero-copy file copy via `clonefile(2)` on APFS. It takes almost no extra disk space; Nuru uses it for album and Dual Views export. |
 | **Circle / Keep / NG / Outtake** | Kioo ratings: Circle = pick, Keep = good alternate, NG = reject, Outtake = unwanted take. Nuru stores the same ratings on photos and videos. |
 | **Clap Sync** | Finds the offset between camera audio and a backup recording by cross-correlating 8 kHz mono audio, then places the backup on Audio 1. |
@@ -73,7 +73,7 @@
   3000 px on the long edge. Move it to Metal if 24 MP double-exposure exports are
   needed.
 - Photo Studio **Compare** shows raw previews only and compares with the next
-  photo in the active filter.
+  photo in the active filter; use the A/B split line for raw vs graded. Preview zoom/pan is inspection only and does not affect export.
 - Paper border adds a mat, so a framed export's outer aspect differs slightly
   from the crop chip. Keep the border off for exact carousel aspects.
 - Kioo cull rows carry `file` and `rating`; colour tags are reserved in the
