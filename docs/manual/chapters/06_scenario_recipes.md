@@ -47,7 +47,7 @@ screenshot in this chapter comes from the built app on the real S5II corpus
 2. Add your clips and audio. Creator has no 2-clip limit. Use **Import Clips…**
    for video and **Audio** on the left rail for Audio 1–8 or Narration. Click
    **+ Video** or **+ Audio** at the bottom of the timeline to show more lanes.
-   To find media in a large shoot folder, click **Scan Shoot Folder…** in the
+   To find media in a large shoot folder, click **Scan Folder…** in the
    Media Pool, pick a **Group by** dimension (session, type, rating, lens/aspect,
    color tag or Smart Bin), and click a file name to add it to the timeline.
 3. Pick a workspace: **Social 9:16·4:5** sets a 9:16 canvas, a 9:16 crop and

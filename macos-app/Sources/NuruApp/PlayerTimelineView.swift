@@ -271,6 +271,7 @@ extension PlayerScreen {
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .background(palette.canvasBg)
     }
 

@@ -108,7 +108,7 @@ Switch to Creator in the top header, or with **Experience Mode → Creator**.
 
 ## Media Pool organizer
 
-1. In the **Media Pool** sidebar, click **Scan Shoot Folder…** and pick a shoot
+1. In the **Media Pool** sidebar, click **Scan Folder…** and pick a shoot
    folder (for example `Pictures/Lumix S5II/2026-12-19`). Nuru scans video,
    photo, audio and Kioo proxy files without moving them.
 2. Pick a **Group by** dimension: **Time Session**, **Media Type**, **Kioo

@@ -68,11 +68,13 @@ struct OrganizerBrowser: View {
                 Button {
                     chooseFolder()
                 } label: {
-                    Label("Scan Shoot Folder…", systemImage: "folder.badge.plus")
+                    Label("Scan Folder…", systemImage: "folder.badge.plus")
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
                 }
                 .controlSize(.small)
                 .disabled(model.busy)
+                .help("Scan Shoot Folder…")
                 Menu {
                     Button("Apply Rename Pattern…") { model.renameAllInScan() }
                         .disabled(model.items.isEmpty)
@@ -110,6 +112,7 @@ struct OrganizerBrowser: View {
                 .controlSize(.small)
                 .labelsHidden()
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
                 Button {
                     model.sortOrder = model.sortOrder.next
                 } label: {
@@ -118,7 +121,9 @@ struct OrganizerBrowser: View {
                             .font(.system(size: 9, weight: .semibold))
                         Text(model.sortOrder.label)
                             .font(NuruTypography.mono(size: 9))
+                            .lineLimit(1)
                     }
+                    .fixedSize(horizontal: true, vertical: false)
                 }
                 .controlSize(.small)
                 .help("Sort order: \(model.sortOrder.label) (click to cycle)")

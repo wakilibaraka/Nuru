@@ -518,17 +518,23 @@ extension PlayerScreen {
                                     Text(VideoPlaybackEngine.format(seconds: clip.duration, fps: timelineFPS))
                                         .font(NuruTypography.mono(size: 9))
                                         .foregroundStyle(palette.textSecondary)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
                                     if clip.sourceWidth > 0 {
                                         Text("\(clip.sourceWidth)×\(clip.sourceHeight)")
                                             .font(NuruTypography.mono(size: 8))
                                             .foregroundStyle(palette.textMuted)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.8)
                                     }
                                     if clip.muted {
                                         Text("M")
                                             .font(NuruTypography.mono(size: 8, weight: .bold))
                                             .foregroundStyle(palette.accentRedText)
+                                            .lineLimit(1)
                                     }
                                 }
+                                .fixedSize(horizontal: true, vertical: false)
                             }
                             Spacer(minLength: 0)
                         }

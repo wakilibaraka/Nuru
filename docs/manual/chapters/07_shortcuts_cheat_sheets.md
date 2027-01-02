@@ -130,7 +130,7 @@ Rename, Titles, Search, or Local AI fields:
 | Effect row → Tools → Local AI… | Captions, GGUF assistant, command bus toggle (Phase 6) | **Available** |
 | Clip right-click → Freeze Frame / Reverse Clip / Speed Ramp | Freeze frame on V2, ffmpeg reverse of the clip's trimmed range, 3-step speed ramp | **Available** |
 | Timeline toolbar → Tools | Freeze Frame, Reverse Clip, Speed Ramp, Auto-Duck, −14 LUFS toggle, Detach Scopes / Media Pool | **Available** (Cinema Pro) |
-| Media Pool → Scan Shoot Folder… / Group by / ⋯ | Organizer grouping, 8 color tags, Smart Bins, batch rename, APFS clone / Dual Views export | **Available** |
+| Media Pool → Scan Folder… / Group by / ⋯ | Organizer grouping, 8 color tags, Smart Bins, batch rename, APFS clone / Dual Views export | **Available** |
 | Hover gap between clips | Red trash button closes gaps on that track | **Available** |
 | Audio sidebar → Record VO (3-2-1) | 48 kHz mono WAV take with countdown, peak/RMS meter, clip warning, headphone guard | **Available** (Cinema Pro) |
 | Workspace switcher → Photo | Opens Photo Studio sheet (`P`/`K`/`X`/`U`, `B`, `C`/`V`, `Esc`) | **Available** |

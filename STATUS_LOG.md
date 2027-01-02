@@ -8,6 +8,20 @@ cannot be checked without the user's screen or hardware. **Gaps** = known limits
 
 ---
 
+## 2027-01-02 — Slice D1/D2 Visual QA: Running App, Six Surfaces & Photo Studio
+
+- **Files:** `macos-app/Sources/NuruApp/{PlayerTimelineView,OrganizerViews,ModularShellViews}.swift`, `docs/manual/chapters/{03_creator,06_scenario_recipes,07_shortcuts_cheat_sheets}.md`, rebuilt `docs/manual/build/Nuru-User-Manual-v2.{html,pdf}`, `STATUS_LOG.md`, `graphify-out/GRAPH_REPORT.md`.
+- **Fixed from screenshots:**
+  - Timeline bar now uses `.fixedSize(horizontal: false, vertical: true)` so the ruler and footer hug the V1/A1 tracks instead of leaving dead vertical gaps.
+  - Organizer action is labelled **Scan Folder…** (tooltip **Scan Shoot Folder…**) so it no longer truncates at drawer width; the **Group by** picker and sort button are fixed to their ideal width so **Time Session** / **Newest** stay readable.
+  - Media Pool clip metadata is single-line with slight scale-down and fixed horizontal size so duration / resolution no longer wrap onto a second line.
+  - Manual references updated from **Scan Shoot Folder…** to **Scan Folder…**.
+- **Visually checked on the packaged release app:** removed the old `/Applications/Nuru.app`; loaded `nuru-p1-4k.mov`, `P1011321.MOV` and the anamorphic test clip plus 42 real S5II JPGs from `/Users/baraka/Desktop/New Year Videos/S5ii talk 31-12`. Checked the unified top toolbar, timeline spacing, collapsed empty V2/A2 (only V1/A1 shown), filmstrip thumbnails, 22 px status strip and its details popover (theme, render/drop-frame stats, Diagnostics…), left/right drawer collapse and reopen rails, and Photo Studio with real DC-S5M2 EXIF, scrubbers and Hide/Show Inspector. All 6 surfaces (Anodized Graphite, Warm Carbon, Brushed Slate, Warm Paper / Linen, Daylight Alabaster, Studio Stone) were switched in both Rounded and Boxy corners; screenshots were reviewed for contrast and clipping.
+- **Checks:** `swift build --package-path macos-app` OK; `swift test --package-path macos-app` **184 passed, 1 pre-existing skipped, 0 failures**; `./scripts/verify-handoff.sh` OK; `graphify update .`; manual rebuilt (5882 KB HTML / 5402 KB PDF); release app rebuilt and relaunched with the recovered 3-clip session; no Nuru app copies remain in `/Applications` or `~/Applications`.
+- **Note:** Row screenshots for all 12 surface/corner combinations were inspected from saved images; the final narrow-width picker change compiled and the new build launched, but the drawer at 1200 px width was not re-screenshotted after that last tweak.
+
+---
+
 ## 2027-01-02 — Slice N5: Dual-Aspect Export & Adjustable Frame Guides
 
 - **Files:** `macos-app/Sources/NuruPlayer/DualAspectExport.swift` (new), `VideoExporter.swift`, `macos-app/Sources/NuruApp/{PlayerScreen,PlayerSheets,ModularShellViews,PlayerGradeBar}.swift`, `macos-app/Tests/NuruPlayerTests/DualAspectExportTests.swift` (new), `docs/manual/chapters/05_feature_reference.md`, rebuilt manual, `PLAN.md`, `STATUS_LOG.md`, `graphify-out/GRAPH_REPORT.md`.
