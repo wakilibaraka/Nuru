@@ -296,6 +296,12 @@ public final class PhotoStore: @unchecked Sendable {
         var cardRecords: [String: CardPhotoRecord]? = nil
         var colorTags: [String: NuruClipColorTag]? = nil
         var starRatings: [String: Int]? = nil
+        // Path-scoped local state so duplicate filenames across folders never collide.
+        var pathRatings: [String: MediaRating]? = nil
+        var pathRecipes: [String: PhotoRecipe]? = nil
+        var pathColorTags: [String: NuruClipColorTag]? = nil
+        var pathStarRatings: [String: Int]? = nil
+        var pathGalleryMetadata: [String: KiooItemMetadata]? = nil
     }
 
     public let url: URL
@@ -317,6 +323,10 @@ public final class PhotoStore: @unchecked Sendable {
     }
 
     private static func key(_ name: String) -> String { name.lowercased() }
+
+    private static func pathKey(_ url: URL) -> String {
+        url.standardizedFileURL.path.lowercased()
+    }
 
     private func saveLocked() {
         guard let data = try? JSONEncoder().encode(payload) else { return }
@@ -355,7 +365,8 @@ public final class PhotoStore: @unchecked Sendable {
         if let cardKey = cardKeyLocked(url) {
             return payload.cardRecords?[cardKey]?.rating
         }
-        return payload.ratings[Self.key(url.lastPathComponent)]
+        let pathKey = Self.pathKey(url)
+        return payload.pathRatings?[pathKey] ?? payload.ratings[Self.key(url.lastPathComponent)]
     }
 
     public func setRating(_ rating: MediaRating?, for url: URL) {
@@ -367,8 +378,10 @@ public final class PhotoStore: @unchecked Sendable {
             map[cardKey] = record
             payload.cardRecords = map
         } else {
-            let k = Self.key(url.lastPathComponent)
-            if let rating { payload.ratings[k] = rating } else { payload.ratings.removeValue(forKey: k) }
+            let k = Self.pathKey(url)
+            var map = payload.pathRatings ?? [:]
+            if let rating { map[k] = rating } else { map.removeValue(forKey: k) }
+            payload.pathRatings = map
         }
         saveLocked()
         lock.unlock()
@@ -379,7 +392,10 @@ public final class PhotoStore: @unchecked Sendable {
         if let cardKey = cardKeyLocked(url) {
             return payload.cardRecords?[cardKey]?.recipe ?? PhotoRecipe()
         }
-        return payload.recipes[Self.key(url.lastPathComponent)] ?? PhotoRecipe()
+        let pathKey = Self.pathKey(url)
+        return payload.pathRecipes?[pathKey]
+            ?? payload.recipes[Self.key(url.lastPathComponent)]
+            ?? PhotoRecipe()
     }
 
     public func setRecipe(_ recipe: PhotoRecipe, for url: URL) {
@@ -391,7 +407,9 @@ public final class PhotoStore: @unchecked Sendable {
             map[cardKey] = record
             payload.cardRecords = map
         } else {
-            payload.recipes[Self.key(url.lastPathComponent)] = recipe
+            var map = payload.pathRecipes ?? [:]
+            map[Self.pathKey(url)] = recipe
+            payload.pathRecipes = map
         }
         saveLocked()
         lock.unlock()
@@ -402,7 +420,8 @@ public final class PhotoStore: @unchecked Sendable {
         if let cardKey = cardKeyLocked(url) {
             return payload.cardRecords?[cardKey]?.colorTag
         }
-        return payload.colorTags?[Self.key(url.lastPathComponent)]
+        let pathKey = Self.pathKey(url)
+        return payload.pathColorTags?[pathKey] ?? payload.colorTags?[Self.key(url.lastPathComponent)]
     }
 
     public func setColorTag(_ tag: NuruClipColorTag?, for url: URL) {
@@ -414,10 +433,10 @@ public final class PhotoStore: @unchecked Sendable {
             map[cardKey] = record
             payload.cardRecords = map
         } else {
-            var map = payload.colorTags ?? [:]
-            let k = Self.key(url.lastPathComponent)
+            var map = payload.pathColorTags ?? [:]
+            let k = Self.pathKey(url)
             if let tag { map[k] = tag } else { map.removeValue(forKey: k) }
-            payload.colorTags = map
+            payload.pathColorTags = map
         }
         saveLocked()
         lock.unlock()
@@ -428,7 +447,9 @@ public final class PhotoStore: @unchecked Sendable {
         if let cardKey = cardKeyLocked(url) {
             return payload.cardRecords?[cardKey]?.starRating ?? 0
         }
-        return payload.starRatings?[Self.key(url.lastPathComponent)] ?? 0
+        let pathKey = Self.pathKey(url)
+        return payload.pathStarRatings?[pathKey]
+            ?? payload.starRatings?[Self.key(url.lastPathComponent)] ?? 0
     }
 
     public func setStarRating(_ stars: Int, for url: URL) {
@@ -441,16 +462,16 @@ public final class PhotoStore: @unchecked Sendable {
             map[cardKey] = record
             payload.cardRecords = map
         } else {
-            var map = payload.starRatings ?? [:]
-            map[Self.key(url.lastPathComponent)] = clamped
-            payload.starRatings = map
+            var map = payload.pathStarRatings ?? [:]
+            map[Self.pathKey(url)] = clamped
+            payload.pathStarRatings = map
         }
         saveLocked()
         lock.unlock()
     }
 
-    /// Copy a card photo's Nuru state to offloaded Mac files by filename so
-    /// ratings, labels, stars and edits survive the copy.
+    /// Copy a card photo's Nuru state to offloaded Mac files by destination
+    /// path. Duplicate filenames in other folders keep their own state.
     public func copyRecord(for item: PhotoItem, to destinations: [URL]) {
         lock.lock(); defer { lock.unlock() }
         let cardKey = item.cacheIdentity.key
@@ -462,18 +483,26 @@ public final class PhotoStore: @unchecked Sendable {
             recipe: payload.recipes[nameKey]
         )
         for destination in destinations {
-            let k = Self.key(destination.lastPathComponent)
-            if let rating = record.rating { payload.ratings[k] = rating }
-            if let recipe = record.recipe { payload.recipes[k] = recipe }
+            let k = Self.pathKey(destination)
+            if let rating = record.rating {
+                var map = payload.pathRatings ?? [:]
+                map[k] = rating
+                payload.pathRatings = map
+            }
+            if let recipe = record.recipe {
+                var map = payload.pathRecipes ?? [:]
+                map[k] = recipe
+                payload.pathRecipes = map
+            }
             if let colorTag = record.colorTag {
-                var tags = payload.colorTags ?? [:]
-                tags[k] = colorTag
-                payload.colorTags = tags
+                var map = payload.pathColorTags ?? [:]
+                map[k] = colorTag
+                payload.pathColorTags = map
             }
             if let stars = record.starRating {
-                var starsMap = payload.starRatings ?? [:]
-                starsMap[k] = stars
-                payload.starRatings = starsMap
+                var map = payload.pathStarRatings ?? [:]
+                map[k] = stars
+                payload.pathStarRatings = map
             }
         }
         saveLocked()
@@ -481,7 +510,9 @@ public final class PhotoStore: @unchecked Sendable {
 
     public func allRecipes() -> [String: PhotoRecipe] {
         lock.lock(); defer { lock.unlock() }
-        return payload.recipes
+        var merged = payload.recipes
+        for (key, recipe) in payload.pathRecipes ?? [:] { merged[key] = recipe }
+        return merged
     }
 
     public var lookPresets: [PhotoLookPreset] {
@@ -502,16 +533,19 @@ public final class PhotoStore: @unchecked Sendable {
 
     public func metadata(for url: URL) -> KiooItemMetadata? {
         lock.lock(); defer { lock.unlock() }
-        return payload.galleryMetadata?[Self.key(url.lastPathComponent)]
+        return payload.pathGalleryMetadata?[Self.pathKey(url)]
+            ?? payload.galleryMetadata?[Self.key(url.lastPathComponent)]
     }
 
     public func setMetadata(_ meta: KiooItemMetadata, for url: URL) {
         lock.lock()
-        var map = payload.galleryMetadata ?? [:]
-        map[Self.key(url.lastPathComponent)] = meta
-        payload.galleryMetadata = map
+        var map = payload.pathGalleryMetadata ?? [:]
+        map[Self.pathKey(url)] = meta
+        payload.pathGalleryMetadata = map
         if let r = meta.rating {
-            payload.ratings[Self.key(url.lastPathComponent)] = r
+            var ratings = payload.pathRatings ?? [:]
+            ratings[Self.pathKey(url)] = r
+            payload.pathRatings = ratings
         }
         saveLocked()
         lock.unlock()
@@ -540,8 +574,9 @@ public enum PhotoStudio {
         return (w, h)
     }
 
-    /// Scan a shoot folder. APFS-cloned dual-view copies share a file name and
-    /// size; keep the By_Time copy so a 249-photo archive appears once.
+    /// Scan a shoot folder. Only Kioo mirrored views (By_Time /
+    /// By_Person_and_Group) with the same name and size are deduped; same-named
+    /// photos in different DCIM folders remain separate items.
     public static func scan(folder: URL, store: PhotoStore? = nil, limit: Int = 5000) -> [PhotoItem] {
         scanReport(folder: folder, store: store, limit: limit).items
     }
@@ -564,7 +599,11 @@ public enum PhotoStudio {
             let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             guard values?.isRegularFile == true else { continue }
             filesSeen += 1
-            let key = "\(url.lastPathComponent.lowercased())|\(values?.fileSize ?? 0)"
+            let isMirrorView = url.path.contains("/By_Time/")
+                || url.path.contains("/By_Person_and_Group/")
+            let key = isMirrorView
+                ? "mirror|\(url.lastPathComponent.lowercased())|\(values?.fileSize ?? 0)"
+                : "path|\(url.standardizedFileURL.path.lowercased())"
             if groups[key] == nil { keys.append(key) }
             groups[key, default: []].append(url.standardizedFileURL)
         }
@@ -580,24 +619,38 @@ public enum PhotoStudio {
         urls.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
         var items: [PhotoItem] = []
         for url in urls.prefix(limit) {
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
-            let dims = metadataSize(for: url)
+            let attrs = try? url.resourceValues(forKeys: [
+                .fileSizeKey, .creationDateKey, .contentModificationDateKey,
+            ])
+            let size = Int64(attrs?.fileSize ?? 0)
+            let exif = exifMetadata(for: url)
+            let metaDims = metadataSize(for: url)
+            let width = metaDims.width > 0 ? metaDims.width : (exif?.width ?? 0)
+            let height = metaDims.height > 0 ? metaDims.height : (exif?.height ?? 0)
             let auto: MediaRating = url.path.lowercased().contains("outtake") ? .outtake : .unrated
             let meta = store?.metadata(for: url)
             let rating = store?.rating(for: url) ?? meta?.rating ?? auto
+            let capturedAt = meta?.capturedAt ?? exif?.captureDateValue
+                ?? attrs?.creationDate ?? attrs?.contentModificationDate
             items.append(PhotoItem(
                 url: url, name: url.lastPathComponent,
-                width: dims.width, height: dims.height, fileSize: size, rating: rating,
+                width: width, height: height, fileSize: size, rating: rating,
                 colorTag: store?.colorTag(for: url) ?? meta?.colorTag,
                 customLabel: meta?.customLabel,
                 lookRecipe: meta?.lookRecipe,
                 voiceNoteFile: meta?.voiceNoteFile,
                 voiceStudioPreset: meta?.voiceStudioPreset,
-                capturedAt: meta?.capturedAt,
+                capturedAt: capturedAt,
                 capturedTzOffset: meta?.capturedTzOffset,
                 location: meta?.location,
                 proxyURL: meta?.proxyPath.map { URL(fileURLWithPath: $0) },
-                starRating: store?.starRating(for: url) ?? 0
+                starRating: store?.starRating(for: url) ?? 0,
+                lens: exif?.lens,
+                focalLength: exif?.focalLength,
+                aperture: exif?.aperture,
+                exposureTime: exif?.exposureTime,
+                iso: exif?.iso,
+                captureDateRaw: exif?.captureDate
             ))
         }
         return (items, filesSeen, max(0, filesSeen - keys.count))
@@ -921,6 +974,12 @@ public enum PhotoImageLoader {
         var image: CGImage?
         if let maxDimension, maxDimension > 0 {
             image = loadEmbeddedPreview(url: url, maxDimension: maxDimension)
+            // A JPEG's tiny EXIF thumbnail (often 160×120) must not be used as
+            // the main preview or loupe source when a larger image was asked for.
+            if let candidate = image, maxDimension >= 480,
+               max(candidate.width, candidate.height) < maxDimension / 2 {
+                image = nil
+            }
         }
         if image == nil {
             let resolved = resolvedURL(for: url) ?? url

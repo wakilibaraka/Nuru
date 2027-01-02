@@ -1025,7 +1025,8 @@ final class PhotoStudioModel: ObservableObject {
     }
 
     func metadata(for item: PhotoItem) -> ExifMetadata {
-        if let hit = metadataCache[item.name] { return hit }
+        let key = item.url.standardizedFileURL.path.lowercased()
+        if let hit = metadataCache[key] { return hit }
         var meta = PhotoStudio.exifMetadata(for: item.url) ?? ExifMetadata()
         if meta.lens == nil { meta.lens = item.lens }
         if meta.focalLength == nil { meta.focalLength = item.focalLength }
@@ -1035,7 +1036,7 @@ final class PhotoStudioModel: ObservableObject {
         if meta.width == 0 { meta.width = item.width }
         if meta.height == 0 { meta.height = item.height }
         if meta.captureDate == nil { meta.captureDate = item.captureDateRaw }
-        metadataCache[item.name] = meta
+        metadataCache[key] = meta
         return meta
     }
 
@@ -1944,20 +1945,20 @@ struct PhotoStudioWorkspace: View {
             if model.bridgeMediaFilter != .videos {
             if model.burstGrouping {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    ForEach(CardBrowser.burstClusters(model.visibleItems)) { cluster in
+                    ForEach(burstSegments(CardBrowser.burstClusters(model.visibleItems))) { segment in
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 4) {
-                                Text("BURST · \(cluster.items.count)")
-                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(accentText)
-                                if let start = cluster.startDate {
+                            if let start = segment.startDate {
+                                HStack(spacing: 4) {
+                                    Text("BURST · \(segment.items.count)")
+                                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(accentText)
                                     Text(burstTime(start))
                                         .font(.system(size: 8, design: .monospaced))
                                         .foregroundStyle(muted)
                                 }
                             }
                             LazyVGrid(columns: columns, spacing: 6) {
-                                ForEach(cluster.items) { item in
+                                ForEach(segment.items) { item in
                                     photoCell(item)
                                 }
                             }
@@ -1988,6 +1989,26 @@ struct PhotoStudioWorkspace: View {
                     pinchBaseColumns = nil
                 }
         )
+    }
+
+    /// Keep chronological order while rendering single captures as a normal
+    /// grid and only giving true multi-shot bursts a header.
+    private func burstSegments(_ clusters: [PhotoBurstCluster]) -> [BurstGridSegment] {
+        var segments: [BurstGridSegment] = []
+        for cluster in clusters {
+            if cluster.items.count == 1 {
+                if let last = segments.indices.last, segments[last].isSingleRun {
+                    segments[last].items.append(contentsOf: cluster.items)
+                } else {
+                    segments.append(BurstGridSegment(id: cluster.id, items: cluster.items, isBurst: false))
+                }
+            } else {
+                segments.append(BurstGridSegment(
+                    id: cluster.id, items: cluster.items, isBurst: true, startDate: cluster.startDate
+                ))
+            }
+        }
+        return segments
     }
 
     private func burstTime(_ date: Date) -> String {
@@ -3120,6 +3141,15 @@ private struct PhotoThumbCell: View {
         case .unrated: return .gray
         }
     }
+}
+
+private struct BurstGridSegment: Identifiable {
+    let id: String
+    var items: [PhotoItem]
+    let isBurst: Bool
+    var startDate: Date? = nil
+
+    var isSingleRun: Bool { !isBurst }
 }
 
 private extension PhotoStudioModel {

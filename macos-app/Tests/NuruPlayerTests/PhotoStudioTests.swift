@@ -412,6 +412,32 @@ final class PhotoStudioTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: clonedURL), try Data(contentsOf: shoot.img1))
     }
 
+    private func repoRoot() -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    func testLocalScanReadsEXIFAndPreviewBypassesTinyEmbeddedThumbnail() throws {
+        let url = repoRoot()
+            .appendingPathComponent("test-media/kioo-live/DCIM/Kioo/Camera/P1011095.JPG")
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw XCTSkip("S5II sample photo missing")
+        }
+        let items = PhotoStudio.scan(folder: url.deletingLastPathComponent())
+        let item = try XCTUnwrap(items.first { $0.name == "P1011095.JPG" })
+        XCTAssertNotNil(item.capturedAt)
+        XCTAssertGreaterThan(item.iso ?? 0, 0)
+        XCTAssertFalse((item.lens ?? "").isEmpty)
+        XCTAssertGreaterThan(item.width, 1000)
+
+        let preview = try XCTUnwrap(PhotoImageLoader.loadCGImage(url: url, maxDimension: 1200))
+        XCTAssertGreaterThan(max(preview.width, preview.height), 600,
+                             "must not return the 160×120 EXIF thumbnail as main preview")
+    }
+
     func testScanFormatAndRatingHelpers() {
         XCTAssertTrue(PhotoStudio.isPhoto(URL(fileURLWithPath: "a.JPG")))
         XCTAssertTrue(PhotoStudio.isPhoto(URL(fileURLWithPath: "a.RW2")))

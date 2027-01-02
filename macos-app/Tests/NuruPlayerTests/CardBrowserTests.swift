@@ -351,4 +351,139 @@ final class CardBrowserTests: XCTestCase {
         XCTAssertNotNil(result.error)
         XCTAssertFalse(FileManager.default.fileExists(atPath: dest.path))
     }
+
+
+    // MARK: Duplicate filenames across DCIM folders
+
+    func testDuplicateDCIMOffloadPreservesDistinctStateAndUnrelatedLocalCache() throws {
+        let root = try makeTempDir("dcim-dupes")
+        let card101 = root.appendingPathComponent("DCIM/101_PANA", isDirectory: true)
+        let card102 = root.appendingPathComponent("DCIM/102_PANA", isDirectory: true)
+        let jpg1 = card101.appendingPathComponent("P1010001.JPG")
+        let jpg2 = card102.appendingPathComponent("P1010001.JPG")
+        try writeBytes(makeJPEG(width: 64, height: 48, r: 100, g: 120, b: 140), to: jpg1)
+        try writeBytes(makeJPEG(width: 80, height: 60, r: 30, g: 40, b: 50), to: jpg2)
+        XCTAssertNotEqual(
+            try Data(contentsOf: jpg1).count,
+            try Data(contentsOf: jpg2).count,
+            "fixture needs distinct card identities"
+        )
+
+        let storeURL = root.appendingPathComponent("photo-studio.json")
+        let store = PhotoStore(url: storeURL)
+        let report = CardVolumeScanner.scan(folder: root, store: store, readOnly: true)
+        XCTAssertEqual(report.items.count, 2, "same-named photos in separate DCIM folders must stay separate")
+        let items = report.items.sorted { $0.url.path < $1.url.path }
+        let a = items[0], b = items[1]
+        XCTAssertEqual(a.name, "P1010001.JPG")
+        XCTAssertEqual(b.name, "P1010001.JPG")
+        XCTAssertNotEqual(a.cacheIdentity.key, b.cacheIdentity.key)
+
+        var recipeA = PhotoRecipe()
+        recipeA.grade.exposure = 0.7
+        recipeA.grade.temperature = 15
+        var recipeB = PhotoRecipe()
+        recipeB.grade.exposure = -0.4
+        recipeB.grade.temperature = -20
+
+        store.setRating(.circle, for: a.url)
+        store.setStarRating(4, for: a.url)
+        store.setColorTag(.rose, for: a.url)
+        store.setRecipe(recipeA, for: a.url)
+        store.setRating(.ng, for: b.url)
+        store.setStarRating(1, for: b.url)
+        store.setColorTag(.sky, for: b.url)
+        store.setRecipe(recipeB, for: b.url)
+
+        // Unrelated local photo with the same basename in another Mac folder.
+        let unrelated = root.appendingPathComponent("OtherShoot/P1010001.JPG")
+        var unrelatedRecipe = PhotoRecipe()
+        unrelatedRecipe.grade.exposure = 0.2
+        store.setRating(.keep, for: unrelated)
+        store.setStarRating(5, for: unrelated)
+        store.setColorTag(.emerald, for: unrelated)
+        store.setRecipe(unrelatedRecipe, for: unrelated)
+
+        let shootFolder = root.appendingPathComponent("Offloaded Shoot", isDirectory: true)
+        let offload = CardOffload.offload(items: items, to: shootFolder, store: store)
+        XCTAssertEqual(offload.copiedItems, 2)
+        XCTAssertEqual(offload.copiedFiles, 2)
+        XCTAssertTrue(offload.errors.isEmpty)
+        XCTAssertEqual(offload.destinations.count, 2)
+        XCTAssertEqual(Set(offload.destinations.map(\.lastPathComponent)), ["P1010001.JPG", "P1010001_2.JPG"])
+
+        let destA = offload.destinations[0]
+        let destB = offload.destinations[1]
+        let reloaded = PhotoStore(url: storeURL)
+        XCTAssertEqual(reloaded.rating(for: destA), .circle)
+        XCTAssertEqual(reloaded.starRating(for: destA), 4)
+        XCTAssertEqual(reloaded.colorTag(for: destA), .rose)
+        XCTAssertEqual(Double(reloaded.recipe(for: destA).grade.exposure), 0.7, accuracy: 0.0001)
+        XCTAssertEqual(reloaded.rating(for: destB), .ng)
+        XCTAssertEqual(reloaded.starRating(for: destB), 1)
+        XCTAssertEqual(reloaded.colorTag(for: destB), .sky)
+        XCTAssertEqual(Double(reloaded.recipe(for: destB).grade.exposure), -0.4, accuracy: 0.0001)
+
+        XCTAssertEqual(reloaded.rating(for: unrelated), .keep)
+        XCTAssertEqual(reloaded.starRating(for: unrelated), 5)
+        XCTAssertEqual(reloaded.colorTag(for: unrelated), .emerald)
+        XCTAssertEqual(Double(reloaded.recipe(for: unrelated).grade.exposure), 0.2, accuracy: 0.0001)
+
+        XCTAssertEqual(reloaded.cardRecord(for: a.cacheIdentity)?.rating, .circle)
+        XCTAssertEqual(reloaded.cardRecord(for: b.cacheIdentity)?.rating, .ng)
+
+        let scannedShoot = PhotoStudio.scan(folder: shootFolder, store: reloaded)
+        XCTAssertEqual(scannedShoot.count, 2)
+        XCTAssertEqual(Set(scannedShoot.map(\.rating)), [.circle, .ng])
+        for item in scannedShoot {
+            let expectedExposure = item.url.lastPathComponent == "P1010001.JPG" ? 0.7 : -0.4
+            XCTAssertEqual(Double(reloaded.recipe(for: item.url).grade.exposure), expectedExposure, accuracy: 0.0001)
+        }
+    }
+
+    func testLocalPhotoScanAndCacheIsolateDuplicateFilenamesByPath() throws {
+        let root = try makeTempDir("local-dupes")
+        let folder101 = root.appendingPathComponent("DCIM/101_PANA", isDirectory: true)
+        let folder102 = root.appendingPathComponent("DCIM/102_PANA", isDirectory: true)
+        let jpg1 = folder101.appendingPathComponent("P1010001.JPG")
+        let jpg2 = folder102.appendingPathComponent("P1010001.JPG")
+        let bytes = makeJPEG(width: 64, height: 48, r: 90, g: 90, b: 90)
+        try writeBytes(bytes, to: jpg1)
+        try writeBytes(bytes, to: jpg2)
+
+        let storeURL = root.appendingPathComponent("photo-studio.json")
+        let store = PhotoStore(url: storeURL)
+        let report = PhotoStudio.scanReport(folder: root, store: store)
+        XCTAssertEqual(report.filesSeen, 2)
+        XCTAssertEqual(report.items.count, 2, "same name+size in separate DCIM folders must not be deduped")
+        XCTAssertEqual(report.duplicates, 0)
+
+        var recipe1 = PhotoRecipe()
+        recipe1.grade.exposure = 0.6
+        var recipe2 = PhotoRecipe()
+        recipe2.grade.exposure = -0.5
+        store.setRating(.circle, for: jpg1)
+        store.setStarRating(4, for: jpg1)
+        store.setColorTag(.rose, for: jpg1)
+        store.setRecipe(recipe1, for: jpg1)
+        store.setRating(.ng, for: jpg2)
+        store.setStarRating(2, for: jpg2)
+        store.setColorTag(.sky, for: jpg2)
+        store.setRecipe(recipe2, for: jpg2)
+
+        let reloaded = PhotoStore(url: storeURL)
+        XCTAssertEqual(reloaded.rating(for: jpg1), .circle)
+        XCTAssertEqual(reloaded.starRating(for: jpg1), 4)
+        XCTAssertEqual(reloaded.colorTag(for: jpg1), .rose)
+        XCTAssertEqual(Double(reloaded.recipe(for: jpg1).grade.exposure), 0.6, accuracy: 0.0001)
+        XCTAssertEqual(reloaded.rating(for: jpg2), .ng)
+        XCTAssertEqual(reloaded.starRating(for: jpg2), 2)
+        XCTAssertEqual(reloaded.colorTag(for: jpg2), .sky)
+        XCTAssertEqual(Double(reloaded.recipe(for: jpg2).grade.exposure), -0.5, accuracy: 0.0001)
+
+        let rescanned = PhotoStudio.scan(folder: root, store: reloaded)
+        XCTAssertEqual(rescanned.count, 2)
+        XCTAssertEqual(rescanned.first { $0.url == jpg1 }?.rating, .circle)
+        XCTAssertEqual(rescanned.first { $0.url == jpg2 }?.rating, .ng)
+    }
 }
